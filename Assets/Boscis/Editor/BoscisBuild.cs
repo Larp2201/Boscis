@@ -100,7 +100,7 @@ namespace Boscis.EditorTools
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel32;
-            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
+            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.GameActivity; // required by OpenXR on Unity 6
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan });
@@ -113,18 +113,9 @@ namespace Boscis.EditorTools
             PlayerSettings.Android.keyaliasName = "boscis";
             PlayerSettings.Android.keyaliasPass = "boscis-sideload";
 
-            // Input: allow both the Input System package (needed by OpenXR) and the XR feature API we read from.
-            var playerSettings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset").FirstOrDefault();
-            if (playerSettings != null)
-            {
-                var so = new SerializedObject(playerSettings);
-                var input = so.FindProperty("activeInputHandler");
-                if (input != null)
-                {
-                    input.intValue = 2;
-                    so.ApplyModifiedProperties();
-                }
-            }
+            // Input handling is left at Unity's default: changing it mid-session makes the editor and player
+            // compile differently ("script class layout is incompatible"). The game reads controllers through
+            // UnityEngine.XR.InputDevices, which works with either setting.
 
             QualitySettings.vSyncCount = 0;
             QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
