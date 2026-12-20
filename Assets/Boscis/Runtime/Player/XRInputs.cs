@@ -46,8 +46,8 @@ namespace Boscis
             {
                 bool tracked;
                 if (!device.TryGetFeatureValue(CommonUsages.isTracked, out tracked)) tracked = true;
-                Vector3 pos;
-                Quaternion rot;
+                Vector3 pos = Vector3.zero;
+                Quaternion rot = Quaternion.identity;
                 bool gotPos = tracked && device.TryGetFeatureValue(
                     node == XRNode.CenterEye ? CommonUsages.centerEyePosition : CommonUsages.devicePosition, out pos);
                 bool gotRot = tracked && device.TryGetFeatureValue(
