@@ -1,0 +1,221 @@
+// Arm-based movement in the style of Gorilla Tag.
+// Approach follows GorillaLocomotion by Another Axiom (MIT licence, see THIRD_PARTY_NOTICES.md):
+// hands can't pass through the world, so pushing a stuck hand moves the body the other way,
+// and letting go launches you with your recent average velocity.
+using UnityEngine;
+using UnityEngine.XR;
+using Boscis.Core;
+
+namespace Boscis
+{
+    public class GorillaMover : MonoBehaviour
+    {
+        [Header("Feel")]
+        public float maxArmLength = 1.5f;
+        public float unstickDistance = 1f;
+        public float boostAbove = 0.4f;      // m/s; slower throws aren't boosted
+        public float jumpMultiplier = 1.25f;
+        public float maxJumpSpeed = 6.5f;
+        public float handRadius = 0.05f;
+        public float precision = 0.995f;
+        public float slide = 0.03f;          // how much a two-hand push slides along walls
+        public int velocityHistorySize = 6;
+
+        public Rigidbody Body { get; private set; }
+        public SphereCollider Head { get; private set; }
+        public Transform LeftTracked { get; private set; }
+        public Transform RightTracked { get; private set; }
+        public bool Frozen { get; set; }
+
+        /// <summary>Where the hands really are (stopped at surfaces). Visual hands go here.</summary>
+        public Vector3 LeftHand => _lastLeft;
+        public Vector3 RightHand => _lastRight;
+        public bool LeftTouching => _wasLeft;
+        public bool RightTouching => _wasRight;
+        public Vector3 Velocity => _lastVelocity;
+
+        Vector3 _lastLeft, _lastRight, _lastHead, _lastPosition, _lastVelocity;
+        bool _wasLeft, _wasRight, _initialised;
+        VelocityHistory _history;
+        int _mask = Layers.WorldMask;
+
+        public void Init(Rigidbody body, SphereCollider head, Transform leftTracked, Transform rightTracked)
+        {
+            Body = body; Head = head; LeftTracked = leftTracked; RightTracked = rightTracked;
+            _history = new VelocityHistory(velocityHistorySize);
+            Snap();
+        }
+
+        /// <summary>Call after teleporting so hands don't drag you back.</summary>
+        public void Snap()
+        {
+            if (Head == null) return;
+            _lastLeft = CurrentHand(LeftTracked);
+            _lastRight = CurrentHand(RightTracked);
+            _lastHead = Head.transform.position;
+            _lastPosition = transform.position;
+            _wasLeft = _wasRight = false;
+            _history?.Clear();
+            _initialised = true;
+        }
+
+        Vector3 CurrentHand(Transform tracked)
+        {
+            Vector3 head = Head.transform.position;
+            Vector3 d = tracked.position - head;
+            return d.magnitude < maxArmLength ? tracked.position : head + d.normalized * maxArmLength;
+        }
+
+        void Update()
+        {
+            if (!_initialised || Head == null) return;
+            if (Frozen) { Snap(); return; }
+
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            bool leftHit = false, rightHit = false;
+            Vector3 leftMove = Vector3.zero, rightMove = Vector3.zero, end;
+            Vector3 gravityNudge = Physics.gravity * 2f * dt * dt;
+
+            // Hands that hit something this frame want to push the body.
+            Vector3 left = CurrentHand(LeftTracked);
+            if (Cast(_lastLeft, handRadius, left - _lastLeft + gravityNudge, out end, true))
+            {
+                leftMove = (_wasLeft ? _lastLeft : end) - left;
+                Body.linearVelocity = Vector3.zero;
+                leftHit = true;
+            }
+            Vector3 right = CurrentHand(RightTracked);
+            if (Cast(_lastRight, handRadius, right - _lastRight + gravityNudge, out end, true))
+            {
+                rightMove = (_wasRight ? _lastRight : end) - right;
+                Body.linearVelocity = Vector3.zero;
+                rightHit = true;
+            }
+
+            bool both = (leftHit || _wasLeft) && (rightHit || _wasRight);
+            Vector3 move = both ? (leftMove + rightMove) * 0.5f : leftMove + rightMove;
+
+            // Make sure the head can actually go there.
+            Vector3 headNow = Head.transform.position;
+            if (Cast(_lastHead, Head.radius * Head.transform.lossyScale.x, headNow + move - _lastHead, out end, false))
+            {
+                move = end - _lastHead;
+                Vector3 check = headNow - _lastHead + move;
+                if (Physics.Raycast(_lastHead, check, check.magnitude + Head.radius * precision * 0.999f, _mask))
+                    move = _lastHead - headNow;
+            }
+            if (move != Vector3.zero) transform.position += move;
+            _lastHead = Head.transform.position;
+
+            // Settle the hands where they end up after the body moved.
+            left = CurrentHand(LeftTracked);
+            if (Cast(_lastLeft, handRadius, left - _lastLeft, out end, !both)) { _lastLeft = end; leftHit = true; }
+            else _lastLeft = left;
+            right = CurrentHand(RightTracked);
+            if (Cast(_lastRight, handRadius, right - _lastRight, out end, !both)) { _lastRight = end; rightHit = true; }
+            else _lastRight = right;
+
+            // Velocity history and jump on release.
+            _lastVelocity = (transform.position - _lastPosition) / dt;
+            _history.Add(ToNum(_lastVelocity));
+            _lastPosition = transform.position;
+            if (leftHit || rightHit)
+            {
+                Vector3 avg = ToUnity(_history.Average);
+                if (avg.magnitude > boostAbove)
+                    Body.linearVelocity = ToUnity(LocomotionMath.ReleaseVelocity(ToNum(avg), jumpMultiplier, maxJumpSpeed, boostAbove));
+            }
+
+            // Unstick a hand that's been pulled far away and has a clear line from the head.
+            left = CurrentHand(LeftTracked);
+            if (leftHit && (left - _lastLeft).magnitude > unstickDistance && !BlockedFromHead(left))
+            { _lastLeft = left; leftHit = false; }
+            right = CurrentHand(RightTracked);
+            if (rightHit && (right - _lastRight).magnitude > unstickDistance && !BlockedFromHead(right))
+            { _lastRight = right; rightHit = false; }
+
+            if (leftHit && !_wasLeft) XRInputs.Buzz(XRNode.LeftHand, 0.25f, 0.03f);
+            if (rightHit && !_wasRight) XRInputs.Buzz(XRNode.RightHand, 0.25f, 0.03f);
+            _wasLeft = leftHit;
+            _wasRight = rightHit;
+        }
+
+        bool BlockedFromHead(Vector3 hand)
+        {
+            Vector3 h = Head.transform.position;
+            Vector3 d = hand - h;
+            return Physics.SphereCast(h, handRadius * precision, d, out _, d.magnitude - handRadius, _mask);
+        }
+
+        // ---------------------------------------------------------------- sphere casting
+
+        bool Cast(Vector3 start, float radius, Vector3 movement, out Vector3 end, bool singleHand)
+        {
+            RaycastHit hit;
+            if (SphereCastStop(start, radius * precision, movement, precision, out end, out hit))
+            {
+                Vector3 first = end;
+                float slip = singleHand ? 0.001f : slide;
+                Vector3 along = Vector3.ProjectOnPlane(start + movement - first, hit.normal) * slip;
+                if (SphereCastStop(end, radius, along, precision * precision, out end, out hit)) return true;
+                if (SphereCastStop(along + first, radius, start + movement - (along + first), precision * precision * precision, out end, out hit)) return true;
+                end = first;
+                return true;
+            }
+            if (SphereCastStop(start, radius * 0.66f, movement.normalized * (movement.magnitude + radius * precision * 0.34f),
+                               precision * 0.66f, out end, out hit))
+            {
+                end = start;
+                return true;
+            }
+            end = Vector3.zero;
+            return false;
+        }
+
+        bool SphereCastStop(Vector3 start, float radius, Vector3 movement, float prec, out Vector3 end, out RaycastHit hit)
+        {
+            if (movement.sqrMagnitude < 1e-12f)
+            {
+                // Not moving: are we already inside something?
+                if (Physics.CheckSphere(start, radius * prec, _mask))
+                {
+                    Physics.Raycast(start, Vector3.down, out hit, radius * 2f, _mask);
+                    if (hit.collider == null) hit.normal = Vector3.up;
+                    end = start;
+                    return true;
+                }
+                hit = default;
+                end = Vector3.zero;
+                return false;
+            }
+            if (Physics.SphereCast(start, radius * prec, movement, out hit, movement.magnitude + radius * (1 - prec), _mask))
+            {
+                end = hit.point + hit.normal * radius;
+                Vector3 toEnd = end - start;
+                RaycastHit inner;
+                if (Physics.SphereCast(start, radius * prec * prec, toEnd, out inner,
+                                       toEnd.magnitude + radius * (1 - prec * prec), _mask))
+                {
+                    end = start + toEnd.normalized * Mathf.Max(0f, hit.distance - radius * (1f - prec * prec));
+                    hit = inner;
+                }
+                else if (Physics.Raycast(start, toEnd, out inner, toEnd.magnitude + radius * prec * prec * 0.999f, _mask))
+                {
+                    end = start;
+                    hit = inner;
+                }
+                return true;
+            }
+            if (Physics.Raycast(start, movement, out hit, movement.magnitude + radius * prec * 0.999f, _mask))
+            {
+                end = start;
+                return true;
+            }
+            end = Vector3.zero;
+            return false;
+        }
+
+        static System.Numerics.Vector3 ToNum(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
+        static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
+    }
+}

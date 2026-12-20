@@ -133,11 +133,9 @@ def monkey():
     face += mirror_x([face[1]])
     eyes = [sphere("Eye_L", (0.04, -0.135, 0.03), (0.018, 0.012, 0.018), 6, 4)]
     eyes += mirror_x(eyes)
-    limbs = [
-        cyl("Limb_LegL", (0.08, 0.02, -0.5), (0.1, -0.02, -0.72), 0.045, 6),
-        sphere("Limb_FootL", (0.1, -0.06, -0.73), (0.05, 0.08, 0.03), 6, 4),
-    ]
-    limbs += mirror_x(limbs)
+    # No legs: Boscis monkeys get around with their arms only (arms are drawn by the game to each hand).
+    shoulders = [sphere("Limb_ShoulderL", (0.16, 0.02, -0.2), (0.05, 0.05, 0.05), 6, 4)]
+    shoulders += mirror_x(shoulders)
     tail = [tail_curve("Tail_Tail", (0, 0.14, -0.48))]
 
     # Proboscis nose: big droopy bulb hanging over the mouth. Pivot = where it joins the face.
@@ -150,7 +148,7 @@ def monkey():
 
     groups = {
         "Fur_Body": fur, "Belly_Body": belly, "Face_Body": face, "Eye_Body": eyes,
-        "Limb_Body": limbs, "Tail_Body": tail,
+        "Limb_Body": shoulders, "Tail_Body": tail,
     }
     objs = [join(v, k) for k, v in groups.items()] + [nose]
     export(os.path.join(OUT, "ProboscisMonkey.fbx"), objs)
