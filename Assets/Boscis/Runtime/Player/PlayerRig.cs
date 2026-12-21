@@ -126,6 +126,7 @@ namespace Boscis
 
             _crosshair = Make.Text(_head, "+", new Vector3(0, 0, 0.6f), 0.025f, new Color(1, 1, 1, 0.8f));
             _crosshair.gameObject.layer = Layers.HudOnly;
+            Make.AlwaysOnTop(_crosshair);
             Save.Profile.Changed += ApplyLook;
             Application.onBeforeRender += ReadTracking;
             InVR = !XRInputs.VRActive;

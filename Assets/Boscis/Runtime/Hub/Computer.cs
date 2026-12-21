@@ -24,15 +24,14 @@ namespace Boscis
             var go = new GameObject("Computer");
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(spot.position, spot.rotation);
-            var model = Make.Model("Computer", go.transform);
-            if (model != null)
-            {
-                Orient.UprightOnly(model);
-                model.transform.localRotation = Quaternion.Euler(0, 180f, 0) * model.transform.localRotation;
-            }
+            // A standing terminal: the screen board on a dark stand (the old desk model sat right through the board).
+            Make.Box(go.transform, "TerminalBase", new Vector3(0, 0.2f, -0.05f), new Vector3(3.0f, 0.4f, 0.55f), "Black", 0f, true);
+            Make.Box(go.transform, "TerminalLegL", new Vector3(-1.1f, 0.6f, 0.08f), new Vector3(0.14f, 0.5f, 0.14f), "Metal", 0f, false);
+            Make.Box(go.transform, "TerminalLegR", new Vector3(1.1f, 0.6f, 0.08f), new Vector3(0.14f, 0.5f, 0.14f), "Metal", 0f, false);
+            Make.Box(go.transform, "TerminalBack", new Vector3(0, 1.55f, 0.05f), new Vector3(2.95f, 2.45f, 0.14f), "Black", 0f, true);
             var c = go.AddComponent<Computer>();
             c._nameText = Save.Data.Name;
-            // The screen sits on the monitor; the keyboard board leans on the desk in front of it.
+            // The screen and keyboard live on one board in front of the stand.
             c._board = WorldBoard.Create(new Pose(spot.position + spot.rotation * new Vector3(0, 1.55f, 0.2f), spot.rotation),
                                          new Vector2(2.8f, 2.3f), "COMPUTER", true, go.transform);
             c._screen = c._board.Label("", new Vector2(0, 0.62f), 0.085f, new Color(0.5f, 1f, 0.6f));

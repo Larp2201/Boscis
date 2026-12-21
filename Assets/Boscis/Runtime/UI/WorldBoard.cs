@@ -34,9 +34,12 @@ namespace Boscis
             return b;
         }
 
+        /// <summary>Board writing is drawn this much bigger than the sizes in the layout code (it was too small to read).</summary>
+        public const float TextScale = 1.25f;
+
         public TextMesh Label(string text, Vector2 pos, float size, Color color, Transform parent = null)
         {
-            var t = Make.Text(parent != null ? parent : transform, text, new Vector3(pos.x, pos.y, 0.065f), size, color);
+            var t = Make.Text(parent != null ? parent : transform, text, new Vector3(pos.x, pos.y, 0.068f), size * TextScale, color);
             t.transform.localRotation = TextFacing;
             return t;
         }
@@ -81,11 +84,13 @@ namespace Boscis
             OnPress = onPress;
             _size = size;
             _renderer = GetComponent<Renderer>();
-            Text = Make.Text(transform.parent, label, transform.localPosition + new Vector3(0, 0, 0.03f),
-                             Mathf.Min(0.075f, size.y * 0.45f), Color.white);
+            Text = Make.Text(transform.parent, label, transform.localPosition + new Vector3(0, 0, 0.032f),
+                             LabelSize(size), Color.white);
             Text.transform.localRotation = Quaternion.Euler(0, 180f, 0);
             FitText();
         }
+
+        static float LabelSize(Vector2 size) => Mathf.Min(0.105f, size.y * 0.52f);
 
         void FitText()
         {
@@ -105,7 +110,7 @@ namespace Boscis
         public void SetLabel(string label)
         {
             if (Text == null) return;
-            Text.characterSize = Mathf.Min(0.075f, _size.y * 0.45f) / 6.4f;
+            Text.characterSize = LabelSize(_size) / 6.4f;
             Text.text = label;
             FitText();
         }

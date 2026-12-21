@@ -114,14 +114,20 @@ namespace Boscis
             Box("TunnelW", new Vector3(-2.5f, 0, -28f), new Vector3(-2.2f, 3.6f, -23.5f), "CaveRock", false);
             Box("TunnelE", new Vector3(2.2f, 0, -28f), new Vector3(2.5f, 3.6f, -23.5f), "CaveRock", false);
             NoNav(Box("TunnelRoof", new Vector3(-2.5f, 3.6f, -28f), new Vector3(2.5f, 4.0f, -23.5f), "CaveRock"));
-            // The hill outside (big rocky lumps over the cave, no colliders needed on top)
-            Deco("HillA", new Vector3(0, 6f, -48.6f), new Vector3(40f, 12f, 40f), "CaveRock");
-            Box("HillFrontW", new Vector3(-20.1f, 0f, -28.5f), new Vector3(-2.5f, 6f, -24.1f), "CaveRock", false);
-            Box("HillFrontE", new Vector3(2.5f, 0f, -28.5f), new Vector3(20.1f, 6f, -24.1f), "CaveRock", false);
-            Deco("HillFrontTop", new Vector3(0, 5.2f, -26.3f), new Vector3(5f, 2.4f, 4.4f), "CaveRock");
-            Deco("HillB", new Vector3(-10, 9f, -50f), new Vector3(22f, 8f, 26f), "CaveRock");
-            Deco("HillC", new Vector3(12, 8.5f, -38f), new Vector3(18f, 6f, 20f), "Rock");
-            Deco("HillGrass", new Vector3(0, 12.05f, -48.6f), new Vector3(38f, 0.2f, 38f), "Grass");
+            // The hill: rocky lumps sitting ON TOP of the cave roof (y >= 7.6) so nothing covers the entrance or pokes
+            // into the cave. The front of the hill is two solid blocks either side of the entrance tunnel.
+            float top = ch + 0.6f;
+            Box("HillFrontW", new Vector3(-20.1f, 0f, -27.85f), new Vector3(-2.5f, top, -24.1f), "CaveRock", false);
+            Box("HillFrontE", new Vector3(2.5f, 0f, -27.85f), new Vector3(20.1f, top, -24.1f), "CaveRock", false);
+            Box("HillFrontTop", new Vector3(-2.5f, 4.0f, -27.85f), new Vector3(2.5f, top, -24.1f), "CaveRock", false);
+            Box("HillTop", new Vector3(-20.1f, top, -63f), new Vector3(20.1f, top + 3.4f, -24.1f), "CaveRock", false);
+            Box("HillB", new Vector3(-17f, top + 3.4f, -58f), new Vector3(-2f, top + 7f, -38f), "Rock", false);
+            Box("HillC", new Vector3(3f, top + 3.4f, -50f), new Vector3(16f, top + 5.5f, -32f), "CaveRock", false);
+            Deco("HillGrass", new Vector3(0, top + 3.42f, -43.5f), new Vector3(39.6f, 0.04f, 38.4f), "Grass");
+            Deco("HillGrassB", new Vector3(-9.5f, top + 7.02f, -48f), new Vector3(14.6f, 0.04f, 19.6f), "Grass");
+            // Side walls of the hill, so the cave's sides look like hillside rather than thin walls
+            Box("HillSideW", new Vector3(-20.1f, 0f, -63f), new Vector3(-16.15f, top, -27.85f), "CaveRock", false);
+            Box("HillSideE", new Vector3(16.15f, 0f, -63f), new Vector3(20.1f, top, -27.85f), "CaveRock", false);
             // Entrance frame and sign
             Deco("Beam", new Vector3(-2.2f, 1.8f, -23.4f), new Vector3(0.35f, 3.6f, 0.35f), "Wood");
             Deco("Beam", new Vector3(2.2f, 1.8f, -23.4f), new Vector3(0.35f, 3.6f, 0.35f), "Wood");

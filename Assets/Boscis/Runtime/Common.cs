@@ -143,8 +143,31 @@ namespace Boscis
             tm.alignment = TextAlignment.Center;
             tm.color = color;
             tm.text = text;
-            go.GetComponent<MeshRenderer>().sharedMaterial = Font.material;
+            go.GetComponent<MeshRenderer>().sharedMaterial = TextMaterial;
             return tm;
+        }
+
+        static Material _textMat;
+        /// <summary>
+        /// Unity's font material draws text on top of everything (that's why you could read boards through walls).
+        /// This copy is depth-tested, so walls hide it.
+        /// </summary>
+        public static Material TextMaterial
+        {
+            get
+            {
+                if (_textMat != null) return _textMat;
+                _textMat = new Material(Font.material) { name = "WorldText" };
+                _textMat.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.LessEqual);
+                _textMat.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.LessEqual);
+                return _textMat;
+            }
+        }
+
+        /// <summary>On-screen text (HUD, crosshair) stays on top of everything.</summary>
+        public static void AlwaysOnTop(TextMesh t)
+        {
+            if (t != null) t.GetComponent<MeshRenderer>().sharedMaterial = Font.material;
         }
 
         /// <summary>Loads a model from Resources/Models and paints each part by the prefix of its name.</summary>

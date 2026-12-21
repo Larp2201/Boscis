@@ -58,6 +58,14 @@ namespace Boscis
             if (cam != null) cam.backgroundColor = Sky;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = Ambient;
+            // Changing ambientLight from code doesn't refresh the lighting probe URP reads, which left every face
+            // that's away from the sun pitch black. Set the probe directly: soft light from the sky, a bit less from below.
+            var sh = new UnityEngine.Rendering.SphericalHarmonicsL2();
+            Color amb = Ambient.linear;
+            sh.AddAmbientLight(amb * 0.8f);
+            sh.AddDirectionalLight(Vector3.down, amb * 0.45f, 1f);   // light coming down from the sky (lights tops)
+            RenderSettings.ambientProbe = sh;
+            RenderSettings.ambientIntensity = 1f;
             RenderSettings.fog = Fog;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = FogColor;

@@ -51,6 +51,8 @@ namespace Boscis
             _objective.alignment = TextAlignment.Left;
             _hud.gameObject.layer = Layers.HudOnly;
             _objective.gameObject.layer = Layers.HudOnly;
+            Make.AlwaysOnTop(_hud);
+            Make.AlwaysOnTop(_objective);
             GoHub();
             ShowHud("Welcome to Boscis!\n" + (Player.InVR ? "Push the ground with your hands to move." : "Click to play. WASD + mouse. Esc frees the mouse."), 6f);
         }
