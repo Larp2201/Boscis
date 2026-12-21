@@ -1,4 +1,4 @@
-name: Build Boscis for Quest
+name: Build Boscis
 
 on:
   push:
@@ -13,14 +13,16 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-  group: quest-build
+  group: boscis-build
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build APK
+  quest:
+    name: Quest APK
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -36,12 +38,17 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      - name: Build settings for Unity
+        run: |
+          echo "${{ github.run_number }}" > build-number.txt
+          echo "${{ vars.BOSCIS_UNITY_PROJECT_ID }}" > unity-cloud-project-id.txt
+
       - name: Cache Unity Library folder
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-Android-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: Library-Android-
+          key: Library-Android-v2-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-Android-v2-
 
       - name: Build with Unity
         uses: game-ci/unity-builder@v6
@@ -66,10 +73,66 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.${{ github.run_number }}
-          name: Boscis v0.1.${{ github.run_number }}
+          tag_name: v0.2.${{ github.run_number }}
+          name: Boscis v0.2.${{ github.run_number }}
           body: |
-            Boscis test build for Meta Quest 2 / 3.
+            Boscis for Meta Quest 2 / 3.
             Install: download Boscis.apk below, then drag it onto your headset in SideQuest.
+            No install: play in the browser (PC or Quest browser) at https://larp2201.github.io/Boscis/
             By: Jay Mccue/Larpfx
           files: build/Android/*.apk
+
+  web:
+    name: Browser version (PC + Quest browser)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v2.0.0
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+
+      - name: Build settings for Unity
+        run: |
+          echo "${{ github.run_number }}" > build-number.txt
+          echo "${{ vars.BOSCIS_UNITY_PROJECT_ID }}" > unity-cloud-project-id.txt
+
+      - name: Cache Unity Library folder
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-WebGL-v2-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-WebGL-v2-
+
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: WebGL
+          buildName: Boscis
+          buildMethod: Boscis.EditorTools.BoscisBuild.BuildWeb
+          versioning: None
+
+      - name: Package the site
+        run: |
+          ls -la build/WebGL/Boscis
+          touch build/WebGL/Boscis/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/WebGL/Boscis
+
+      - name: Publish to GitHub Pages
+        uses: actions/deploy-pages@v4

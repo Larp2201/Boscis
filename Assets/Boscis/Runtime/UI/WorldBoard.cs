@@ -6,7 +6,7 @@ using UnityEngine.XR;
 namespace Boscis
 {
     /// <summary>
-    /// A board on a wall with text and buttons you press by poking them with a hand.
+    /// A board with text and buttons. VR: poke buttons with a hand. PC: aim and left-click (or E).
     /// Local space: +Z is the front (towards the player), x right, y up, metres.
     /// </summary>
     public class WorldBoard : MonoBehaviour
@@ -15,19 +15,20 @@ namespace Boscis
         readonly List<PokeButton> _buttons = new List<PokeButton>();
         Transform _content;
         public Vector2 Size { get; private set; }
+        public TextMesh Title { get; private set; }
 
-        public static WorldBoard Create(Pose spot, Vector2 size, string title)
+        public static WorldBoard Create(Pose spot, Vector2 size, string title, bool solid = true, Transform parent = null)
         {
             var go = new GameObject("Board_" + title);
+            if (parent != null) go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(spot.position, spot.rotation);
             var b = go.AddComponent<WorldBoard>();
             b.Size = size;
-            // Backing you can lean on / climb (part of the world).
-            var back = Make.Box(go.transform, "Backing", new Vector3(0, 0, 0.03f), new Vector3(size.x, size.y, 0.06f), "Board");
-            back.layer = Layers.World;
-            Make.Box(go.transform, "Frame", new Vector3(0, size.y / 2 + 0.03f, 0.05f), new Vector3(size.x + 0.06f, 0.06f, 0.1f), "Trim");
-            Make.Box(go.transform, "Frame", new Vector3(0, -size.y / 2 - 0.03f, 0.05f), new Vector3(size.x + 0.06f, 0.06f, 0.1f), "Trim");
-            b.Label(title, new Vector2(0, size.y / 2 - 0.12f), 0.11f, new Color(1f, 0.85f, 0.3f));
+            var back = Make.Box(go.transform, "Backing", new Vector3(0, 0, 0.03f), new Vector3(size.x, size.y, 0.06f), "Board", 0f, true, 0.025f);
+            back.layer = solid ? Layers.World : Layers.Actor;
+            var frame = Make.Box(go.transform, "Frame", new Vector3(0, size.y / 2 + 0.03f, 0.04f), new Vector3(size.x + 0.08f, 0.07f, 0.09f), "Trim", 0f, solid, 0.03f);
+            frame.layer = back.layer;
+            b.Title = b.Label(title, new Vector2(0, size.y / 2 - 0.13f), 0.12f, new Color(1f, 0.85f, 0.3f));
             b._content = new GameObject("Content").transform;
             b._content.SetParent(go.transform, false);
             return b;
@@ -44,10 +45,13 @@ namespace Boscis
 
         public PokeButton AddButton(string label, Vector2 pos, Vector2 size, Action onPress)
         {
-            var go = Make.Box(_content, "Button", new Vector3(pos.x, pos.y, 0.085f), new Vector3(size.x, size.y, 0.05f), "Button", 0f, false);
+            var go = Make.Box(_content, "Button", new Vector3(pos.x, pos.y, 0.085f), new Vector3(size.x, size.y, 0.05f), "Button", 0f, false, 0.02f);
             go.layer = Layers.Actor;
+            var col = go.AddComponent<BoxCollider>();
+            col.size = new Vector3(size.x, size.y, 0.05f);
+            col.isTrigger = true;
             var btn = go.AddComponent<PokeButton>();
-            btn.Init(this, label, size, onPress);
+            btn.Init(label, size, onPress);
             _buttons.Add(btn);
             return btn;
         }
@@ -64,20 +68,32 @@ namespace Boscis
     {
         public TextMesh Text { get; private set; }
         public bool Interactable = true;
-
         public Action OnPress { get; set; }
+
         Renderer _renderer;
         float _cooldown;
         bool _wasInside;
         string _mat = "Button";
+        Vector2 _size;
 
-        public void Init(WorldBoard board, string label, Vector2 size, Action onPress)
+        public void Init(string label, Vector2 size, Action onPress)
         {
             OnPress = onPress;
+            _size = size;
             _renderer = GetComponent<Renderer>();
             Text = Make.Text(transform.parent, label, transform.localPosition + new Vector3(0, 0, 0.03f),
-                             Mathf.Min(0.07f, size.y * 0.5f), Color.white);
+                             Mathf.Min(0.075f, size.y * 0.45f), Color.white);
             Text.transform.localRotation = Quaternion.Euler(0, 180f, 0);
+            FitText();
+        }
+
+        void FitText()
+        {
+            // Shrink long labels so they fit on the button.
+            if (Text == null) return;
+            float approxWidth = Text.text.Length * Text.characterSize * 6.4f * 0.55f;
+            float max = _size.x * 0.92f;
+            if (approxWidth > max && approxWidth > 0f) Text.characterSize *= max / approxWidth;
         }
 
         public void SetStyle(string mat)
@@ -86,32 +102,43 @@ namespace Boscis
             if (_renderer != null) _renderer.sharedMaterial = Palette.Mat(mat);
         }
 
-        public void SetLabel(string label) { if (Text != null) Text.text = label; }
+        public void SetLabel(string label)
+        {
+            if (Text == null) return;
+            Text.characterSize = Mathf.Min(0.075f, _size.y * 0.45f) / 6.4f;
+            Text.text = label;
+            FitText();
+        }
+
+        public void Press(XRNode hand)
+        {
+            if (!Interactable || _cooldown > 0f) return;
+            _cooldown = 0.3f;
+            XRInputs.Buzz(hand, 0.5f, 0.05f);
+            Sfx.Play(Sfx.Click, transform.position, 0.5f);
+            if (isActiveAndEnabled) StartCoroutine(Flash());
+            OnPress?.Invoke();
+        }
 
         void Update()
         {
             _cooldown -= Time.deltaTime;
             var player = Game.Instance != null ? Game.Instance.Player : null;
-            if (player == null) return;
+            if (player == null || !player.InVR) { _wasInside = false; return; }
             bool left = Inside(player.LeftHandVisual.position);
             bool right = Inside(player.RightHandVisual.position);
             bool inside = left || right;
-            if (inside && !_wasInside && _cooldown <= 0f && Interactable)
-            {
-                _cooldown = 0.35f;
-                XRInputs.Buzz(left ? XRNode.LeftHand : XRNode.RightHand, 0.5f, 0.05f);
-                StartCoroutine(Flash());
-                OnPress?.Invoke();
-            }
+            if (inside && !_wasInside) Press(left ? XRNode.LeftHand : XRNode.RightHand);
             _wasInside = inside;
         }
 
         bool Inside(Vector3 world)
         {
-            // In the button's own (scaled) space the cube is -0.5..0.5. Allow a little slack in depth for the hand.
+            // The button mesh is built at real size (unscaled), so local space is metres (times any board scale).
             Vector3 p = transform.InverseTransformPoint(world);
-            float depthSlack = 0.08f / Mathf.Max(0.001f, transform.lossyScale.z);
-            return Mathf.Abs(p.x) <= 0.5f && Mathf.Abs(p.y) <= 0.5f && p.z >= -0.5f - depthSlack && p.z <= 0.5f + depthSlack;
+            float hx = _size.x * 0.5f, hy = _size.y * 0.5f;
+            float slack = 0.08f / Mathf.Max(0.001f, transform.lossyScale.z);
+            return Mathf.Abs(p.x) <= hx && Mathf.Abs(p.y) <= hy && p.z >= -0.025f - slack && p.z <= 0.025f + slack;
         }
 
         System.Collections.IEnumerator Flash()

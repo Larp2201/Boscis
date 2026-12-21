@@ -4,30 +4,43 @@ using UnityEngine.XR;
 
 namespace Boscis
 {
-    /// <summary>Anything you can pick up and throw (ripped noses, props).</summary>
+    /// <summary>Anything you can pick up and throw (ripped noses and arms, props).</summary>
     [RequireComponent(typeof(Rigidbody))]
     public class Grabbable : MonoBehaviour
     {
         public Rigidbody Body { get; private set; }
-        public HandGrab HeldBy { get; set; }
-        public float despawnAfter = 90f;
+        public Grabber HeldBy { get; set; }
+        public float despawnAfter = 120f;
+        public bool Frozen;
         float _age;
 
         void Awake() => Body = GetComponent<Rigidbody>();
 
         void Update()
         {
-            if (HeldBy != null) { _age = 0; return; }
+            if (HeldBy != null || despawnAfter <= 0) { _age = 0; return; }
             _age += Time.deltaTime;
-            if (despawnAfter > 0 && _age > despawnAfter) Destroy(gameObject);
+            if (_age > despawnAfter) Destroy(gameObject);
+        }
+
+        public static Grabbable MakeProp(GameObject go, float mass)
+        {
+            var body = go.GetComponent<Rigidbody>();
+            if (body == null) body = go.AddComponent<Rigidbody>();
+            body.mass = mass;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            var g = go.GetComponent<Grabbable>();
+            return g != null ? g : go.AddComponent<Grabbable>();
         }
     }
 
-    /// <summary>A body part that comes off when grabbed (noses for now; arms later for Sandbox).</summary>
+    /// <summary>A body part that comes off when grabbed (noses and arms).</summary>
     public class Rippable : MonoBehaviour
     {
         public System.Action<Rippable> Ripped;
         public bool IsRipped { get; private set; }
+        public bool IsLimb;
 
         public Grabbable Rip()
         {
@@ -35,40 +48,34 @@ namespace Boscis
             IsRipped = true;
             var t = transform;
             Vector3 attach = t.position;
+            Vector3 outward = (t.position - (t.parent != null ? t.parent.position : t.position));
+            if (outward.sqrMagnitude < 1e-4f) outward = t.forward;
 
-            // Stump left behind.
-            if (Settings.Gore)
-            {
-                var stump = Make.Shape(PrimitiveType.Sphere, t.parent, "Stump", Vector3.zero, Vector3.one, "MonsterEye");
-                stump.transform.position = attach;
-                stump.transform.rotation = t.rotation;
-                stump.transform.localScale = Vector3.one;
-                float s = 0.06f / Mathf.Max(0.0001f, stump.transform.lossyScale.x);
-                stump.transform.localScale = Vector3.one * s;
-            }
-            Gore.Splat(attach, t.forward);
+            Gore.Wound(t.parent, attach, outward.normalized, IsLimb ? 0.07f : 0.05f);
+            Gore.Burst(attach, outward.normalized, IsLimb ? 70 : 45);
 
             t.SetParent(null, true);
             foreach (var c in GetComponents<Collider>()) Destroy(c);
+            var r = GetComponentInChildren<Renderer>();
             var col = gameObject.AddComponent<SphereCollider>();
-            var r = GetComponent<Renderer>();
             if (r != null)
             {
                 col.center = t.InverseTransformPoint(r.bounds.center);
-                col.radius = Mathf.Max(0.03f, r.bounds.extents.magnitude * 0.5f / Mathf.Max(0.0001f, t.lossyScale.x));
+                col.radius = Mathf.Max(0.03f, r.bounds.extents.magnitude * 0.6f / Mathf.Max(0.0001f, t.lossyScale.x));
             }
-            Layers.SetRecursive(gameObject, Layers.Actor);
-            var body = gameObject.AddComponent<Rigidbody>();
-            body.mass = 0.2f;
-            body.interpolation = RigidbodyInterpolation.Interpolate;
-            var g = gameObject.AddComponent<Grabbable>();
+            Layers.SetRecursive(gameObject, Layers.World);
+            var g = Grabbable.MakeProp(gameObject, IsLimb ? 0.6f : 0.2f);
+            if (Save.Gore) gameObject.AddComponent<Dripper>();
             Ripped?.Invoke(this);
             return g;
         }
     }
 
-    /// <summary>Grip to grab: rips off anything rippable in reach, otherwise picks up grabbables.</summary>
-    public class HandGrab : MonoBehaviour
+    /// <summary>
+    /// One hand's grabbing. VR: squeeze grip near something. PC: right-click (or F) on what you aim at.
+    /// Rippable parts come off; Grabbables get picked up and thrown when you let go.
+    /// </summary>
+    public class Grabber : MonoBehaviour
     {
         public XRNode Node { get; private set; }
         public Grabbable Held { get; private set; }
@@ -78,7 +85,7 @@ namespace Boscis
         bool _wasGripping;
         Vector3 _lastPos;
         readonly Queue<Vector3> _vels = new Queue<Vector3>();
-        static readonly Collider[] Hits = new Collider[16];
+        static readonly Collider[] Hits = new Collider[24];
 
         public void Init(XRNode node, PlayerRig rig) { Node = node; _rig = rig; _lastPos = transform.position; }
 
@@ -92,34 +99,63 @@ namespace Boscis
             Velocity = sum / _vels.Count;
             _lastPos = transform.position;
 
-            bool gripping = XRInputs.Grip(Node) > 0.6f;
-            if (gripping && !_wasGripping) TryGrab();
-            if (!gripping && _wasGripping) Drop();
-            _wasGripping = gripping;
+            if (_rig.InVR)
+            {
+                bool gripping = XRInputs.Grip(Node) > 0.6f;
+                if (gripping && !_wasGripping && !_rig.Tools.HandBusy(Node)) TryGrabNear();
+                if (!gripping && _wasGripping) Drop();
+                _wasGripping = gripping;
+            }
+            else if (Node == XRNode.RightHand && !Computer.Typing && !_rig.Tools.MenuOpen)
+            {
+                bool grabKey = Keys.MouseDown(1) || Keys.Down(KeyCode.F);
+                if (grabKey)
+                {
+                    if (Held != null) Drop();
+                    else if (_rig.Tools.Current == ToolKind.Hands) TryGrabAimed();
+                }
+                // Left click while holding something throws it.
+                if (Held != null && Keys.MouseDown(0)) Drop();
+            }
 
             if (Held != null)
             {
-                Held.transform.position = transform.position;
-                Held.transform.rotation = transform.rotation;
+                Vector3 hold = _rig.InVR ? transform.position : _rig.Camera.transform.TransformPoint(new Vector3(0.15f, -0.15f, 0.7f));
+                Held.Body.MovePosition(hold);
+                Held.Body.MoveRotation(transform.rotation);
             }
         }
 
-        void TryGrab()
+        void TryGrabNear()
         {
-            int n = Physics.OverlapSphereNonAlloc(transform.position, 0.14f, Hits, Layers.ActorMask, QueryTriggerInteraction.Collide);
+            int n = Physics.OverlapSphereNonAlloc(transform.position, 0.14f, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
+            Grab(Hits, n, transform.position);
+        }
+
+        void TryGrabAimed()
+        {
+            RaycastHit hit;
+            if (!Physics.Raycast(_rig.AimRay, out hit, 3f, Layers.AllButPlayer, QueryTriggerInteraction.Collide)) return;
+            _rig.Punch();
+            int n = Physics.OverlapSphereNonAlloc(hit.point, 0.2f, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
+            Grab(Hits, n, hit.point);
+        }
+
+        void Grab(Collider[] hits, int n, Vector3 at)
+        {
             Grabbable best = null;
             float bestD = float.MaxValue;
             for (int i = 0; i < n; i++)
             {
-                var rip = Hits[i].GetComponentInParent<Rippable>();
+                var rip = hits[i].GetComponentInParent<Rippable>();
                 if (rip != null && !rip.IsRipped)
                 {
                     var g = rip.Rip();
-                    if (g != null) { Hold(g); XRInputs.Buzz(Node, 0.8f, 0.12f); return; }
+                    if (g != null) { Hold(g); XRInputs.Buzz(Node, 0.9f, 0.15f); return; }
                 }
-                var grab = Hits[i].GetComponentInParent<Grabbable>();
+                var grab = hits[i].GetComponentInParent<Grabbable>();
                 if (grab == null || grab.HeldBy != null) continue;
-                float d = (grab.transform.position - transform.position).sqrMagnitude;
+                float d = (grab.transform.position - at).sqrMagnitude;
                 if (d < bestD) { bestD = d; best = grab; }
             }
             if (best != null) { Hold(best); XRInputs.Buzz(Node, 0.4f, 0.05f); }
@@ -130,6 +166,7 @@ namespace Boscis
             Held = g;
             g.HeldBy = this;
             g.Body.isKinematic = true;
+            g.Frozen = false;
         }
 
         public void Drop()
@@ -137,50 +174,10 @@ namespace Boscis
             if (Held == null) return;
             var g = Held;
             Held = null;
+            if (g == null) return;
             g.HeldBy = null;
             g.Body.isKinematic = false;
-            g.Body.linearVelocity = Velocity * 1.2f;
-        }
-    }
-
-    /// <summary>Cartoon gore: a quick red splat (or a dust puff with gore turned off).</summary>
-    public static class Gore
-    {
-        static ParticleSystem _blood, _dust;
-
-        public static void Splat(Vector3 pos, Vector3 dir, int amount = 24)
-        {
-            var ps = Settings.Gore ? (_blood != null ? _blood : (_blood = MakeSystem("Blood"))) : (_dust != null ? _dust : (_dust = MakeSystem("Dust")));
-            ps.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir.sqrMagnitude > 0.001f ? dir : Vector3.up));
-            ps.Emit(Settings.Gore ? amount : amount / 2);
-        }
-
-        static ParticleSystem MakeSystem(string mat)
-        {
-            var go = new GameObject("Fx_" + mat);
-            Object.DontDestroyOnLoad(go);
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.playOnAwake = false;
-            main.loop = false;
-            main.maxParticles = 300;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.2f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3.5f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.06f);
-            main.gravityModifier = mat == "Blood" ? 1.2f : 0.1f;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            var emission = ps.emission;
-            emission.enabled = false;
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 40f;
-            shape.radius = 0.02f;
-            var r = go.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterial = Palette.Mat(mat);
-            r.renderMode = ParticleSystemRenderMode.Mesh;
-            r.mesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
-            return ps;
+            g.Body.linearVelocity = _rig.InVR ? Velocity * 1.3f : _rig.Camera.transform.forward * 9f + Vector3.up * 1.5f;
         }
     }
 }

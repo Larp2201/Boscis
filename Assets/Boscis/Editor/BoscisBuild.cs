@@ -13,7 +13,6 @@ using UnityEditor.XR.OpenXR.Features;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.SceneManagement;
 using UnityEngine.XR.Management;
 using UnityEngine.XR.OpenXR;
 using UnityEngine.XR.OpenXR.Features;
@@ -23,57 +22,55 @@ using UnityEngine.XR.OpenXR.Features.MetaQuestSupport;
 namespace Boscis.EditorTools
 {
     /// <summary>
-    /// Sets up the whole project from code and builds the Quest APK.
-    /// GitHub Actions calls BuildQuest(); in the Editor use the Boscis menu.
+    /// Sets up the whole project from code and builds it. GitHub Actions calls BuildQuest() (APK) and BuildWeb()
+    /// (browser version with WebXR). In the Editor use the Boscis menu.
     /// </summary>
     public static class BoscisBuild
     {
         const string BootScenePath = "Assets/Scenes/Boot.unity";
         const string SettingsFolder = "Assets/Boscis/Settings";
         const string MaterialFolder = "Assets/Boscis/Resources/Materials";
-        const string ApkPath = "build/Android/Boscis.apk";
         const string AppId = "com.larpfx.boscis";
-
-        [MenuItem("Boscis/Configure Project")]
-        public static void ConfigureProject()
-        {
-            Log("Configuring project");
-            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
-                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
-
-            EnsureFolder(SettingsFolder);
-            ConfigurePlayer();
-            ConfigureRenderPipeline();
-            CreateMaterials();
-            ConfigureXR();
-            CreateBootScene();
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            FixOpenXRIssues();
-            AssetDatabase.SaveAssets();
-            Log("Configure done");
-        }
+        const string WebXRPackage = "com.de-panther.webxr";
+        const string WebTemplate = "WebXRFullView2020";
 
         [MenuItem("Boscis/Build Quest APK")]
-        public static void BuildQuest()
+        public static void BuildQuest() => Build(BuildTarget.Android, BuildTargetGroup.Android, "build/Android/Boscis.apk");
+
+        [MenuItem("Boscis/Build Browser Version")]
+        public static void BuildWeb() => Build(BuildTarget.WebGL, BuildTargetGroup.WebGL, "build/WebGL/Boscis");
+
+        static void Build(BuildTarget target, BuildTargetGroup group, string output)
         {
             try
             {
-                ConfigureProject();
-                string apk = Path.Combine(ProjectRoot, ApkPath);
-                Directory.CreateDirectory(Path.GetDirectoryName(apk));
-                var options = new BuildPlayerOptions
+                Log($"Configuring for {target}");
+                if (EditorUserBuildSettings.activeBuildTarget != target)
+                    EditorUserBuildSettings.SwitchActiveBuildTarget(group, target);
+                EnsureFolder(SettingsFolder);
+                ConfigureCommon();
+                ConfigureRenderPipeline();
+                CreateMaterials();
+                if (target == BuildTarget.Android) { ConfigureAndroid(); ConfigureXR(group, typeof(OpenXRLoader).FullName); ConfigureOpenXR(); }
+                else { ConfigureWeb(); ConfigureXR(group, "WebXR.WebXRLoader"); }
+                CreateBootScene();
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+                if (target == BuildTarget.Android) FixOpenXRIssues();
+                AssetDatabase.SaveAssets();
+
+                string path = Path.Combine(ProjectRoot, output);
+                Directory.CreateDirectory(target == BuildTarget.Android ? Path.GetDirectoryName(path) : path);
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { BootScenePath },
-                    locationPathName = apk,
-                    target = BuildTarget.Android,
-                    targetGroup = BuildTargetGroup.Android,
+                    locationPathName = path,
+                    target = target,
+                    targetGroup = group,
                     options = BuildOptions.None,
-                };
-                BuildReport report = BuildPipeline.BuildPlayer(options);
+                });
                 Log($"Build result: {report.summary.result}, size {report.summary.totalSize} bytes, errors {report.summary.totalErrors}");
-                if (report.summary.result != BuildResult.Succeeded)
-                    throw new Exception("Build failed: " + report.summary.result);
+                if (report.summary.result != BuildResult.Succeeded) throw new Exception("Build failed: " + report.summary.result);
                 if (Application.isBatchMode) EditorApplication.Exit(0);
             }
             catch (Exception e)
@@ -84,41 +81,113 @@ namespace Boscis.EditorTools
             }
         }
 
-        // ---------------------------------------------------------------- player
+        // ---------------------------------------------------------------- player settings
 
-        static void ConfigurePlayer()
+        static void ConfigureCommon()
         {
-            var android = NamedBuildTarget.Android;
             PlayerSettings.companyName = "Larpfx";
             PlayerSettings.productName = "Boscis";
-            PlayerSettings.SetApplicationIdentifier(android, AppId);
-            PlayerSettings.bundleVersion = "0.1." + (Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER") ?? "0");
-            int code;
-            if (int.TryParse(Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER"), out code))
-                PlayerSettings.Android.bundleVersionCode = code;
+            string run = BuildNumber();
+            PlayerSettings.bundleVersion = "0.2." + run;
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            QualitySettings.vSyncCount = 0;
+            QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
+            QualitySettings.antiAliasing = 0;
 
+            // Multiplayer: the Unity Cloud project (Lobby + Relay) comes from the repo variable BOSCIS_UNITY_PROJECT_ID.
+            string projectId = Environment.GetEnvironmentVariable("BOSCIS_UNITY_PROJECT_ID");
+            if (string.IsNullOrEmpty(projectId))
+            {
+                string file = Path.Combine(ProjectRoot, "unity-cloud-project-id.txt");
+                if (File.Exists(file)) projectId = File.ReadAllText(file).Trim();
+            }
+            if (!string.IsNullOrEmpty(projectId))
+            {
+                var ps = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset").FirstOrDefault();
+                if (ps != null)
+                {
+                    var so = new SerializedObject(ps);
+                    var p = so.FindProperty("cloudProjectId");
+                    if (p != null) { p.stringValue = projectId; so.ApplyModifiedProperties(); Log("Unity Cloud project id set"); }
+                }
+            }
+            else Log("No Unity Cloud project id: multiplayer will say it isn't set up yet");
+
+            // Keep linear fog and the TextMesh shader in builds (they're only used from code).
+            var gs = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset").FirstOrDefault();
+            if (gs != null)
+            {
+                var so = new SerializedObject(gs);
+                SetInt(so, "m_FogStripping", 1);
+                SetBoolProp(so, "m_FogKeepLinear", true);
+                var always = so.FindProperty("m_AlwaysIncludedShaders");
+                var textShader = Shader.Find("GUI/Text Shader");
+                if (always != null && textShader != null)
+                {
+                    bool has = false;
+                    for (int i = 0; i < always.arraySize; i++)
+                        if (always.GetArrayElementAtIndex(i).objectReferenceValue == textShader) has = true;
+                    if (!has)
+                    {
+                        always.InsertArrayElementAtIndex(always.arraySize);
+                        always.GetArrayElementAtIndex(always.arraySize - 1).objectReferenceValue = textShader;
+                    }
+                }
+                so.ApplyModifiedProperties();
+            }
+        }
+
+        static void ConfigureAndroid()
+        {
+            var android = NamedBuildTarget.Android;
+            PlayerSettings.SetApplicationIdentifier(android, AppId);
+            int code;
+            if (int.TryParse(BuildNumber(), out code) && code > 0) PlayerSettings.Android.bundleVersionCode = code;
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel32;
-            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.GameActivity; // required by OpenXR on Unity 6
-            PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.GameActivity;
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan });
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
-
-            // Fixed signing key so new versions install over old ones on the Quest.
             PlayerSettings.Android.useCustomKeystore = true;
             PlayerSettings.Android.keystoreName = Path.Combine(ProjectRoot, "Signing", "boscis-sideload.keystore");
             PlayerSettings.Android.keystorePass = "boscis-sideload";
             PlayerSettings.Android.keyaliasName = "boscis";
             PlayerSettings.Android.keyaliasPass = "boscis-sideload";
+        }
 
-            // Input handling is left at Unity's default: changing it mid-session makes the editor and player
-            // compile differently ("script class layout is incompatible"). The game reads controllers through
-            // UnityEngine.XR.InputDevices, which works with either setting.
+        static void ConfigureWeb()
+        {
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true; // GitHub Pages doesn't send gzip headers
+            PlayerSettings.WebGL.dataCaching = false;
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            PlayerSettings.runInBackground = true;
+            // WebXR's page template ("Enter VR" button) copied from the package into Assets/WebGLTemplates.
+            var info = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/" + WebXRPackage);
+            if (info != null)
+            {
+                string src = Path.Combine(info.resolvedPath, "Hidden~", "WebGLTemplates", WebTemplate);
+                string dst = Path.Combine(ProjectRoot, "Assets", "WebGLTemplates", WebTemplate);
+                if (Directory.Exists(src))
+                {
+                    CopyDir(src, dst);
+                    AssetDatabase.Refresh();
+                    PlayerSettings.WebGL.template = "PROJECT:" + WebTemplate;
+                    Log("WebXR template: " + WebTemplate);
+                }
+                else Log("WebXR template folder missing: " + src);
+            }
+            else Log("WebXR package not found - building without the VR button");
+        }
 
-            QualitySettings.vSyncCount = 0;
-            QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
+        static void CopyDir(string src, string dst)
+        {
+            Directory.CreateDirectory(dst);
+            foreach (var f in Directory.GetFiles(src))
+                if (!f.EndsWith(".meta")) File.Copy(f, Path.Combine(dst, Path.GetFileName(f)), true);
+            foreach (var d in Directory.GetDirectories(src)) CopyDir(d, Path.Combine(dst, Path.GetFileName(d)));
         }
 
         // ---------------------------------------------------------------- rendering
@@ -136,11 +205,12 @@ namespace Boscis.EditorTools
             asset.msaaSampleCount = 4;
             asset.renderScale = 1f;
             var so = new SerializedObject(asset);
-            SetBool(so, "m_SupportsHDR", false);
-            SetBool(so, "m_MainLightShadowsSupported", false);
-            SetBool(so, "m_AdditionalLightShadowsSupported", false);
-            SetBool(so, "m_SupportsCameraDepthTexture", false);
-            SetBool(so, "m_SupportsCameraOpaqueTexture", false);
+            SetBoolProp(so, "m_SupportsHDR", false);
+            SetBoolProp(so, "m_MainLightShadowsSupported", false);
+            SetBoolProp(so, "m_AdditionalLightShadowsSupported", false);
+            SetBoolProp(so, "m_RequireDepthTexture", false);
+            SetBoolProp(so, "m_RequireOpaqueTexture", false);
+            SetInt(so, "m_AdditionalLightsPerObjectLimit", 4);
             so.ApplyModifiedProperties();
             EditorUtility.SetDirty(asset);
 
@@ -154,11 +224,16 @@ namespace Boscis.EditorTools
             QualitySettings.SetQualityLevel(current, false);
         }
 
-        static void SetBool(SerializedObject so, string field, bool value)
+        static void SetBoolProp(SerializedObject so, string field, bool value)
         {
             var p = so.FindProperty(field);
             if (p != null) p.boolValue = value;
-            else Log("URP field not found: " + field);
+        }
+
+        static void SetInt(SerializedObject so, string field, int value)
+        {
+            var p = so.FindProperty(field);
+            if (p != null) p.intValue = value;
         }
 
         static void CreateMaterials()
@@ -168,11 +243,7 @@ namespace Boscis.EditorTools
             {
                 string path = $"{MaterialFolder}/{kv.Key}.mat";
                 var shader = Shader.Find(Palette.ShaderFor(kv.Value.Kind));
-                if (shader == null)
-                {
-                    Debug.LogError("[Boscis] Missing shader " + Palette.ShaderFor(kv.Value.Kind));
-                    continue;
-                }
+                if (shader == null) { Debug.LogError("[Boscis] Missing shader " + Palette.ShaderFor(kv.Value.Kind)); continue; }
                 var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (mat == null)
                 {
@@ -181,15 +252,25 @@ namespace Boscis.EditorTools
                 }
                 mat.shader = shader;
                 mat.SetColor("_BaseColor", kv.Value.Color);
-                if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.15f);
                 mat.enableInstancing = true;
+                if (kv.Value.Kind == Palette.Kind.Lit)
+                {
+                    float s = kv.Value.Smooth;
+                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", s);
+                    if (s > 0.3f && mat.HasProperty("_SpecColor"))
+                    {
+                        mat.EnableKeyword("_SPECULAR_COLOR");
+                        mat.SetColor("_SpecColor", Color.white * (0.15f + s * 0.35f));
+                    }
+                    else mat.DisableKeyword("_SPECULAR_COLOR");
+                }
                 EditorUtility.SetDirty(mat);
             }
         }
 
         // ---------------------------------------------------------------- XR
 
-        static void ConfigureXR()
+        static void ConfigureXR(BuildTargetGroup group, string loader)
         {
             XRGeneralSettingsPerBuildTarget perTarget;
             EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey, out perTarget);
@@ -200,39 +281,27 @@ namespace Boscis.EditorTools
                 AssetDatabase.CreateAsset(perTarget, "Assets/XR/XRGeneralSettingsPerBuildTarget.asset");
                 EditorBuildSettings.AddConfigObject(XRGeneralSettings.k_SettingsKey, perTarget, true);
             }
-            if (!perTarget.HasSettingsForBuildTarget(BuildTargetGroup.Android))
-                perTarget.CreateDefaultSettingsForBuildTarget(BuildTargetGroup.Android);
-            if (!perTarget.HasManagerSettingsForBuildTarget(BuildTargetGroup.Android))
-                perTarget.CreateDefaultManagerSettingsForBuildTarget(BuildTargetGroup.Android);
-
-            var general = perTarget.SettingsForBuildTarget(BuildTargetGroup.Android);
+            if (!perTarget.HasSettingsForBuildTarget(group)) perTarget.CreateDefaultSettingsForBuildTarget(group);
+            if (!perTarget.HasManagerSettingsForBuildTarget(group)) perTarget.CreateDefaultManagerSettingsForBuildTarget(group);
+            var general = perTarget.SettingsForBuildTarget(group);
             general.InitManagerOnStart = true;
-            bool assigned = XRPackageMetadataStore.AssignLoader(general.AssignedSettings,
-                typeof(OpenXRLoader).FullName, BuildTargetGroup.Android);
-            Log("OpenXR loader assigned: " + assigned);
+            bool assigned = XRPackageMetadataStore.AssignLoader(general.AssignedSettings, loader, group);
+            Log($"XR loader {loader} for {group}: {assigned}");
             EditorUtility.SetDirty(perTarget);
             EditorUtility.SetDirty(general);
             AssetDatabase.SaveAssets();
+        }
 
+        static void ConfigureOpenXR()
+        {
             FeatureHelpers.RefreshFeatures(BuildTargetGroup.Android);
             var openxr = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
-            if (openxr == null)
-            {
-                Debug.LogError("[Boscis] OpenXR settings for Android not found");
-                return;
-            }
+            if (openxr == null) { Debug.LogError("[Boscis] OpenXR settings for Android not found"); return; }
             openxr.renderMode = OpenXRSettings.RenderMode.SinglePassInstanced;
             foreach (var feature in openxr.GetFeatures())
             {
-                bool want = feature is MetaQuestFeature
-                            || feature is OculusTouchControllerProfile
-                            || feature is MetaQuestTouchPlusControllerProfile;
-                if (want && !feature.enabled)
-                {
-                    feature.enabled = true;
-                    EditorUtility.SetDirty(feature);
-                }
-                if (want) Log("OpenXR feature on: " + feature.GetType().Name);
+                bool want = feature is MetaQuestFeature || feature is OculusTouchControllerProfile || feature is MetaQuestTouchPlusControllerProfile;
+                if (want && !feature.enabled) { feature.enabled = true; EditorUtility.SetDirty(feature); }
             }
             EditorUtility.SetDirty(openxr);
         }
@@ -265,14 +334,11 @@ namespace Boscis.EditorTools
             EnsureFolder("Assets/Scenes");
             if (!File.Exists(BootScenePath))
             {
-                // The game builds itself at runtime (Boscis.Bootstrap); this scene only needs to exist.
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 EditorSceneManager.SaveScene(scene, BootScenePath);
             }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootScenePath, true) };
         }
-
-        // ---------------------------------------------------------------- helpers
 
         static void EnsureFolder(string path)
         {
@@ -284,10 +350,18 @@ namespace Boscis.EditorTools
 
         static string ProjectRoot => Directory.GetParent(Application.dataPath).FullName;
 
+        /// <summary>GitHub's run number (from the environment, or build-number.txt written by the workflow).</summary>
+        static string BuildNumber()
+        {
+            string n = Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER");
+            string file = Path.Combine(ProjectRoot, "build-number.txt");
+            if (string.IsNullOrEmpty(n) && File.Exists(file)) n = File.ReadAllText(file).Trim();
+            return string.IsNullOrEmpty(n) ? "0" : n;
+        }
         static void Log(string msg) => Debug.Log("[Boscis] " + msg);
     }
 
-    /// <summary>Models come in without materials; the game paints them by part name.</summary>
+    /// <summary>Models come in without materials (the game paints them by part name) and stay readable.</summary>
     class BoscisModelImport : AssetPostprocessor
     {
         void OnPreprocessModel()

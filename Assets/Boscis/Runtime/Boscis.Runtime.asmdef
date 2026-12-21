@@ -1,0 +1,26 @@
+{
+    "name": "Boscis.Runtime",
+    "rootNamespace": "Boscis",
+    "references": [
+        "Boscis.Core",
+        "WebXR",
+        "Unity.AI.Navigation",
+        "Unity.InputSystem",
+        "Unity.XR.Management",
+        "Unity.Collections",
+        "Unity.Networking.Transport",
+        "Unity.Services.Core",
+        "Unity.Services.Authentication",
+        "Unity.Services.Lobbies",
+        "Unity.Services.Relay"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

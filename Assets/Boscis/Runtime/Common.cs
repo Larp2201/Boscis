@@ -1,18 +1,22 @@
+using System.Collections.Generic;
 using UnityEngine;
+using Boscis.Core;
 
 namespace Boscis
 {
     /// <summary>Built-in layers only (no TagManager edits needed).</summary>
     public static class Layers
     {
-        public const int World = 0;          // Default: everything you can climb
-        public const int Actor = 1;          // TransparentFX: bots, monsters, ripped parts, buttons
+        public const int World = 0;          // Default: everything you can climb, incl. props you can grab
+        public const int Actor = 1;          // TransparentFX: bots, monsters, buttons, held items
         public const int Player = 2;         // Ignore Raycast: the local player's body
         public const int WorldMask = 1 << World;
         public const int ActorMask = 1 << Actor;
+        public const int AllButPlayer = WorldMask | ActorMask;
 
         public static void Setup()
         {
+            // Bots and monsters walk through you (catching is done by distance), and buttons never block hands.
             Physics.IgnoreLayerCollision(Player, Actor, true);
         }
 
@@ -23,32 +27,88 @@ namespace Boscis
         }
     }
 
-    public static class Settings
+    /// <summary>Saved progress (bananas, cosmetics, name, colour, VIP, story...) in PlayerPrefs as JSON.</summary>
+    public static class Save
     {
-        const string GoreKey = "boscis.gore";
+        const string Key = "boscis.save.v2";
+        static Profile _profile;
+        static float _dirtyAt = -1f;
+
+        public static Profile Profile
+        {
+            get
+            {
+                if (_profile == null) Load();
+                return _profile;
+            }
+        }
+
+        public static SaveData Data => Profile.Data;
+
+        static void Load()
+        {
+            SaveData data = null;
+            try
+            {
+                string json = PlayerPrefs.GetString(Key, "");
+                if (!string.IsNullOrEmpty(json)) data = JsonUtility.FromJson<SaveData>(json);
+            }
+            catch (System.Exception e) { Debug.LogWarning("[Boscis] save unreadable, starting fresh: " + e.Message); }
+            _profile = new Profile(data ?? new SaveData());
+            if (_profile.Data.Owned == null) _profile.Data.Owned = new List<string>();
+            _profile.Changed += () => _dirtyAt = Time.unscaledTime;
+        }
+
+        /// <summary>Writes soon after a change (batched), called from Game.Update.</summary>
+        public static void Tick()
+        {
+            if (_dirtyAt >= 0f && Time.unscaledTime - _dirtyAt > 0.5f) Flush();
+        }
+
+        public static void Flush()
+        {
+            if (_profile == null) return;
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(_profile.Data));
+            PlayerPrefs.Save();
+            _dirtyAt = -1f;
+        }
+
+        public static Color PlayerColor
+        {
+            get
+            {
+                float r, g, b;
+                Profile.ColorFromCode(Data.R, Data.G, Data.B, out r, out g, out b);
+                return new Color(Mathf.Lerp(0.08f, 1f, r), Mathf.Lerp(0.08f, 1f, g), Mathf.Lerp(0.08f, 1f, b));
+            }
+        }
+
         public static bool Gore
         {
-            get => PlayerPrefs.GetInt(GoreKey, 1) == 1;
-            set { PlayerPrefs.SetInt(GoreKey, value ? 1 : 0); PlayerPrefs.Save(); }
+            get => Data.Gore;
+            set { Data.Gore = value; _dirtyAt = Time.unscaledTime; }
         }
 
         public const string Credits = "By: Jay Mccue/Larpfx";
+        public const string WebUrl = "https://larp2201.github.io/Boscis/";
+        public const string LabCode = "888213";
     }
 
-    /// <summary>Little helpers for building things out of boxes.</summary>
+    /// <summary>Little helpers for building things.</summary>
     public static class Make
     {
+        /// <summary>Rounded, textured box with a collider. size in metres.</summary>
         public static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, string mat,
-                                     float yaw = 0f, bool collider = true)
+                                     float yaw = 0f, bool collider = true, float round = -1f)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
+            var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = center;
             go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
-            go.transform.localScale = size;
-            go.GetComponent<MeshRenderer>().sharedMaterial = Palette.Mat(mat);
-            if (!collider) Object.Destroy(go.GetComponent<Collider>());
+            float r = round >= 0f ? round : Mathf.Min(0.04f, Mathf.Min(size.x, Mathf.Min(size.y, size.z)) * 0.2f);
+            go.AddComponent<MeshFilter>().sharedMesh = MeshGen.RoundedBox(size, r);
+            go.AddComponent<MeshRenderer>().sharedMaterial = Palette.Mat(mat);
+            if (collider) go.AddComponent<BoxCollider>().size = size;
             return go;
         }
 
@@ -77,7 +137,7 @@ namespace Boscis
             var tm = go.AddComponent<TextMesh>();
             tm.font = Font;
             tm.fontSize = 64;
-            tm.characterSize = size / 6.4f; // TextMesh: ~0.1 world units per font point per characterSize
+            tm.characterSize = size / 6.4f;
             tm.anchor = anchor;
             tm.alignment = TextAlignment.Center;
             tm.color = color;
@@ -87,7 +147,7 @@ namespace Boscis
         }
 
         /// <summary>Loads a model from Resources/Models and paints each part by the prefix of its name.</summary>
-        public static GameObject Model(string resource, Transform parent, string furOverride = null)
+        public static GameObject Model(string resource, Transform parent, Dictionary<string, Material> overrides = null)
         {
             var prefab = Resources.Load<GameObject>("Models/" + resource);
             if (prefab == null) return null;
@@ -95,44 +155,15 @@ namespace Boscis
             go.name = resource;
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
             {
-                string key = r.gameObject.name.Split('_')[0];
-                if (key == "Fur" && furOverride != null) key = furOverride;
-                if (r.gameObject.name == "Nose") key = "Nose";
+                string key = r.gameObject.name == "Nose" ? "Nose" : r.gameObject.name.Split('_')[0];
+                Material m;
+                if (overrides == null || !overrides.TryGetValue(key, out m)) m = Palette.Mat(key);
                 var mats = r.sharedMaterials;
-                var m = Palette.Mat(key);
+                if (mats.Length == 0) mats = new Material[1];
                 for (int i = 0; i < mats.Length; i++) mats[i] = m;
-                if (mats.Length == 0) mats = new[] { m };
                 r.sharedMaterials = mats;
             }
             return go;
-        }
-
-        /// <summary>
-        /// Puts a model's front (the side its 'frontPart' child is on) towards local +Z and its top towards +Y,
-        /// whatever axis conversion the FBX import did.
-        /// </summary>
-        public static void FaceForward(GameObject model, string frontPart, string topPart, string bottomPart)
-        {
-            var front = Find(model.transform, frontPart);
-            var top = Find(model.transform, topPart);
-            var bottom = Find(model.transform, bottomPart);
-            if (front == null || top == null || bottom == null) return;
-            var root = model.transform;
-            System.Func<Vector3, Vector3> toParent = w => root.parent != null ? root.parent.InverseTransformPoint(w) : w;
-            Vector3 up = toParent(Center(top)) - toParent(Center(bottom));
-            if (up.sqrMagnitude < 1e-6f) return;
-            root.localRotation = Quaternion.FromToRotation(up.normalized, Vector3.up) * root.localRotation;
-            Vector3 fwd = toParent(Center(front)) - toParent(root.position);
-            fwd.y = 0;
-            if (fwd.sqrMagnitude < 1e-6f) return;
-            float yaw = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
-            root.localRotation = Quaternion.Euler(0f, -yaw, 0f) * root.localRotation;
-        }
-
-        public static Vector3 Center(Transform t)
-        {
-            var r = t.GetComponent<Renderer>();
-            return r != null ? r.bounds.center : t.position;
         }
 
         public static Transform Find(Transform root, string name)
@@ -144,6 +175,16 @@ namespace Boscis
                 if (f != null) return f;
             }
             return null;
+        }
+
+        /// <summary>World-space bounds of everything rendered under a transform.</summary>
+        public static Bounds RenderBounds(Transform root)
+        {
+            var rs = root.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(root.position, Vector3.zero);
+            var b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            return b;
         }
     }
 }

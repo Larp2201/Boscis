@@ -12,3 +12,10 @@
 .idea/
 __pycache__/
 *.blend1
+build-number.txt
+unity-cloud-project-id.txt
+/Assets/WebGLTemplates/
+/Assets/Scenes/
+/Assets/XR/
+/Assets/Boscis/Settings/
+/Assets/Boscis/Resources/Materials/
