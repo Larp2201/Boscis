@@ -10,7 +10,7 @@ namespace Boscis
     /// </summary>
     public static class Palette
     {
-        public enum Kind { Lit, Unlit }
+        public enum Kind { Lit, Unlit, Clear, Water }
 
         public struct Entry
         {
@@ -49,7 +49,25 @@ namespace Boscis
             { "MonsterEye", new Entry("#FF2B12", Kind.Unlit) },
             { "Teeth", new Entry("#E8E2C8", smooth: 0.5f) },
 
+            { "Vine", new Entry("#55642F", smooth: 0.1f) },
+            { "Petal", new Entry("#8C1F48", smooth: 0.3f) },
+            { "Hollow", new Entry("#B9B3AC", smooth: 0.35f) },
+            { "Pink", new Entry("#F2A7BC", smooth: 0.2f) },
+
             // Generic colours used by models (prefix of the part name)
+            { "Purple", new Entry("#6B2FA0", smooth: 0.2f) },
+            { "Leather", new Entry("#7A4A28", smooth: 0.25f) },
+            { "Gunmetal", new Entry("#4A4F57", smooth: 0.65f) },
+            { "Olive", new Entry("#5B6538", smooth: 0.3f) },
+            { "Camo", new Entry("#4F5B3A", smooth: 0.15f) },
+            { "Banana", new Entry("#FFD63A", smooth: 0.35f) },
+            { "Plank", new Entry("#A8794A", texture: "wood", tile: 1.2f) },
+            { "Rust", new Entry("#8A5238", texture: "metal", smooth: 0.3f) },
+            { "Bark", new Entry("#6A4A32", smooth: 0.03f) },
+            { "Jungle", new Entry("#2F7A34", smooth: 0.08f) },
+            { "PieceLight", new Entry("#EFE3C6", smooth: 0.55f) },
+            { "PieceDark", new Entry("#3A2A26", smooth: 0.6f) },
+            { "Piece", new Entry("#EFE3C6", smooth: 0.55f) },
             { "Wood", new Entry("#8A5A33", texture: "wood", tile: 1.2f) },
             { "Metal", new Entry("#8C9198", texture: "metal", smooth: 0.6f) },
             { "Gold", new Entry("#F2BE32", smooth: 0.8f) },
@@ -63,7 +81,10 @@ namespace Boscis
             { "Glow", new Entry("#4FE6FF", Kind.Unlit) },
             { "Rock", new Entry("#857B72", texture: "rock", tile: 1.5f) },
             { "Leaf", new Entry("#3E8A2F", smooth: 0.05f) },
-            { "Glass", new Entry("#9CC9E0", smooth: 0.95f) },
+            { "Glass", new Entry("#8FC4DE66", Kind.Clear, smooth: 0.9f) },
+            { "Shade", new Entry("#0000008C", Kind.Clear, smooth: 0f) },
+            { "Zone", new Entry("#FFD34D55", Kind.Clear, smooth: 0f) },
+            { "Ghost", new Entry("#9CF0FF55", Kind.Clear, smooth: 0.2f) },
             { "Rubber", new Entry("#1A1A1A", smooth: 0.1f) },
             { "Paint", new Entry("#B3171D", smooth: 0.7f) },
             { "PaintBlue", new Entry("#1D4FB3", smooth: 0.7f) },
@@ -95,7 +116,30 @@ namespace Boscis
             { "HouseA", new Entry("#E8C9A0", texture: "concrete", tile: 3f) },
             { "HouseB", new Entry("#A8C6E0", texture: "concrete", tile: 3f) },
             { "HouseC", new Entry("#E2A6A6", texture: "concrete", tile: 3f) },
-            { "Water", new Entry("#3D86C6", smooth: 0.9f) },
+            { "Water", new Entry("#2F8FD0C8", Kind.Water, smooth: 0.85f) },
+
+            // New maps
+            { "MallFloor", new Entry("#D9D2C6", texture: "tiles", tile: 2.4f, smooth: 0.6f) },
+            { "MallWall", new Entry("#C9C1B6", texture: "concrete", tile: 4f) },
+            { "Moon", new Entry("#A9A9B2", texture: "rock", tile: 6f, smooth: 0.02f) },
+            { "Hull", new Entry("#E6E8EE", texture: "metal", tile: 2.5f, smooth: 0.5f) },
+            { "HullDark", new Entry("#4D5566", texture: "metal", tile: 2f, smooth: 0.5f) },
+            { "Deck", new Entry("#9A6A3C", texture: "wood", tile: 1.8f, smooth: 0.15f) },
+            { "ShipHull", new Entry("#5B3A22", texture: "wood", tile: 2.2f, smooth: 0.15f) },
+            { "Sail", new Entry("#EFE6CF", smooth: 0.02f) },
+            { "Rope", new Entry("#B99A62", smooth: 0.02f) },
+            { "Tarmac", new Entry("#33363F", texture: "asphalt", tile: 3f, smooth: 0.2f) },
+            { "NightWall", new Entry("#3B4258", texture: "brick", tile: 2.4f) },
+            { "NightWallB", new Entry("#57405A", texture: "brick", tile: 2.4f) },
+            { "NightGlow", new Entry("#FFCF70", Kind.Unlit) },
+            { "NeonPink", new Entry("#FF4FA8", Kind.Unlit) },
+            { "NeonBlue", new Entry("#4FA8FF", Kind.Unlit) },
+            { "NeonGreen", new Entry("#5BFF8A", Kind.Unlit) },
+            { "BoardLight", new Entry("#EAD9B5", texture: "wood", tile: 3f, smooth: 0.4f) },
+            { "BoardDark", new Entry("#5A3B2A", texture: "wood", tile: 3f, smooth: 0.4f) },
+            { "Felt", new Entry("#1F6B45", texture: "carpet", tile: 1f, smooth: 0.02f) },
+            { "Banner", new Entry("#8E1B2F", smooth: 0.05f) },
+            { "Sand", new Entry("#DCC58C", texture: "dirt", tile: 3f, smooth: 0.02f) },
 
             // Backrooms
             { "Wallpaper", new Entry("#D8C77A", texture: "wallpaper", tile: 2f) },
@@ -132,29 +176,41 @@ namespace Boscis
         };
 
         public const string ResourceFolder = "Materials";
-        public const string LitShader = "Universal Render Pipeline/Simple Lit";
+        public const string LitShader = "Boscis/Surface";
         public const string UnlitShader = "Universal Render Pipeline/Unlit";
 
         static readonly Dictionary<string, Material> Cache = new Dictionary<string, Material>();
+        static readonly Dictionary<string, Material> Plain = new Dictionary<string, Material>();
 
         public static string ShaderFor(Kind kind) => kind == Kind.Unlit ? UnlitShader : LitShader;
+
+        /// <summary>Everything about a material except its texture. Used by the build script and as a fallback at runtime.</summary>
+        public static void Setup(Material m, Entry e)
+        {
+            m.SetColor("_BaseColor", e.Color);
+            if (e.Kind == Kind.Unlit) return;
+            bool clear = e.Kind == Kind.Clear || e.Kind == Kind.Water;
+            m.SetFloat("_Smoothness", e.Smooth);
+            m.SetFloat("_Rim", clear ? 0f : 0.35f);
+            m.SetFloat("_Water", e.Kind == Kind.Water ? 1f : 0f);
+            m.SetFloat("_SrcBlend", clear ? 5f : 1f);   // SrcAlpha / One
+            m.SetFloat("_DstBlend", clear ? 10f : 0f);  // OneMinusSrcAlpha / Zero
+            m.SetFloat("_ZWrite", clear ? 0f : 1f);
+            m.renderQueue = clear ? 3000 : 2000;
+            m.SetShaderPassEnabled("ShadowCaster", !clear);
+        }
 
         public static Material Mat(string name)
         {
             Material m;
             if (Cache.TryGetValue(name, out m) && m != null) return m;
             Entry e;
-            bool known = Entries.TryGetValue(name, out e);
-            if (!known) { name = "White"; Entries.TryGetValue(name, out e); }
-            if (Cache.TryGetValue(name, out m) && m != null) return m;
-
-            m = Resources.Load<Material>(ResourceFolder + "/" + name);
-            if (m == null)
+            if (!Entries.TryGetValue(name, out e))
             {
-                var shader = Shader.Find(ShaderFor(e.Kind)) ?? Shader.Find(LitShader);
-                m = new Material(shader) { name = name };
-                m.SetColor("_BaseColor", e.Color);
+                Debug.LogWarning("[Boscis] no material called " + name);
+                Entries.TryGetValue("White", out e);
             }
+            m = Load(name, e);
             if (!string.IsNullOrEmpty(e.Texture))
             {
                 var tex = ProcTextures.Get(e.Texture);
@@ -169,10 +225,32 @@ namespace Boscis
             return m;
         }
 
+        static Material Load(string name, Entry e)
+        {
+            var asset = Resources.Load<Material>(ResourceFolder + "/" + name);
+            if (asset != null) return new Material(asset) { name = name };
+            var shader = e.Kind == Kind.Unlit ? Shader.Find(UnlitShader) : Resources.Load<Shader>("Shaders/Surface");
+            var m = new Material(shader) { name = name, enableInstancing = true };
+            Setup(m, e);
+            return m;
+        }
+
+        /// <summary>For sculpted models: their detail is painted into the mesh, so no tiling texture.</summary>
+        public static Material ModelMat(string name)
+        {
+            Entry e;
+            if (!Entries.TryGetValue(name, out e) || string.IsNullOrEmpty(e.Texture)) return Mat(name);
+            Material m;
+            if (Plain.TryGetValue(name, out m) && m != null) return m;
+            m = Load(name, e);
+            Plain[name] = m;
+            return m;
+        }
+
         /// <summary>A private copy of a material with a different colour (player fur, cars...).</summary>
         public static Material Tinted(string baseName, Color color)
         {
-            var m = new Material(Mat(baseName));
+            var m = new Material(ModelMat(baseName));
             m.SetColor("_BaseColor", color);
             return m;
         }

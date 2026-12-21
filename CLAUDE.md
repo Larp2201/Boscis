@@ -12,7 +12,7 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
   - `web` job: browser build deployed to GitHub Pages (https://larp2201.github.io/Boscis/). This is the PC test version.
   - Pushes to `main` that touch Assets/, Packages/, ProjectSettings/, Signing/ or the workflow start a build (~10 min with cache).
 - Build script: `Assets/Boscis/Editor/BoscisBuild.cs` (settings, URP, XR, materials, web template patch).
-- 3D models come from `tools/blender/make_models.py` (Blender bpy) and are committed as FBX in `Assets/Boscis/Resources/Models`.
+- 3D models come from `tools/blender/make_characters.py and make_props.py` (Blender bpy) and are committed as FBX in `Assets/Boscis/Resources/Models`.
   Model parts are named `<Material>_<Part>`; moving parts have pivots at their joints.
 - Unity secrets live in GitHub (UNITY_EMAIL, UNITY_PASSWORD, UNITY_LICENSE). Never ask for or print them.
 

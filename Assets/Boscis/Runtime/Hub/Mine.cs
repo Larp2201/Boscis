@@ -91,6 +91,7 @@ namespace Boscis
             _shake = 0.25f;
             Sfx.Play(Sfx.Hit, point, 0.8f);
             Gore.Dust(point, normal, 14);
+            Game.Instance.Do(new NetAct { Kind = ActKind.MinedNear, P = Num.N(point) }); // golems hear this
             int level = Mining.Level(Save.Data.MiningXp);
             if (_hits < Mining.HitsToBreak(Ore, level)) return;
 
@@ -98,7 +99,16 @@ namespace Boscis
             int chunks = Ore == "Copper" ? 3 : 2;
             for (int i = 0; i < chunks; i++) OreChunk.Spawn(Ore, transform.position + Vector3.up * 0.7f + Random.insideUnitSphere * 0.25f);
             Save.Profile.AddMiningXp(Mining.Xp(Ore));
-            Game.Instance?.ShowHud($"{Ore}! Put it in the cart", 2f);
+            Game.Instance.ShowHud($"{Ore}! Put it in the cart", 2f);
+            Game.Instance.Quest(QuestKind.MineOre);
+            int now = Mining.Level(Save.Data.MiningXp);
+            if (now > level)
+            {
+                string news = $"MINING LEVEL {now}!";
+                foreach (var a in Abilities.All) if (Abilities.UnlockLevel(a) == now) news += $"\nNew ability: {Abilities.Name(a)}. Pick it in the hub!";
+                Game.Instance.ShowHud(news, 4f);
+                Sfx.Play(Sfx.Win, point);
+            }
             var parent = _parent;
             var home = _home;
             var depth = _depth;
@@ -162,7 +172,6 @@ namespace Boscis
             cart._track = track;
             var m = Make.Model("MineCart", go.transform);
             if (m == null) Make.Box(go.transform, "Tub", new Vector3(0, 0.55f, 0), new Vector3(0.9f, 0.6f, 1.3f), "Metal");
-            else Orient.UprightOnly(m);
             // Solid sides (so chunks stay in) and a floor; the inside is a "load zone".
             var floor = go.AddComponent<BoxCollider>();
             floor.center = new Vector3(0, 0.3f, 0);
@@ -268,21 +277,9 @@ namespace Boscis
             _load.Clear();
             if (bananas <= 0) return;
             Save.Profile.AddBananas(bananas);
+            Game.Instance.Quest(QuestKind.SellCart);
             Sfx.Play(Sfx.Coin, Game.Instance.Player.HeadPosition, 1f);
             Game.Instance?.ShowHud($"The cart came back: +{bananas} bananas!", 3f);
-        }
-    }
-
-    /// <summary>Keeps a label turned towards the player.</summary>
-    public class FaceCamera : MonoBehaviour
-    {
-        void LateUpdate()
-        {
-            var cam = Camera.main;
-            if (cam == null) return;
-            Vector3 d = transform.position - cam.transform.position;
-            d.y = 0;
-            if (d.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(d);
         }
     }
 }

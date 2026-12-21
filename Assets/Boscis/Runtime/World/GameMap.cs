@@ -18,7 +18,21 @@ namespace Boscis
         public Pose Exit { get; protected set; }
         public readonly Dictionary<string, Pose> BoardSpots = new Dictionary<string, Pose>();
         public bool AllowPickaxe { get; protected set; }
-        public bool AllowGun { get; protected set; }
+        /// <summary>King of the Hill moves between these.</summary>
+        public readonly List<Vector3> HillSpots = new List<Vector3>();
+        /// <summary>Ways up for the bots in Don't Splash, lowest step first.</summary>
+        public readonly List<Vector3[]> ClimbPaths = new List<Vector3[]>();
+        /// <summary>Russian Roulette chairs: feet position, facing the table.</summary>
+        public readonly List<Pose> Seats = new List<Pose>();
+        /// <summary>Don't Splash: water height at the start and at the end.</summary>
+        public float WaterFrom { get; protected set; } = -0.6f;
+        public float WaterTo { get; protected set; } = 9f;
+        /// <summary>Middle of the action; people face this way when a round starts.</summary>
+        public Vector3 Centre { get; protected set; }
+        /// <summary>Fall below this and you're put back on the map.</summary>
+        public float FallY { get; protected set; } = -40f;
+        /// <summary>1 = Earth.</summary>
+        public float Gravity { get; protected set; } = 1f;
 
         // Mood
         protected Color Sky = new Color(0.55f, 0.78f, 0.95f);
@@ -29,6 +43,10 @@ namespace Boscis
         protected bool Fog;
         protected Color FogColor = Color.gray;
         protected float FogStart = 10f, FogEnd = 60f;
+        protected Color? Horizon, Below;
+        protected float Clouds = 0.55f, Stars, SunSize = 0.9985f;
+        /// <summary>Under a roof the sun would only make everything dark, so no sun shadows there.</summary>
+        protected bool Indoors;
 
         protected Transform Geo;
         public Transform Dynamic { get; private set; }   // things that move or get interacted with (not static-batched)
@@ -56,6 +74,24 @@ namespace Boscis
         public void ApplyMood(Camera cam, Light sun)
         {
             if (cam != null) cam.backgroundColor = Sky;
+            if (_sky == null)
+            {
+                var shader = Resources.Load<Shader>("Shaders/Sky");
+                if (shader != null && shader.isSupported) _sky = new Material(shader) { name = "Sky" };
+            }
+            if (_sky != null)
+            {
+                Color horizon = Horizon ?? (Fog ? FogColor : Color.Lerp(Sky, Color.white, 0.55f));
+                _sky.SetColor("_Top", Sky);
+                _sky.SetColor("_Horizon", horizon);
+                _sky.SetColor("_Bottom", Below ?? Color.Lerp(horizon, Color.black, 0.25f));
+                _sky.SetColor("_SunColor", SunColor);
+                _sky.SetVector("_SunDir", Quaternion.Euler(SunAngles) * Vector3.back);
+                _sky.SetFloat("_SunSize", SunSize);
+                _sky.SetFloat("_Clouds", Clouds);
+                _sky.SetFloat("_Stars", Stars);
+                RenderSettings.skybox = _sky;
+            }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = Ambient;
             // Changing ambientLight from code doesn't refresh the lighting probe URP reads, which left every face
@@ -76,10 +112,102 @@ namespace Boscis
                 sun.intensity = SunIntensity;
                 sun.color = SunColor;
                 sun.transform.rotation = Quaternion.Euler(SunAngles);
+                sun.shadows = Save.Data.Shadows && !Indoors && StrongEnough ? LightShadows.Hard : LightShadows.None;
+                sun.shadowStrength = 0.75f;
+                sun.shadowBias = 0.05f;
+                sun.shadowNormalBias = 0.6f;
             }
         }
 
+        Material _sky;
+
+        /// <summary>Real sun shadows cost too much on a Quest 2, on phones and in a headset's web browser; those keep the soft spots under everyone.</summary>
+        static bool StrongEnough
+        {
+            get
+            {
+                if (Controls.Phone) return false;
+                bool vr = Game.Instance != null && Game.Instance.Player != null && Game.Instance.Player.InVR;
+                if (Application.platform == RuntimePlatform.WebGLPlayer) return !vr;
+                return !SystemInfo.graphicsDeviceName.Contains("650"); // Quest 2's chip
+            }
+        }
+
+        void OnDestroy() { if (_sky != null) Destroy(_sky); }
+
         // ------------------------------------------------------------ building helpers
+
+        /// <summary>A sloped slab you can walk and climb: its top runs from the middle of one edge to the middle of the other.</summary>
+        protected GameObject Ramp(Vector3 from, Vector3 to, float width, string mat, float thick = 0.2f)
+        {
+            Vector3 d = to - from;
+            var rot = Quaternion.LookRotation(d);
+            var go = Make.Box(Geo, "Ramp", (from + to) * 0.5f - rot * Vector3.up * (thick * 0.5f), new Vector3(width, thick, d.magnitude + 0.12f), mat, 0f, true, 0.02f);
+            go.transform.localRotation = rot;
+            return go;
+        }
+
+        /// <summary>Flat floor piece given by the middle of its top.</summary>
+        protected GameObject Platform(Vector3 top, float x, float z, string mat, float thick = 0.3f)
+            => Box("Platform", top - new Vector3(x / 2, thick, z / 2), top + new Vector3(x / 2, 0, z / 2), mat);
+
+        protected GameObject Round(string name, Vector3 center, float radius, float height, string mat, bool collider = true, bool walkable = false)
+        {
+            var go = Make.Shape(PrimitiveType.Cylinder, Geo, name, center, new Vector3(radius * 2, height / 2, radius * 2), mat, collider);
+            if (collider && !walkable) NoNav(go);
+            return go;
+        }
+
+        /// <summary>A model scaled up, with colliders that follow its shape (rocks, trees).</summary>
+        protected GameObject Solid(string model, Vector3 pos, float yaw, float scale, bool walkable = false)
+        {
+            var h = Prop(model, pos, yaw, false);
+            h.transform.localScale = Vector3.one * scale;
+            foreach (var mf in h.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.name.StartsWith("Leaf") || mf.name.StartsWith("Jungle")) continue;
+                var c = mf.gameObject.AddComponent<MeshCollider>();
+                c.sharedMesh = mf.sharedMesh;
+                if (!walkable) NoNav(mf.gameObject);
+            }
+            return h;
+        }
+
+        /// <summary>Nobody gets past here, and nobody sees it.</summary>
+        protected void Barrier(Vector3 min, Vector3 max)
+        {
+            var go = new GameObject("Barrier");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = (min + max) * 0.5f;
+            go.AddComponent<BoxCollider>().size = max - min;
+            NoNav(go);
+        }
+
+        protected void Fence(float x0, float x1, float z0, float z1, float y0, float y1)
+        {
+            Barrier(new Vector3(x0 - 1, y0, z0 - 1), new Vector3(x0, y1, z1 + 1));
+            Barrier(new Vector3(x1, y0, z0 - 1), new Vector3(x1 + 1, y1, z1 + 1));
+            Barrier(new Vector3(x0, y0, z0 - 1), new Vector3(x1, y1, z0));
+            Barrier(new Vector3(x0, y0, z1), new Vector3(x1, y1, z1 + 1));
+        }
+
+        protected void Lamp(Vector3 pos, Color color, float range, float intensity)
+        {
+            var l = new GameObject("PointLight").AddComponent<Light>();
+            l.transform.SetParent(transform, false);
+            l.transform.localPosition = pos;
+            l.type = LightType.Point;
+            l.range = range;
+            l.intensity = intensity;
+            l.color = color;
+            l.shadows = LightShadows.None;
+        }
+
+        protected void Sign(string text, Vector3 pos, float yaw, float size, Color color)
+        {
+            var t = Make.Text(transform, text, pos, size, color);
+            t.transform.localRotation = Quaternion.Euler(0, yaw + 180f, 0); // readable from the side the sign faces
+        }
 
         /// <summary>Static rounded box from min to max corners.</summary>
         protected GameObject Box(string name, Vector3 min, Vector3 max, string mat, bool walkable = true, bool collider = true)
@@ -111,7 +239,6 @@ namespace Boscis
             if (recolor != null && color.HasValue) ov = new Dictionary<string, Material> { { recolor, Palette.Tinted(recolor, color.Value) } };
             var m = Make.Model(model, holder.transform, ov);
             if (m == null) return holder;
-            Orient.UprightOnly(m);
             if (collider)
             {
                 var b = Make.RenderBounds(holder.transform);
@@ -204,6 +331,14 @@ namespace Boscis
                 case "parkinglot": map = go.AddComponent<ParkingLotMap>(); break;
                 case "backrooms": map = go.AddComponent<BackroomsMap>(); break;
                 case "town": map = go.AddComponent<TownMap>(); break;
+                case "mineshaft": map = go.AddComponent<MineshaftMap>(); break;
+                case "mall": map = go.AddComponent<MallMap>(); break;
+                case "moonbase": map = go.AddComponent<MoonBaseMap>(); break;
+                case "treehouse": map = go.AddComponent<TreehouseMap>(); break;
+                case "rooftops": map = go.AddComponent<RooftopsMap>(); break;
+                case "pirateship": map = go.AddComponent<PirateShipMap>(); break;
+                case "chessboard": map = go.AddComponent<ChessBoardMap>(); break;
+                case "saloon": map = go.AddComponent<SaloonMap>(); break;
                 default: map = go.AddComponent<HubMap>(); break;
             }
             map.Build();

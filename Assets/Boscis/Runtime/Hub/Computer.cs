@@ -69,8 +69,9 @@ namespace Boscis
             _board.AddButton("DEL", new Vector2(0.75f, -0.61f), new Vector2(0.42f, 0.22f), Backspace).SetStyle("ButtonRed");
             if (_page == Page.Room)
             {
-                _board.AddButton("JOIN", new Vector2(-0.55f, -0.92f), new Vector2(0.9f, 0.26f), Join).SetStyle("ButtonOn");
-                _board.AddButton("LEAVE", new Vector2(0.55f, -0.92f), new Vector2(0.9f, 0.26f), () => Game.Instance.Net.Leave()).SetStyle("ButtonRed");
+                _board.AddButton("JOIN", new Vector2(-0.88f, -0.92f), new Vector2(0.8f, 0.26f), Join).SetStyle("ButtonOn");
+                _board.AddButton("PUBLIC", new Vector2(0f, -0.92f), new Vector2(0.8f, 0.26f), () => Game.Instance.Net.JoinPublic()).SetStyle("Yellow");
+                _board.AddButton("LEAVE", new Vector2(0.88f, -0.92f), new Vector2(0.8f, 0.26f), () => Game.Instance.Net.Leave()).SetStyle("ButtonRed");
             }
             else
             {

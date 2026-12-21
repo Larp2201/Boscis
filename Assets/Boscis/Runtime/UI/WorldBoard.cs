@@ -75,7 +75,7 @@ namespace Boscis
 
         Renderer _renderer;
         float _cooldown;
-        bool _wasInside;
+        bool _wasInside = true; // a button that appears under your finger doesn't press itself
         string _mat = "Button";
         Vector2 _size;
 
@@ -130,19 +130,22 @@ namespace Boscis
             _cooldown -= Time.deltaTime;
             var player = Game.Instance != null ? Game.Instance.Player : null;
             if (player == null || !player.InVR) { _wasInside = false; return; }
-            bool left = Inside(player.LeftHandVisual.position);
-            bool right = Inside(player.RightHandVisual.position);
+            bool left = Touched(player.LeftHandVisual, player.LeftFist);
+            bool right = Touched(player.RightHandVisual, player.RightFist);
             bool inside = left || right;
             if (inside && !_wasInside) Press(left ? XRNode.LeftHand : XRNode.RightHand);
             _wasInside = inside;
         }
+
+        /// <summary>With your fingertips, or your knuckles when it's a fist.</summary>
+        bool Touched(Transform hand, bool fist) => Inside(hand.position + hand.forward * (fist ? 0.045f : 0.1f));
 
         bool Inside(Vector3 world)
         {
             // The button mesh is built at real size (unscaled), so local space is metres (times any board scale).
             Vector3 p = transform.InverseTransformPoint(world);
             float hx = _size.x * 0.5f, hy = _size.y * 0.5f;
-            float slack = 0.08f / Mathf.Max(0.001f, transform.lossyScale.z);
+            float slack = 0.03f / Mathf.Max(0.001f, transform.lossyScale.z);
             return Mathf.Abs(p.x) <= hx && Mathf.Abs(p.y) <= hy && p.z >= -0.025f - slack && p.z <= 0.025f + slack;
         }
 

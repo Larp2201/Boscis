@@ -72,6 +72,8 @@ namespace Boscis
             root.SetParent(parent, true);
             root.position = pos;
             root.rotation = Quaternion.LookRotation(outward);
+            root.gameObject.layer = parent.gameObject.layer;
+            root.gameObject.AddComponent<WoundTag>();
             Part(root, PrimitiveType.Sphere, Vector3.zero, new Vector3(1.1f, 1.1f, 0.55f) * size * 2f, "Flesh");
             Part(root, PrimitiveType.Sphere, new Vector3(0, 0, size * 0.25f), new Vector3(0.9f, 0.9f, 0.4f) * size * 2f, "BloodFresh");
             Part(root, PrimitiveType.Cylinder, new Vector3(size * 0.15f, size * 0.1f, size * 0.45f), new Vector3(0.35f, 0.35f, 0.35f) * size, "Bone")
@@ -81,14 +83,12 @@ namespace Boscis
 
         static GameObject Part(Transform root, PrimitiveType type, Vector3 pos, Vector3 scale, string mat)
         {
-            var p = GameObject.CreatePrimitive(type);
-            Object.Destroy(p.GetComponent<Collider>());
-            p.transform.SetParent(root, false);
+            var p = Make.Shape(type, root, "WoundPart", pos, Vector3.one, mat);
+            p.layer = root.gameObject.layer;
             p.transform.localPosition = pos;
             // Scale is given in world metres: undo the parent's scale.
             Vector3 ls = root.lossyScale;
             p.transform.localScale = new Vector3(scale.x / Mathf.Max(ls.x, 1e-4f), scale.y / Mathf.Max(ls.y, 1e-4f), scale.z / Mathf.Max(ls.z, 1e-4f));
-            p.GetComponent<Renderer>().sharedMaterial = Palette.Mat(mat);
             return p;
         }
 
@@ -108,6 +108,9 @@ namespace Boscis
             var mesh = new Mesh { name = "Splat" + seed };
             mesh.SetVertices(verts);
             mesh.SetTriangles(tris, 0);
+            var white = new Color32[verts.Count];
+            for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);
+            mesh.colors32 = white;
             var normals = new Vector3[verts.Count];
             for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
             mesh.normals = normals;
@@ -131,6 +134,26 @@ namespace Boscis
                 tris.Add(start + 1 + (i + 1) % points);
                 tris.Add(start + 1 + i);
             }
+        }
+
+        /// <summary>Fire, smoke and bits. Never blood.</summary>
+        public static void Boom(Vector3 pos, float radius)
+        {
+            var ps = _fire != null ? _fire : (_fire = MakeSystem("NightGlow", 0.4f, 3f, 9f));
+            ps.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(Vector3.up));
+            ps.Emit(Mathf.RoundToInt(24 + radius * 10));
+            Dust(pos, Vector3.up, 30);
+            Flash.Show(pos, radius);
+            Sfx.Play(Sfx.Boom, pos);
+        }
+        static ParticleSystem _fire, _water;
+
+        /// <summary>Something fell in the water.</summary>
+        public static void Splash(Vector3 pos)
+        {
+            var ps = _water != null ? _water : (_water = MakeSystem("Glass", 1.2f, 2f, 5f));
+            ps.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(Vector3.up));
+            ps.Emit(45);
         }
 
         static ParticleSystem Blood() => _blood != null ? _blood : (_blood = MakeSystem("BloodFresh", 1.4f, 2.5f, 5f));
@@ -167,7 +190,8 @@ namespace Boscis
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = Palette.Mat(mat);
             r.renderMode = ParticleSystemRenderMode.Mesh;
-            r.mesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+            r.mesh = MeshGen.Primitive(PrimitiveType.Cube);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return ps;
         }
     }
@@ -187,6 +211,25 @@ namespace Boscis
             RaycastHit hit;
             if (Physics.Raycast(transform.position, Vector3.down, out hit, 4f, Layers.WorldMask, QueryTriggerInteraction.Ignore))
                 Gore.Splat(hit.point, hit.normal, Random.Range(0.04f, 0.09f));
+        }
+    }
+
+    /// <summary>A ball of light that pops and fades (explosions).</summary>
+    public class Flash : MonoBehaviour
+    {
+        float _t, _size;
+        public static void Show(Vector3 at, float size)
+        {
+            var go = Make.Shape(PrimitiveType.Sphere, GameMap.Loose, "Flash", Vector3.zero, Vector3.one * 0.1f, "NightGlow");
+            go.transform.position = at;
+            go.layer = Layers.Actor;
+            go.AddComponent<Flash>()._size = size;
+        }
+        void Update()
+        {
+            _t += Time.deltaTime * 5f;
+            transform.localScale = Vector3.one * _size * Mathf.Sin(Mathf.Clamp01(_t) * Mathf.PI) * 1.2f;
+            if (_t >= 1f) Destroy(gameObject);
         }
     }
 }

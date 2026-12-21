@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.XR;
 using Boscis.Core;
@@ -6,8 +8,13 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>
-    /// Builds and runs the whole game from code: the player, the current map, the current mode, multiplayer and
-    /// the HUD. You start in the Hub.
+    /// Builds and runs the whole game from code: you, the current map, the current mode, multiplayer and the HUD.
+    ///
+    /// How online play fits together: one player is the host. The host's machine runs the mode (<see cref="Mode"/>), the bots
+    /// and the props. Everybody (host included, and you when you play alone) asks for things with <see cref="Do"/> and
+    /// shows things to everyone with <see cref="Emit"/>. The host answers with orders (<see cref="Obey"/>), and tells
+    /// everyone the state of the round (<see cref="Round"/>), which <see cref="View"/> draws.
+    /// Playing alone is simply being the host of an empty room, so every mode is written once.
     /// </summary>
     public class Game : MonoBehaviour
     {
@@ -15,11 +22,26 @@ namespace Boscis
         public GameMap Map { get; private set; }
         public PlayerRig Player { get; private set; }
         public NetSession Net { get; private set; }
+        /// <summary>The rules of what's being played. Only the host has one.</summary>
         public ModeController Mode { get; private set; }
+        /// <summary>Draws the round for you: water, hill, timers, costumes. Everybody has one.</summary>
+        public ModeView View { get; private set; }
+        public WorldInfo World { get; private set; }
+        public RoundInfo Round { get; private set; } = new RoundInfo();
+        /// <summary>Real players, you first. Only right on the host.</summary>
+        public readonly List<Actor> People = new List<Actor>();
+        public LocalActor Me { get; private set; }
+
+        public bool IsHost => Net == null || !Net.InRoom || Net.IsHost;
+        public int MyId => Net != null && Net.InRoom ? Net.MyId : 0;
+        public GameMode? Playing => World.Mode < 0 ? (GameMode?)null : (GameMode)World.Mode;
+        /// <summary>Chess pieces shoot from their square while the others move.</summary>
+        public bool CanShootFrozen => Playing == GameMode.ChessBattle && Round.Phase == RoundPhase.Playing;
 
         Light _sun;
         TextMesh _hud, _objective;
-        float _hudTimer, _hubHold;
+        float _hudTimer, _hubHold, _leaveAsk;
+        byte _serial;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -34,7 +56,8 @@ namespace Boscis
             DontDestroyOnLoad(gameObject);
             Layers.Setup();
             Time.fixedDeltaTime = 1f / 72f;
-            Application.targetFrameRate = 120;
+            Application.targetFrameRate = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : 120;
+            Application.runInBackground = true; // so a friend's game doesn't freeze when the host looks at another tab
             _sun = new GameObject("Sun").AddComponent<Light>();
             _sun.type = LightType.Directional;
             _sun.shadows = LightShadows.None;
@@ -46,70 +69,278 @@ namespace Boscis
             Player = PlayerRig.Create(Vector3.zero, 0f);
             Player.transform.SetParent(transform, true);
             Net = gameObject.AddComponent<NetSession>();
+            gameObject.AddComponent<Voice>();
+            Me = new LocalActor(Player, 0);
+            People.Add(Me);
             _hud = Make.Text(Player.Camera.transform, "", new Vector3(0, -0.12f, 0.9f), 0.032f, Color.white);
             _objective = Make.Text(Player.Camera.transform, "", new Vector3(-0.42f, 0.27f, 0.95f), 0.022f, new Color(1f, 0.92f, 0.6f), TextAnchor.UpperLeft);
             _objective.alignment = TextAlignment.Left;
-            _hud.gameObject.layer = Layers.HudOnly;
-            _objective.gameObject.layer = Layers.HudOnly;
+            _hud.gameObject.layer = _objective.gameObject.layer = Layers.HudOnly;
             Make.AlwaysOnTop(_hud);
             Make.AlwaysOnTop(_objective);
             GoHub();
-            ShowHud("Welcome to Boscis!\n" + (Player.InVR ? "Push the ground with your hands to move." : "Click to play. WASD + mouse. Esc frees the mouse."), 6f);
+            ShowHud("Welcome to Boscis!\n" + (Player.InVR ? "Push the ground with your hands to move." : Controls.Phone ? "Left thumb walks, right thumb looks. Tap buttons to press them." : "Click to play. WASD + mouse. Esc frees the mouse."), 6f);
+            Debug.Log("[Boscis] ready");
         }
 
-        // ------------------------------------------------------------ maps and modes
+        // ------------------------------------------------------------ maps and modes (host)
 
-        public void GoHub() => Load("hub", go => go.AddComponent<FreeRoam>());
+        public void GoHub() => StartWorld("hub", -1, 0);
 
         public void StartMode(GameMode mode, string mapId)
         {
-            switch (mode)
-            {
-                case GameMode.Sandbox:
-                    Load("town", go => go.AddComponent<SandboxMode>());
-                    break;
-                case GameMode.Story:
-                    StartStory(Mathf.Clamp(Save.Data.StoryUnlocked, 1, 3));
-                    break;
-                default:
-                    Load(mapId, go => { var m = go.AddComponent<MonsterMode>(); m.Mode = mode; return m; });
-                    break;
-            }
+            if (mode == GameMode.Story) { StartStory(Mathf.Clamp(Save.Data.StoryUnlocked, 1, 3)); return; }
+            if (!MapCatalog.Exists(mapId) || !MapCatalog.Get(mapId).Fits(mode)) mapId = MapCatalog.CandidatesFor(mode, new System.Random())[0].Id;
+            StartWorld(mapId, (int)mode, 0);
         }
 
         public void StartStory(int level)
         {
             level = Mathf.Clamp(level, 1, 3);
-            Load(MapCatalog.StoryLevels[level - 1], go => { var m = go.AddComponent<StoryMode>(); m.Level = level; return m; });
+            StartWorld(MapCatalog.StoryLevels[level - 1], (int)GameMode.Story, level);
         }
 
-        void Load(string mapId, Func<GameObject, ModeController> makeMode)
+        void StartWorld(string map, int mode, int level)
+        {
+            if (!IsHost) { ShowHud("Only the host can start a game in this room", 2f); return; }
+            _serial++;
+            if (_serial == 0) _serial = 1;
+            var info = new WorldInfo { Serial = _serial, Map = map, Mode = mode, Level = level, Seed = UnityEngine.Random.Range(1, 1 << 30) };
+            Net.SendWorld(info);
+            LoadWorld(info);
+            foreach (var a in People) a.Arrive(Map.Spawn);
+            Mode = ModeController.Create(info);
+            Mode.Begin();
+        }
+
+        /// <summary>Everybody: tear down the old map and build the new one.</summary>
+        public void LoadWorld(WorldInfo info)
         {
             // Switch the old map and mode off right away (Destroy only happens at the end of the frame),
             // so the new map's monsters can't latch onto the old map's walking grid.
             if (Mode != null) { Mode.gameObject.SetActive(false); Destroy(Mode.gameObject); }
             Mode = null;
-            if (Map != null) { Map.gameObject.SetActive(false); Destroy(Map.gameObject); }
-            Map = null;
-            SetObjective("");
+            if (View != null) { View.gameObject.SetActive(false); Destroy(View.gameObject); }
+            View = null;
             Player.RightGrab.Drop();
             Player.LeftGrab.Drop();
+            NetThing.Clear();
+            if (Map != null) { Map.gameObject.SetActive(false); Destroy(Map.gameObject); }
+            Map = null;
+            FinisherStage.Stop();
+            SetObjective("");
 
-            Map = GameMap.Create(mapId);
-            Map.ApplyMood(Player.Camera, _sun);
-            if (mapId == "hub") HubBoards.Build(Map);
-            Player.Tools.SetAllowed(Map.AllowPickaxe, Map.AllowGun);
+            World = info;
+            _serial = info.Serial;
+            Round = new RoundInfo();
+            Map = GameMap.Create(info.Map);
+            ApplyMood();
+            Player.SetDead(false);
+            Player.Frozen = false;
+            Player.SpeedScale = 1f;
+            Player.Flying = false;
+            Player.AbilitiesOn = false;
+            Player.Ability.Reset();
+            Player.Avatar.SetCostume(0, false);
+            Player.Avatar.SetTint(null);
+            Player.Avatar.Heal();
+            Player.Tools.Give(WeaponId.None);
+            Player.Tools.SetAllowed(Map.AllowPickaxe, Playing == GameMode.Sandbox);
             Player.Teleport(Map.Spawn.position, Map.Spawn.rotation.eulerAngles.y);
+            Net.WorldChanged();
+            View = ModeView.Create(info);
+            if (info.Map == "hub") HubBoards.Build(Map);
+            Debug.Log($"[Boscis] world {info.Map} mode {info.Mode}");
+        }
 
-            var modeGo = new GameObject("Mode");
-            Mode = makeMode(modeGo);
-            Mode.Begin();
+        public void ApplyMood() { if (Map != null) Map.ApplyMood(Player.Camera, _sun); }
+
+        /// <summary>The host's round state, on every machine.</summary>
+        public void HearRound(RoundInfo r)
+        {
+            Round = r;
+            if (View != null) View.Hear(r);
         }
 
         public void Respawn()
         {
             if (Map != null) Player.Teleport(Map.Spawn.position, Map.Spawn.rotation.eulerAngles.y);
         }
+
+        /// <summary>Off the edge of the map: back up at the nearest start point.</summary>
+        public void Fell()
+        {
+            Vector3 at = Map.Spawn.position, me = Player.HeadPosition;
+            float best = (new Vector2(at.x - me.x, at.z - me.z)).sqrMagnitude;
+            foreach (var s in Map.RunnerSpawns)
+            {
+                float d = (new Vector2(s.x - me.x, s.z - me.z)).sqrMagnitude;
+                if (d < best) { best = d; at = s; }
+            }
+            Player.Teleport(at + Vector3.up * 0.05f, Player.Camera.transform.eulerAngles.y);
+            if (!Player.Dead) ShowHud("Whoops! Mind the edge.", 1.5f);
+        }
+
+        // ------------------------------------------------------------ who's who
+
+        /// <summary>A player or bot by id (host only).</summary>
+        public Actor FindActor(int id)
+        {
+            foreach (var p in People) if (p.Id == id) return p;
+            var t = NetThing.Get(id);
+            var bot = t != null ? t.GetComponent<RunnerBot>() : null;
+            return bot != null ? bot.Actor : null;
+        }
+
+        /// <summary>Anybody's monkey by id, on any machine.</summary>
+        public MonkeyAvatar AvatarOf(int id)
+        {
+            if (id == MyId) return Player.Avatar;
+            if (id < 1000) { var p = Net.Remote(id); return p != null ? p.Avatar : null; }
+            var t = NetThing.Get(id);
+            return t != null ? t.Avatar : null;
+        }
+
+        public ActorInfo? InfoOf(int id)
+        {
+            foreach (var a in Round.Actors) if (a.Id == id) return a;
+            return null;
+        }
+
+        /// <summary>The network tells us who's here; the host's mode hears about it too.</summary>
+        public void PlayerJoined(RemotePlayer p)
+        {
+            var a = new RemoteActor(p);
+            People.Add(a);
+            if (Mode != null) Mode.Join(a);
+            ShowHud("A monkey joined!", 1.5f);
+        }
+
+        public void PlayerLeft(int id)
+        {
+            var a = People.Find(x => x.Id == id && x != Me);
+            if (a == null) return;
+            People.Remove(a);
+            if (Mode != null) Mode.Leave(a);
+            ShowHud(a.Name + " left", 1.5f);
+        }
+
+        /// <summary>Entered or left a room: back to a fresh hub that we run ourselves, unless a host is about to tell us otherwise.</summary>
+        public void RoomChanged()
+        {
+            People.RemoveAll(p => p != Me);
+            Me = new LocalActor(Player, MyId);
+            People.Clear();
+            People.Add(Me);
+            if (IsHost) GoHub();
+        }
+
+        // ------------------------------------------------------------ asking, telling, obeying
+
+        /// <summary>Ask the host to do something (or do it right away if that's you).</summary>
+        public void Do(NetAct a)
+        {
+            a.From = MyId;
+            if (IsHost) Request(a);
+            else Net.SendAct(0, a);
+        }
+
+        /// <summary>Show everybody something.</summary>
+        public void Emit(NetAct a)
+        {
+            a.From = MyId;
+            Fx.Show(a);
+            Net.Broadcast(a);
+        }
+
+        /// <summary>Host: somebody asked for something.</summary>
+        public void Request(NetAct a)
+        {
+            var who = FindActor(a.From);
+            if (who == null || Mode == null) return;
+            switch (a.Kind)
+            {
+                case ActKind.UseAbility: // not using it, just saying which one (and which monster) they picked
+                    who.Skill = (Ability)Mathf.Clamp(a.A, 0, 3);
+                    who.Monster = (MonsterKind)Mathf.Clamp(a.B, 0, (int)MonsterKind.BunBun);
+                    return;
+                case ActKind.StartGame:
+                    if (who == Me) { if (a.A == (int)GameMode.Story) StartStory(a.B); else StartMode((GameMode)a.A, a.S); }
+                    else who.Hud("Only the host can start a game");
+                    return;
+                case ActKind.Grab:
+                {
+                    var t = NetThing.Get(a.A);
+                    if (t == null || !t.CanGrab || !who.Alive || (who.Body - t.transform.position).sqrMagnitude > 36f) return;
+                    t.PickUp(who.Id, a.B == 1, Num.U(a.P), a.B == 1 ? who.LeftRot : who.RightRot);
+                    return;
+                }
+                case ActKind.Release:
+                {
+                    var t = NetThing.Get(a.A);
+                    if (t == null || t.HeldBy != who.Id) return;
+                    Vector3 q = Num.U(a.Q);
+                    if ((q - t.transform.position).sqrMagnitude < 25f) t.transform.position = q;
+                    t.LetGo(Num.U(a.P));
+                    return;
+                }
+                case ActKind.Rip: Mode.Rip(who, a.A, (BodyPart)Mathf.Clamp(a.B, 0, 2), Num.U(a.P)); return;
+                case ActKind.Hit:
+                {
+                    var w = Weapons.Get((WeaponId)(int)a.F);
+                    if (w == null || !who.Alive) return;
+                    Mode.Hit(who, a.A, Mathf.Clamp(a.B, 0, w.Damage * w.Pellets), Num.U(a.P), w.Id);
+                    return;
+                }
+                case ActKind.Punch: if (who.Alive) Mode.Punch(who, a.A, Mathf.Clamp(a.F, 0f, 9f)); return;
+                case ActKind.Explode: if (who.Alive) Mode.Explode(who, Num.U(a.P), Weapons.Get((WeaponId)a.A), Mathf.Clamp(a.F, 0f, 3f)); return;
+                case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && m.Kind == MonsterKind.OreGolem) m.Wake(Num.U(a.P)); return;
+                default: Mode.Request(who, a); return;
+            }
+        }
+
+        /// <summary>The host told you to do something.</summary>
+        public void Obey(NetAct a)
+        {
+            switch (a.Kind)
+            {
+                case ActKind.Teleport: Player.Teleport(Num.U(a.P), a.F); break;
+                case ActKind.Freeze: Player.Frozen = a.A != 0; break;
+                case ActKind.Hud: ShowHud(a.S, a.F); break;
+                case ActKind.Weapon:
+                    Player.AbilitiesOn = a.B != 0;
+                    Player.Tools.Give((WeaponId)a.A);
+                    break;
+                case ActKind.Die: Player.SetDead(true); Player.Buzz(1f, 0.4f); break;
+                case ActKind.Revive: Player.SetDead(false); break;
+                case ActKind.Push: Player.Push(Num.U(a.P)); break;
+                case ActKind.Buzz:
+                    if (a.A == 1) Player.SpeedScale = a.F;
+                    else if (a.A == 2) Player.Flying = a.F > 0f;
+                    else { Player.Buzz(0.8f, 0.12f); Player.Avatar.Flash(); if (View != null) View.Hurt(); }
+                    break;
+                case ActKind.Reward:
+                    Save.Profile.AddBananas(a.A);
+                    Sfx.Play(Sfx.Coin, Player.HeadPosition, 0.8f);
+                    ShowHud((string.IsNullOrEmpty(a.S) ? "" : a.S + "\n") + $"+{a.A} bananas", 5f);
+                    break;
+                case ActKind.QuestTick:
+                    if (a.A >= 100) Save.Profile.CompleteStory(a.A - 100);
+                    else Quest((QuestKind)a.A, a.B);
+                    break;
+            }
+        }
+
+        public static int Today => Quests.DayNumber(DateTime.Now);
+
+        /// <summary>Something a daily quest might count.</summary>
+        public void Quest(QuestKind kind, int amount = 1)
+        {
+            foreach (var q in Save.Profile.QuestEvent(Today, kind, amount))
+                ShowHud($"Daily quest done: {q.Text}!\nPick up {q.Reward} bananas at the quest board", 4f);
+        }
+
+        public void SendPicks() => Do(new NetAct { Kind = ActKind.UseAbility, A = Save.Data.Ability, B = Save.Data.Monster });
 
         // ------------------------------------------------------------ HUD
 
@@ -120,10 +351,7 @@ namespace Boscis
             _hudTimer = seconds;
         }
 
-        public void SetObjective(string text)
-        {
-            if (_objective != null) _objective.text = text;
-        }
+        public void SetObjective(string text) { if (_objective != null && _objective.text != text) _objective.text = text; }
 
         void Update()
         {
@@ -133,55 +361,78 @@ namespace Boscis
                 _hudTimer -= Time.deltaTime;
                 if (_hudTimer <= 0f && _hud != null) _hud.text = "";
             }
+            _leaveAsk -= Time.deltaTime;
 
-            // Back to the hub: H on PC, hold X for 1.5 s in VR.
-            if (Map != null && Map.Id != "hub")
+            // Back to the hub: H on PC, the button on phones, hold X for a second and a half in VR.
+            bool hub = !Player.InVR && Controls.Hub;
+            if (Player.InVR && XRInputs.Primary(XRNode.LeftHand))
             {
-                if (!Player.InVR && Keys.Down(KeyCode.H)) { GoHub(); return; }
-                if (Player.InVR)
-                {
-                    if (XRInputs.Primary(XRNode.LeftHand))
-                    {
-                        _hubHold += Time.deltaTime;
-                        if (_hubHold > 1.5f) { _hubHold = 0f; GoHub(); return; }
-                    }
-                    else _hubHold = 0f;
-                }
+                _hubHold += Time.deltaTime;
+                if (_hubHold > 1.5f) { _hubHold = -5f; hub = true; }
             }
-
-            // Online: clients follow the host to whatever map they're on.
-            if (Net != null && Net.InRoom && !Net.IsHost && !string.IsNullOrEmpty(Net.HostMap) && Map != null && Net.HostMap != Map.Id)
+            else _hubHold = 0f;
+            if (!hub) return;
+            if (!IsHost)
             {
-                string target = Net.HostMap;
-                ShowHud("Following the host to " + MapCatalog.Get(target).Name, 2f);
-                Load(target, go => go.AddComponent<FreeRoam>());
+                if (_leaveAsk > 0f) { _leaveAsk = 0f; Net.Leave(); }
+                else { _leaveAsk = 3f; ShowHud("Do that again to leave the room", 3f); }
             }
+            else if (World.Map != "hub") GoHub();
+            else Respawn();
         }
+
+        // ------------------------------------------------------------ from the web page
+
+        public void PadMove(string xy) => Controls.PadMove(xy);
+        public void PadLook(string xy) => Controls.PadLook(xy);
+        public void PadDown(string b) => Controls.PadDown(b);
+        public void PadUp(string b) => Controls.PadUp(b);
+        public void PadTap(string xy) => Controls.PadTap(xy);
+        /// <summary>"phone" or "pc": which kind of screen the page decided this is.</summary>
+        public void PadMode(string kind) { Controls.Phone = kind == "phone"; ApplyMood(); }
 
         // ------------------------------------------------------------ testing helpers
         // Only reachable from the browser's developer console, e.g.
         //   unityInstance.SendMessage('Boscis', 'DevTeleport', '17,0,-3,0')
-        // They let the PC test version jump straight to things instead of walking there.
+        // They let the test version jump straight to things instead of walking there.
+
+        static float[] Floats(string s)
+        {
+            var p = (s ?? "").Split(',');
+            var f = new float[p.Length];
+            for (int i = 0; i < p.Length; i++) float.TryParse(p[i], NumberStyles.Float, CultureInfo.InvariantCulture, out f[i]);
+            return f;
+        }
 
         public void DevTeleport(string args)
         {
-            var p = args.Split(',');
-            if (p.Length < 3) return;
-            float x = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture);
-            float y = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
-            float z = float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture);
-            float yaw = p.Length > 3 ? float.Parse(p[3], System.Globalization.CultureInfo.InvariantCulture) : 0f;
-            Player.Teleport(new Vector3(x, y, z), yaw);
+            var f = Floats(args);
+            if (f.Length >= 3) Player.Teleport(new Vector3(f[0], f[1], f[2]), f.Length > 3 ? f[3] : 0f);
         }
 
-        public void DevLook(string pitch) => Player.DevPitch(float.Parse(pitch, System.Globalization.CultureInfo.InvariantCulture));
-        public void DevStory(string level) => StartStory(int.Parse(level));
+        public void DevLook(string pitch) => Player.DevPitch(Floats(pitch)[0]);
+        public void DevStory(string level) => StartStory((int)Floats(level)[0]);
+        public void DevHub(string _) => GoHub();
         public void DevMode(string modeAndMap)
         {
             var p = modeAndMap.Split(',');
-            if (Enum.TryParse(p[0], out GameMode m)) StartMode(m, p.Length > 1 ? p[1] : "school");
+            GameMode m;
+            if (Enum.TryParse(p[0], out m)) StartMode(m, p.Length > 1 ? p[1] : "");
         }
-        public void DevHub(string _) => GoHub();
+        public void DevMap(string map) => StartWorld(map, -1, 0);
+        public void DevJoin(string code) => Net.Join(code);
+        public void DevSkip(string _) { if (Mode != null) Mode.SkipCountdown(); }
+        /// <summary>One line about everything, for the automatic playtest.</summary>
+        public void DevReport(string tag)
+        {
+            var p = Player;
+            Func<Vector3, string> v = x => string.Format(CultureInfo.InvariantCulture, "[{0:0.000},{1:0.000},{2:0.000}]", x.x, x.y, x.z);
+            Debug.Log("[Boscis-report] {\"tag\":\"" + tag + "\",\"map\":\"" + World.Map + "\",\"mode\":" + World.Mode + ",\"phase\":\"" + Round.Phase + "\",\"time\":" + Round.Time.ToString("0.0", CultureInfo.InvariantCulture)
+                + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
+                + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)
+                + ",\"leftFingers\":" + v(p.LeftHandVisual.forward) + ",\"rightFingers\":" + v(p.RightHandVisual.forward) + ",\"leftBack\":" + v(p.LeftHandVisual.up) + ",\"rightBack\":" + v(p.RightHandVisual.up)
+                + ",\"aim\":" + v(p.AimRay.direction) + ",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
+        }
 
         void OnApplicationPause(bool paused) { if (paused) Save.Flush(); }
         void OnApplicationQuit() => Save.Flush();

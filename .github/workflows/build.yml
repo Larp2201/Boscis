@@ -17,7 +17,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: boscis-build
+  group: boscis-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -71,6 +71,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.2.${{ github.run_number }}
@@ -129,11 +130,55 @@ jobs:
           touch site/.nojekyll
           ls -la site site/Build
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site
+          include-hidden-files: true
 
+  playtest:
+    name: Automatic playtest
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get a browser and a pretend headset
+        working-directory: tools/playtest
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Play it (PC, phone, VR, two players)
+        env:
+          PRINT_SHOTS: "1"
+        run: node tools/playtest/playtest.mjs site
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-pictures
+          path: tools/.out/playtest
+          include-hidden-files: true
+
+  publish:
+    name: Publish the browser version
+    needs: playtest
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
-
       - name: Publish to GitHub Pages
         uses: actions/deploy-pages@v4

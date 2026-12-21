@@ -1,439 +1,467 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.XR;
 using Boscis.Core;
 
 namespace Boscis
 {
-    /// <summary>Base for what's running on the current map. Destroyed when the map changes.</summary>
-    public abstract class ModeController : MonoBehaviour
-    {
-        protected Game G => Game.Instance;
-        protected PlayerRig Player => Game.Instance.Player;
-        public virtual string Name => "";
-        public virtual void Begin() { }
-
-        protected bool PlayerCaughtBy(MonsterBot m)
-        {
-            if (Mods.Invincible || m == null) return false;
-            float r = m.ReachRadius;
-            return (Player.BodyPosition - m.ReachPoint).sqrMagnitude < r * r || (Player.HeadPosition - m.ReachPoint).sqrMagnitude < r * r * 0.8f;
-        }
-
-        protected void Gotcha(MonsterBot m)
-        {
-            Gore.Burst(Player.BodyPosition, Vector3.up + (Player.BodyPosition - m.transform.position).normalized, 70);
-            Sfx.Play(Sfx.Splat, Player.HeadPosition);
-            XRInputs.Buzz(XRNode.LeftHand, 1f, 0.4f);
-            XRInputs.Buzz(XRNode.RightHand, 1f, 0.4f);
-        }
-    }
-
-    /// <summary>Free roam (Hub, or following the host's map online).</summary>
-    public class FreeRoam : ModeController { }
-
-    /// <summary>
-    /// Bot is Monster: you + 5 bots survive 2 minutes against the Brute or the Crawler (the Statue in the Backrooms).
-    /// Be the Monster: you hunt 7 bots in 2.5 minutes with your hands.
-    /// </summary>
+    /// <summary>Bot is Monster: the map's monster hunts everybody for two minutes.</summary>
     public class MonsterMode : ModeController
     {
-        public enum Phase { Countdown, Playing, Over }
-        public Phase State { get; private set; } = Phase.Countdown;
-        public GameMode Mode;
-
-        const string You = "you";
-        readonly List<RunnerBot> _runners = new List<RunnerBot>();
+        protected override bool JoinMidRound => false;
         MonsterBot _monster;
-        MonsterRound _round;
-        float _timer = 5f;
-        bool _playerAlive;
 
-        public override string Name => ModeCatalog.Get(Mode).Name;
-
-        public override void Begin()
+        protected override void Setup()
         {
-            var map = G.Map;
-            var spawns = map.RunnerSpawns.OrderBy(_ => Random.value).ToList();
-            bool botMonster = Mode == GameMode.BotIsMonster;
-            int bots = botMonster ? 5 : 7;
-            for (int i = 0; i < bots; i++)
-            {
-                var b = RunnerBot.Spawn(spawns[i % spawns.Count], i);
-                b.transform.SetParent(transform, true);
-                _runners.Add(b);
-            }
-            var ids = _runners.Select(r => r.Id).ToList();
-            if (botMonster)
-            {
-                var kind = map.Id == "backrooms" ? MonsterKind.Statue : Random.value < 0.5f ? MonsterKind.Brute : MonsterKind.Crawler;
-                _monster = MonsterBot.Spawn(kind, map.MonsterSpawns[Random.Range(0, map.MonsterSpawns.Count)]);
-                _monster.transform.SetParent(transform, true);
-                _monster.Frozen = true;
-                ids.Add(You);
-                _playerAlive = true;
-                Player.Teleport(spawns[bots % spawns.Count], Random.Range(0f, 360f));
-            }
-            else
-            {
-                Player.SetMonster(true);
-                Player.Teleport(map.MonsterSpawns[0], 180f);
-                Player.Mover.Frozen = true;
-            }
-            _round = new MonsterRound();
-            _round.Ended += OnEnded;
-            _round.Start(ids, botMonster ? 120f : 150f);
+            var kind = Core.Monsters.DefaultFor(World.Map, Rng);
+            _monster = SpawnMonster(kind, Map.MonsterSpawns[Rng.Next(Map.MonsterSpawns.Count)], (m, a) => Caught(m, a));
+            _monster.Frozen = true;
+            var info = Core.Monsters.Get(kind);
+            Info.Goal = $"{info.Name.ToUpperInvariant()}: {info.Tip}";
+            foreach (var a in People) a.Hud($"Something is waking up...\n{info.Name}: {info.Tip}", 5f);
         }
 
-        void OnDestroy()
+        void Caught(MonsterBot m, Actor a) { if (Playing) Kill(null, a); }
+
+        protected override void OnStart()
         {
-            if (Player != null) { Player.SetMonster(false); Player.Mover.Frozen = false; }
+            foreach (var m in Monsters) m.Frozen = false;
+            foreach (var a in People) a.Hud("RUN!", 1.5f);
         }
 
-        void Update()
+        protected override void Think()
         {
-            switch (State)
+            foreach (var b in Bots)
             {
-                case Phase.Countdown:
-                    _timer -= Time.deltaTime;
-                    G.SetObjective(Mode == GameMode.BeTheMonster
-                        ? $"You're the MONSTER! Hunting in {Mathf.CeilToInt(_timer)}..."
-                        : $"The {_monster.Kind.ToString().ToUpper()} wakes up in {Mathf.CeilToInt(_timer)}... RUN!");
-                    Steer();
-                    if (_timer <= 0f)
-                    {
-                        State = Phase.Playing;
-                        if (_monster != null) _monster.Frozen = false;
-                        Player.Mover.Frozen = false;
-                    }
-                    break;
-                case Phase.Playing:
-                    Steer();
-                    Catches();
-                    if (State != Phase.Playing) break;
-                    _round.Tick(Time.deltaTime);
-                    G.SetObjective($"{Mathf.CeilToInt(_round.TimeLeft)}s   Monkeys left: {_round.Alive.Count}" +
-                                   (Mode == GameMode.BotIsMonster && !_playerAlive ? "   (you got caught)" : ""));
-                    break;
-                case Phase.Over:
-                    _timer -= Time.deltaTime;
-                    if (_timer <= 0f) G.GoHub();
-                    break;
+                MonsterBot near = null;
+                foreach (var m in Monsters) if (near == null || (m.transform.position - b.transform.position).sqrMagnitude < (near.transform.position - b.transform.position).sqrMagnitude) near = m;
+                // Bots fall for the Mimic and the bunny, just like everyone else.
+                bool fooled = near != null && (near.Kind == MonsterKind.BunBun || near.Kind == MonsterKind.Mimic && (near.transform.position - b.transform.position).magnitude > 4f);
+                b.Threat = near != null && !fooled ? near.transform.position : (Vector3?)null;
             }
         }
 
-        void Steer()
+        protected override void OnKill(Actor by, Actor target)
         {
-            if (Mode == GameMode.BotIsMonster && _monster != null)
-            {
-                foreach (var r in _runners) if (r != null && r.Alive) r.SetThreat(_monster.transform.position);
-                Vector3? best = null;
-                float bestD = float.MaxValue;
-                foreach (var r in _runners)
-                {
-                    if (r == null || !r.Alive) continue;
-                    float d = (r.BodyCenter - _monster.transform.position).sqrMagnitude;
-                    if (d < bestD) { bestD = d; best = r.BodyCenter; }
-                }
-                if (_playerAlive && !Mods.Invincible && (Player.BodyPosition - _monster.transform.position).sqrMagnitude < bestD) best = Player.BodyPosition;
-                _monster.Chase(best);
-            }
-            else if (Mode == GameMode.BeTheMonster)
-                foreach (var r in _runners) if (r != null && r.Alive) r.SetThreat(Player.BodyPosition);
+            if (!target.IsBot) target.Hud("You got caught!\nFloat around and watch.", 3f);
+            int left = AliveCount;
+            if (left == 0) Finish("The monster got everyone!", null);
+            else if (!People.Any(p => p.Alive)) Info.Time = Mathf.Min(Info.Time, 6f);
         }
 
-        void Catches()
+        protected override void TimeUp()
         {
-            if (Mode == GameMode.BotIsMonster && _monster != null)
-            {
-                Vector3 reach = _monster.ReachPoint;
-                float r2 = _monster.ReachRadius * _monster.ReachRadius;
-                foreach (var r in _runners)
-                    if (r != null && r.Alive && (r.BodyCenter - reach).sqrMagnitude < r2) { r.Caught(reach); _round.Catch(r.Id); }
-                if (_playerAlive && State == Phase.Playing && PlayerCaughtBy(_monster))
-                {
-                    _playerAlive = false;
-                    Gotcha(_monster);
-                    G.ShowHud("You got caught!", 3f);
-                    _round.Catch(You);
-                    if (State == Phase.Playing) Player.Teleport(G.Map.Spawn.position, G.Map.Spawn.rotation.eulerAngles.y);
-                }
-            }
-            else if (Mode == GameMode.BeTheMonster)
-            {
-                foreach (var r in _runners)
-                {
-                    if (r == null || !r.Alive) continue;
-                    bool touched = (r.BodyCenter - Player.LeftHandVisual.position).sqrMagnitude < 0.55f * 0.55f
-                                   || (r.BodyCenter - Player.RightHandVisual.position).sqrMagnitude < 0.55f * 0.55f
-                                   || (r.BodyCenter - Player.BodyPosition).sqrMagnitude < 0.7f * 0.7f;
-                    if (!touched) continue;
-                    r.Caught(Player.BodyPosition);
-                    XRInputs.Buzz(XRNode.RightHand, 0.7f, 0.15f);
-                    _round.Catch(r.Id);
-                }
-            }
-        }
-
-        void OnEnded(RoundResult result)
-        {
-            State = Phase.Over;
-            _timer = 7f;
-            if (_monster != null) _monster.Frozen = true;
-            bool monsterWon = result.Winner == RoundWinner.Monster;
-            string msg;
-            int reward = 0;
-            if (Mode == GameMode.BeTheMonster)
-            {
-                msg = monsterWon ? "You caught every monkey! MONSTER WINS!" : $"Time's up! {result.Survivors.Count} monkeys got away.";
-                reward = 10 + (7 - result.Survivors.Count) * 5;
-            }
-            else
-            {
-                bool survived = result.Survivors.Contains(You);
-                msg = monsterWon ? "The monster got everyone!" : survived ? "You survived! MONKEYS WIN!" : $"Monkeys win! ({result.Survivors.Count} survived)";
-                reward = survived ? 40 : 10;
-            }
-            Save.Profile.AddBananas(reward);
-            G.ShowHud($"{msg}\n+{reward} bananas", 6f);
-            G.SetObjective(msg);
+            foreach (var p in People) if (p.Alive) p.Quest(QuestKind.SurviveMonster);
+            Finish($"MONKEYS WIN! {AliveCount} got away.", a => a.Alive, 45);
         }
     }
 
-    /// <summary>
-    /// Story: level 1 School, 2 Parking Lot, 3 Backrooms. Collect the objective items, then reach the exit.
-    /// A monster hunts you; get caught and the level restarts.
-    /// </summary>
-    public class StoryMode : ModeController
+    /// <summary>Be the Monster: one player is the monster they picked in the hub, everyone else runs.</summary>
+    public class BeMonsterMode : ModeController
     {
-        public int Level;
-        Objectives _objectives;
-        readonly List<MonsterBot> _monsters = new List<MonsterBot>();
-        readonly List<StoryItem> _items = new List<StoryItem>();
-        readonly Dictionary<string, int> _need = new Dictionary<string, int>();
-        readonly Dictionary<string, int> _got = new Dictionary<string, int>();
-        string _exitObjective;
-        GameObject _exitMarker;
-        float _restartTimer = -1f, _winTimer = -1f;
-        readonly List<Vector3> _targets = new List<Vector3>(1);
+        protected override bool JoinMidRound => false;
+        protected override int Fill => 8;
+        protected override float Length => 150f;
+        Actor _hunter;
+        MonsterKind _kind;
+        BunBunTimer _bun;
+        bool _held;
+        float _vine;
+        int _caught;
 
-        public override string Name => "Story " + Level;
-
-        public override void Begin()
+        protected override void Setup()
         {
-            var map = G.Map;
-            var spots = map.ItemSpots.OrderBy(_ => Random.value).ToList();
-            int s = 0;
-            System.Action<string, string, int> collect = (objective, kind, count) =>
-            {
-                _need[objective] = count;
-                _got[objective] = 0;
-                for (int i = 0; i < count && s < spots.Count; i++, s++)
-                {
-                    var item = StoryItem.Spawn(kind, spots[s], transform);
-                    item.Objective = objective;
-                    _items.Add(item);
-                }
-            };
-            switch (Level)
-            {
-                case 1:
-                    collect("Find 3 homework pages", "Page", 3);
-                    collect("Find the office key", "Key", 1);
-                    _exitObjective = "Escape through the front doors";
-                    Monster(MonsterKind.Brute, map.MonsterSpawns[0]);
-                    break;
-                case 2:
-                    collect("Find the car keys", "Key", 1);
-                    collect("Find the gas can", "GasCan", 1);
-                    collect("Find the car battery", "Battery", 1);
-                    _exitObjective = "Get to the red getaway car";
-                    Monster(MonsterKind.Crawler, map.MonsterSpawns[0]);
-                    break;
-                default:
-                    collect("Find 4 bottles of almond water", "Bottle", 4);
-                    _exitObjective = "Find the EXIT";
-                    Monster(MonsterKind.Statue, map.MonsterSpawns[0]);
-                    Monster(MonsterKind.Crawler, map.MonsterSpawns[1]);
-                    break;
-            }
-            var names = _need.Keys.ToList();
-            names.Add(_exitObjective);
-            _objectives = new Objectives(names);
-            Player.Teleport(map.Spawn.position, map.Spawn.rotation.eulerAngles.y);
-            ShowObjective();
-            G.ShowHud($"STORY {Level}: {(Level == 1 ? "THE SCHOOL" : Level == 2 ? "THE PARKING LOT" : "THE BACKROOMS")}\nDon't get caught!", 4f);
+            var people = People.ToList();
+            _hunter = people[Rng.Next(people.Count)];
+            _kind = _hunter.Monster;
+            _hunter.Set(ActorFlags.Monster, true);
+            Put(_hunter, Map.MonsterSpawns[0]);
+            _hunter.Freeze(true);
+            Become(_kind);
+            if (_kind == MonsterKind.BunBun) _bun = new BunBunTimer(Rng, 12f, 40f);
+            Info.Goal = $"Catch every monkey before time runs out";
+            string tip = _kind == MonsterKind.Wilt ? "\nUse button: throw your vine" : _kind == MonsterKind.Statue ? "\nYou can't move while a monkey looks at you" : _kind == MonsterKind.Swarm ? "\nYou can fly!"
+                : _kind == MonsterKind.BunBun ? "\nBe cute... something is about to come out" : _kind == MonsterKind.Mimic ? "\nThey think you're one of them" : "";
+            foreach (var a in People) a.Hud(a == _hunter ? $"You are THE MONSTER: {Core.Monsters.Get(_kind).Name}!{tip}" : $"{_hunter.Name} is a monster. RUN AND HIDE!", 5.5f);
         }
 
-        void Monster(MonsterKind kind, Vector3 at)
+        void Become(MonsterKind k)
         {
-            var m = MonsterBot.Spawn(kind, at);
-            m.transform.SetParent(transform, true);
-            _monsters.Add(m);
+            _kind = k;
+            _hunter.Look = (byte)(1 + (int)k);
+            _hunter.Speed(Mathf.Clamp(Core.Monsters.Get(k).Speed / 3.6f, 0.75f, 1.8f));
+            _hunter.Fly(k == MonsterKind.Swarm);
+            Dirty();
         }
 
-        public void Collected(StoryItem item)
-        {
-            string o = item.Objective;
-            _items.Remove(item);
-            _got[o]++;
-            Sfx.Play(Sfx.Coin, Player.HeadPosition, 0.8f);
-            if (_got[o] >= _need[o]) _objectives.Complete(o);
-            if (_objectives.DoneCount == _need.Count && _exitMarker == null)
-            {
-                // Everything collected: the exit lights up.
-                _exitMarker = new GameObject("ExitMarker");
-                _exitMarker.transform.SetParent(transform, false);
-                _exitMarker.transform.position = G.Map.Exit.position;
-                var ring = Make.Shape(PrimitiveType.Cylinder, _exitMarker.transform, "Ring", Vector3.up * 0.02f, new Vector3(2.2f, 0.02f, 2.2f), "ButtonOn");
-                var beam = Make.Shape(PrimitiveType.Cylinder, _exitMarker.transform, "Beam", Vector3.up * 3f, new Vector3(0.15f, 3f, 0.15f), "Highlight");
-                G.ShowHud("Everything found! " + _exitObjective + "!", 3f);
-                foreach (var m in _monsters) if (m != null) m.Chase(Player.BodyPosition); // they know where you are now...
-                Invoke(nameof(ReleaseMonsters), 4f);
-            }
-            ShowObjective();
-        }
+        protected override void OnStart() => _hunter.Freeze(false);
 
-        void ReleaseMonsters() { foreach (var m in _monsters) if (m != null) m.Chase(null); }
-
-        void ShowObjective()
+        protected override void Think()
         {
-            var lines = new List<string>();
-            foreach (var n in _objectives.Names)
+            if (_hunter == null || _hunter.Gone) return;
+            foreach (var b in Bots)
             {
-                bool done = _objectives.IsDone(n);
-                string count = _need.ContainsKey(n) && _need[n] > 1 ? $" ({_got[n]}/{_need[n]})" : "";
-                if (n == _exitObjective && _objectives.DoneCount < _need.Count) continue;
-                lines.Add((done ? "[x] " : "[ ] ") + n + count);
-            }
-            G.SetObjective(string.Join("\n", lines));
-        }
-
-        void Update()
-        {
-            if (_winTimer >= 0f)
-            {
-                _winTimer -= Time.deltaTime;
-                if (_winTimer < 0f) G.GoHub();
-                return;
-            }
-            if (_restartTimer >= 0f)
-            {
-                _restartTimer -= Time.deltaTime;
-                if (_restartTimer < 0f) G.StartStory(Level);
-                return;
-            }
-            _targets.Clear();
-            _targets.Add(Player.BodyPosition);
-            foreach (var m in _monsters)
-            {
-                if (m == null) continue;
-                m.Hunt(_targets);
-                if (PlayerCaughtBy(m))
-                {
-                    Gotcha(m);
-                    G.ShowHud("You got caught!\nTrying again...", 3f);
-                    foreach (var mm in _monsters) if (mm != null) mm.Frozen = true;
-                    _restartTimer = 3f;
-                    return;
-                }
-            }
-            // Items: walk into them or grab them.
-            for (int i = _items.Count - 1; i >= 0; i--)
-            {
-                var it = _items[i];
-                if (it == null) { _items.RemoveAt(i); continue; }
-                Vector3 p = it.transform.position;
-                if ((p - Player.BodyPosition).sqrMagnitude < 1.1f * 1.1f || (p - Player.LeftHandVisual.position).sqrMagnitude < 0.3f
-                    || (p - Player.RightHandVisual.position).sqrMagnitude < 0.3f)
-                {
-                    Collected(it);
-                    Destroy(it.gameObject);
-                }
-            }
-            if (_exitMarker != null)
-            {
-                Vector3 e = G.Map.Exit.position;
-                Vector3 d = Player.BodyPosition - e;
-                d.y = 0;
-                if (d.magnitude < 1.8f) Win();
+                float d = (_hunter.Body - b.transform.position).magnitude;
+                bool fooled = _kind == MonsterKind.BunBun || _kind == MonsterKind.Mimic && d > 3.5f;
+                b.Threat = fooled ? (Vector3?)null : _hunter.Body;
             }
         }
 
-        void Win()
+        protected override void Tick(float dt)
         {
-            _objectives.Complete(_exitObjective);
-            int reward = Level == 1 ? 50 : Level == 2 ? 75 : 150;
-            Save.Profile.CompleteStory(Level);
-            Save.Profile.AddBananas(reward);
-            foreach (var m in _monsters) if (m != null) m.Frozen = true;
-            Sfx.Play(Sfx.Coin, Player.HeadPosition);
-            G.ShowHud($"LEVEL {Level} COMPLETE!\n+{reward} bananas" + (Level < 3 ? $"\nLevel {Level + 1} unlocked" : "\nYou beat the story!"), 6f);
-            G.SetObjective("Level complete!");
-            _winTimer = 6f;
+            if (_hunter == null || _hunter.Gone) { Finish("The monster ran away!", a => true, 15); return; }
+            _vine -= dt;
+            if (_bun != null && _bun.Tick(dt))
+            {
+                _bun = null;
+                G.Emit(new NetAct { Kind = ActKind.Fx, A = 3, P = Num.N(_hunter.Body) });
+                G.Emit(new NetAct { Kind = ActKind.Sound, A = 12, P = Num.N(_hunter.Body) });
+                Become(MonsterKind.Hollow);
+                _hunter.Hud("THE HOLLOW IS OUT!", 2f);
+            }
+            if (_kind == MonsterKind.Statue)
+            {
+                bool seen = Actors.Any(a => a != _hunter && a.Alive && Sees(a, _hunter));
+                if (seen != _held) { _held = seen; _hunter.Freeze(seen); if (seen) _hunter.Hud("They can see you...", 0.7f); }
+                if (seen) return;
+            }
+            float reach = Core.Monsters.Get(_kind).Reach;
+            if (reach <= 0f) return;
+            foreach (var a in Actors.ToList())
+            {
+                if (a == _hunter || !a.Alive || !Touches(_hunter, a, Mathf.Clamp(reach * 0.42f, 0.4f, 0.8f))) continue;
+                _caught++;
+                Kill(_hunter, a);
+                _hunter.Quest(QuestKind.CatchMonkeys);
+            }
+        }
+
+        static bool Sees(Actor a, Actor b)
+        {
+            Vector3 d = b.Body - a.Head;
+            return d.magnitude < (a.IsBot ? 9f : 40f) && Vector3.Dot(a.Forward, d.normalized) > 0.65f && !Physics.Linecast(a.Head, b.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+        }
+
+        public override void Request(Actor who, NetAct a)
+        {
+            if (a.Kind != ActKind.Vine || who != _hunter || _kind != MonsterKind.Wilt || _vine > 0f || !Playing) return;
+            var victim = Nearest(who.Body, x => x != who && (x.Body - who.Body).magnitude < 12f && Vector3.Dot(Num.U(a.Q).normalized, (x.Body - who.Head).normalized) > 0.85f
+                                                && !Physics.Linecast(who.Head, x.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore));
+            if (victim == null) { who.Hud("Aim your vine at a monkey", 1f); return; }
+            _vine = 5f;
+            MonsterBot.Vine(who.Id, who.Feet, victim);
+        }
+
+        protected override void OnKill(Actor by, Actor target)
+        {
+            if (!target.IsBot) target.Hud("Caught!\nFloat around and watch.", 3f);
+            if (!Actors.Any(a => a != _hunter && a.Alive)) Finish($"{_hunter.Name} CAUGHT EVERYONE!", a => a == _hunter, 60);
+        }
+
+        protected override void OnLeave(Actor a) { if (a == _hunter) Finish("The monster ran away!", x => true, 15); }
+        protected override void TimeUp()
+        {
+            int left = Actors.Count(a => a != _hunter && a.Alive);
+            Finish($"TIME'S UP! {left} monkeys got away, {_caught} didn't.", a => a != _hunter && a.Alive, 40, 10 + _caught * 4);
         }
     }
 
-    /// <summary>A glowing story item you collect by walking into it.</summary>
-    public class StoryItem : MonoBehaviour
+    /// <summary>Infection: touch spreads it. The last clean monkey wins, or everyone still clean when time runs out.</summary>
+    public class InfectionMode : ModeController
     {
-        public string Objective;
-        Vector3 _base;
+        protected override int Fill => 8;
+        protected override bool JoinMidRound => false;
+        InfectionRound _round;
 
-        public static StoryItem Spawn(string kind, Vector3 at, Transform parent)
+        protected override void Setup()
         {
-            var go = new GameObject("Item_" + kind);
-            go.transform.SetParent(parent, false);
-            go.transform.position = at + Vector3.up * 0.35f;
-            switch (kind)
-            {
-                case "Page": Make.Shape(PrimitiveType.Cube, go.transform, "Page", Vector3.zero, new Vector3(0.21f, 0.3f, 0.01f), "PaintWhite"); break;
-                case "Key":
-                    Make.Shape(PrimitiveType.Cylinder, go.transform, "Ring", new Vector3(0, 0.06f, 0), new Vector3(0.08f, 0.01f, 0.08f), "Gold").transform.localRotation = Quaternion.Euler(90, 0, 0);
-                    Make.Shape(PrimitiveType.Cube, go.transform, "Blade", new Vector3(0, -0.05f, 0), new Vector3(0.025f, 0.16f, 0.01f), "Gold");
-                    break;
-                case "GasCan": Make.Shape(PrimitiveType.Cube, go.transform, "Can", Vector3.zero, new Vector3(0.25f, 0.3f, 0.15f), "Red"); break;
-                case "Battery": Make.Shape(PrimitiveType.Cube, go.transform, "Battery", Vector3.zero, new Vector3(0.3f, 0.2f, 0.2f), "Black"); break;
-                default:
-                    Make.Shape(PrimitiveType.Cylinder, go.transform, "Bottle", Vector3.zero, new Vector3(0.09f, 0.12f, 0.09f), "PaintWhite");
-                    Make.Shape(PrimitiveType.Cylinder, go.transform, "Cap", new Vector3(0, 0.14f, 0), new Vector3(0.05f, 0.02f, 0.05f), "Blue");
-                    break;
-            }
-            // Glow ring so it's easy to spot
-            Make.Shape(PrimitiveType.Cylinder, go.transform, "Glow", new Vector3(0, -0.3f, 0), new Vector3(0.45f, 0.005f, 0.45f), "Highlight");
-            var item = go.AddComponent<StoryItem>();
-            item._base = go.transform.position;
-            return item;
+            Info.Goal = "Someone is about to turn green. Don't let them touch you!";
+            foreach (var a in People) a.Hud("INFECTION\nSomeone's about to turn green...", 4f);
         }
 
-        void Update()
+        protected override void OnStart()
         {
-            transform.Rotate(0, 90f * Time.deltaTime, 0, Space.World);
-            transform.position = _base + Vector3.up * Mathf.Sin(Time.time * 2f) * 0.06f;
+            var first = Actors[Rng.Next(Actors.Count)];
+            _round = new InfectionRound(Actors.Select(a => a.Id), first.Id, Length);
+            Turn(first, true);
+        }
+
+        void Turn(Actor a, bool first)
+        {
+            a.Set(ActorFlags.Infected, true);
+            a.Speed(1.12f);
+            G.Emit(new NetAct { Kind = ActKind.Sound, A = 3, P = Num.N(a.Body) });
+            a.Hud(first ? "YOU'RE INFECTED!\nTouch the others!" : "You've been infected!\nGet the rest!", 2.5f);
+            Dirty();
+        }
+
+        protected override void Tick(float dt)
+        {
+            _round.Tick(dt);
+            foreach (var sick in Actors.Where(a => a.Has(ActorFlags.Infected)).ToList())
+                foreach (var a in Actors.ToList())
+                {
+                    if (a.Has(ActorFlags.Infected) || !a.Alive || !Touches(sick, a)) continue;
+                    if (Mods.Invincible && a is LocalActor || !_round.Infect(a.Id)) continue;
+                    Turn(a, false);
+                    if (_round.Over) { Finish($"EVERYONE'S INFECTED! {a.Name} lasted longest.", x => x.Id == _round.LastClean, 50, 12); return; }
+                }
+            foreach (var b in Bots)
+            {
+                bool sick = b.Actor.Has(ActorFlags.Infected);
+                var other = Nearest(b.transform.position, a => a.Has(ActorFlags.Infected) != sick);
+                b.Prey = sick ? other : null;
+                b.Threat = !sick && other != null ? other.Body : (Vector3?)null;
+            }
+            Info.Goal = $"Clean monkeys left: {_round.Clean.Count}";
+        }
+
+        protected override void OnLeave(Actor a) { if (_round != null) { _round.Remove(a.Id); if (_round.Infected.Count == 0 && Playing) Finish("The infection is gone!", x => true, 20); } }
+        protected override void TimeUp() => Finish($"{_round.Clean.Count} MONKEYS STAYED CLEAN!", a => !a.Has(ActorFlags.Infected), 45);
+    }
+
+    /// <summary>Hide & Seek: hiders get half a minute, and can turn into a prop. Seekers catch by touching or hitting.</summary>
+    public class HideMode : ModeController
+    {
+        protected override int Fill => 7;
+        protected override bool JoinMidRound => false;
+        protected override float CountdownTime => 25f;
+        protected override float Length => 150f;
+        readonly Dictionary<Actor, Vector3> _was = new Dictionary<Actor, Vector3>();
+        readonly Dictionary<Actor, float> _speed = new Dictionary<Actor, float>();
+        float _think;
+
+        protected override void Setup()
+        {
+            int seekers = Mathf.Max(1, Actors.Count / 5);
+            foreach (var a in Shuffled(Actors).Take(seekers))
+            {
+                a.Set(ActorFlags.Seeker, true);
+                a.Freeze(true);
+                Put(a, Map.MonsterSpawns[0]);
+            }
+            foreach (var a in Actors)
+            {
+                bool seek = a.Has(ActorFlags.Seeker);
+                if (a.IsBot && !seek)
+                {
+                    var bot = ((BotActor)a).Bot;
+                    var spots = Map.ItemSpots.Concat(Map.RunnerSpawns).ToList();
+                    bot.Goal = spots[Rng.Next(spots.Count)] + new Vector3(Random.Range(-3f, 3f), 0, Random.Range(-3f, 3f));
+                }
+                a.Hud(seek ? "You SEEK! Count to 25...\nTouch or hit them to catch them." : "HIDE!\n" + "Ability button (Q / A) turns you into a crate, barrel...", 6f);
+            }
+            Info.Goal = "Hide! The seeker is counting.";
+        }
+
+        protected override void OnStart()
+        {
+            foreach (var a in Actors)
+            {
+                if (a.Has(ActorFlags.Seeker)) { a.Freeze(false); a.Speed(1.15f); a.Hud("Ready or not, here you come!", 2f); continue; }
+                a.Hud("They're coming!", 2f);
+                if (!a.IsBot) continue;
+                ((BotActor)a).Bot.Goal = null;
+                a.Freeze(true);
+                if (Rng.Next(3) > 0) a.Look = (byte)(50 + Rng.Next(MonkeyAvatar.Disguises.Length));
+            }
+        }
+
+        protected override void Tick(float dt)
+        {
+            foreach (var a in Actors)
+            {
+                Vector3 was;
+                if (!_was.TryGetValue(a, out was)) was = a.Body;
+                float v;
+                _speed.TryGetValue(a, out v);
+                _speed[a] = Mathf.Lerp(v, (a.Body - was).magnitude / Mathf.Max(dt, 1e-4f), 0.08f);
+                _was[a] = a.Body;
+            }
+            var seekers = Actors.Where(a => a.Has(ActorFlags.Seeker) && a.Alive).ToList();
+            foreach (var s in seekers)
+                foreach (var h in Actors.ToList())
+                    if (!h.Has(ActorFlags.Seeker) && h.Alive && Touches(s, h, 0.35f)) Found(s, h);
+            int left = Actors.Count(a => !a.Has(ActorFlags.Seeker) && a.Alive);
+            Info.Goal = $"Hiding: {left}";
+            _think -= dt;
+            if (_think > 0f) return;
+            _think = 0.4f;
+            foreach (var s in seekers.Where(x => x.IsBot))
+            {
+                var bot = ((BotActor)s).Bot;
+                bot.Prey = Nearest(s.Body, h => !h.Has(ActorFlags.Seeker) && Notices(s, h));
+                if (bot.Prey != null) { bot.Goal = null; continue; }
+                if (!bot.Goal.HasValue || (bot.Goal.Value - bot.transform.position).sqrMagnitude < 9f || Rng.Next(30) == 0)
+                    bot.Goal = Map.RunnerSpawns.Concat(Map.ItemSpots).OrderBy(_ => Rng.Next()).First();
+            }
+        }
+
+        /// <summary>A crate that stands still is just a crate... unless the seeker gets suspicious.</summary>
+        bool Notices(Actor s, Actor h)
+        {
+            Vector3 d = h.Body - s.Head;
+            float v;
+            _speed.TryGetValue(h, out v);
+            if (d.magnitude > 11f || Physics.Linecast(s.Head, h.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore)) return false;
+            bool prop = h.Look >= 50;
+            if (prop && v < 0.5f) return d.magnitude < 2.5f && Rng.Next(12) == 0;
+            return Vector3.Dot(s.Forward, d.normalized) > 0.2f || v > 1.5f && d.magnitude < 6f;
+        }
+
+        void Found(Actor by, Actor h)
+        {
+            h.Look = 0;
+            by.Score++;
+            Kill(by, h);
+            if (!h.IsBot) h.Hud($"{by.Name} found you!", 3f);
+            by.Hud($"Found {h.Name}!", 1.5f);
+        }
+
+        protected override void OnPunch(Actor by, Actor target)
+        {
+            if (Playing && by.Has(ActorFlags.Seeker) && !target.Has(ActorFlags.Seeker) && target.Alive) Found(by, target);
+        }
+
+        public override void Request(Actor who, NetAct a)
+        {
+            if (a.Kind != ActKind.Disguise || who.Has(ActorFlags.Seeker) || !who.Alive) return;
+            int now = who.Look >= 50 ? who.Look - 50 : -1;
+            now++;
+            who.Look = now >= MonkeyAvatar.Disguises.Length ? (byte)0 : (byte)(50 + now);
+            who.Hud(who.Look == 0 ? "You're a monkey again" : "You're a " + MonkeyAvatar.Disguises[now].ToLowerInvariant() + ". Don't move!", 1.5f);
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 5, P = Num.N(who.Body) });
+            Dirty();
+        }
+
+        protected override void OnKill(Actor by, Actor target)
+        {
+            if (!Actors.Any(a => !a.Has(ActorFlags.Seeker) && a.Alive)) Finish("EVERYONE WAS FOUND! Seekers win.", a => a.Has(ActorFlags.Seeker), 50);
+        }
+        protected override void OnLeave(Actor a) { if (Playing && !Actors.Any(x => x.Has(ActorFlags.Seeker))) Finish("The seeker went home!", x => true, 15); }
+        protected override void TimeUp() => Finish("HIDERS WIN! Nobody found them all.", a => !a.Has(ActorFlags.Seeker) && a.Alive, 45);
+    }
+
+    /// <summary>King of the Hill: whoever is closest to the middle of the glowing hill scores. It moves. Punch people off it.</summary>
+    public class HillMode : ModeController
+    {
+        protected override float Length => 180f;
+        const int Goal = 60;
+        public const float Radius = 3f;
+        const float Stay = 45f;
+        List<Vector3> _spots;
+        int _at;
+        float _move, _tick;
+
+        protected override void Setup()
+        {
+            _spots = Shuffled(Map.HillSpots.Count > 0 ? Map.HillSpots : Map.RunnerSpawns);
+            Next();
+            Info.Goal = $"Stand on the glowing hill. First to {Goal}!";
+            foreach (var a in People) { a.Give(WeaponId.None, true); a.Hud("KING OF THE HILL\nPunch them off it! Abilities are on.", 4f); }
+        }
+
+        void Next()
+        {
+            Info.Spot = Num.N(_spots[_at++ % _spots.Count]);
+            _move = Stay;
+            Dirty();
+        }
+
+        protected override void Tick(float dt)
+        {
+            _move -= dt;
+            if (_move <= 0f) { Next(); G.Emit(new NetAct { Kind = ActKind.HudAll, S = "The hill moved!", F = 1.5f }); }
+            Vector3 spot = Num.U(Info.Spot);
+            var king = Nearest(spot + Vector3.up * 0.4f, a => On(a, spot));
+            _tick -= dt;
+            if (_tick <= 0f && king != null)
+            {
+                _tick = 1f;
+                king.Score++;
+                Info.Extra = king.Id;
+                Dirty();
+                if (king.Score >= Goal) { Finish($"{king.Name} IS THE KING!", a => a == king, 60); return; }
+            }
+            if (king == null) Info.Extra = -1;
+            foreach (var b in Bots)
+            {
+                b.Goal = spot;
+                var rival = Nearest(b.transform.position, a => a != b.Actor && On(a, spot));
+                b.Foe = rival != null && (rival.Body - b.transform.position).sqrMagnitude < 9f ? rival : null;
+            }
+        }
+
+        static bool On(Actor a, Vector3 spot)
+        {
+            Vector3 d = a.Body - spot;
+            return d.y > -1f && d.y < 3.5f && d.x * d.x + d.z * d.z < Radius * Radius;
+        }
+
+        protected override void OnJoin(Actor a) => a.Give(WeaponId.None, true);
+        protected override void TimeUp()
+        {
+            var best = Actors.OrderByDescending(a => a.Score).First();
+            Finish($"{best.Name} WINS with {best.Score}!", a => a == best, 50);
         }
     }
 
-    /// <summary>Sandbox: the town, the spawn gun, a few monkeys wandering about.</summary>
-    public class SandboxMode : ModeController
+    /// <summary>Don't Splash: the water rises, you climb.</summary>
+    public class SplashMode : ModeController
     {
-        public override string Name => "Sandbox";
-        public override void Begin()
+        protected override int Fill => 7;
+        protected override bool JoinMidRound => false;
+        protected override float CountdownTime => 8f;
+        protected override float Length => 140f;
+        sealed class Climber { public RunnerBot Bot; public Vector3[] Path; public int At; public float Nerve; }
+        readonly List<Climber> _climbers = new List<Climber>();
+        Actor _last;
+
+        protected override void Setup()
         {
-            Player.Teleport(G.Map.Spawn.position, 0f);
-            for (int i = 0; i < 4; i++)
+            Info.Hazard = Map.WaterFrom;
+            Info.Goal = "The water's coming. CLIMB!";
+            foreach (var a in People) a.Hud("DON'T SPLASH!\nGet as high as you can.", 5f);
+            int i = 0;
+            foreach (var b in Bots)
             {
-                var b = RunnerBot.Spawn(G.Map.RunnerSpawns[i % G.Map.RunnerSpawns.Count], i, wander: true);
-                b.transform.SetParent(transform, true);
+                if (Map.ClimbPaths.Count == 0) break;
+                var path = Map.ClimbPaths[i++ % Map.ClimbPaths.Count];
+                var c = new Climber { Bot = b, Path = path, Nerve = Random.Range(0.3f, 2.6f) };
+                b.Goal = path[0];
+                _climbers.Add(c);
             }
-            Player.Tools.Equip(ToolKind.SpawnGun);
-            G.SetObjective("SANDBOX: " + (Player.InVR ? "Y = spawn menu, trigger = shoot, B = switch tool" : "Q = spawn menu, click = shoot, 1/2/3 = tools"));
         }
 
-        void OnDestroy()
+        protected override void Tick(float dt)
         {
-            foreach (var go in SpawnGun.Spawned) if (go != null) Destroy(go);
-            SpawnGun.Spawned.Clear();
+            float t = Mathf.Clamp01(1f - (Info.Time - 12f) / (Length - 12f)); // holds at the top for the last few seconds
+            Info.Hazard = Mathf.Lerp(Map.WaterFrom, Map.WaterTo, t);
+            foreach (var c in _climbers)
+            {
+                if (c.Bot == null || !c.Bot.Actor.Alive || c.Bot.Hopping || c.At >= c.Path.Length) continue;
+                float feet = c.Bot.transform.position.y;
+                bool near = c.At > 0 || (c.Path[0] - c.Bot.transform.position).magnitude < 5f;
+                if (!near || feet - Info.Hazard > c.Nerve) continue;
+                if (Rng.Next(100) < 3) { c.Nerve = -1f; continue; } // froze up. Oh no.
+                Vector3 to = c.Path[c.At++] + new Vector3(Random.Range(-0.5f, 0.5f), 0, Random.Range(-0.5f, 0.5f));
+                c.Bot.HopTo(to, 0.55f + Vector3.Distance(c.Bot.transform.position, to) * 0.09f);
+            }
+            foreach (var a in Actors.ToList())
+            {
+                float y = a.IsBot ? a.Head.y - 0.45f : a.Head.y - 0.12f;
+                if (!a.Alive || y > Info.Hazard || Mods.Invincible && a is LocalActor) continue;
+                _last = a;
+                G.Emit(new NetAct { Kind = ActKind.Fx, A = 4, P = Num.N(new Vector3(a.Body.x, Info.Hazard, a.Body.z)) });
+                a.Die();
+                a.Hud("SPLASH!", 2f);
+                Dirty();
+            }
+            int left = AliveCount;
+            Info.Goal = $"Still dry: {left}";
+            if (left == 0) Finish($"EVERYONE SPLASHED! {_last.Name} lasted longest.", a => a == _last, 45);
+            else if (left == 1 && Actors.Count > 1) { var w = Actors.First(a => a.Alive); Finish($"{w.Name} STAYED DRY!", a => a == w, 60); }
         }
+        protected override void TimeUp() => Finish($"{AliveCount} MONKEYS STAYED DRY!", a => a.Alive, 50);
     }
 }

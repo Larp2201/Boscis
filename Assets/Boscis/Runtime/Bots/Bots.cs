@@ -1,128 +1,178 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using Boscis.Core;
 
 namespace Boscis
 {
-    /// <summary>A bot proboscis monkey: wanders, runs from monsters. Its nose and arms can be ripped off.</summary>
+    /// <summary>The same number always gives the same monkey, so everybody online sees the same bot.</summary>
+    public static class BotLook
+    {
+        public static void Dress(MonkeyAvatar a, int look)
+        {
+            var rng = new System.Random(look * 31 + 7);
+            var fur = Color.HSVToRGB(0.02f + (float)rng.NextDouble() * 0.1f, 0.45f + (float)rng.NextDouble() * 0.35f, 0.42f + (float)rng.NextDouble() * 0.42f);
+            if (rng.Next(6) == 0) fur = Color.HSVToRGB((float)rng.NextDouble(), 0.55f, 0.75f);
+            string[] hats = { "", "", "HatParty", "HatBeanie", "HatCowboy", "HatPropeller" };
+            a.SetLook(fur, hats[rng.Next(hats.Length)], rng.Next(5) == 0 ? "Glasses" : "", false);
+            a.SetName(BotNames.Pick(look), new Color(0.85f, 0.88f, 0.95f));
+        }
+    }
+
+    /// <summary>
+    /// A bot monkey's brain (host only; how it looks and walks is NetThing's job). It wanders, runs from threats,
+    /// goes places, chases, or fights, depending on what the mode sets.
+    /// </summary>
     public class RunnerBot : MonoBehaviour
     {
-        public string Id { get; private set; }
-        public bool Alive { get; private set; } = true;
-        public Vector3 BodyCenter => _visual != null ? _visual.position + Vector3.down * 0.3f : transform.position + Vector3.up * 0.6f;
+        public NetThing Thing { get; private set; }
+        public BotActor Actor { get; private set; }
+        public string BotName { get; private set; }
+        public bool Frozen { get; set; }
+        public WeaponId Weapon;
+        public float SpeedScale = 1f;
+
+        /// <summary>Run away from here.</summary>
+        public Vector3? Threat;
+        /// <summary>Go here and stay near it.</summary>
+        public Vector3? Goal;
+        /// <summary>Run after this one (infected, seekers, brawlers).</summary>
+        public Actor Prey;
+        /// <summary>Shoot at this one.</summary>
+        public Actor Foe;
+        public bool Limp => _ragdoll != null;
+        public float Aim = 0.55f; // chance a shot hits at medium range
 
         NavMeshAgent _agent;
-        Transform _visual;
-        Vector3? _threat;
-        float _repath, _bobPhase, _panic;
-        bool _wander;
         Rigidbody _ragdoll;
-        readonly List<Transform> _arms = new List<Transform>(), _hands = new List<Transform>();
-        static readonly string[] Names = { "BONGO", "SNOOT", "KEVIN", "MANGO", "HONK", "PICKLES", "BANANA JOE", "SIR NOSE", "BISCUIT", "TANGO", "NUGGET", "BEANS" };
+        float _repath, _panic, _shoot, _strafe, _knock, _grow;
+        Vector3 _knockV;
+        Vector3 _hopFrom, _hopTo;
+        float _hop = -1f, _hopTime;
 
-        public static RunnerBot Spawn(Vector3 at, int index, bool wander = false)
+        public static RunnerBot Spawn(Vector3 at, int look)
         {
-            var go = new GameObject("Runner");
+            var go = new GameObject("Bot");
             Vector3 p;
-            GameMap.NavPoint(at, 4f, out p);
+            GameMap.NavPoint(at, 5f, out p);
             go.transform.position = p;
-            go.layer = Layers.Actor;
+            go.transform.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+            go.transform.SetParent(GameMap.Loose, true);
             var bot = go.AddComponent<RunnerBot>();
-            bot.Id = Names[index % Names.Length] + (index >= Names.Length ? " " + index : "");
-            bot._wander = wander;
-            bot.Build();
+            bot.Build(look);
             return bot;
         }
 
-        void Build()
+        void Build(int look)
         {
+            BotName = BotNames.Pick(look);
+            var avatar = MonkeyAvatar.Create(transform, false, Layers.Actor);
+            BotLook.Dress(avatar, look);
+            Thing = NetThing.Host(gameObject, NetThing.Runner, (byte)look);
+            Thing.Avatar = avatar;
+            avatar.MakeTarget(Thing.Id);
             _agent = gameObject.AddComponent<NavMeshAgent>();
             _agent.radius = 0.3f;
-            _agent.height = 1.2f;
-            _agent.speed = 3.4f;
-            _agent.acceleration = 14f;
+            _agent.height = 1.1f;
+            _agent.acceleration = 16f;
             _agent.angularSpeed = 720f;
-            _agent.stoppingDistance = 0.3f;
-
-            _visual = new GameObject("Visual").transform;
-            _visual.SetParent(transform, false);
-            _visual.localPosition = new Vector3(0, 0.95f, 0);
-            var look = MonkeyLook.Build(_visual, false, "BotFur");
-            var hue = Color.HSVToRGB(Random.Range(0.02f, 0.1f), Random.Range(0.5f, 0.8f), Random.Range(0.5f, 0.85f));
-            string[] hats = { "", "", "HatParty", "HatBeanie", "HatCowboy", "HatPropeller" };
-            look.Apply(hue, hats[Random.Range(0, hats.Length)], Random.value < 0.2f ? "Glasses" : "", false);
-            Layers.SetRecursive(_visual.gameObject, Layers.Actor);
-
-            if (look.Nose != null) MakeRippable(look.Nose.gameObject, 0.09f, false);
-
-            // Arms (rippable) with hands at the end.
-            for (int i = 0; i < 2; i++)
-            {
-                bool left = i == 0;
-                var arm = MonkeyLook.BuildArm(_visual).transform;
-                arm.GetComponent<Renderer>().sharedMaterial = look.FurMaterial;
-                var shoulder = left ? MonkeyLook.ShoulderLeft : MonkeyLook.ShoulderRight;
-                var handPos = shoulder + new Vector3(left ? -0.12f : 0.12f, -0.38f, 0.12f);
-                arm.localPosition = (shoulder + handPos) * 0.5f;
-                arm.localRotation = Quaternion.FromToRotation(Vector3.up, (handPos - shoulder).normalized);
-                arm.localScale = new Vector3(0.075f, (handPos - shoulder).magnitude * 0.5f + 0.02f, 0.075f);
-                var hand = MonkeyLook.BuildHand(arm, left).transform;
-                hand.position = _visual.TransformPoint(handPos);
-                hand.localScale = new Vector3((left ? -1f : 1f) / arm.localScale.x, 1f / arm.localScale.y, 1f / arm.localScale.z);
-                Layers.SetRecursive(arm.gameObject, Layers.Actor);
-                MakeRippable(arm.gameObject, 0.12f, true);
-                _arms.Add(arm);
-                _hands.Add(hand);
-            }
-            _bobPhase = Random.value * 10f;
+            _agent.stoppingDistance = 0.2f;
+            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            Actor = new BotActor(this);
+            _repath = Random.value;
         }
 
-        void MakeRippable(GameObject part, float radius, bool limb)
-        {
-            var col = part.AddComponent<SphereCollider>();
-            col.isTrigger = true;
-            col.radius = radius / Mathf.Max(0.0001f, part.transform.lossyScale.x);
-            var rip = part.AddComponent<Rippable>();
-            rip.IsLimb = limb;
-            rip.Ripped += r =>
-            {
-                _panic = 8f;
-                Sfx.Play(Sfx.Splat, r.transform.position);
-                if (limb && _arms.Contains(r.transform)) _arms.Remove(r.transform);
-            };
-        }
-
-        public void SetThreat(Vector3? threat) => _threat = threat;
+        bool Ready => _agent != null && _agent.enabled && _agent.isOnNavMesh;
 
         void Update()
         {
-            if (!Alive || _ragdoll != null || _agent == null || !_agent.enabled || !_agent.isOnNavMesh) return;
+            Thing.Anim = _ragdoll != null ? NetThing.Mood.Limp : Weapon != WeaponId.None ? Thing.WithWeapon(Weapon) : NetThing.Mood.None;
+            if (_ragdoll != null) { Thing.Speed = 0; return; }
             _panic -= Time.deltaTime;
-            _agent.speed = _panic > 0 ? 4.8f : 3.4f;
             _repath -= Time.deltaTime;
-
-            bool scared = _threat.HasValue && (_threat.Value - transform.position).sqrMagnitude < 12f * 12f;
-            if (_repath <= 0f)
+            _shoot -= Time.deltaTime;
+            if (_knock > 0f)
             {
-                _repath = scared ? 0.4f : Random.Range(1.5f, 4f);
-                Vector3 target;
-                if (scared ? FleePoint(_threat.Value, out target) : Wander(out target))
-                    _agent.SetDestination(target);
+                _knock -= Time.deltaTime;
+                if (Ready) _agent.Move(_knockV * Time.deltaTime);
+                _knockV *= Mathf.Exp(-4f * Time.deltaTime);
             }
+            if (_hop >= 0f) { Hop(); if (_hop >= 1f && !Frozen && Foe != null && Foe.Alive) Fight(); return; }
+            if (!Ready) { Thing.Speed = 0; return; }
+            _agent.isStopped = Frozen;
+            if (Frozen) { Thing.Speed = 0; return; }
 
-            float speed = _agent.velocity.magnitude;
-            _bobPhase += Time.deltaTime * (4f + speed * 2.5f);
-            _visual.localPosition = new Vector3(0, 0.95f + Mathf.Abs(Mathf.Sin(_bobPhase)) * Mathf.Min(0.25f, speed * 0.06f), 0);
-            // Arms swing while running.
-            for (int i = 0; i < _arms.Count; i++)
-                if (_arms[i] != null && _arms[i].parent == _visual)
-                    _arms[i].localRotation = Quaternion.Euler(Mathf.Sin(_bobPhase + i * Mathf.PI) * Mathf.Min(40f, speed * 12f), 0, (i == 0 ? -1 : 1) * 15f);
+            bool scared = Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 12f * 12f;
+            _agent.speed = (_panic > 0 ? 4.8f : Prey != null ? 4.0f : 3.5f) * SpeedScale;
+            if (Foe != null && Foe.Alive) Fight();
+            else _agent.updateRotation = true;
+            if (Foe != null && Foe.Alive) { }
+            else if (_repath <= 0f)
+            {
+                Vector3 to;
+                bool ok;
+                if (scared) { _repath = 0.4f; ok = FleePoint(Threat.Value, out to); }
+                else if (Prey != null && Prey.Alive) { _repath = 0.25f; ok = GameMap.NavPoint(Prey.Feet, 2.5f, out to); }
+                else if (Goal.HasValue)
+                {
+                    _repath = Random.Range(0.6f, 1.4f);
+                    bool there = (transform.position - Goal.Value).sqrMagnitude < 4f;
+                    ok = GameMap.NavPoint(Goal.Value + (there ? Random.insideUnitSphere * 1.8f : Vector3.zero), 2.5f, out to);
+                }
+                else { _repath = Random.Range(1.5f, 4f); ok = GameMap.NavPoint(transform.position + Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward * Random.Range(3f, 9f), 2f, out to); }
+                if (ok) _agent.SetDestination(to);
+            }
+            Thing.Speed = _agent.velocity.magnitude;
         }
 
-        bool Wander(out Vector3 target)
+        void Fight()
         {
-            Vector3 random = transform.position + Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward * Random.Range(3f, 9f);
-            return GameMap.NavPoint(random, 2f, out target);
+            Vector3 d = Foe.Body - transform.position;
+            float dist = d.magnitude;
+            d.y = 0;
+            bool see = !Physics.Linecast(Actor.Head, Foe.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            var w = Weapons.Get(Weapon);
+            float want = w == null ? 0.9f : w.Id == WeaponId.Shotgun ? 4f : w.Id == WeaponId.Sniper ? 14f : 7f;
+            if (_repath <= 0f && Ready)
+            {
+                _repath = Random.Range(0.35f, 0.8f);
+                Vector3 to;
+                Vector3 goal = !see || dist > want * 1.3f ? Foe.Feet
+                    : transform.position + (dist < want * 0.5f && w != null ? -d.normalized * 3f : Vector3.zero) + Vector3.Cross(Vector3.up, d.normalized) * (Random.value < 0.5f ? 2.5f : -2.5f);
+                if (GameMap.NavPoint(goal, 3f, out to)) _agent.SetDestination(to);
+            }
+            if (Ready) _agent.updateRotation = !see;
+            if (see && d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), 1f - Mathf.Exp(-9f * Time.deltaTime));
+            if (_shoot > 0f || !see) return;
+            if (w == null)
+            {
+                if (dist > 1.5f) return;
+                _shoot = 1.1f;
+                Game.Instance.Mode.Punch(Actor, Foe.Id, 4f);
+                return;
+            }
+            if (dist > w.Range) return;
+            _shoot = Mathf.Max(w.Delay * 1.5f, w.Auto ? 0.22f : 0.5f) * Random.Range(1f, 1.8f);
+            // Aim: worse when far away or when the target moves fast.
+            bool hit = Random.value < Aim * Mathf.Clamp(1.25f - dist / 45f, 0.25f, 1f) * (Foe.Is(PlayerFlags.Speed) ? 0.45f : 1f);
+            Vector3 muzzle = Actor.RightHand + transform.forward * 0.25f + Vector3.up * 0.06f;
+            Vector3 end = Foe.Body + (hit ? Random.insideUnitSphere * 0.08f : Quaternion.LookRotation(d) * new Vector3(Random.value < 0.5f ? -0.6f : 0.6f, Random.Range(-0.2f, 0.6f), 1.5f));
+            Game.Instance.Emit(new NetAct { Kind = ActKind.Shot, A = (int)w.Id, B = Actor.Id, P = Num.N(muzzle), Q = Num.N(end) });
+            if (w.Splash > 0f) Game.Instance.Mode.Explode(Actor, end, w, 0.25f);
+            else if (hit) Game.Instance.Mode.Hit(Actor, Foe.Id, w.Damage * (w.Pellets > 1 ? Mathf.Clamp(Mathf.RoundToInt(w.Pellets * (1.1f - dist / w.Range)), 1, w.Pellets) : 1), end, w.Id);
+        }
+
+        /// <summary>Shoot at a monster (waves).</summary>
+        public void Shoot(MonsterBot at)
+        {
+            var w = Weapons.Get(Weapon);
+            if (at == null || w == null || _ragdoll != null || Frozen || _shoot > 0f) return;
+            Vector3 c = at.transform.position + Vector3.up * 0.9f, d = c - Actor.Head;
+            if (d.magnitude > w.Range || Physics.Linecast(Actor.Head, c, Layers.WorldMask, QueryTriggerInteraction.Ignore)) return;
+            _shoot = Mathf.Max(w.Delay * 1.8f, 0.3f) * Random.Range(1f, 1.7f);
+            if (!Threat.HasValue) transform.rotation = Quaternion.LookRotation(new Vector3(d.x, 0.001f, d.z));
+            Game.Instance.Emit(new NetAct { Kind = ActKind.Shot, A = (int)w.Id, B = Actor.Id, P = Num.N(Actor.RightHand + transform.forward * 0.25f), Q = Num.N(c + Random.insideUnitSphere * 0.25f) });
+            if (Random.value < 0.6f) Game.Instance.Mode.Hit(Actor, at.Thing.Id, w.Damage * Mathf.Max(1, w.Pellets / 2), c, w.Id);
         }
 
         bool FleePoint(Vector3 threat, out Vector3 best)
@@ -133,285 +183,451 @@ namespace Boscis
             away.y = 0;
             for (int i = 0; i < 10; i++)
             {
-                Vector3 dir = Quaternion.Euler(0, i * 36f, 0) * Vector3.forward;
-                Vector3 p;
-                if (!GameMap.NavPoint(transform.position + dir * 7f, 1.5f, out p)) continue;
-                if (Mathf.Abs(p.y - transform.position.y) > 1.5f) continue;
+                Vector3 dir = Quaternion.Euler(0, i * 36f, 0) * Vector3.forward, p;
+                if (!GameMap.NavPoint(transform.position + dir * 7f, 1.5f, out p) || Mathf.Abs(p.y - transform.position.y) > 2.5f) continue;
                 float score = (p - threat).magnitude + Vector3.Dot(dir, away.normalized) * 3f + Random.value;
                 if (score > bestScore) { bestScore = score; best = p; }
             }
             return bestScore > float.MinValue;
         }
 
-        /// <summary>Turn into a floppy physics body (sandbox welding, getting caught).</summary>
-        public Rigidbody MakeRagdoll()
+        public void Scare() => _panic = 8f;
+
+        public void Knock(Vector3 v)
+        {
+            if (_ragdoll != null) { _ragdoll.linearVelocity += v; return; }
+            _knockV = new Vector3(v.x, 0, v.z);
+            _knock = 0.5f;
+        }
+
+        public void Warp(Vector3 to, float yaw)
+        {
+            _hop = -1f;
+            if (_ragdoll != null) GetUp();
+            Vector3 p;
+            GameMap.NavPoint(to, 4f, out p);
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+            if (_agent.enabled && _agent.isOnNavMesh) _agent.Warp(p);
+            else { transform.position = p; _agent.enabled = true; }
+        }
+
+        /// <summary>Jump in an arc to a spot that isn't on the walking grid (climbing, chess squares).</summary>
+        public void HopTo(Vector3 to, float seconds = 0.8f)
+        {
+            if (_ragdoll != null) return;
+            _agent.enabled = false;
+            _hopFrom = transform.position;
+            _hopTo = to;
+            _hop = 0f;
+            _hopTime = seconds;
+            Vector3 d = to - _hopFrom;
+            d.y = 0;
+            if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(d);
+        }
+        public bool Hopping => _hop >= 0f && _hop < 1f;
+
+        void Hop()
+        {
+            if (_hop >= 1f) { Thing.Speed = 0f; return; }
+            _hop = Mathf.Min(1f, _hop + Time.deltaTime / _hopTime);
+            float up = Mathf.Max(0.5f, (_hopTo.y - _hopFrom.y) * 0.35f);
+            transform.position = Vector3.Lerp(_hopFrom, _hopTo, _hop) + Vector3.up * Mathf.Sin(_hop * Mathf.PI) * up;
+            Thing.Speed = 3f;
+        }
+
+        /// <summary>Go floppy: physics takes over (knocked out, or welded to things in the sandbox).</summary>
+        public Rigidbody Ragdoll()
         {
             if (_ragdoll != null) return _ragdoll;
-            if (_agent != null) _agent.enabled = false;
-            _ragdoll = gameObject.AddComponent<Rigidbody>();
-            _ragdoll.mass = 25f;
-            _ragdoll.interpolation = RigidbodyInterpolation.Interpolate;
+            _agent.enabled = false;
+            _hop = -1f;
             var col = gameObject.AddComponent<CapsuleCollider>();
-            col.center = new Vector3(0, 0.75f, 0);
-            col.height = 1.1f;
-            col.radius = 0.25f;
-            gameObject.layer = Layers.World;
-            Grabbable.MakeProp(gameObject, 25f).despawnAfter = 0f;
+            col.center = new Vector3(0, 0.42f, 0);
+            col.height = 0.78f;
+            col.radius = 0.19f;
+            gameObject.layer = Layers.Actor; // floppy monkeys don't get in anyone's way
+            _ragdoll = Grabbable.Physical(gameObject, 10f);
+            Thing.Body = _ragdoll;
             return _ragdoll;
         }
 
-        /// <summary>Caught by a monster: blood, goes floppy, disappears after a while.</summary>
-        public void Caught(Vector3 from)
+        public void Fall(Vector3 from)
         {
-            if (!Alive) return;
-            Alive = false;
-            Vector3 dir = (BodyCenter - from).normalized + Vector3.up;
-            Gore.Burst(BodyCenter, dir, 70);
-            Sfx.Play(Sfx.Splat, BodyCenter);
-            if (Save.Gore)
-            {
-                foreach (var rip in GetComponentsInChildren<Rippable>())
-                {
-                    if (rip.IsRipped || Random.value < 0.4f) continue;
-                    var part = rip.Rip();
-                    if (part != null) part.Body.linearVelocity = dir * 3f + Random.insideUnitSphere * 2f;
-                }
-            }
-            var body = MakeRagdoll();
-            Vector3 push = BodyCenter - from;
+            var body = Ragdoll();
+            Vector3 push = Thing.Centre - from;
             push.y = 0;
-            body.linearVelocity = push.normalized * 4f + Vector3.up * 3f;
+            body.linearVelocity = (push.sqrMagnitude > 0.01f ? push.normalized : Random.onUnitSphere) * 4f + Vector3.up * 3f;
             body.angularVelocity = Random.insideUnitSphere * 6f;
-            Destroy(gameObject, 8f);
+            Gore.Burst(Thing.Centre, body.linearVelocity, 50);
+        }
+
+        public void GetUp()
+        {
+            if (_ragdoll == null) return;
+            foreach (var j in GetComponents<Joint>()) Destroy(j);
+            Destroy(_ragdoll);
+            Destroy(GetComponent<CapsuleCollider>());
+            _ragdoll = null;
+            Thing.Body = null;
+            Thing.HeldBy = -1;
+            Thing.Avatar.Heal();
+            transform.rotation = Quaternion.Euler(0, transform.eulerAngles.y, 0);
+            Vector3 p;
+            GameMap.NavPoint(transform.position, 6f, out p);
+            transform.position = p;
+            _agent.enabled = true;
         }
     }
 
-    public enum MonsterKind { Brute, Crawler, Statue }
-
     /// <summary>
-    /// A monster: patrols, chases what it sees or hears, searches where it last saw you.
-    /// Faces where it walks and animates its legs. The Statue only moves when you're not looking at it.
+    /// A monster's brain (host only): patrols, chases what it sees or hears, searches where it last saw you.
+    /// Each kind has its own trick; see the switch in <see cref="Special"/>.
     /// </summary>
     public class MonsterBot : MonoBehaviour
     {
         public enum State { Patrol, Chase, Search }
 
         public MonsterKind Kind { get; private set; }
-        public float ReachRadius { get; private set; }
-        public Vector3 ReachPoint => transform.position + Vector3.up * _reachHeight + transform.forward * 0.3f;
+        public NetThing Thing { get; private set; }
+        public int Hp { get; private set; }
         public bool Frozen { get; set; }
-        public State Mode { get; private set; } = State.Patrol;
+        public bool Dead { get; private set; }
+        public State Mind { get; private set; } = State.Patrol;
+        /// <summary>Who it's after. The mode keeps this list up to date.</summary>
+        public List<Actor> Targets = new List<Actor>();
+        /// <summary>Knows where everyone is (monster rounds). Off: it has to see or hear you (story).</summary>
+        public bool KnowsAll;
+        public System.Action<MonsterBot, Actor> OnTouch;
+        public System.Action<MonsterBot, Actor> OnDeath;
+        public Vector3 ReachPoint => transform.position + Vector3.up * _reachHeight + transform.forward * 0.3f;
+        public Actor Prey { get; private set; }
 
         NavMeshAgent _agent;
-        Transform _visual, _model;
-        float _reachHeight, _repath, _phase, _searchLeft, _growlCooldown, _baseSpeed;
+        MonsterInfo _info;
+        BunBunTimer _bun;
+        float _reachHeight, _repath, _searchLeft, _growl, _trick, _pull, _touchWait, _air;
         Vector3 _lastSeen, _home;
-        Vector3? _forced;
-        readonly List<Transform> _legs = new List<Transform>(), _arms = new List<Transform>();
-        readonly Dictionary<Transform, Quaternion> _rest = new Dictionary<Transform, Quaternion>();
-        Transform _head;
-        bool _seenByPlayer;
+        Actor _pulled;
+        bool _asleep, _flying;
 
         public static MonsterBot Spawn(MonsterKind kind, Vector3 at)
         {
             var go = new GameObject("Monster_" + kind);
             Vector3 p;
-            GameMap.NavPoint(at, 5f, out p);
+            GameMap.NavPoint(at, 6f, out p);
             go.transform.position = p;
-            go.layer = Layers.Actor;
+            go.transform.SetParent(GameMap.Loose, true);
             var m = go.AddComponent<MonsterBot>();
-            m.Kind = kind;
             m._home = p;
-            m.Build();
+            m.Build(kind);
             return m;
         }
 
-        void Build()
+        void Build(MonsterKind kind)
         {
+            Kind = kind;
+            _info = Monsters.Get(kind);
+            Hp = _info.Hp;
+            Thing = NetThing.Host(gameObject, NetThing.Monster, (byte)kind);
+            Thing.Look = MonsterVisual.Create(transform, kind, Thing.Id);
+            AddHitbox(gameObject, kind, Thing.Id);
             _agent = gameObject.AddComponent<NavMeshAgent>();
             _agent.updateRotation = false; // we turn the body ourselves so it always faces where it's going
-            switch (Kind)
-            {
-                case MonsterKind.Brute: _baseSpeed = 3.2f; _agent.radius = 0.6f; _agent.height = 2.3f; _reachHeight = 1.3f; ReachRadius = 1.35f; break;
-                case MonsterKind.Crawler: _baseSpeed = 4.6f; _agent.radius = 0.5f; _agent.height = 0.9f; _reachHeight = 0.55f; ReachRadius = 1.05f; break;
-                default: _baseSpeed = 7f; _agent.radius = 0.35f; _agent.height = 2.2f; _reachHeight = 1.3f; ReachRadius = 1.1f; break;
-            }
-            _agent.speed = _baseSpeed;
-            _agent.acceleration = Kind == MonsterKind.Crawler ? 24f : 12f;
+            float radius, height;
+            Size(kind, out radius, out height, out _reachHeight);
+            _agent.radius = Mathf.Min(radius, 0.45f); // or big ones get stuck in doors
+            _agent.height = height;
+            _agent.speed = _info.Speed;
+            _agent.acceleration = kind == MonsterKind.Crawler ? 24f : 13f;
             _agent.angularSpeed = 0f;
-            _agent.stoppingDistance = 0.3f;
+            _agent.stoppingDistance = 0.2f;
             _agent.autoBraking = false;
-
-            _visual = new GameObject("Visual").transform;
-            _visual.SetParent(transform, false);
-            string model = Kind == MonsterKind.Brute ? "Brute" : Kind == MonsterKind.Crawler ? "Crawler" : "Statue";
-            var go = Make.Model(model, _visual);
-            if (go != null)
+            _asleep = kind == MonsterKind.OreGolem;
+            _trick = Random.Range(2f, 5f);
+            if (kind == MonsterKind.BunBun)
             {
-                _model = go.transform;
-                string front = Kind == MonsterKind.Brute ? "Teeth_Head" : Kind == MonsterKind.Crawler ? "Teeth_Body" : "Statue_Body";
-                string top = Kind == MonsterKind.Brute ? "MonsterEye_Head" : Kind == MonsterKind.Crawler ? "MonsterEye_Body" : "Statue_Body";
-                string bottom = Kind == MonsterKind.Brute ? "Brute_LegL" : Kind == MonsterKind.Crawler ? "Crawler_LegL1" : "Statue_Body";
-                Orient.FaceForward(go, front, top, bottom);
-                foreach (Transform c in go.GetComponentsInChildren<Transform>())
+                _bun = new BunBunTimer(new System.Random(Random.Range(0, 1 << 30)), 18f, 60f);
+                var body = gameObject.AddComponent<Rigidbody>();
+                body.isKinematic = true;
+                body.constraints = RigidbodyConstraints.FreezeRotation;
+                Thing.Body = body;
+                var c = gameObject.AddComponent<SphereCollider>();
+                c.center = Vector3.up * 0.2f;
+                c.radius = 0.2f;
+                gameObject.layer = Layers.Actor;
+            }
+        }
+
+        static void Size(MonsterKind k, out float radius, out float height, out float reach)
+        {
+            switch (k)
+            {
+                case MonsterKind.Brute: radius = 0.6f; height = 2.3f; reach = 1.2f; break;
+                case MonsterKind.Crawler: radius = 0.6f; height = 0.9f; reach = 0.5f; break;
+                case MonsterKind.OreGolem: radius = 0.8f; height = 2.3f; reach = 1.1f; break;
+                case MonsterKind.Hollow: radius = 0.45f; height = 3.0f; reach = 1.2f; break;
+                case MonsterKind.BunBun: radius = 0.22f; height = 0.45f; reach = 0.3f; break;
+                case MonsterKind.Mimic: radius = 0.25f; height = 1.1f; reach = 0.6f; break;
+                case MonsterKind.Swarm: radius = 0.5f; height = 1.5f; reach = 1.0f; break;
+                case MonsterKind.Wilt: radius = 0.45f; height = 2.0f; reach = 1.1f; break;
+                default: radius = 0.35f; height = 2.1f; reach = 1.1f; break;
+            }
+        }
+
+        public static void AddHitbox(GameObject on, MonsterKind kind, int id)
+        {
+            float r, h, x;
+            Size(kind, out r, out h, out x);
+            var go = new GameObject("HitBody") { layer = Layers.Actor };
+            go.transform.SetParent(on.transform, false);
+            var c = go.AddComponent<CapsuleCollider>();
+            c.isTrigger = true;
+            c.center = Vector3.up * h * 0.5f;
+            c.height = h;
+            c.radius = r;
+            go.AddComponent<Hitbox>().TargetId = id;
+        }
+
+        /// <summary>The Ore Golem hears you mining.</summary>
+        public void Wake(Vector3 noise)
+        {
+            if ((noise - transform.position).sqrMagnitude > 18f * 18f) return;
+            if (_asleep) { _asleep = false; Growl(); }
+            _lastSeen = noise;
+            Mind = State.Search;
+            _searchLeft = 12f;
+        }
+
+        /// <summary>It heard something over there.</summary>
+        public void Investigate(Vector3 where)
+        {
+            _asleep = false;
+            _lastSeen = where;
+            _searchLeft = 14f;
+            if (Mind != State.Chase) Mind = State.Search;
+            Growl();
+        }
+
+        void Growl()
+        {
+            if (_growl > 0f) return;
+            _growl = 7f;
+            Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = Kind == MonsterKind.Hollow ? 12 : Kind == MonsterKind.Swarm ? 11 : 3, P = Num.N(transform.position) });
+        }
+
+        public void Hurt(int damage, Actor by)
+        {
+            if (Dead || Kind == MonsterKind.BunBun) return;
+            _asleep = false;
+            Hp -= damage;
+            if (by != null) { _lastSeen = by.Body; if (Mind == State.Patrol) { Mind = State.Search; _searchLeft = 6f; } }
+            if (Hp > 0) return;
+            Dead = true;
+            Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 2, P = Num.N(transform.position + Vector3.up) });
+            OnDeath?.Invoke(this, by);
+            Destroy(gameObject);
+        }
+
+        bool SeenByAnyone()
+        {
+            Vector3 c = transform.position + Vector3.up * 1.4f;
+            foreach (var a in Game.Instance.People)
+            {
+                if (a.Gone || !a.Alive) continue;
+                Vector3 to = c - a.Head;
+                if (to.magnitude < 40f && Vector3.Dot(a.Forward, to.normalized) > 0.6f && !Physics.Linecast(a.Head, c, Layers.WorldMask, QueryTriggerInteraction.Ignore)) return true;
+            }
+            return false;
+        }
+
+        void Look()
+        {
+            Actor best = null;
+            float bestD = float.MaxValue;
+            Vector3 eye = transform.position + Vector3.up * Mathf.Max(0.6f, _reachHeight + 0.4f);
+            foreach (var t in Targets)
+            {
+                if (t == null || !t.Alive || (Mods.Invincible && t is LocalActor)) continue;
+                float d = (t.Body - transform.position).magnitude;
+                if (!KnowsAll)
                 {
-                    if (c.name.Contains("_Leg")) _legs.Add(c);
-                    else if (c.name.Contains("_Arm")) _arms.Add(c);
-                    else if (c.name == "Brute_Head") _head = c;
+                    bool hear = d < 4.5f;
+                    bool see = d < 24f && Vector3.Dot(transform.forward, (t.Body - eye).normalized) > -0.15f && !Physics.Linecast(eye, t.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+                    if (!hear && !see) continue;
                 }
-                foreach (var t in _legs) _rest[t] = t.localRotation;
-                foreach (var t in _arms) _rest[t] = t.localRotation;
-                if (_head != null)
-                {
-                    _rest[_head] = _head.localRotation;
-                    foreach (var n in new[] { "MonsterEye_Head", "Teeth_Head" })
-                    {
-                        var part = Make.Find(go.transform, n);
-                        if (part != null) part.SetParent(_head, true);
-                    }
-                }
-                Layers.SetRecursive(go, Layers.Actor);
+                if (d < bestD) { bestD = d; best = t; }
+            }
+            if (best != null)
+            {
+                if (Mind != State.Chase && bestD < 14f) Growl();
+                Mind = State.Chase;
+                Prey = best;
+                _lastSeen = best.Body;
+                _searchLeft = 7f;
             }
             else
             {
-                Make.Shape(PrimitiveType.Capsule, _visual, "Body", Vector3.up * 1.1f, new Vector3(1.0f, 1.1f, 0.8f), "Brute");
+                Prey = null;
+                if (Mind == State.Chase) Mind = State.Search;
             }
-            var body = gameObject.AddComponent<CapsuleCollider>();
-            body.isTrigger = true;
-            body.center = Vector3.up * _agent.height * 0.5f;
-            body.height = _agent.height;
-            body.radius = _agent.radius;
-        }
-
-        /// <summary>Tell the monster exactly where to go (Bot is Monster mode).</summary>
-        public void Chase(Vector3? target) => _forced = target;
-
-        /// <summary>Story/backrooms: the monster picks its own target from these if it can see or hear them.</summary>
-        public void Hunt(IList<Vector3> targets)
-        {
-            if (Frozen) return;
-            Vector3 eye = transform.position + Vector3.up * Mathf.Max(0.6f, _reachHeight + 0.4f);
-            float best = float.MaxValue;
-            bool found = false;
-            foreach (var t in targets)
-            {
-                float d = (t - transform.position).magnitude;
-                bool hear = d < 5f;
-                bool see = d < 22f && Vector3.Dot(transform.forward, (t - eye).normalized) > -0.2f
-                           && !Physics.Linecast(eye, t, Layers.WorldMask, QueryTriggerInteraction.Ignore);
-                if ((hear || see) && d < best) { best = d; _lastSeen = t; found = true; }
-            }
-            if (found)
-            {
-                if (Mode != State.Chase && _growlCooldown <= 0f) { Sfx.Play(Sfx.Growl, transform.position, 0.9f); _growlCooldown = 6f; }
-                Mode = State.Chase;
-                _searchLeft = 6f;
-            }
-            else if (Mode == State.Chase) Mode = State.Search;
         }
 
         void Update()
         {
-            if (_agent == null || !_agent.isOnNavMesh) return;
-            _growlCooldown -= Time.deltaTime;
+            if (Dead) return;
+            float dt = Time.deltaTime;
+            _growl -= dt;
+            _trick -= dt;
+            _touchWait -= dt;
+            Thing.Speed = 0f;
+            Thing.Anim = _asleep ? NetThing.Mood.Asleep : NetThing.Mood.None;
+            if (_bun != null && BunUpdate(dt)) return;
+            bool stopped = Frozen || _asleep || (Kind == MonsterKind.Statue && SeenByAnyone());
+            if (_asleep && !Frozen)
+                foreach (var t in Targets) if (t != null && t.Alive && (t.Body - transform.position).sqrMagnitude < 3.5f * 3.5f) { _asleep = false; Growl(); }
+            if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = stopped;
+            if (stopped) return;
 
-            // The Statue freezes whenever the player is looking at it.
-            if (Kind == MonsterKind.Statue)
-            {
-                var p = Game.Instance != null ? Game.Instance.Player : null;
-                _seenByPlayer = false;
-                if (p != null)
-                {
-                    Vector3 c = transform.position + Vector3.up * 1.4f;
-                    Vector3 to = c - p.HeadPosition;
-                    _seenByPlayer = Vector3.Dot(p.Camera.transform.forward, to.normalized) > 0.55f && to.magnitude < 30f
-                                    && !Physics.Linecast(p.HeadPosition, c, Layers.WorldMask, QueryTriggerInteraction.Ignore);
-                }
-            }
-            bool stopped = Frozen || _seenByPlayer;
-            _agent.isStopped = stopped;
-            if (stopped) { Animate(0f); return; }
-
-            _repath -= Time.deltaTime;
-            if (_repath <= 0f)
-            {
-                _repath = 0.25f;
-                Vector3 goal;
-                if (_forced.HasValue) { goal = _forced.Value; Mode = State.Chase; }
-                else if (Mode == State.Chase) goal = _lastSeen;
-                else if (Mode == State.Search)
-                {
-                    _searchLeft -= 0.25f;
-                    goal = _lastSeen;
-                    if (_searchLeft <= 0f || (transform.position - _lastSeen).sqrMagnitude < 1.5f) Mode = State.Patrol;
-                }
-                else
-                {
-                    if (!_agent.hasPath || _agent.remainingDistance < 1f)
-                    {
-                        Vector3 rnd = _home + Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward * Random.Range(4f, 20f);
-                        Vector3 np;
-                        if (GameMap.NavPoint(rnd, 3f, out np)) _agent.SetDestination(np);
-                    }
-                    goal = Vector3.zero;
-                }
-                if (Mode != State.Patrol || _forced.HasValue)
-                {
-                    Vector3 ground = goal;
-                    ground.y = transform.position.y;
-                    Vector3 np;
-                    if (GameMap.NavPoint(ground, 2.5f, out np) || GameMap.NavPoint(goal, 6f, out np)) _agent.SetDestination(np);
-                }
-            }
-
-            // Lunge when close.
-            float dist = _agent.hasPath ? _agent.remainingDistance : 99f;
-            float chaseBoost = Mode == State.Chase ? 1.25f : 0.6f;
-            _agent.speed = _baseSpeed * chaseBoost * (Mode == State.Chase && dist < 3f ? 1.4f : 1f);
-
-            // Face the way we're moving.
-            Vector3 v = _agent.velocity;
+            _repath -= dt;
+            if (_repath <= 0f) { _repath = 0.2f; Look(); Steer(); }
+            float dist = Prey != null ? (Prey.Body - transform.position).magnitude : 99f;
+            float speed = _info.Speed * (Mind == State.Chase ? (dist < 3f ? 1.5f : 1.2f) : 0.6f);
+            Vector3 v;
+            if (Kind == MonsterKind.Swarm && Fly(speed, dt, out v)) { }
+            else if (_agent.enabled && _agent.isOnNavMesh) { _agent.speed = speed; v = _agent.velocity; }
+            else v = Vector3.zero;
             v.y = 0;
-            if (v.sqrMagnitude > 0.05f)
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(v.normalized), Time.deltaTime * 8f);
-            Animate(v.magnitude);
+            if (v.sqrMagnitude > 0.05f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(v.normalized), 1f - Mathf.Exp(-9f * dt));
+            Thing.Speed = v.magnitude;
+            // The Mimic keeps its friendly face on until it's nearly on you.
+            if (Mind == State.Chase && (Kind != MonsterKind.Mimic || dist < 4.5f)) Thing.Anim |= NetThing.Mood.Angry;
+            Special(dist, dt);
+            Touch();
         }
 
-        void Animate(float speed)
+        void Steer()
         {
-            _phase += Time.deltaTime * (1.5f + speed * (Kind == MonsterKind.Crawler ? 3.2f : 2.2f));
-            float amp = Mathf.Clamp01(speed / Mathf.Max(0.1f, _baseSpeed));
-            for (int i = 0; i < _legs.Count; i++)
+            if (!_agent.enabled || !_agent.isOnNavMesh) return;
+            Vector3 np;
+            if (Mind == State.Patrol)
             {
-                var leg = _legs[i];
-                if (leg == null) continue;
-                bool left = Kind == MonsterKind.Crawler ? leg.name[leg.name.Length - 2] == 'L' : leg.name.EndsWith("L");
-                float s;
-                if (Kind == MonsterKind.Crawler)
-                {
-                    // Tripod gait: legs 0 and 2 on one side move with leg 1 on the other.
-                    int idx = leg.name[leg.name.Length - 1] - '0';
-                    float off = ((idx % 2 == 0) == left) ? 0f : Mathf.PI;
-                    s = Mathf.Sin(_phase * 2f + off);
-                    leg.localRotation = _rest[leg] * Quaternion.Euler(0, 0, (left ? 1 : -1) * Mathf.Max(0, s) * 25f * amp) * Quaternion.Euler(s * 22f * amp, 0, 0);
-                }
-                else
-                {
-                    s = Mathf.Sin(_phase + (left ? 0 : Mathf.PI));
-                    leg.localRotation = _rest[leg] * Quaternion.Euler(s * 32f * amp, 0, 0);
-                }
+                if (_agent.hasPath && _agent.remainingDistance > 1f) return;
+                if (GameMap.NavPoint(_home + Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward * Random.Range(4f, 22f), 3f, out np)) _agent.SetDestination(np);
+                return;
             }
-            for (int i = 0; i < _arms.Count; i++)
+            if (Mind == State.Search)
             {
-                var arm = _arms[i];
-                if (arm == null) continue;
-                bool left = arm.name.EndsWith("L");
-                float s = Mathf.Sin(_phase + (left ? Mathf.PI : 0));
-                float reach = Mode == State.Chase ? -35f : 0f;
-                arm.localRotation = _rest[arm] * Quaternion.Euler(s * 28f * amp + reach, 0, 0);
+                _searchLeft -= 0.2f;
+                if (_searchLeft <= 0f || (transform.position - _lastSeen).sqrMagnitude < 2f) { Mind = State.Patrol; _home = transform.position; return; }
             }
-            if (_head != null) _head.localRotation = _rest[_head] * Quaternion.Euler(Mathf.Sin(_phase * 2f) * 4f * amp, Mathf.Sin(_phase * 0.7f) * 10f, 0);
-            _visual.localPosition = new Vector3(0, Mathf.Abs(Mathf.Sin(_phase)) * 0.06f * amp, 0);
+            Vector3 goal = Prey != null ? Prey.Feet : _lastSeen;
+            if (GameMap.NavPoint(goal, 2.5f, out np) || GameMap.NavPoint(goal, 8f, out np)) _agent.SetDestination(np);
         }
+
+        /// <summary>The Swarm flies straight at you whenever nothing is in the way.</summary>
+        bool Fly(float speed, float dt, out Vector3 v)
+        {
+            v = Vector3.zero;
+            Vector3 centre = transform.position + Vector3.up;
+            bool clear = Prey != null && Prey.Alive && !Physics.SphereCast(centre, 0.25f, (Prey.Body - centre).normalized, out _, Mathf.Max(0.1f, (Prey.Body - centre).magnitude - 0.4f), Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            if (clear)
+            {
+                if (_agent.enabled) _agent.enabled = false;
+                _flying = true;
+                Vector3 d = Prey.Body - Vector3.up - transform.position;
+                v = d.normalized * speed;
+                transform.position += Vector3.ClampMagnitude(v * dt, d.magnitude);
+                return true;
+            }
+            if (!_flying) return false;
+            // Lost sight: drift down to the floor and walk the corridors like everyone else.
+            Vector3 np;
+            if (GameMap.NavPoint(transform.position, 12f, out np))
+            {
+                transform.position = Vector3.MoveTowards(transform.position, np, speed * dt);
+                if ((transform.position - np).sqrMagnitude < 0.05f) { _flying = false; _agent.enabled = true; }
+            }
+            return true;
+        }
+
+        void Special(float dist, float dt)
+        {
+            if (_pulled != null)
+            {
+                _pull -= dt;
+                if (_pull <= 0f || !_pulled.Alive) _pulled = null;
+            }
+            if (_trick > 0f || Prey == null) return;
+            switch (Kind)
+            {
+                case MonsterKind.Wilt:
+                    if (dist < 3f || dist > 10f || Physics.Linecast(transform.position + Vector3.up * 1.2f, Prey.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore)) { _trick = 0.5f; break; }
+                    _trick = 6f;
+                    Vine(this.Thing.Id, transform.position, Prey);
+                    _pulled = Prey;
+                    _pull = 1f;
+                    break;
+                case MonsterKind.Mimic:
+                    _trick = Random.Range(7f, 14f);
+                    Game.Instance.Emit(new NetAct { Kind = ActKind.MimicSpeak, A = Random.Range(0, 1000), P = Num.N(transform.position + Vector3.up) });
+                    break;
+                default: _trick = 5f; break;
+            }
+        }
+
+        /// <summary>Lash a vine at somebody and yank them closer.</summary>
+        public static void Vine(int from, Vector3 at, Actor victim)
+        {
+            Game.Instance.Emit(new NetAct { Kind = ActKind.Attach, A = from, B = victim.Id, P = Num.N(victim.Body), F = 0.9f });
+            Vector3 pull = at - victim.Feet;
+            victim.Push(pull.normalized * Mathf.Clamp(pull.magnitude * 1.1f, 3f, 9f) + Vector3.up * 2.5f);
+            victim.Hud("The vine's got you!", 1.2f);
+        }
+
+        void Touch()
+        {
+            if (_info.Reach <= 0f || OnTouch == null || _touchWait > 0f) return;
+            float r2 = _info.Reach * _info.Reach;
+            foreach (var t in Targets)
+            {
+                if (t == null || !t.Alive || (Mods.Invincible && t is LocalActor)) continue;
+                if ((t.Body - ReachPoint).sqrMagnitude > r2 && (t.Head - ReachPoint).sqrMagnitude > r2 * 0.8f) continue;
+                _touchWait = 0.8f;
+                OnTouch(this, t);
+                return;
+            }
+        }
+
+        /// <summary>Bun-Bun follows you, you can throw it away, and at some point... Returns true while it's being carried or flying.</summary>
+        bool BunUpdate(float dt)
+        {
+            if (!Frozen && _bun.Tick(dt))
+            {
+                Dead = true;
+                Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 3, P = Num.N(transform.position + Vector3.up * 0.3f) });
+                Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 12, P = Num.N(transform.position) });
+                var h = Spawn(MonsterKind.Hollow, transform.position);
+                h.Targets = Targets;
+                h.OnTouch = OnTouch;
+                h.OnDeath = OnDeath;
+                h.KnowsAll = true;
+                h.Prey = Prey;
+                Hatched?.Invoke(h);
+                Destroy(gameObject);
+                return true;
+            }
+            var body = Thing.Body;
+            if (Thing.HeldBy >= 0) { _agent.enabled = false; _air = 0.8f; return true; }
+            if (_agent.enabled) return false;
+            _air -= dt;
+            if (_air > 0f || body.linearVelocity.sqrMagnitude > 1f && _air > -4f) return true;
+            body.isKinematic = true;
+            Vector3 p;
+            if (!GameMap.NavPoint(transform.position, 10f, out p)) p = _home;
+            transform.SetPositionAndRotation(p, Quaternion.identity);
+            _agent.enabled = true;
+            return false;
+        }
+        public System.Action<MonsterBot> Hatched;
     }
 }

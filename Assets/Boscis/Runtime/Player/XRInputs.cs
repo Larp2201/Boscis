@@ -10,6 +10,12 @@ namespace Boscis
     /// <summary>
     /// Headset + controllers. Quest app: Unity's XR feature API (OpenXR). Browser: head through the same API,
     /// controllers through WebXR Export's events. Keeps the last good pose when tracking drops.
+    ///
+    /// Two poses per hand:
+    ///  - Grip: where your palm is. OpenXR and WebXR define it as the middle of the tube your closed hand makes: +Z runs along
+    ///    the tube out past your thumb, the fingers go along -Y and +X points right. <see cref="HandRotation"/> turns that into
+    ///    "fingers = +Z, back of the hand = +Y", which is how our hand models are made.
+    ///  - Aim: where the controller points (+Z). Guns use this one.
     /// </summary>
     public static class XRInputs
     {
@@ -19,9 +25,16 @@ namespace Boscis
         static readonly List<XRInputSubsystem> Subsystems = new List<XRInputSubsystem>();
         static bool _floorSet;
 
-        public static bool AnyTracking { get; private set; }
+        static readonly Quaternion GripToRight = Quaternion.LookRotation(Vector3.down, Vector3.right);
+        static readonly Quaternion GripToLeft = Quaternion.LookRotation(Vector3.down, Vector3.left);
+        /// <summary>Handle of a tool held in the fist: up the tube (+Y of the tool) with its business side along the fingers.</summary>
+        static readonly Quaternion GripToTool = Quaternion.LookRotation(Vector3.down, Vector3.forward);
 
-        /// <summary>True while a headset is actually rendering the game (Quest app, or "Enter VR" in the browser).</summary>
+        /// <summary>Open-hand rotation (fingers +Z, back of hand +Y) in tracking space.</summary>
+        public static Quaternion HandRotation(XRNode hand) => Rotation(hand) * (hand == XRNode.LeftHand ? GripToLeft : GripToRight);
+        public static Quaternion ToolRotation(XRNode hand) => Rotation(hand) * GripToTool;
+
+        /// <summary>True while a headset is actually rendering the game (Quest app, or "Play in VR" in the browser).</summary>
         public static bool VRActive
         {
             get
@@ -35,21 +48,24 @@ namespace Boscis
         }
 
 #if UNITY_WEBGL
-        struct WebHand { public Vector3 Pos; public Quaternion Rot; public float Grip, Trigger; public bool A, B; public Vector2 Stick; public bool Ever; }
+        struct WebHand { public Pose Grip, Aim; public float Squeeze, Trigger; public bool A, B; public Vector2 Stick; }
         static WebHand _webLeft, _webRight;
         static bool _subscribed;
 
-        static void EnsureWebXR()
+        public static void EnsureWebXR()
         {
             if (_subscribed) return;
             _subscribed = true;
             WebXRManager.OnControllerUpdate += data =>
             {
                 if (!data.enabled) return;
+                bool noGrip = data.gripPosition == Vector3.zero;
                 var h = new WebHand
                 {
-                    Pos = data.gripPosition, Rot = data.gripRotation, Grip = data.squeeze, Trigger = data.trigger,
-                    A = data.buttonA > 0.5f, B = data.buttonB > 0.5f, Stick = new Vector2(data.thumbstickX, data.thumbstickY), Ever = true,
+                    Grip = new Pose { Pos = noGrip ? data.position : data.gripPosition, Rot = noGrip ? data.rotation * Quaternion.Euler(-60f, 0, 0) : data.gripRotation, Ever = true },
+                    Aim = new Pose { Pos = data.position, Rot = data.rotation, Ever = true },
+                    Squeeze = data.squeeze, Trigger = data.trigger,
+                    A = data.buttonA > 0.5f, B = data.buttonB > 0.5f, Stick = new Vector2(data.thumbstickX, data.thumbstickY),
                 };
                 if (data.hand == (int)WebXRControllerHand.LEFT) _webLeft = h;
                 else if (data.hand == (int)WebXRControllerHand.RIGHT) _webRight = h;
@@ -60,7 +76,7 @@ namespace Boscis
         {
             EnsureWebXR();
             h = node == XRNode.LeftHand ? _webLeft : _webRight;
-            return (node == XRNode.LeftHand || node == XRNode.RightHand) && h.Ever && VRActive;
+            return (node == XRNode.LeftHand || node == XRNode.RightHand) && h.Grip.Ever;
         }
 #endif
 
@@ -82,6 +98,22 @@ namespace Boscis
         public static Quaternion Rotation(XRNode node) => Get(node).Rot;
         public static bool HasEverTracked(XRNode node) => Get(node).Ever;
 
+        static readonly InputFeatureUsage<Vector3> PointerPosition = new InputFeatureUsage<Vector3>("PointerPosition");
+        static readonly InputFeatureUsage<Quaternion> PointerRotation = new InputFeatureUsage<Quaternion>("PointerRotation");
+
+        /// <summary>Where the controller points, in tracking space.</summary>
+        public static Quaternion AimRotation(XRNode hand)
+        {
+#if UNITY_WEBGL
+            WebHand wh;
+            if (WebHandFor(hand, out wh)) return wh.Aim.Rot;
+#endif
+            Quaternion q;
+            if (InputDevices.GetDeviceAtXRNode(hand).TryGetFeatureValue(PointerRotation, out q) && (q.x != 0 || q.y != 0 || q.z != 0)) return q;
+            // No pointer pose from the headset: on Touch controllers it's the grip tilted 60 degrees forward.
+            return Rotation(hand) * Quaternion.Euler(60f, 0, 0);
+        }
+
         static Pose Get(XRNode node)
         {
             Pose p;
@@ -89,12 +121,7 @@ namespace Boscis
             if (!p.Ever) p.Rot = Quaternion.identity;
 #if UNITY_WEBGL
             WebHand wh;
-            if (WebHandFor(node, out wh))
-            {
-                p.Pos = wh.Pos; p.Rot = wh.Rot; p.Ever = true; AnyTracking = true;
-                Last[node] = p;
-                return p;
-            }
+            if (WebHandFor(node, out wh)) return wh.Grip;
 #endif
             var device = InputDevices.GetDeviceAtXRNode(node);
             if (device.isValid)
@@ -107,10 +134,9 @@ namespace Boscis
                     node == XRNode.CenterEye ? CommonUsages.centerEyePosition : CommonUsages.devicePosition, out pos);
                 bool gotRot = tracked && device.TryGetFeatureValue(
                     node == XRNode.CenterEye ? CommonUsages.centerEyeRotation : CommonUsages.deviceRotation, out rot);
-                if (gotPos && gotRot && !float.IsNaN(pos.x))
+                if (gotPos && gotRot && !float.IsNaN(pos.x) && rot != default(Quaternion))
                 {
                     p.Pos = pos; p.Rot = rot; p.Ever = true;
-                    AnyTracking = true;
                 }
             }
             Last[node] = p;
@@ -120,7 +146,7 @@ namespace Boscis
         public static float Grip(XRNode hand)
         {
 #if UNITY_WEBGL
-            WebHand h; if (WebHandFor(hand, out h)) return h.Grip;
+            WebHand h; if (WebHandFor(hand, out h)) return h.Squeeze;
 #endif
             return Axis(hand, CommonUsages.grip);
         }
@@ -170,10 +196,24 @@ namespace Boscis
 
         public static void Buzz(XRNode hand, float amplitude = 0.3f, float seconds = 0.04f)
         {
+#if UNITY_WEBGL
+            if (VRActive) WebXRManager.Instance.HapticPulse(hand == XRNode.LeftHand ? WebXRControllerHand.LEFT : WebXRControllerHand.RIGHT, amplitude, seconds * 1000f);
+#else
             var d = InputDevices.GetDeviceAtXRNode(hand);
             HapticCapabilities caps;
             if (d.isValid && d.TryGetHapticCapabilities(out caps) && caps.supportsImpulse)
                 d.SendHapticImpulse(0, amplitude, seconds);
+#endif
+        }
+
+        /// <summary>For checking hand alignment from outside (automatic tests, bug reports).</summary>
+        public static string Report()
+        {
+            System.Func<Vector3, string> F = v => v.ToString("F3");
+            string s = "";
+            foreach (var n in new[] { XRNode.LeftHand, XRNode.RightHand })
+                s += $"{n} grip {F(Position(n))} fingers {F(HandRotation(n) * Vector3.forward)} back {F(HandRotation(n) * Vector3.up)} aim {F(AimRotation(n) * Vector3.forward)}\n";
+            return s + $"Head {F(Position(XRNode.CenterEye))} looking {F(Rotation(XRNode.CenterEye) * Vector3.forward)}";
         }
     }
 

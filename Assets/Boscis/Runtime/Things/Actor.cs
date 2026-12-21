@@ -1,0 +1,179 @@
+using UnityEngine;
+using Boscis.Core;
+
+namespace Boscis
+{
+    /// <summary>
+    /// Somebody taking part: you, another player or a bot. Modes only ever talk to actors, so every mode is written once
+    /// and works alone, with bots and online. Exists on the host (or your own machine when you play alone).
+    /// </summary>
+    public abstract class Actor
+    {
+        public int Id { get; protected set; }
+        public virtual string Name { get; set; } = "";
+        public byte Team;
+        public ActorFlags Flags;
+        public int Hp = 100, MaxHp = 100, Score;
+        public byte Look;
+        /// <summary>Whatever the mode wants to remember about them.</summary>
+        public Piece Piece;
+        public Square Square;
+        public float Timer;
+        public WeaponId Weapon;
+        public Actor LastHitBy;
+        /// <summary>The PvP ability and the monster they picked in the hub.</summary>
+        public virtual Ability Skill { get; set; }
+        public virtual MonsterKind Monster { get; set; }
+
+        public abstract bool IsBot { get; }
+        public virtual bool Gone => false;
+        public bool Alive => (Flags & ActorFlags.Dead) == 0 && !Gone;
+        public abstract Vector3 Head { get; }
+        public abstract Quaternion HeadRot { get; }
+        public abstract Vector3 LeftHand { get; }
+        public abstract Vector3 RightHand { get; }
+        public abstract Quaternion LeftRot { get; }
+        public abstract Quaternion RightRot { get; }
+        public abstract PlayerFlags State { get; }
+        public abstract MonkeyAvatar Avatar { get; }
+        public Vector3 Forward => HeadRot * Vector3.forward;
+        public Vector3 Body => Head + Vector3.down * 0.32f;
+        /// <summary>The floor under them.</summary>
+        public Vector3 Feet
+        {
+            get
+            {
+                RaycastHit hit;
+                return Physics.Raycast(Head, Vector3.down, out hit, 3f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? hit.point : Head + Vector3.down * 0.9f;
+            }
+        }
+        public bool Has(ActorFlags f) => (Flags & f) != 0;
+        public bool Is(PlayerFlags f) => (State & f) != 0;
+        public void Set(ActorFlags f, bool on) { if (on) Flags |= f; else Flags &= ~f; }
+
+        /// <summary>The host just loaded a map: until we hear better, they're standing at its spawn.</summary>
+        public virtual void Arrive(Pose spawn) { }
+
+        /// <summary>Tell this one player to do something.</summary>
+        public abstract void Command(NetAct a);
+
+        public void Teleport(Vector3 feet, float yaw) => Command(new NetAct { Kind = ActKind.Teleport, P = Num.N(feet), F = yaw });
+        public void Hud(string text, float seconds = 2.5f) => Command(new NetAct { Kind = ActKind.Hud, S = text, F = seconds });
+        public void Freeze(bool on) => Command(new NetAct { Kind = ActKind.Freeze, A = on ? 1 : 0 });
+        /// <summary>Hand them a gun (None takes it away). <paramref name="abilities"/>: may they use their ability?</summary>
+        public void Give(WeaponId w, bool abilities = false) { Weapon = w; Command(new NetAct { Kind = ActKind.Weapon, A = (int)w, B = abilities ? 1 : 0 }); }
+        public void Push(Vector3 velocity) => Command(new NetAct { Kind = ActKind.Push, P = Num.N(velocity) });
+        public void Speed(float scale) => Command(new NetAct { Kind = ActKind.Buzz, A = 1, F = scale });
+        public void Fly(bool on) => Command(new NetAct { Kind = ActKind.Buzz, A = 2, F = on ? 1f : 0f });
+        /// <summary>Ouch: a flash of red and a buzz in the hands.</summary>
+        public void Ouch() => Command(new NetAct { Kind = ActKind.Buzz });
+        public void Quest(QuestKind k, int n = 1) => Command(new NetAct { Kind = ActKind.QuestTick, A = (int)k, B = n });
+        public void Reward(int bananas, string why = "") { if (bananas > 0) Command(new NetAct { Kind = ActKind.Reward, A = bananas, S = why }); }
+
+        public void Die() { if (!Alive) return; Flags |= ActorFlags.Dead; Command(new NetAct { Kind = ActKind.Die }); }
+        public void Revive() { Flags &= ~ActorFlags.Dead; Hp = MaxHp; LastHitBy = null; Command(new NetAct { Kind = ActKind.Revive }); }
+
+        /// <summary>Back to an ordinary monkey for the next mode.</summary>
+        public void Reset()
+        {
+            Team = 0; Flags &= ActorFlags.Bot | ActorFlags.Dead; Score = 0; Look = 0; Timer = 0; MaxHp = Hp = 100; LastHitBy = null;
+            if (!Alive) Revive();
+            Give(WeaponId.None);
+            Freeze(false);
+            Speed(1f);
+        }
+
+        public ActorInfo Info() => new ActorInfo
+        { Id = Id, Name = Name, Team = Team, Flags = Flags, Hp = (short)Hp, MaxHp = (short)MaxHp, Score = (short)Score, Look = Look };
+    }
+
+    /// <summary>You.</summary>
+    public sealed class LocalActor : Actor
+    {
+        readonly PlayerRig _rig;
+        public LocalActor(PlayerRig rig, int id) { _rig = rig; Id = id; }
+        public override string Name { get { return Save.Data.Name; } set { } }
+        public override Ability Skill { get { return (Ability)Save.Data.Ability; } set { } }
+        public override MonsterKind Monster { get { return (MonsterKind)Save.Data.Monster; } set { } }
+        public override bool IsBot => false;
+        public override Vector3 Head => _rig.HeadPosition;
+        public override Quaternion HeadRot => _rig.Camera.transform.rotation;
+        public override Vector3 LeftHand => _rig.LeftHandVisual.position;
+        public override Vector3 RightHand => _rig.RightHandVisual.position;
+        public override Quaternion LeftRot => _rig.LeftHandVisual.rotation;
+        public override Quaternion RightRot => _rig.RightHandVisual.rotation;
+        public override PlayerFlags State => FlagsOf(_rig);
+        public override MonkeyAvatar Avatar => _rig.Avatar;
+        public override void Command(NetAct a) => Game.Instance.Obey(a);
+
+        public static PlayerFlags FlagsOf(PlayerRig r)
+        {
+            var f = PlayerFlags.None;
+            if (r.LeftFist) f |= PlayerFlags.LeftFist;
+            if (r.RightFist) f |= PlayerFlags.RightFist;
+            if (r.InVR) f |= PlayerFlags.InVR;
+            if (r.Using(Ability.Parry)) f |= PlayerFlags.Parry;
+            if (r.Using(Ability.SuperSpeed)) f |= PlayerFlags.Speed;
+            if (r.Using(Ability.SuperStrength)) f |= PlayerFlags.Strength;
+            if (Save.Data.MimicVoice) f |= PlayerFlags.MimicVoiceOk;
+            if (Voice.Talking) f |= PlayerFlags.Talking;
+            return f;
+        }
+    }
+
+    /// <summary>A player on another machine (only the host has these).</summary>
+    public sealed class RemoteActor : Actor
+    {
+        readonly RemotePlayer _p;
+        public RemoteActor(RemotePlayer p) { _p = p; Id = p.Id; }
+        public override string Name { get { return _p != null ? _p.PlayerName : "?"; } set { } }
+        public override bool IsBot => false;
+        public override bool Gone => _p == null;
+        public override Vector3 Head => Num.U(_p.State.Head);
+        public override Quaternion HeadRot => Num.U(_p.State.HeadRot);
+        public override Vector3 LeftHand => Num.U(_p.State.Left);
+        public override Vector3 RightHand => Num.U(_p.State.Right);
+        public override Quaternion LeftRot => Num.U(_p.State.LeftRot);
+        public override Quaternion RightRot => Num.U(_p.State.RightRot);
+        public override PlayerFlags State => (PlayerFlags)_p.State.Flags;
+        public override MonkeyAvatar Avatar => _p != null ? _p.Avatar : null;
+        public override void Arrive(Pose spawn) => _p.PutAt(spawn.position + Vector3.up * 0.9f);
+        public override void Command(NetAct a)
+        {
+            if (a.Kind == ActKind.Teleport) _p.PutAt(Num.U(a.P) + Vector3.up * 0.9f);
+            Game.Instance.Net.SendAct(Id, a);
+        }
+    }
+
+    public sealed class BotActor : Actor
+    {
+        public readonly RunnerBot Bot;
+        public BotActor(RunnerBot bot) { Bot = bot; Id = bot.Thing.Id; Name = bot.BotName; Flags = ActorFlags.Bot; }
+        public override bool IsBot => true;
+        public override bool Gone => Bot == null;
+        MonkeyAvatar A => Bot.Thing.Avatar;
+        public override Vector3 Head => A.Body.position;
+        public override Quaternion HeadRot => Bot.transform.rotation;
+        public override Vector3 LeftHand => A.LeftHand.position;
+        public override Vector3 RightHand => A.RightHand.position;
+        public override Quaternion LeftRot => A.LeftHand.rotation;
+        public override Quaternion RightRot => A.RightHand.rotation;
+        public override PlayerFlags State => PlayerFlags.None;
+        public override MonkeyAvatar Avatar => Bot != null ? A : null;
+
+        public override void Command(NetAct a)
+        {
+            if (Bot == null) return;
+            switch (a.Kind)
+            {
+                case ActKind.Teleport: Bot.Warp(Num.U(a.P), a.F); break;
+                case ActKind.Freeze: Bot.Frozen = a.A != 0; break;
+                case ActKind.Weapon: Bot.Weapon = (WeaponId)a.A; break;
+                case ActKind.Buzz: if (a.A == 1) Bot.SpeedScale = a.F; break;
+                case ActKind.Push: Bot.Knock(Num.U(a.P)); break;
+                case ActKind.Die: Bot.Fall(LastHitBy != null ? LastHitBy.Body : Bot.transform.position); break;
+                case ActKind.Revive: Bot.GetUp(); break;
+            }
+        }
+    }
+}

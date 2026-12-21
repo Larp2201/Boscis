@@ -13,6 +13,10 @@ namespace Boscis
         protected override void BuildGeometry()
         {
             Id = "parkinglot";
+            Stars = 0.6f;
+            Clouds = 0.2f;
+            Centre = new Vector3(0, 0, 8f);
+            HillSpots.AddRange(new[] { new Vector3(18f, 3.9f, 25f), new Vector3(-10f, 0, 10f), new Vector3(8f, 0, -16f), new Vector3(20f, 0.05f, 25f), new Vector3(-24f, 0, 22f) });
             Sky = new Color(0.04f, 0.05f, 0.1f);
             Ambient = new Color(0.22f, 0.24f, 0.32f);
             SunIntensity = 0.35f;
@@ -138,6 +142,9 @@ namespace Boscis
         protected override void BuildGeometry()
         {
             Id = "backrooms";
+            Indoors = true;
+            Clouds = 0f;
+            var pillars = new System.Collections.Generic.HashSet<int>();
             Sky = new Color(0.55f, 0.5f, 0.3f);
             Ambient = new Color(0.62f, 0.58f, 0.38f);
             SunIntensity = 0.25f;
@@ -171,7 +178,7 @@ namespace Boscis
                     float doorAt = x + Cell * (0.25f + (float)rng.NextDouble() * 0.5f);
                     WallX("Wall", z + Cell, x, x + Cell, H, "Wallpaper", new Vector3(doorAt, 1.6f, 2.3f));
                 }
-                if (rng.NextDouble() < 0.25)
+                if (rng.NextDouble() < 0.25 && i + j > 0 && pillars.Add(i * Cells + j))
                     Box("Pillar", new Vector3(x + Cell / 2 - 0.35f, 0, z + Cell / 2 - 0.35f), new Vector3(x + Cell / 2 + 0.35f, H, z + Cell / 2 + 0.35f), "Wallpaper", false);
                 // Fluorescent panels; some missing (dark patches)
                 if (rng.NextDouble() < 0.75)
@@ -196,11 +203,17 @@ namespace Boscis
             Exit = new Pose(new Vector3(ex, 0, ez - 0.6f), Quaternion.identity);
 
             Spawn = new Pose(new Vector3(-half + Cell / 2, 0, -half + Cell / 2), Quaternion.identity);
-            for (int i = 0; i < 10; i++) RunnerSpawns.Add(new Vector3(-half + Cell / 2 + (i % 5) * Cell * 2, 0, -half + Cell / 2 + (i / 5) * Cell * 4));
-            MonsterSpawns.Add(new Vector3(0, 0, 0));
-            MonsterSpawns.Add(new Vector3(half - Cell * 2, 0, -half + Cell * 2));
-            for (int k = 0; k < 8; k++)
-                ItemSpots.Add(new Vector3(-half + Cell / 2 + rng.Next(Cells) * Cell, 0.05f, -half + Cell / 2 + rng.Next(Cells) * Cell));
+            // Rooms without a pillar in the middle, spread over the maze
+            var free = new System.Collections.Generic.List<Vector3>();
+            for (int i = 0; i < Cells; i++)
+            for (int j = 0; j < Cells; j++)
+                if (!pillars.Contains(i * Cells + j) && i + j > 1) free.Add(new Vector3(-half + Cell / 2 + i * Cell, 0f, -half + Cell / 2 + j * Cell));
+            System.Func<int, Vector3> Take = k => { var p = free[k % free.Count]; free.RemoveAt(k % free.Count); return p; };
+            for (int k = 0; k < 10; k++) RunnerSpawns.Add(Take(k * 9 + 3));
+            for (int k = 0; k < 5; k++) HillSpots.Add(Take(k * 17 + 11));
+            MonsterSpawns.Add(Take(free.Count / 2));
+            MonsterSpawns.Add(Take(free.Count - 14));
+            for (int k = 0; k < 8; k++) ItemSpots.Add(Take(rng.Next(free.Count)) + Vector3.up * 0.05f);
         }
     }
 

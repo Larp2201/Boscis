@@ -14,6 +14,9 @@ namespace Boscis
         protected override void BuildGeometry()
         {
             Id = "school";
+            Indoors = true;
+            Centre = new Vector3(0, 0, 8f);
+            HillSpots.AddRange(new[] { new Vector3(4f, 0, 31f), new Vector3(0, 0, 0), new Vector3(0, 0, -25f), new Vector3(-8.5f, 0, 3f), new Vector3(8.5f, 0, -3f) });
             Shell();
             Lobby();
             Hallway();

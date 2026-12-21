@@ -201,23 +201,27 @@ namespace Boscis.Tests
             {
                 Id = 3, Head = new Vector3(1, 2, 3), HeadRot = new Quaternion(0, 0.7f, 0, 0.7f),
                 Left = new Vector3(-1, 1, 0), Right = new Vector3(1, 1, 0), R = 9, G = 2, B = 0,
-                Vip = true, Name = "LARP", Hat = "HatCrown", Face = "", Map = "school",
+                Vip = true, Name = "LARP", Hat = "HatCrown", Face = "", World = 7, Weapon = 4, Flags = (byte)PlayerFlags.LeftFist,
+                LeftRot = new Quaternion(0.7071f, 0, 0, 0.7071f),
             };
             PlayerState back;
             Assert.IsTrue(NetProtocol.TryDecode(NetProtocol.Encode(s), out back));
             Assert.AreEqual(3, back.Id);
             Assert.AreEqual(2f, back.Head.Y);
-            Assert.AreEqual(0.7f, back.HeadRot.Y, 1e-6f);
+            Assert.AreEqual(0.7071f, back.HeadRot.Y, 1e-3f); // rotations arrive normalised
+            Assert.AreEqual(0.7071f, back.LeftRot.X, 1e-3f);
+            Assert.AreEqual(1f, back.RightRot.W, 1e-3f);
             Assert.AreEqual("LARP", back.Name);
             Assert.AreEqual("HatCrown", back.Hat);
-            Assert.AreEqual("school", back.Map);
+            Assert.AreEqual(7, back.World);
+            Assert.AreEqual(4, back.Weapon);
             Assert.IsTrue(back.Vip);
         }
 
         [Test]
         public void LongNamesAreCutAndGarbageIsRejected()
         {
-            var s = new PlayerState { Name = "ABCDEFGHIJKLMNOPQRST", Hat = "", Face = "", Map = "" };
+            var s = new PlayerState { Name = "ABCDEFGHIJKLMNOPQRST", Hat = "", Face = "" };
             PlayerState back;
             NetProtocol.TryDecode(NetProtocol.Encode(s), out back);
             Assert.AreEqual(12, back.Name.Length);

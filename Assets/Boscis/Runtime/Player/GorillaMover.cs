@@ -11,7 +11,7 @@ namespace Boscis
     public class GorillaMover : MonoBehaviour
     {
         [Header("Feel")]
-        public float maxArmLength = 2.0f; // long arms (see PlayerRig.ArmReach)
+        public float maxArmLength = 1.5f;
         public float unstickDistance = 1f;
         public float boostAbove = 0.4f;      // m/s; slower throws aren't boosted
         public float jumpMultiplier = 1.25f;
@@ -33,6 +33,10 @@ namespace Boscis
         public bool LeftTouching => _wasLeft;
         public bool RightTouching => _wasRight;
         public Vector3 Velocity => _lastVelocity;
+        /// <summary>Which way the surface under each hand faces.</summary>
+        public Vector3 LeftNormal { get; private set; } = Vector3.up;
+        public Vector3 RightNormal { get; private set; } = Vector3.up;
+        Vector3 _normal;
 
         Vector3 _lastLeft, _lastRight, _lastHead, _lastPosition, _lastVelocity;
         bool _wasLeft, _wasRight, _initialised;
@@ -59,7 +63,8 @@ namespace Boscis
             _initialised = true;
         }
 
-        Vector3 CurrentHand(Transform tracked)
+        /// <summary>Where a hand would be if nothing was in the way.</summary>
+        public Vector3 CurrentHand(Transform tracked)
         {
             Vector3 head = Head.transform.position;
             Vector3 d = tracked.position - head;
@@ -109,10 +114,10 @@ namespace Boscis
 
             // Settle the hands where they end up after the body moved.
             left = CurrentHand(LeftTracked);
-            if (Cast(_lastLeft, handRadius, left - _lastLeft, out end, !both)) { _lastLeft = end; leftHit = true; }
+            if (Cast(_lastLeft, handRadius, left - _lastLeft, out end, !both)) { _lastLeft = end; leftHit = true; LeftNormal = _normal; }
             else _lastLeft = left;
             right = CurrentHand(RightTracked);
-            if (Cast(_lastRight, handRadius, right - _lastRight, out end, !both)) { _lastRight = end; rightHit = true; }
+            if (Cast(_lastRight, handRadius, right - _lastRight, out end, !both)) { _lastRight = end; rightHit = true; RightNormal = _normal; }
             else _lastRight = right;
 
             // Velocity history and jump on release.
@@ -155,6 +160,7 @@ namespace Boscis
             if (SphereCastStop(start, radius * precision, movement, precision, out end, out hit))
             {
                 Vector3 first = end;
+                if (hit.normal.sqrMagnitude > 0.5f) _normal = hit.normal;
                 float slip = singleHand ? 0.001f : slide;
                 Vector3 along = Vector3.ProjectOnPlane(start + movement - first, hit.normal) * slip;
                 if (SphereCastStop(end, radius, along, precision * precision, out end, out hit)) return true;

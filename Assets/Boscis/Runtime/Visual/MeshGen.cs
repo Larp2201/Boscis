@@ -21,6 +21,7 @@ namespace Boscis
             var verts = new List<Vector3>(216);
             var normals = new List<Vector3>(216);
             var uvs = new List<Vector2>(216);
+            var colors = new List<Color32>(216);
             var tris = new List<int>(1800);
 
             // Six faces: (normal axis, u axis, v axis)
@@ -31,16 +32,81 @@ namespace Boscis
             AddFace(Vector3.forward, Vector3.left, Vector3.up, h, r, verts, normals, uvs, tris);
             AddFace(Vector3.back, Vector3.right, Vector3.up, h, r, verts, normals, uvs, tris);
 
+            // Painted shading: walls get darker towards the floor, rounded edges catch the light.
+            for (int i = 0; i < verts.Count; i++)
+            {
+                float up = Mathf.InverseLerp(-h.y, h.y, verts[i].y);
+                float side = 1f - Mathf.Abs(normals[i].y);
+                float tall = Mathf.Clamp01(size.y / 1.2f);
+                float shade = 1f - (1f - up) * side * tall * 0.24f - Mathf.Max(0f, -normals[i].y) * 0.22f;
+                float ax = Mathf.Abs(normals[i].x), ay = Mathf.Abs(normals[i].y), az = Mathf.Abs(normals[i].z);
+                float edge = 1f - Mathf.InverseLerp(0.75f, 1f, Mathf.Max(ax, Mathf.Max(ay, az)));
+                shade = Mathf.Clamp01(shade * 0.93f + edge * 0.07f);
+                byte b = (byte)(shade * 255f);
+                colors.Add(new Color32(b, b, b, 255));
+            }
+
             var mesh = new Mesh { name = "RoundedBox" };
             mesh.SetVertices(verts);
+            mesh.SetColors(colors);
             mesh.SetNormals(normals);
             mesh.SetUVs(0, uvs);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
-            mesh.RecalculateTangents();
             Cache[key] = mesh;
             return mesh;
         }
+
+        static readonly Dictionary<PrimitiveType, Mesh> Prims = new Dictionary<PrimitiveType, Mesh>();
+
+        /// <summary>Unity's sphere/cylinder/... with painted shading (our shader multiplies by the mesh's colours).</summary>
+        public static Mesh Primitive(PrimitiveType type)
+        {
+            Mesh m;
+            if (Prims.TryGetValue(type, out m) && m != null) return m;
+            var go = GameObject.CreatePrimitive(type);
+            m = Object.Instantiate(go.GetComponent<MeshFilter>().sharedMesh);
+            go.SetActive(false);
+            Object.Destroy(go);
+            m.name = "Boscis" + type;
+            var v = m.vertices;
+            var n = m.normals;
+            var c = new Color32[v.Length];
+            float half = Mathf.Max(0.001f, m.bounds.extents.y);
+            for (int i = 0; i < v.Length; i++)
+            {
+                byte b = (byte)(255f * Mathf.Clamp01(0.86f + 0.14f * (v[i].y / half) * (1f - Mathf.Abs(n[i].y)) - Mathf.Max(0f, -n[i].y) * 0.2f + Mathf.Max(0f, n[i].y) * 0.14f));
+                c[i] = new Color32(b, b, b, 255);
+            }
+            m.colors32 = c;
+            Prims[type] = m;
+            return m;
+        }
+
+        /// <summary>A flat disc in XZ, solid in the middle and see-through at the edge (blob shadows, glows). Alpha is in the colour's rings.</summary>
+        public static Mesh Disc(int points = 20)
+        {
+            Mesh m;
+            if (_disc != null) return _disc;
+            var v = new Vector3[points + 1];
+            var c = new Color32[points + 1];
+            var n = new Vector3[points + 1];
+            var t = new int[points * 3];
+            c[0] = new Color32(255, 255, 255, 255);
+            n[0] = Vector3.up;
+            for (int i = 0; i < points; i++)
+            {
+                float a = i / (float)points * Mathf.PI * 2f;
+                v[i + 1] = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                c[i + 1] = new Color32(255, 255, 255, 0);
+                n[i + 1] = Vector3.up;
+                t[i * 3] = 0; t[i * 3 + 1] = 1 + (i + 1) % points; t[i * 3 + 2] = 1 + i;
+            }
+            m = new Mesh { name = "Disc", vertices = v, colors32 = c, normals = n, triangles = t };
+            m.RecalculateBounds();
+            return _disc = m;
+        }
+        static Mesh _disc;
 
         static long Q(float v) => (long)Mathf.Round(v * 1000f);
 

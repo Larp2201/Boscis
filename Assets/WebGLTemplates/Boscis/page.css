@@ -1,0 +1,33 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #16241c; color: #fff; font-family: system-ui, "Segoe UI", Roboto, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; background: #16241c; }
+[hidden] { display: none !important; }
+
+.menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; box-sizing: border-box; background: radial-gradient(circle at 50% 30%, #3f7a4a, #16241c 75%); overflow: auto; }
+.menu h1 { margin: 0; font-size: clamp(48px, 13vmin, 130px); line-height: 1; letter-spacing: 0.04em; font-weight: 900; color: #ffd84a; text-shadow: 0 6px 0 #7a4a1c; }
+.note { margin: 0; font-size: 18px; min-height: 1.4em; text-align: center; max-width: 40em; }
+.small { margin: 0; font-size: 13px; opacity: 0.75; }
+.bar { width: min(420px, 80vw); height: 12px; border-radius: 6px; background: #0006; overflow: hidden; }
+.fill { width: 0; height: 100%; background: #ffd84a; transition: width 0.2s; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.choices button { width: 230px; padding: 20px 12px; border: 0; border-radius: 16px; background: #2d5fa8; color: #fff; font: inherit; cursor: pointer; box-shadow: 0 5px 0 #0005; }
+.choices button b { display: block; font-size: 22px; margin-bottom: 4px; }
+.choices button span { font-size: 14px; opacity: 0.9; }
+.choices button.best { background: #d9822b; order: -1; }
+.choices button:disabled { background: #465049; cursor: default; opacity: 0.7; }
+.choices button:focus-visible { outline: 4px solid #fff; }
+
+.pad { position: fixed; inset: 0; }
+.look { position: absolute; inset: 0; }
+.stick { position: absolute; left: calc(26px + env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 130px; height: 130px; border-radius: 50%; background: #fff3; border: 3px solid #fff6; box-sizing: border-box; }
+.knob { position: absolute; left: 34px; top: 34px; width: 56px; height: 56px; border-radius: 50%; background: #fffb; pointer-events: none; }
+.pad button { border: 0; background: #0007; color: #fff; font: 700 14px system-ui, sans-serif; border-radius: 14px; }
+.pad button.on { background: #ffd84a; color: #222; }
+.row { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); display: flex; gap: 8px; }
+.row button { padding: 13px 12px; }
+.pad .round { position: absolute; width: 78px; height: 78px; border-radius: 50%; border: 3px solid #fff6; }
+.jump { right: calc(22px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+.use { right: calc(112px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+.grab { right: calc(66px + env(safe-area-inset-right)); bottom: calc(112px + env(safe-area-inset-bottom)); }
+.turn { display: none; position: absolute; top: 74px; left: 0; right: 0; text-align: center; font-size: 14px; pointer-events: none; text-shadow: 0 1px 3px #000; }
+@media (orientation: portrait) { .turn { display: block; } }
+@media (max-height: 480px) { .menu { gap: 8px; } .choices button { width: 200px; padding: 12px 8px; } .choices button b { font-size: 18px; } }

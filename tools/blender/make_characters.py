@@ -1,0 +1,418 @@
+"""Builds the monkey, hands, arms and monsters. Run: python3 tools/blender/make_characters.py [Name ...]   (pip install bpy)"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import *
+from kit import _only
+
+
+# ------------------------------------------------------------------ proboscis monkey (origin = eyes, no legs, no tail)
+def ProboscisMonkey():
+    reset()
+    head = [ball((0, 0.02, 0.01), (0.105, 0.115, 0.108)), ball((0, 0.045, 0.06), (0.092, 0.095, 0.06)),
+            both(ball((0.082, -0.015, -0.045), (0.042, 0.052, 0.062)))]                     # cheek ruff
+    ruff = [ball((0, -0.04, -0.105), (0.085, 0.055, 0.05)), ball((0, 0.045, -0.13), (0.105, 0.085, 0.085))]
+    torso = [ball((0, 0.045, -0.24), (0.135, 0.105, 0.12)), ball((0, 0.035, -0.36), (0.15, 0.125, 0.14)),
+             ball((0, -0.035, -0.40), (0.135, 0.13, 0.12)),                                  # the pot belly
+             both(ball((0.125, 0.04, -0.205), (0.062, 0.062, 0.062))),                       # shoulders
+             ball((0, 0.04, -0.475), (0.12, 0.10, 0.075))]
+    # tufts: a swept-back crown and shaggy bottom edge
+    tufts = [tube([(x, 0.0, 0.10), (x * 1.1, 0.055, 0.135), (x * 1.2, 0.115, 0.13)], [0.028, 0.02, 0.004]) for x in (-0.045, -0.015, 0.015, 0.045)]
+    skirt = []
+    for i in range(14):
+        a = i / 14 * 2 * math.pi
+        x, y = 0.115 * math.cos(a), 0.04 + 0.095 * math.sin(a)
+        skirt.append(cone((x, y, -0.485), (x * 1.12, 0.04 + (y - 0.04) * 1.12, -0.572), 0.03))
+    beard = [cone((x, -0.075, -0.10), (x * 1.2, -0.10, -0.17), 0.022) for x in (-0.055, -0.028, 0.0, 0.028, 0.055)]
+    furm = fuse([head, ruff, torso, tufts, skirt, beard], "Fur_Body", 0.0072, 5, 3000, 0.0035, 38)
+
+    face = fuse([ball((0, -0.062, 0.012), (0.071, 0.052, 0.062)), ball((0, -0.082, -0.052), (0.055, 0.045, 0.036)),
+                 both(ball((0.038, -0.094, 0.060), (0.036, 0.02, 0.013))),                  # brow
+                 both(ball((0.05, -0.088, -0.012), (0.026, 0.022, 0.02))),                  # cheekbones
+                 tube([(-0.036, -0.115, -0.062), (0, -0.128, -0.069), (0.036, -0.115, -0.062)], [0.008, 0.0105, 0.008]),
+                 tube([(-0.034, -0.110, -0.078), (0, -0.124, -0.086), (0.034, -0.110, -0.078)], [0.008, 0.011, 0.008])],
+                "Face_Body", 0.0046, 3, 1500)
+    ears = join(both(fuse([ball((0.112, 0.02, 0.012), (0.009, 0.031, 0.037)), ring((0.121, 0.016, 0.012), 0.029, 0.0085, (0, 78, 0)), ball((0.104,0.03,0.012),(0.012,0.02,0.02))],
+                          "e", 0.0045, 3, 300)), "Face_Ears")
+    face = join([face, ears], "Face_Body")
+    nose = fuse([ball((0, -0.108, 0.006), (0.017, 0.02, 0.028)), ball((0, -0.135, -0.018), (0.029, 0.03, 0.036)),
+                 ball((0, -0.158, -0.058), (0.036, 0.033, 0.046)), ball((0, -0.168, -0.102), (0.043, 0.037, 0.044)),
+                 ball((0, -0.166, -0.128), (0.039, 0.034, 0.028)), both(ball((0.024, -0.15, -0.125), (0.018, 0.02, 0.018)))],
+                "Nose", 0.0046, 5, 1100)
+    pivot(nose, (0, -0.112, 0.01))
+    whites = join(both(ball((0.0385, -0.0995, 0.026), (0.0265, 0.021, 0.0255), sub=2)), "EyeWhite_Body")
+    pupils = join(both(ball((0.0375, -0.1155, 0.025), (0.0158, 0.0088, 0.0168), sub=2)), "Eye_Body")
+    glint = join(both(ball((0.0435, -0.1232, 0.0315), 0.0042, sub=1)), "EyeWhite_Glint")
+    lids = join(both(fuse([ball((0.0385, -0.0965, 0.0415), (0.030, 0.0235, 0.0150), (-14, 0, 0))], "l", 0.004, 1, 160)), "Face_Lids")
+    face = join([face, lids], "Face_Body")
+    whites = join([whites, glint], "EyeWhite_Body")
+
+    hair = fur(70, 6, 0.30)
+    def fp(p, n):
+        c = hair(p, n)
+        belly = step(-0.055, -0.115, p.y) * step(-0.22, -0.30, p.z) * step(0.14, 0.07, abs(p.x))       # creamy front
+        chest = step(-0.03, -0.07, p.y) * step(-0.085, -0.115, p.z) * step(0.10, 0.05, abs(p.x))
+        back = step(0.06, 0.13, p.y)
+        crown = step(0.055, 0.1, p.z)
+        t = mix((0.80, 0.80, 0.80), (1.0, 1.0, 1.0), max(belly, chest * 0.8))
+        t = mix(t, (0.56, 0.50, 0.48), back * 0.7)
+        t = mix(t, (0.66, 0.52, 0.48), crown * 0.8)
+        return tuple(a * b for a, b in zip(c, t))
+    def facep(p, n):
+        k = 1 - 0.30 * step(0.03, 0.0, abs(abs(p.x) - 0.034) + abs(p.z - 0.022)) * step(-0.06, -0.09, p.y)
+        lips = step(0.018, 0.006, abs(p.z + 0.074)) * step(-0.095, -0.11, p.y)
+        return mix((0.95 * k, 0.86 * k, 0.82 * k), (0.62, 0.40, 0.38), lips * 0.55)
+    def nosep(p, n):
+        t = step(-0.03, -0.13, p.z)
+        k = 1 + noise.fractal(p * 90, 1, 2, 2) * 0.10
+        nost = step(0.02, 0.009, (V((abs(p.x), p.y, p.z)) - V((0.02, -0.158, -0.142))).length)
+        return mix(tuple(k * x for x in mix((1, 0.96, 0.94), (1.0, 0.78, 0.74), t)), (0.25, 0.12, 0.12), nost)
+    belly = furm
+    objs = [furm, face, nose, whites, pupils]
+    shade(objs, {"Fur_Body": fp, "Face_Body": facep, "Nose": nosep}, ao=0.62, dist=0.12)
+    # The pale belly is its own part so it keeps its cream colour whatever fur colour you pick.
+    pot = fuse([ball((0, -0.052, -0.395), (0.118, 0.122, 0.118)), ball((0, -0.03, -0.29), (0.082, 0.082, 0.07)),
+                ball((0, -0.05, -0.12), (0.055, 0.05, 0.035))], "Belly_Body", 0.0085, 6, 700, 0.002, 40)
+    navel = lambda p, n: tuple(x * (1 - 0.5 * step(0.016, 0.004, (p - V((0, -0.173, -0.42))).length)) for x in fur(60, 5, 0.14)(p, n))
+    shade([pot, furm, nose], {"Belly_Body": navel, "Fur_Body": fp, "Nose": nosep}, ao=0.5, dist=0.10)
+    export("ProboscisMonkey", [furm, face, pot, nose, whites, pupils])
+
+
+# ------------------------------------------------------------------ hands (RIGHT hand, palm down, fingers forward, origin = palm)
+def _hand(name, curl):
+    reset()
+    parts = [ball((0, 0.012, 0.002), (0.036, 0.042, 0.0165)), ball((0, -0.018, 0.004), (0.039, 0.02, 0.0145)),
+             ball((0.024, 0.012, -0.007), (0.019, 0.03, 0.014)),                        # thumb pad
+             ball((-0.022, 0.018, -0.006), (0.016, 0.028, 0.012)),
+             tube([(0, 0.035, 0.001), (0, 0.062, 0.002), (0, 0.085, 0.003)], [0.0265, 0.0225, 0.024])]   # wrist
+    tips = []
+    lens = [0.060, 0.070, 0.067, 0.052]
+    xs = [0.0285, 0.0095, -0.0100, -0.0285]
+    for x, l, sp in zip(xs, lens, (0.10, 0.02, -0.05, -0.16)):
+        base = V((x, -0.034, 0.004)); a = 0.10; pts = [base]
+        d0 = [0.12, 0.22, 0.20] if curl == 0 else [1.35, 1.65, 1.0]
+        p = base.copy()
+        for seg, bend in zip((0.46, 0.32, 0.24), d0):
+            a += bend
+            p = p + V((sp * math.cos(a) * 0.9, -math.cos(a), -math.sin(a))) * l * seg
+            pts.append(p.copy())
+        r = 0.0098 if l > 0.055 else 0.0088
+        parts.append(tube(pts, [r * 1.12, r * 1.02, r * 0.98, r * 0.86], 12))
+        parts.append(ball(base + V((0, 0.0, 0.0035)), (r * 1.12, r * 1.2, r * 1.0)))
+        d = (pts[-1] - pts[-2]).normalized(); up = V((0, 0, 1)) - d * d.z; up = up.normalized() if up.length > 0.1 else V((0, -1, 0))
+        tips.append((pts[-1] + up * r * 0.62, d, r))
+    if curl == 0:
+        th = [(0.026, 0.018, -0.006), (0.047, -0.004, -0.012), (0.058, -0.026, -0.014), (0.062, -0.043, -0.015)]
+    else:
+        th = [(0.028, 0.012, -0.010), (0.044, -0.012, -0.022), (0.034, -0.036, -0.036), (0.016, -0.046, -0.041)]
+    parts.append(tube(th, [0.0135, 0.0118, 0.0108, 0.0092], 12))
+    skin = fuse(parts, "Limb_Hand", 0.0032, 3, 1500)
+    nails = []
+    for p, d, r in tips:
+        q = d.to_track_quat("-Y", "Z").to_euler()
+        nails.append(ball(p, (r * 0.62, r * 0.95, r * 0.22), [math.degrees(a) for a in q], sub=2))
+    nail = join(nails, "Eye_Nails")
+    cuff = fuse([tube([(0, 0.052, 0.002), (0, 0.075, 0.003), (0, 0.098, 0.003)], [0.027, 0.0315, 0.029])]
+                + [cone((0.024 * math.cos(a), 0.06, 0.002 + 0.02 * math.sin(a)), (0.031 * math.cos(a), 0.030, 0.002 + 0.026 * math.sin(a)), 0.011)
+                   for a in [k * 2 * math.pi / 9 for k in range(9)]], "Fur_Cuff", 0.0042, 2, 700)
+    def skinp(p, n):
+        k = 1 + noise.fractal(p * 130, 1, 2, 3) * 0.10
+        crease = step(0.35, 0.9, -n.z)                          # palm is a bit pinker and paler
+        return tuple(k * x for x in mix((0.86, 0.86, 0.88), (1.0, 0.90, 0.86), crease))
+    shade([skin, nail, cuff], {"Limb_Hand": skinp, "Fur_Cuff": lambda p, n: tuple(0.86 * x for x in fur(120, 1, 0.3)(p, n))}, ao=0.6, dist=0.05)
+    export(name, [skin, nail, cuff])
+
+
+def HandOpen(): _hand("HandOpen", 0)
+def HandFist(): _hand("HandFist", 1)
+
+
+def ArmSeg():
+    """One furry arm segment along +Z from 0 to 1 m; the game stretches it between the joints."""
+    reset()
+    o = tube([(0, 0, 0), (0, 0, 0.12), (0, 0, 0.35), (0, 0, 0.65), (0, 0, 0.9), (0, 0, 1)], [0.42, 0.5, 0.52, 0.45, 0.38, 0.36], 14)
+    o = join([o], "Fur_Arm")
+    h = fur(5.5, 0.5, 0.32)
+    shade([o], {"Fur_Arm": lambda p, n: tuple(0.88 * x for x in h(p, n))}, ao=0.0, rays=1)
+    export("ArmSeg", [o])
+
+
+# ------------------------------------------------------------------ Brute (origin = feet)
+def Brute():
+    reset()
+    body = fuse([ball((0, 0.05, 1.52), (0.52, 0.36, 0.38)), ball((0, 0.02, 1.12), (0.38, 0.30, 0.36)), ball((0, 0.24, 1.78), (0.42, 0.28, 0.24)),
+                 both(ball((0.42, 0.06, 1.74), (0.24, 0.24, 0.22))), both(ball((0.2, -0.24, 1.52), (0.22, 0.12, 0.17))),
+                 ball((0, 0.03, 0.86), (0.32, 0.26, 0.2)), tube([(0, 0.1, 1.85), (0, -0.12, 1.92), (0, -0.25, 1.95)], [0.22, 0.2, 0.17])]
+                + [cone((x * 0.5, 0.42 - abs(x) * .3, 1.55 + z), (x * 0.7, 0.66 - abs(x) * .3, 1.72 + z), 0.06)
+                   for x, z in ((0, .35), (0, .05), (0, -.25), (.35, .2), (-.35, .2), (.3, -.1), (-.3, -.1))], "Brute_Body", 0.03, 4, 3000, 0.022, 7)
+    head = fuse([ball((0, -0.36, 2.02), (0.17, 0.2, 0.18)), both(ball((0.075, -0.52, 2.08), (0.09, 0.05, 0.035))), ball((0, -0.5, 1.96), (0.12, 0.12, 0.09)),
+                 both(ball((0.12, -0.42, 1.95), (0.07, 0.1, 0.08))),
+                 both(tube([(0.13, -0.3, 2.13), (0.27, -0.3, 2.22), (0.33, -0.42, 2.34), (0.30, -0.52, 2.40)], [0.055, 0.045, 0.03, 0.006]))],
+                "Brute_Head", 0.0165, 3, 1700, 0.008, 14)
+    jaw = fuse([tube([(0.13, -0.36, 1.85), (0.10, -0.53, 1.80), (0, -0.60, 1.79), (-0.10, -0.53, 1.80), (-0.13, -0.36, 1.85)], [0.05, 0.055, 0.06, 0.055, 0.05])],
+               "BruteSkin_Jaw", 0.014, 2, 500)
+    mouth = join([ball((0, -0.47, 1.875), (0.115, 0.12, 0.045), sub=2)], "Black_Mouth")
+    teeth = join([cone((x, -0.605 + abs(x) * .75, 1.91), (x, -0.625 + abs(x) * .75, 1.84), 0.014) for x in (-.09, -.055, -.02, .02, .055, .09)]
+                 + [cone((x, -0.60 + abs(x) * .7, 1.82), (x * .95, -0.625 + abs(x) * .7, 1.955 if abs(x) > .07 else 1.88), 0.018) for x in (-.08, -.04, 0, .04, .08)], "Teeth_Head")
+    eyes = join(both(ball((0.068, -0.545, 2.045), (0.026, 0.018, 0.016), sub=2)), "MonsterEye_Head")
+    for o in (head, jaw, mouth, teeth, eyes):
+        pivot(o, (0, -0.2, 1.95))
+    chest = fuse([both(ball((0.17, -0.285, 1.5), (0.2, 0.09, 0.15))), ball((0, -0.22, 1.18), (0.24, 0.10, 0.26))], "BruteSkin_Chest", 0.022, 4, 700, 0.008, 12)
+    out = [body, head, jaw, mouth, teeth, eyes, chest]
+    for s, side in ((1, "L"), (-1, "R")):
+        sh = (0.52 * s, 0.03, 1.74)
+        a = fuse([tube([sh, (0.70 * s, 0.02, 1.4), (0.78 * s, -0.08, 1.08), (0.82 * s, -0.2, 0.75), (0.82 * s, -0.26, 0.52)], [0.2, 0.185, 0.14, 0.175, 0.13]),
+                  ball((0.64 * s, 0.05, 1.5), (0.17, 0.17, 0.22)), ball((0.83 * s, -0.27, 0.42), (0.13, 0.13, 0.13)),
+                  [tube([(0.83 * s + x, -0.32, 0.38), (0.83 * s + x * 1.3, -0.40, 0.27), (0.83 * s + x * 1.2, -0.36, 0.15)], [0.05, 0.045, 0.035]) for x in (-.09, -.03, .03, .09)],
+                  tube([(0.72 * s, -0.26, 0.42), (0.66 * s, -0.34, 0.32), (0.68 * s, -0.40, 0.24)], [0.05, 0.04, 0.03])], "Brute_Arm" + side, 0.022, 3, 1500, 0.015, 9)
+        cl = join([cone((0.83 * s + x * 1.2, -0.37, 0.16), (0.83 * s + x * 1.1, -0.40, 0.03), 0.026) for x in (-.09, -.03, .03, .09)], "Teeth_ArmClaws" + side)
+        pivot(a, sh); pivot(cl, sh)
+        hip = (0.2 * s, 0.05, 0.88)
+        g = fuse([tube([hip, (0.27 * s, -0.06, 0.52), (0.27 * s, 0.05, 0.12)], [0.19, 0.145, 0.10]), ball((0.27 * s, -0.08, 0.075), (0.12, 0.2, 0.075)),
+                  [ball((0.27 * s + x, -0.26, 0.05), (0.042, 0.07, 0.045)) for x in (-.075, 0, .075)]], "Brute_Leg" + side, 0.022, 3, 900, 0.012, 9)
+        pivot(g, hip)
+        out += [a, cl, g]
+    h = fur(14, 5, 0.45)
+    def bp(p, n): return tuple(x * mix((1, 1, 1), (0.6, 0.55, 0.6), step(0.1, 0.4, p.y))[i] for i, x in enumerate(h(p, n)))
+    shade(out, {o.name: bp for o in out if o.name.startswith("Brute_")}, ao=0.65, dist=0.35)
+    export("Brute", out)
+
+
+# ------------------------------------------------------------------ Crawler
+def Crawler():
+    reset()
+    ribs = [tube([(0.2 * s, y, 0.66), (0.23 * s, y - .02, 0.52), (0.08 * s, y - .03, 0.43)], [0.022, 0.024, 0.012]) for y in (-0.22, -0.08, 0.06, 0.2) for s in (1, -1)]
+    body = fuse([ball((0, 0.02, 0.62), (0.22, 0.38, 0.13)), ball((0, 0.5, 0.72), (0.24, 0.34, 0.21)), tube([(0, -0.3, 0.64), (0, -0.44, 0.70), (0, -0.52, 0.66)], [0.12, 0.09, 0.1]),
+                 tube([(0, 0.8, 0.8), (0, 0.95, 1.0), (0, 0.85, 1.2)], [0.08, 0.05, 0.01])] + ribs
+                + [cone((0, y, 0.74), (0, y + .06, 0.90), 0.04) for y in (-.2, -.05, .1, .25)] + [cone((0, y, .9), (0, y + .1, 1.06), 0.05) for y in (.4, .58)], "Crawler_Body", 0.018, 3, 2600, 0.01, 12)
+    head = fuse([ball((0, -0.62, 0.66), (0.13, 0.17, 0.1)), both(ball((0.08, -0.72, 0.71), (0.055, 0.05, 0.035))), both(ball((0.09, -0.66, 0.60), (0.05, 0.1, 0.045)))],
+                "Crawler_Head", 0.012, 2, 900, 0.005, 20)
+    jaws = fuse(both(tube([(0.09, -0.68, 0.58), (0.15, -0.82, 0.54), (0.09, -0.95, 0.53), (0.02, -0.99, 0.54)], [0.035, 0.032, 0.022, 0.004])), "BruteSkin_Jaws", 0.009, 1, 600)
+    teeth = join([cone((x, -0.77 + abs(x) * .3, 0.62), (x * 1.1, -0.80 + abs(x) * .3, 0.55), 0.011) for x in (-.08, -.05, -.02, .02, .05, .08)], "Teeth_Body")
+    eyes = join(both(ball((0.05, -0.775, 0.70), (0.022, 0.014, 0.018), sub=2), ball((0.092, -0.745, 0.715), (0.015, 0.012, 0.013), sub=2), ball((0.03, -0.765, 0.735), (0.012, 0.01, 0.01), sub=1)), "MonsterEye_Body")
+    out = [body, head, jaws, teeth, eyes]
+    for i, y in enumerate((-0.24, 0.02, 0.28)):
+        for s, side in ((1, "L"), (-1, "R")):
+            hip = (0.17 * s, y, 0.64); f = (i - 1) * 0.32
+            g = fuse([tube([hip, (0.42 * s, y + f * .4, 0.98), (0.60 * s, y + f * .7, 1.06)], [0.055, 0.042, 0.045]),
+                      tube([(0.60 * s, y + f * .7, 1.06), (0.80 * s, y + f, 0.62), (0.94 * s, y + f * 1.2, 0.02)], [0.045, 0.034, 0.006]),
+                      cone((0.62 * s, y + f * .7, 1.07), (0.70 * s, y + f * .7, 1.22), 0.03)], f"Crawler_Leg{side}{i}", 0.011, 1, 620)
+            pivot(g, hip); out.append(g)
+    def cp(p, n):
+        k = 1 + noise.fractal(p * 16, 1, 2, 3) * 0.5
+        return mix((k, k, k), (1.0, 0.55, 0.5), step(0.6, 0.48, p.z) * step(0.35, 0.1, abs(p.x)) * 0.6)
+    shade(out, {o.name: cp for o in out if o.name.startswith("Crawler_")}, ao=0.6, dist=0.25)
+    export("Crawler", out)
+
+
+# ------------------------------------------------------------------ Statue
+def Statue():
+    reset()
+    b = fuse([ball((0, 0.0, 2.05), (0.105, 0.125, 0.15)), ball((0, -0.08, 1.97), (0.065, 0.05, 0.06)), tube([(0, .01, 1.95), (0, 0.01, 1.78)], [0.055, 0.065]),
+              ball((0, 0, 1.58), (0.2, 0.125, 0.22)), ball((0, 0, 1.3), (0.145, 0.1, 0.2)), ball((0, 0.01, 1.08), (0.175, 0.125, 0.13)),
+              both(ball((0.2, 0, 1.72), (0.075, 0.075, 0.075))),
+              tube([(0.21, 0, 1.72), (0.26, 0.02, 1.42), (0.22, -0.18, 1.22), (0.12, -0.36, 1.42), (0.09, -0.40, 1.55)], [0.062, 0.05, 0.045, 0.036, 0.03]),
+              tube([(-0.21, 0, 1.72), (-0.27, 0.02, 1.4), (-0.27, -0.10, 1.12), (-0.26, -0.22, 0.95)], [0.062, 0.05, 0.042, 0.032]),
+              [tube([(0.09 + x, -0.40, 1.57), (0.085 + x * 1.5, -0.42, 1.66), (0.08 + x * 1.6, -0.40, 1.73)], [0.014, 0.012, 0.008]) for x in (-.024, 0, .024)],
+              [tube([(-0.26 + x, -0.23, 0.93), (-0.26 + x * 1.5, -0.27, 0.84), (-0.26 + x * 1.7, -0.30, 0.78)], [0.014, 0.012, 0.007]) for x in (-.024, 0, .024)],
+              tube([(0.1, 0, 1.05), (0.115, -0.04, 0.6), (0.11, 0.02, 0.2), (0.11, 0.0, 0.16)], [0.095, 0.07, 0.05, 0.05]),
+              tube([(-0.1, 0, 1.05), (-0.11, 0.03, 0.6), (-0.11, 0.06, 0.2), (-0.11, 0.05, 0.16)], [0.095, 0.07, 0.05, 0.05]),
+              both(ball((0.11, -0.05, 0.155), (0.05, 0.12, 0.04)))]
+             # a robe: folds hanging from the hips
+             + [tube([(0.15 * math.cos(a), 0.10 * math.sin(a), 1.12), (0.21 * math.cos(a), 0.16 * math.sin(a), 0.7), (0.27 * math.cos(a), 0.22 * math.sin(a), 0.2)], [0.035, 0.045, 0.05])
+                for a in [k * 2 * math.pi / 13 for k in range(13)]], "Statue_Body", 0.0125, 3, 5200, 0.0015, 40)
+    base = join([box((0, 0, 0.055), (0.7, 0.62, 0.11), bevel=0.02), box((0, 0, 0.13), (0.6, 0.52, 0.06), bevel=0.015)], "Statue_Base")
+    eyes = join(both(ball((0.04, -0.104, 2.06), (0.02, 0.018, 0.013), sub=2)), "Black_EyeHoles")
+    tears = join(both(tube([(0.04, -0.119, 2.05), (0.045, -0.121, 2.0), (0.045, -0.105, 1.95)], [0.006, 0.0045, 0.003], 6)), "Black_Tears")
+    mouth = join([ball((0, -0.124, 1.955), (0.022, 0.012, 0.03), sub=2)], "Black_StatueMouth")
+    def sp(p, n):
+        k = 0.92 + noise.fractal(p * 6, 1, 2, 4) * 0.22
+        vein = abs(noise.fractal(p * 3.2 + V((4, 2, 1)), 1, 2, 4))
+        return mix((k, k, k * .98), (0.42, 0.44, 0.45), step(0.035, 0.0, vein) * 0.8)
+    out = [b, base, eyes, tears, mouth]
+    shade(out, {"Statue_Body": sp, "Statue_Base": sp}, ao=0.75, dist=0.28)
+    export("Statue", out)
+
+
+# ------------------------------------------------------------------ Mimic's true face: goes over a normal monkey (origin = eyes)
+def MimicMaw():
+    reset()
+    lipL = [tube([(0.02, -0.10, 0.10), (0.085, -0.13, 0.02), (0.09, -0.15, -0.14), (0.07, -0.16, -0.32), (0.01, -0.16, -0.45)], [0.022, 0.03, 0.032, 0.03, 0.018])]
+    flesh = fuse(both(*lipL), "Flesh_Lips", 0.008, 2, 1300, 0.004, 30)
+    inside = join([ball((0, -0.07, -0.17), (0.08, 0.085, 0.27), sub=3)], "Black_Throat")
+    teeth = []
+    for i in range(9):
+        z = 0.05 - i * 0.055; w = 0.082 - abs(i - 4) * 0.008
+        for s in (1, -1):
+            teeth.append(cone((w * s, -0.155 - 0.005 * (4 - abs(i - 4)), z), (0.008 * s, -0.195, z - 0.012), 0.014))
+    tongue = fuse([tube([(0, -0.12, -0.22), (0, -0.22, -0.25), (0.03, -0.30, -0.36), (0.06, -0.31, -0.5), (0.03, -0.36, -0.6)], [0.04, 0.04, 0.032, 0.025, 0.008])], "Flesh_Tongue", 0.009, 2, 500)
+    eyes = join([ball(p, r, sub=2) for p, r in (((0.055, -0.12, 0.05), .016), ((-0.055, -0.12, 0.05), .016), ((0.10, -0.10, -0.02), .011), ((-0.10, -0.1, -0.02), .011), ((0.12, -0.10, -0.12), .012), ((-0.12, -0.1, -0.12), .012))], "MonsterEye_Mimic")
+    out = [flesh, inside, join(teeth, "Teeth_Mimic"), tongue, eyes]
+    shade(out, {}, ao=0.5, dist=0.12)
+    export("MimicMaw", out)
+
+
+# ------------------------------------------------------------------ Wilt: rotten flower monster
+def Wilt():
+    reset()
+    stem = fuse([tube([(0, 0.05, 0.1), (0.08, 0.08, 0.6), (-0.05, 0.1, 1.1), (0.0, 0.02, 1.6), (0, -0.18, 1.95), (0, -0.30, 1.98)], [0.16, 0.10, 0.09, 0.08, 0.07, 0.08]),
+                 ball((0, 0.05, 0.16), (0.24, 0.24, 0.17))]
+                + [tube([(0, 0.05, 0.2), (0.32 * math.cos(a), 0.05 + 0.32 * math.sin(a), 0.16), (0.55 * math.cos(a + .3), 0.05 + 0.55 * math.sin(a + .3), 0.03)], [0.09, 0.06, 0.012]) for a in [k * 2 * math.pi / 7 for k in range(7)]]
+                + [cone((0.0 + .07 * math.cos(k * 2.1), 0.07 + .07 * math.sin(k * 2.1), 0.45 + k * .13), (.2 * math.cos(k * 2.1), 0.07 + .2 * math.sin(k * 2.1), 0.5 + k * .13), 0.025) for k in range(9)],
+                "Vine_Body", 0.017, 2, 2600, 0.01, 12)
+    c = V((0, -0.40, 1.98)); fwd = V((0, -1, -0.25)).normalized(); q = fwd.to_track_quat("Z", "Y")
+    petals = []
+    for ringi, (n, l, w, tilt) in enumerate(((8, 0.50, 0.15, 0.30), (7, 0.38, 0.12, 0.75))):
+        for k in range(n):
+            a = (k + ringi * .5) / n * 2 * math.pi + 0.13 * math.sin(k * 5)
+            d = q @ V((math.cos(a), math.sin(a), 0)); L = l * (1 + .15 * math.sin(k * 3.7))
+            droop = V((0, 0, -0.16 * (1 + math.sin(k * 2.3) * .5)))
+            p = [c + d * 0.08, c + d * (0.08 + L * .5) + fwd * L * tilt * .45, c + d * (0.08 + L) + fwd * L * tilt * .5 + droop]
+            petals.append((p, w, d))
+    bm = bmesh.new()
+    for p, w, d in petals:
+        side = d.cross(fwd).normalized(); rows = []
+        for i in range(9):
+            t = i / 8; pos = (1 - t) ** 2 * p[0] + 2 * t * (1 - t) * p[1] + t * t * p[2]
+            ww = w * math.sin(min(1, t * 1.15 + .12) * math.pi) ** .7 * (1 + .12 * math.sin(i * 4.1)) + 0.004
+            rows.append([bm.verts.new(pos + side * ww * u - fwd * (.05 * (1 - u * u)) * (1 - t)) for u in (-1, -.5, 0, .5, 1)])
+        for a, b in zip(rows, rows[1:]):
+            for k in range(4):
+                bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+    me = bpy.data.meshes.new("p"); bm.to_mesh(me); bm.free()
+    po = bpy.data.objects.new("p", me); bpy.context.collection.objects.link(po)
+    _m = po.modifiers.new("t", "SOLIDIFY"); _m.thickness = 0.016
+    bpy.context.view_layer.objects.active = po; bpy.ops.object.modifier_apply(modifier="t")
+    petal = join([po], "Petal_Head")
+    maw = fuse([ring(c + fwd * .03, 0.13, 0.05, [math.degrees(x) for x in q.to_euler()]), ball(c - fwd * .08, 0.15)], "Flesh_Maw", 0.014, 2, 900, 0.008, 18)
+    hole = join([ball(c + fwd * .01, 0.115, sub=2)], "Black_Maw")
+    teeth = join([cone(c + q @ V((.125 * math.cos(a), .125 * math.sin(a), .06)), c + q @ V((.03 * math.cos(a), .03 * math.sin(a), .11)), 0.018) for a in [k * 2 * math.pi / 12 for k in range(12)]], "Teeth_Maw")
+    for o in (petal, maw, hole, teeth):
+        pivot(o, (0, -0.2, 1.95))
+    out = [stem, petal, maw, hole, teeth]
+    for s, side in ((1, "L"), (-1, "R")):
+        sh = (0.05 * s, 0.05, 1.45)
+        a = fuse([tube([sh, (0.35 * s, -0.02, 1.55), (0.6 * s, -0.2, 1.25), (0.55 * s, -0.45, 0.9), (0.45 * s, -0.62, 0.8)], [0.06, 0.055, 0.05, 0.04, 0.02]),
+                  [tube([(0.45 * s, -0.6, 0.8), ((0.45 + x) * s, -0.72, 0.74 + z), ((0.45 + x * 1.3) * s, -0.82, 0.66 + z)], [0.025, 0.02, 0.004]) for x, z in ((-.1, 0), (0, .06), (.1, 0))],
+                  [cone((0.35 * s, -0.02, 1.55), (0.38 * s, 0.02, 1.72), 0.03), cone((0.58 * s, -0.2, 1.25), (0.72 * s, -0.2, 1.33), 0.03)]], "Vine_Arm" + side, 0.012, 2, 900, 0.006, 16)
+        leaf = ball((0.24 * s, 0.05, 1.3), (0.16, 0.10, 0.018), (20, 25 * s, 0), sub=2); leaf = join([leaf], "Vine_ArmLeaf" + side)
+        pivot(a, sh); pivot(leaf, sh); out += [a, leaf]
+    def vp(p, n):
+        k = 0.9 + noise.fractal(p * 9, 1, 2, 3) * 0.5
+        return mix((k, k, k), (0.55, 0.38, 0.30), step(.05, .45, noise.noise(p * 5)))
+    def pp(p, n):
+        r = (p - c).length; k = 0.9 + noise.fractal(p * 14, 1, 2, 3) * 0.35
+        return mix(mix((k * .55, k * .4, k * .5), (k, k, k), step(.1, .3, r)), (0.28, 0.20, 0.13), step(.36, .56, r + noise.noise(p * 9) * .12))
+    shade(out, {**{o.name: vp for o in out if o.name.startswith("Vine")}, "Petal_Head": pp}, ao=0.6, dist=0.25)
+    export("Wilt", out)
+
+
+# ------------------------------------------------------------------ Ore Golem
+def _rock(loc, r, seed, sub=2):
+    o = ball(loc, r, sub=sub)
+    for v in o.data.vertices:
+        d = noise.noise(V(v.co) * (1.6 / max(r if not hasattr(r, "__len__") else max(r), .01)) + V((seed, seed * 2, 0)))
+        v.co += (v.co - V(loc)) * d * 0.45
+    return o
+
+
+def OreGolem():
+    reset()
+    def chunky(objs, name, tris):
+        o = join(objs, name)
+        m = o.modifiers.new("d", "DECIMATE"); m.decimate_type = "DISSOLVE"; m.angle_limit = math.radians(17)
+        _only(o); bpy.ops.object.modifier_apply(modifier="d")
+        bpy.ops.object.shade_flat()
+        return o
+    body = chunky([_rock((0, 0, 1.35), (0.52, 0.38, 0.45), 1, 3), _rock((0, 0.05, 0.92), (0.36, 0.30, 0.26), 2), _rock((0.35, 0.05, 1.68), (0.25, 0.25, 0.22), 3), _rock((-0.35, 0.05, 1.68), (0.27, 0.25, 0.2), 4), _rock((0, 0.28, 1.65), (0.3, 0.22, 0.25), 5)], "Rock_Body", 0)
+    head = chunky([_rock((0, -0.28, 1.86), (0.19, 0.2, 0.17), 6, 3), _rock((0, -0.36, 1.74), (0.17, 0.15, 0.08), 7)], "Rock_Head", 0)
+    eyes = join(both(ball((0.075, -0.455, 1.88), (0.032, 0.03, 0.02), sub=2)), "Crystal_HeadEyes")
+    for o in (head, eyes):
+        pivot(o, (0, -0.1, 1.8))
+    cr = []
+    for (x, y, z, dx, dy, dz, l, r) in ((.3, .2, 1.85, .3, .3, 1, .42, .06), (.42, .12, 1.8, .7, .1, .8, .3, .045), (-.3, .25, 1.82, -.4, .4, 1, .38, .055), (0, .4, 1.75, 0, .8, 1, .46, .07), (.12, .42, 1.55, .2, 1, .4, .3, .05), (-.15, .42, 1.5, -.3, 1, .3, .26, .045), (.12, -.36, 1.4, .2, -1, .2, .16, .045), (-.16, -.34, 1.25, -.2, -1, 0, .14, .04), (0, -.36, 1.12, 0, -1, -.2, .13, .035)):
+        d = V((dx, dy, dz)).normalized(); a = V((x, y, z)); q = d.to_track_quat("Z", "Y")
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=r, depth=l, location=a + d * l * .3, rotation=q.to_euler()); c1 = bpy.context.active_object
+        bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=r, radius2=0, depth=r * 2, location=a + d * (l * .8 + r), rotation=q.to_euler()); c2 = bpy.context.active_object
+        cr += [c1, c2]
+    for o in cr:
+        _only(o); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    crystals = join(cr, "Crystal_Body"); _only(crystals); bpy.ops.object.shade_flat()
+    out = [body, head, eyes, crystals]
+    for s, side in ((1, "L"), (-1, "R")):
+        sh = (0.55 * s, 0, 1.6)
+        a = chunky([_rock((0.62 * s, 0, 1.35), (0.18, 0.18, 0.25), 8 + s), _rock((0.68 * s, -0.08, 0.92), (0.2, 0.2, 0.26), 10 + s), _rock((0.68 * s, -0.16, 0.5), (0.25, 0.25, 0.23), 12 + s, 3)], "Rock_Arm" + side, 0)
+        hip = (0.22 * s, 0.03, 0.82)
+        g = chunky([_rock((0.24 * s, 0.0, 0.58), (0.17, 0.17, 0.22), 14 + s), _rock((0.25 * s, -0.05, 0.2), (0.2, 0.25, 0.2), 16 + s)], "Rock_Leg" + side, 0)
+        pivot(a, sh); pivot(g, hip); out += [a, g]
+    def rp(p, n):
+        k = 0.85 + noise.fractal(p * 7, 1, 2, 3) * 0.35
+        return mix((k, k, k), (1.0, 0.72, 0.42), step(.25, .4, noise.noise(p * 11)) * .6)
+    shade(out, {o.name: rp for o in out if o.name.startswith("Rock")}, ao=0.65, dist=0.3)
+    export("OreGolem", out)
+
+
+def SwarmBug():
+    reset()
+    b = fuse([ball((0, 0.05, 0), (0.05, 0.085, 0.042)), ball((0, -0.05, 0.005), (0.036, 0.04, 0.032))], "Crawler_Bug", 0.009, 1, 260)
+    wings = join(both(ball((0.075, 0.03, 0.035), (0.07, 0.032, 0.003), (0, -18, 15), sub=1)), "Glass_Wings")
+    eyes = join(both(ball((0.02, -0.08, 0.016), 0.011, sub=1)), "MonsterEye_Bug")
+    legs = join([tube([(0.03 * s, y, -0.02), (0.075 * s, y, -0.015), (0.09 * s, y - .01, -0.06)], [.006, .005, .002], 4) for y in (-.03, .02, .07) for s in (1, -1)], "Crawler_BugLegs")
+    st = join([cone((0, 0.12, -0.01), (0, 0.18, -0.03), 0.012)], "Teeth_Sting")
+    out = [b, wings, eyes, legs, st]
+    shade(out, {}, ao=0.4, dist=0.05, rays=16)
+    export("SwarmBug", out)
+
+
+# ------------------------------------------------------------------ Bun-Bun, and what's inside
+def BunBun():
+    reset()
+    f = fuse([ball((0, 0.03, 0.13), (0.115, 0.13, 0.125)), ball((0, -0.075, 0.27), (0.092, 0.088, 0.085)), both(ball((0.05, -0.135, 0.245), (0.04, 0.03, 0.032))),
+              both(ball((0.085, 0.045, 0.075), (0.05, 0.085, 0.075))), both(ball((0.075, -0.05, 0.022), (0.036, 0.07, 0.024))), both(ball((0.045, -0.10, 0.09), (0.027, 0.03, 0.055))),
+              both(tube([(0.035, -0.05, 0.33), (0.055, -0.035, 0.43), (0.062, -0.03, 0.53)], [0.026, 0.034, 0.018]))], "White_Bunny", 0.0068, 4, 2400, 0.002, 50)
+    tail = fuse([ball((0, 0.165, 0.11), 0.045)], "White_Tail", 0.008, 1, 260, 0.004, 50)
+    pink = join(both(ball((0.0555, -0.0665, 0.44), (0.014, 0.006, 0.055), (6, 6, 0), sub=2)) + [ball((0, -0.168, 0.265), (0.013, 0.009, 0.009), sub=2)], "Pink_Bunny")
+    eyes = join(both(ball((0.048, -0.142, 0.293), (0.0165, 0.0125, 0.02), sub=2)), "Eye_Bunny")
+    gl = join(both(ball((0.052, -0.153, 0.301), 0.005, sub=1)), "White_Glint")
+    seam = join([tube([(0, -0.103, 0.20), (0, -0.112, 0.13), (0, -0.09, 0.05)], [0.003, 0.0035, 0.003], 6)] + [tube([(-0.012, -0.108, z), (0, -0.118, z), (0.012, -0.108, z)], [0.002] * 3, 5) for z in (.08, .11, .14, .17)], "Red_Seam")
+    out = [f, tail, pink, eyes, gl, seam]
+    shade(out, {"White_Bunny": fur(60, 4, 0.10)}, ao=0.45, dist=0.1)
+    export("BunBun", out)
+
+
+def Hollow():
+    """Huge, skinny, long arms. ~3.2 m."""
+    reset()
+    ribs = [tube([(0.02 * s, 0.10, 2.15 - i * .1), (0.17 * s, 0.02, 2.12 - i * .1), (0.14 * s, -0.12, 2.06 - i * .1), (0.02 * s, -0.16, 2.03 - i * .1)], [0.018, 0.02, 0.018, 0.012]) for i in range(5) for s in (1, -1)]
+    body = fuse([tube([(0, 0.05, 1.35), (0, 0.13, 1.7), (0, 0.10, 2.1), (0, 0.0, 2.45), (0, -0.12, 2.65)], [0.10, 0.065, 0.075, 0.075, 0.055]), both(tube([(0, 0.05, 2.32), (0.18, 0.03, 2.33), (0.27, 0.02, 2.28)], [0.07, 0.05, 0.06])),
+                 ball((0, 0.05, 1.32), (0.13, 0.09, 0.09))] + ribs + [cone((0, 0.12 + .03 * (i % 2), 1.55 + i * .13), (0, 0.24, 1.6 + i * .13), 0.028) for i in range(7)], "Hollow_Body", 0.0135, 1, 3200, 0.004, 18)
+    head = fuse([ball((0, -0.18, 2.78), (0.115, 0.14, 0.15)), ball((0, -0.27, 2.64), (0.075, 0.075, 0.11)), both(tube([(0.06, -0.1, 2.9), (0.11, -0.03, 3.12), (0.20, 0.03, 3.22), (0.24, 0.0, 3.08)], [0.04, 0.045, 0.035, 0.008]))], "Hollow_Head", 0.0125, 2, 1500, 0.005, 16)
+    eyes = join(both(ball((0.05, -0.292, 2.80), (0.034, 0.025, 0.042), sub=2)) + [ball((0, -0.325, 2.635), (0.042, 0.03, 0.09), sub=2)], "Black_HeadHoles")
+    pup = join(both(ball((0.05, -0.314, 2.80), 0.009, sub=1)), "MonsterEye_Head")
+    teeth = join([cone((x, -0.345, 2.71), (x, -0.355, 2.665), 0.008) for x in (-.025, -.008, .008, .025)] + [cone((x, -0.34, 2.565), (x, -0.355, 2.61), 0.008) for x in (-.025, -.008, .008, .025)], "Teeth_Head")
+    for o in (head, eyes, pup, teeth):
+        pivot(o, (0, -0.08, 2.6))
+    out = [body, head, eyes, pup, teeth]
+    for s, side in ((1, "L"), (-1, "R")):
+        sh = (0.27 * s, 0.02, 2.28)
+        a = fuse([tube([sh, (0.42 * s, 0.10, 1.75), (0.46 * s, 0.08, 1.55)], [0.055, 0.04, 0.05]), tube([(0.46 * s, 0.08, 1.55), (0.46 * s, -0.12, 1.05), (0.44 * s, -0.24, 0.72)], [0.05, 0.034, 0.03]), ball((0.44 * s, -0.27, 0.64), (0.055, 0.045, 0.075)),
+                  [tube([((0.44 + x) * s, -0.28, 0.6), ((0.44 + x * 1.7) * s, -0.34, 0.40), ((0.44 + x * 1.6) * s, -0.33, 0.16)], [0.017, 0.016, 0.004]) for x in (-.045, -.015, .015, .045)]], "Hollow_Arm" + side, 0.0105, 1, 1300, 0.003, 20)
+        hip = (0.09 * s, 0.05, 1.3)
+        g = fuse([tube([hip, (0.16 * s, -0.12, 0.75), (0.15 * s, 0.10, 0.36), (0.15 * s, -0.02, 0.07)], [0.07, 0.045, 0.04, 0.035]), ball((0.15 * s, -0.10, 0.035), (0.05, 0.14, 0.035))], "Hollow_Leg" + side, 0.0115, 1, 800, 0.003, 20)
+        pivot(a, sh); pivot(g, hip); out += [a, g]
+    # torn bits of white bunny fur still hanging on
+    rag = fuse([ball((0.1, -0.02, 2.36), (0.1, 0.08, 0.045)), ball((-0.12, 0.02, 2.36), (0.09, 0.08, 0.04)), [cone((x, -0.08, 2.36), (x * 1.1, -0.13, 2.2 - abs(x) * .5), 0.03) for x in (-.16, -.08, 0.02, .1, .17)]], "White_Rags", 0.013, 1, 700, 0.006, 24)
+    out.append(rag)
+    def hp(p, n):
+        k = 0.85 + noise.fractal(p * 9, 1, 2, 3) * 0.4
+        return mix((k, k, k), (0.55, 0.12, 0.12), step(0.95, 0.35, p.z) * step(.25, .4, abs(p.x)) * .8)
+    def ragp(p, n): return mix((.95, .93, .9), (.6, .1, .1), step(0.1, .4, noise.noise(p * 14)))
+    shade(out, {**{o.name: hp for o in out if o.name.startswith("Hollow")}, "White_Rags": ragp}, ao=0.65, dist=0.3)
+    export("Hollow", out)
+
+
+ALL = [ProboscisMonkey, HandOpen, HandFist, ArmSeg, Brute, Crawler, Statue, MimicMaw, Wilt, OreGolem, SwarmBug, BunBun, Hollow]
+if __name__ == "__main__":
+    want = sys.argv[1:]
+    for f in ALL:
+        if not want or f.__name__ in want:
+            f()

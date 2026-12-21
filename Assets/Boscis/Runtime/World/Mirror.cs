@@ -59,7 +59,7 @@ namespace Boscis
             _cam.targetTexture = _rt;
             _cam.stereoTargetEye = StereoTargetEyeMask.None;
             _cam.cullingMask = ~(1 << Layers.HudOnly);
-            _cam.clearFlags = CameraClearFlags.SolidColor;
+            _cam.clearFlags = CameraClearFlags.Skybox;
             _cam.allowHDR = false;
             _cam.allowMSAA = true;
             _cam.depth = -10;

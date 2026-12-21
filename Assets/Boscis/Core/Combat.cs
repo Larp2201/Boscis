@@ -1,0 +1,285 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Boscis.Core
+{
+    public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun }
+
+    public sealed class Weapon
+    {
+        public WeaponId Id { get; }
+        public string Name { get; }
+        public string Model { get; }
+        public int Damage { get; }
+        public float Delay { get; }      // seconds between shots
+        public int Pellets { get; }
+        public float Spread { get; }     // degrees
+        public float Range { get; }
+        public bool Auto { get; }
+        public float Splash { get; }     // explosion radius, 0 = bullet
+        public Weapon(WeaponId id, string name, int damage, float delay, float spread, float range, int pellets = 1, bool auto = false, float splash = 0f)
+        { Id = id; Name = name; Model = id.ToString(); Damage = damage; Delay = delay; Spread = spread; Range = range; Pellets = pellets; Auto = auto; Splash = splash; }
+    }
+
+    public static class Weapons
+    {
+        public static readonly IReadOnlyList<Weapon> All = new[]
+        {
+            new Weapon(WeaponId.Pistol, "Pistol", 20, 0.28f, 1.0f, 60f),
+            new Weapon(WeaponId.Revolver, "Revolver", 45, 0.6f, 0.6f, 70f),
+            new Weapon(WeaponId.Shotgun, "Shotgun", 12, 0.9f, 6f, 22f, pellets: 8),
+            new Weapon(WeaponId.Sniper, "Sniper", 80, 1.4f, 0f, 200f),
+            new Weapon(WeaponId.Minigun, "Minigun", 7, 0.06f, 3.2f, 50f, auto: true),
+            new Weapon(WeaponId.Launcher, "Launcher", 70, 1.5f, 0.5f, 80f, splash: 3f),
+            new Weapon(WeaponId.BananaGun, "Banana Gun", 14, 0.16f, 2.2f, 45f, auto: true),
+        };
+        public static Weapon Get(WeaponId id) => All.FirstOrDefault(w => w.Id == id);
+
+        /// <summary>Damage at the edge of an explosion drops to a quarter.</summary>
+        public static int SplashDamage(Weapon w, float distance)
+        {
+            if (w == null || w.Splash <= 0f || distance >= w.Splash) return 0;
+            return (int)Math.Round(w.Damage * (1f - 0.75f * Math.Max(0f, distance) / w.Splash));
+        }
+    }
+
+    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength }
+
+    public static class Abilities
+    {
+        public static readonly Ability[] All = { Ability.BananaGun, Ability.Parry, Ability.SuperSpeed, Ability.SuperStrength };
+
+        /// <summary>Mining level you need. Banana Gun is free.</summary>
+        public static int UnlockLevel(Ability a) => a == Ability.BananaGun ? 1 : a == Ability.Parry ? 2 : a == Ability.SuperSpeed ? 3 : 4;
+        public static bool Unlocked(Ability a, int miningLevel) => miningLevel >= UnlockLevel(a);
+        public static float Duration(Ability a) => a == Ability.Parry ? 0.8f : a == Ability.BananaGun ? 6f : 4f;
+        public static float Cooldown(Ability a) => a == Ability.Parry ? 4f : 14f;
+        public static string Name(Ability a)
+        {
+            switch (a)
+            {
+                case Ability.BananaGun: return "Banana Gun";
+                case Ability.SuperSpeed: return "Super Speed";
+                case Ability.SuperStrength: return "Super Strength";
+                default: return "Parry";
+            }
+        }
+    }
+
+    /// <summary>Ability timing: use it, it runs, then it cools down.</summary>
+    public sealed class AbilityClock
+    {
+        public Ability Ability { get; set; }
+        public float ActiveLeft { get; private set; }
+        public float CooldownLeft { get; private set; }
+        public bool Active => ActiveLeft > 0f;
+        public AbilityClock(Ability a) { Ability = a; }
+        public bool Use()
+        {
+            if (CooldownLeft > 0f || Active) return false;
+            ActiveLeft = Abilities.Duration(Ability);
+            CooldownLeft = ActiveLeft + Abilities.Cooldown(Ability);
+            return true;
+        }
+        public void Tick(float dt)
+        {
+            ActiveLeft = Math.Max(0f, ActiveLeft - dt);
+            CooldownLeft = Math.Max(0f, CooldownLeft - dt);
+        }
+        public void Reset() { ActiveLeft = CooldownLeft = 0f; }
+    }
+
+    /// <summary>PvE: what comes out in each wave.</summary>
+    public static class Waves
+    {
+        public const int Count = 6;
+        public static List<MonsterKind> For(int wave, int players)
+        {
+            players = Math.Max(1, players);
+            var list = new List<MonsterKind>();
+            Action<MonsterKind, int> add = (k, n) => { for (int i = 0; i < n; i++) list.Add(k); };
+            switch (wave)
+            {
+                case 1: add(MonsterKind.Crawler, 2 + players); break;
+                case 2: add(MonsterKind.Swarm, 3 + players); add(MonsterKind.Crawler, 1); break;
+                case 3: add(MonsterKind.Brute, 1 + players / 2); add(MonsterKind.Crawler, 2); break;
+                case 4: add(MonsterKind.Wilt, 2); add(MonsterKind.Swarm, 2 + players); break;
+                case 5: add(MonsterKind.OreGolem, 1); add(MonsterKind.Brute, 1); add(MonsterKind.Crawler, 1 + players); break;
+                default: add(MonsterKind.Hollow, 1 + players / 4); add(MonsterKind.Swarm, 3); add(MonsterKind.Brute, 1); break;
+            }
+            return list.Take(12).ToList(); // Quest 2 can't draw more than about a dozen monsters
+        }
+    }
+
+    /// <summary>Six chambers, one banana bomb.</summary>
+    public sealed class RouletteChamber
+    {
+        public const int Size = 6;
+        readonly Random _rng;
+        int _loaded, _at;
+        public int Left => Size - _at;
+        public RouletteChamber(Random rng) { _rng = rng; Spin(); }
+        public void Spin() { _loaded = _rng.Next(Size); _at = 0; }
+        /// <summary>Fires the next chamber. True = BANG (and the cannon is reloaded).</summary>
+        public bool Pull()
+        {
+            bool bang = _at == _loaded;
+            _at++;
+            if (bang) Spin();
+            return bang;
+        }
+    }
+
+    public enum Piece { Pawn, Knight, Bishop, Rook, Queen, King }
+
+    public struct Square : IEquatable<Square>
+    {
+        public int X, Y;
+        public Square(int x, int y) { X = x; Y = y; }
+        public bool OnBoard => X >= 0 && Y >= 0 && X < 8 && Y < 8;
+        public bool Equals(Square o) => X == o.X && Y == o.Y;
+        public override bool Equals(object o) => o is Square && Equals((Square)o);
+        public override int GetHashCode() => X * 31 + Y;
+        public override string ToString() => (char)('A' + X) + (Y + 1).ToString();
+    }
+
+    /// <summary>Chess Battle: where each piece may go, how many of each piece a team gets, and its gun.</summary>
+    public static class ChessRules
+    {
+        public const float TurnSeconds = 10f;
+
+        public static WeaponId GunOf(Piece p)
+        {
+            switch (p)
+            {
+                case Piece.Bishop: return WeaponId.Sniper;
+                case Piece.Queen: return WeaponId.Minigun;
+                case Piece.Knight: return WeaponId.Shotgun;
+                case Piece.Rook: return WeaponId.Launcher;
+                case Piece.King: return WeaponId.Revolver;
+                default: return WeaponId.Pistol;
+            }
+        }
+
+        public static int HpOf(Piece p)
+        {
+            switch (p)
+            {
+                case Piece.King: return 150;
+                case Piece.Queen: return 120;
+                case Piece.Rook: return 130;
+                case Piece.Pawn: return 100;
+                default: return 110;
+            }
+        }
+
+        /// <summary>How many of a piece each team may have.</summary>
+        public static int Limit(Piece p) => p == Piece.Pawn ? 8 : p == Piece.King || p == Piece.Queen ? 1 : 2;
+
+        /// <summary>Squares the piece may move to. Own pieces block; enemy squares can be captured. Pawns go forward and capture diagonally.</summary>
+        public static List<Square> Moves(Piece p, Square from, bool white, ICollection<Square> own, ICollection<Square> enemy)
+        {
+            var result = new List<Square>();
+            Func<Square, bool> tryAdd = s => // returns true if sliding may continue
+            {
+                if (!s.OnBoard || own.Contains(s)) return false;
+                result.Add(s);
+                return !enemy.Contains(s);
+            };
+            Action<int, int, int> slide = (dx, dy, max) =>
+            {
+                for (int i = 1; i <= max; i++) if (!tryAdd(new Square(from.X + dx * i, from.Y + dy * i))) break;
+            };
+            int[][] straight = { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 } };
+            int[][] diagonal = { new[] { 1, 1 }, new[] { -1, 1 }, new[] { 1, -1 }, new[] { -1, -1 } };
+            switch (p)
+            {
+                case Piece.Pawn:
+                    int f = white ? 1 : -1, home = white ? 1 : 6;
+                    var one = new Square(from.X, from.Y + f);
+                    if (one.OnBoard && !own.Contains(one) && !enemy.Contains(one))
+                    {
+                        result.Add(one);
+                        var two = new Square(from.X, from.Y + 2 * f);
+                        if (from.Y == home && !own.Contains(two) && !enemy.Contains(two)) result.Add(two);
+                    }
+                    foreach (int dx in new[] { -1, 1 })
+                    {
+                        var c = new Square(from.X + dx, from.Y + f);
+                        if (c.OnBoard && enemy.Contains(c)) result.Add(c);
+                    }
+                    // A pawn at the far end turns round instead of getting stuck.
+                    if (!one.OnBoard) { var back = new Square(from.X, from.Y - f); if (!own.Contains(back)) result.Add(back); }
+                    break;
+                case Piece.Knight:
+                    foreach (int a in new[] { -2, -1, 1, 2 })
+                        foreach (int b in new[] { -2, -1, 1, 2 })
+                            if (Math.Abs(a) != Math.Abs(b)) tryAdd(new Square(from.X + a, from.Y + b));
+                    break;
+                case Piece.King:
+                    foreach (var d in straight.Concat(diagonal)) slide(d[0], d[1], 1);
+                    break;
+                default:
+                    if (p != Piece.Bishop) foreach (var d in straight) slide(d[0], d[1], 7);
+                    if (p != Piece.Rook) foreach (var d in diagonal) slide(d[0], d[1], 7);
+                    break;
+            }
+            return result;
+        }
+
+        /// <summary>Pieces for a team of n: the king first, then a spread of everything.</summary>
+        public static List<Piece> Team(int n)
+        {
+            var order = new[] { Piece.King, Piece.Queen, Piece.Pawn, Piece.Bishop, Piece.Knight, Piece.Rook, Piece.Pawn, Piece.Pawn, Piece.Bishop, Piece.Knight };
+            return order.Take(Math.Max(1, Math.Min(order.Length, n))).ToList();
+        }
+
+        /// <summary>Starting square for the i-th piece of a team (home row for pieces, second row for pawns).</summary>
+        public static Square Home(Piece p, int index, bool white)
+        {
+            int x;
+            switch (p)
+            {
+                case Piece.King: x = 4; break;
+                case Piece.Queen: x = 3; break;
+                case Piece.Bishop: x = index % 2 == 0 ? 2 : 5; break;
+                case Piece.Knight: x = index % 2 == 0 ? 1 : 6; break;
+                case Piece.Rook: x = index % 2 == 0 ? 0 : 7; break;
+                default: x = new[] { 3, 4, 2, 5, 1, 6, 0, 7 }[index % 8]; break;
+            }
+            int row = p == Piece.Pawn ? 1 : 0;
+            return new Square(x, white ? row : 7 - row);
+        }
+    }
+
+    /// <summary>Infection: who's infected, who won.</summary>
+    public sealed class InfectionRound
+    {
+        readonly HashSet<int> _clean = new HashSet<int>(), _sick = new HashSet<int>();
+        public IReadOnlyCollection<int> Clean => _clean;
+        public IReadOnlyCollection<int> Infected => _sick;
+        public float TimeLeft { get; private set; }
+        public bool Over => _clean.Count == 0 || TimeLeft <= 0f;
+        public bool CleanWon => _clean.Count > 0 && TimeLeft <= 0f;
+        /// <summary>The last monkey standing when everyone gets infected.</summary>
+        public int LastClean { get; private set; } = -1;
+
+        public InfectionRound(IEnumerable<int> everyone, int first, float seconds)
+        {
+            foreach (int id in everyone) _clean.Add(id);
+            TimeLeft = seconds;
+            Infect(first);
+        }
+        public bool IsInfected(int id) => _sick.Contains(id);
+        public bool Infect(int id)
+        {
+            if (!_clean.Remove(id)) return false;
+            if (_clean.Count == 0) LastClean = id;
+            _sick.Add(id);
+            return true;
+        }
+        public void Remove(int id) { _clean.Remove(id); _sick.Remove(id); }
+        public void Tick(float dt) { TimeLeft = Math.Max(0f, TimeLeft - dt); }
+    }
+}

@@ -50,6 +50,16 @@ namespace Boscis.Core
         public int StoryUnlocked = 1;            // highest story level you can play (1..3)
         public int StoryCompleted;               // highest finished
         public int MiningXp;
+        public int Ability;                      // which PvP ability you use
+        public int Monster;                      // which monster you play in Be the Monster
+        public bool Shadows = true;
+        public bool SnapTurn = true;
+        public bool LongArms;                    // hands reach further than your real ones
+        public bool Voice;                       // microphone on in rooms
+        public bool MimicVoice = true;           // the Mimic may replay what you said this match
+        public int QuestDay = -1;
+        public int[] QuestProgress = new int[3];
+        public bool[] QuestClaimed = new bool[3];
     }
 
     public enum BuyResult { Bought, AlreadyOwned, NotEnoughBananas, VipOnly, Unknown }
@@ -137,6 +147,49 @@ namespace Boscis.Core
         public void UnlockAllStory() { Data.StoryUnlocked = 3; Changed?.Invoke(); }
 
         public void AddMiningXp(int xp) { if (xp > 0) { Data.MiningXp += xp; Changed?.Invoke(); } }
+
+        /// <summary>For settings changed straight on Data.</summary>
+        public void Touch() => Changed?.Invoke();
+
+        // ---- daily quests
+
+        /// <summary>Starts a fresh set of quests when the date changes.</summary>
+        public List<Quest> TodaysQuests(int day)
+        {
+            if (Data.QuestDay != day || Data.QuestProgress == null || Data.QuestProgress.Length != 3 || Data.QuestClaimed == null || Data.QuestClaimed.Length != 3)
+            {
+                Data.QuestDay = day;
+                Data.QuestProgress = new int[3];
+                Data.QuestClaimed = new bool[3];
+                Changed?.Invoke();
+            }
+            return Quests.ForDay(day);
+        }
+
+        /// <summary>Something happened that a quest might count. Returns quests finished by this.</summary>
+        public List<Quest> QuestEvent(int day, QuestKind kind, int amount = 1)
+        {
+            var done = new List<Quest>();
+            var quests = TodaysQuests(day);
+            for (int i = 0; i < quests.Count; i++)
+            {
+                if (quests[i].Kind != kind || Data.QuestProgress[i] >= quests[i].Goal || amount <= 0) continue;
+                Data.QuestProgress[i] = Math.Min(quests[i].Goal, Data.QuestProgress[i] + amount);
+                if (Data.QuestProgress[i] >= quests[i].Goal) done.Add(quests[i]);
+                Changed?.Invoke();
+            }
+            return done;
+        }
+
+        /// <summary>Collect the reward of a finished quest (once). Returns the bananas.</summary>
+        public int ClaimQuest(int day, int index)
+        {
+            var quests = TodaysQuests(day);
+            if (index < 0 || index >= quests.Count || Data.QuestClaimed[index] || Data.QuestProgress[index] < quests[index].Goal) return 0;
+            Data.QuestClaimed[index] = true;
+            AddBananas(quests[index].Reward);
+            return quests[index].Reward;
+        }
     }
 
     public static class Names

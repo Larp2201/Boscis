@@ -116,14 +116,35 @@ namespace Boscis
         public static GameObject Shape(PrimitiveType type, Transform parent, string name, Vector3 pos, Vector3 scale,
                                        string mat, bool collider = false)
         {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
+            var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localScale = scale;
-            go.GetComponent<MeshRenderer>().sharedMaterial = Palette.Mat(mat);
-            if (!collider) Object.Destroy(go.GetComponent<Collider>());
+            go.AddComponent<MeshFilter>().sharedMesh = MeshGen.Primitive(type);
+            go.AddComponent<MeshRenderer>().sharedMaterial = Palette.ModelMat(mat);
+            if (collider)
+            {
+                if (type == PrimitiveType.Sphere) go.AddComponent<SphereCollider>();
+                else if (type == PrimitiveType.Cube) go.AddComponent<BoxCollider>();
+                else if (type == PrimitiveType.Capsule) go.AddComponent<CapsuleCollider>().height = 2f;
+                else { var mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = MeshGen.Primitive(type); mc.convex = true; }
+            }
             return go;
+        }
+
+        /// <summary>A soft dark spot on the floor under something: cheap and makes it feel like it's standing there.</summary>
+        public static BlobShadow Shadow(Transform follow, float radius)
+        {
+            var go = new GameObject("BlobShadow");
+            go.transform.SetParent(follow, false);
+            go.AddComponent<MeshFilter>().sharedMesh = MeshGen.Disc();
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = Palette.Mat("Shade");
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var b = go.AddComponent<BlobShadow>();
+            b.Follow = follow;
+            b.Radius = radius;
+            return b;
         }
 
         static Font _font;
@@ -171,10 +192,19 @@ namespace Boscis
             }
         }
 
+        static Material _hudMat;
         /// <summary>On-screen text (HUD, crosshair) stays on top of everything.</summary>
         public static void AlwaysOnTop(TextMesh t)
         {
-            if (t != null) t.GetComponent<MeshRenderer>().sharedMaterial = Font.material;
+            if (t == null) return;
+            if (_hudMat == null)
+            {
+                _hudMat = new Material(TextMaterial) { name = "HudText", renderQueue = 4000 };
+                _hudMat.SetFloat("_ZTest", 8f);
+                _hudMat.mainTexture = Font.material.mainTexture;
+                UnityEngine.Font.textureRebuilt += f => { if (f == Font && _hudMat != null) _hudMat.mainTexture = Font.material.mainTexture; };
+            }
+            t.GetComponent<MeshRenderer>().sharedMaterial = _hudMat;
         }
 
         /// <summary>Loads a model from Resources/Models and paints each part by the prefix of its name.</summary>
@@ -186,15 +216,24 @@ namespace Boscis
             go.name = resource;
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
             {
-                string key = r.gameObject.name == "Nose" ? "Nose" : r.gameObject.name.Split('_')[0];
+                string key = PartKey(r);
                 Material m;
-                if (overrides == null || !overrides.TryGetValue(key, out m)) m = Palette.Mat(key);
+                if (overrides == null || !overrides.TryGetValue(key, out m)) m = Palette.ModelMat(key);
                 var mats = r.sharedMaterials;
                 if (mats.Length == 0) mats = new Material[1];
                 for (int i = 0; i < mats.Length; i++) mats[i] = m;
                 r.sharedMaterials = mats;
             }
             return go;
+        }
+
+        /// <summary>"Fur_Body" is painted with Fur. If Unity merged a one-part model into its root, the mesh still knows the part's name.</summary>
+        static string PartKey(Renderer r)
+        {
+            string key = r.gameObject.name.Split('_')[0];
+            if (Palette.Entries.ContainsKey(key)) return key;
+            var mf = r.GetComponent<MeshFilter>();
+            return mf != null && mf.sharedMesh != null ? mf.sharedMesh.name.Split('_')[0] : key;
         }
 
         public static Transform Find(Transform root, string name)
@@ -217,5 +256,60 @@ namespace Boscis
             for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
             return b;
         }
+    }
+
+    /// <summary>Keeps a soft shadow on the floor below something.</summary>
+    public class BlobShadow : MonoBehaviour
+    {
+        public Transform Follow;
+        public float Radius = 0.3f;
+        Renderer _r;
+        void Awake() => _r = GetComponent<Renderer>();
+        void LateUpdate()
+        {
+            if (Follow == null) { Destroy(gameObject); return; }
+            RaycastHit hit;
+            Vector3 p = Follow.position + Vector3.up * 0.15f;
+            bool on = Physics.Raycast(p, Vector3.down, out hit, 6f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            _r.enabled = on;
+            if (!on) return;
+            float k = 1f - Mathf.Clamp01((hit.distance - 1f) / 5f);
+            transform.position = hit.point + hit.normal * 0.012f;
+            transform.rotation = Quaternion.FromToRotation(Vector3.up, hit.normal);
+            Vector3 ls = Follow.lossyScale;
+            float s = Radius * (0.6f + 0.4f * k);
+            transform.localScale = new Vector3(s / Mathf.Max(0.01f, Mathf.Abs(ls.x)), 1f, s / Mathf.Max(0.01f, Mathf.Abs(ls.z)));
+        }
+    }
+
+    /// <summary>Spins a part (propeller hats, badges).</summary>
+    public class Spinner : MonoBehaviour
+    {
+        public Transform Target;
+        public Vector3 Axis = Vector3.up;
+        public float Speed = 720f;
+        void Update() { if (Target != null) Target.Rotate(Axis, Speed * Time.deltaTime, Space.Self); }
+    }
+
+    /// <summary>Keeps a label turned towards the player.</summary>
+    public class FaceCamera : MonoBehaviour
+    {
+        void LateUpdate()
+        {
+            var g = Game.Instance;
+            if (g == null || g.Player == null) return;
+            Vector3 d = transform.position - g.Player.HeadPosition;
+            d.y = 0;
+            if (d.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(d);
+        }
+    }
+
+    /// <summary>Unity numbers &lt;-&gt; System.Numerics (what the network code uses).</summary>
+    public static class Num
+    {
+        public static System.Numerics.Vector3 N(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
+        public static Vector3 U(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
+        public static System.Numerics.Quaternion N(Quaternion q) => new System.Numerics.Quaternion(q.x, q.y, q.z, q.w);
+        public static Quaternion U(System.Numerics.Quaternion q) => new Quaternion(q.X, q.Y, q.Z, q.W);
     }
 }

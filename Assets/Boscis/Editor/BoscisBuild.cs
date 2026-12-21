@@ -31,8 +31,7 @@ namespace Boscis.EditorTools
         const string SettingsFolder = "Assets/Boscis/Settings";
         const string MaterialFolder = "Assets/Boscis/Resources/Materials";
         const string AppId = "com.larpfx.boscis";
-        const string WebXRPackage = "com.de-panther.webxr";
-        const string WebTemplate = "WebXRFullView2020";
+        const string WebTemplate = "Boscis"; // Assets/WebGLTemplates/Boscis: our own page (VR / PC / phone)
 
         [MenuItem("Boscis/Build Quest APK")]
         public static void BuildQuest() => Build(BuildTarget.Android, BuildTargetGroup.Android, "build/Android/Boscis.apk");
@@ -91,7 +90,7 @@ namespace Boscis.EditorTools
             PlayerSettings.bundleVersion = "0.2." + run;
             PlayerSettings.colorSpace = ColorSpace.Linear;
             QualitySettings.vSyncCount = 0;
-            QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
+            QualitySettings.shadows = UnityEngine.ShadowQuality.HardOnly;
             QualitySettings.antiAliasing = 0;
 
             // Multiplayer: the Unity Cloud project (Lobby + Relay) comes from the repo variable BOSCIS_UNITY_PROJECT_ID.
@@ -165,56 +164,8 @@ namespace Boscis.EditorTools
             PlayerSettings.WebGL.dataCaching = false;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             PlayerSettings.runInBackground = true;
-            // WebXR's page template ("Enter VR" button) copied from the package into Assets/WebGLTemplates.
-            var info = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/" + WebXRPackage);
-            if (info != null)
-            {
-                string src = Path.Combine(info.resolvedPath, "Hidden~", "WebGLTemplates", WebTemplate);
-                string dst = Path.Combine(ProjectRoot, "Assets", "WebGLTemplates", WebTemplate);
-                if (Directory.Exists(src))
-                {
-                    CopyDir(src, dst);
-                    PatchTemplate(Path.Combine(dst, "index.html"));
-                    AssetDatabase.Refresh();
-                    PlayerSettings.WebGL.template = "PROJECT:" + WebTemplate;
-                    Log("WebXR template: " + WebTemplate);
-                }
-                else Log("WebXR template folder missing: " + src);
-            }
-            else Log("WebXR package not found - building without the VR button");
-        }
-
-        /// <summary>
-        /// If the browser refuses to capture the mouse (pointer lock), Unity's page treats the refusal as a crash and
-        /// stops the game. This little script, loaded before Unity, swallows just that error.
-        /// </summary>
-        static void PatchTemplate(string indexPath)
-        {
-            if (!File.Exists(indexPath)) { Log("Template index.html not found: " + indexPath); return; }
-            string html = File.ReadAllText(indexPath);
-            const string marker = "<!-- boscis-pointerlock-guard -->";
-            if (html.Contains(marker)) return;
-            string guard = marker + @"
-    <script>
-      (function () {
-        function isPointerLock(x) { var s = String((x && (x.message || x.name)) || x || ''); return /pointer ?lock/i.test(s) || /WrongDocumentError/.test(s); }
-        window.addEventListener('unhandledrejection', function (e) { if (isPointerLock(e.reason)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-        window.addEventListener('error', function (e) { if (isPointerLock(e.error || e.message)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-      })();
-    </script>
-";
-            int head = html.IndexOf("<head>", System.StringComparison.OrdinalIgnoreCase);
-            html = head >= 0 ? html.Insert(head + 6, "\n    " + guard) : guard + html;
-            File.WriteAllText(indexPath, html);
-            Log("Patched web page: pointer lock refusals no longer stop the game");
-        }
-
-        static void CopyDir(string src, string dst)
-        {
-            Directory.CreateDirectory(dst);
-            foreach (var f in Directory.GetFiles(src))
-                if (!f.EndsWith(".meta")) File.Copy(f, Path.Combine(dst, Path.GetFileName(f)), true);
-            foreach (var d in Directory.GetDirectories(src)) CopyDir(d, Path.Combine(dst, Path.GetFileName(d)));
+            PlayerSettings.WebGL.nameFilesAsHashes = true; // a new version never mixes with files your browser kept from the old one
+            PlayerSettings.WebGL.template = "PROJECT:" + WebTemplate;
         }
 
         // ---------------------------------------------------------------- rendering
@@ -233,7 +184,14 @@ namespace Boscis.EditorTools
             asset.renderScale = 1f;
             var so = new SerializedObject(asset);
             SetBoolProp(so, "m_SupportsHDR", false);
-            SetBoolProp(so, "m_MainLightShadowsSupported", false);
+            // One small, sharp shadow map from the sun (the game turns it off indoors, on Quest 2 and when you ask).
+            SetInt(so, "m_MainLightRenderingMode", 1);
+            SetBoolProp(so, "m_MainLightShadowsSupported", true);
+            SetInt(so, "m_MainLightShadowmapResolution", 1024);
+            SetInt(so, "m_ShadowCascadeCount", 1);
+            SetFloatProp(so, "m_ShadowDistance", 24f);
+            SetBoolProp(so, "m_SoftShadowsSupported", false);
+            SetInt(so, "m_AdditionalLightsRenderingMode", 1);
             SetBoolProp(so, "m_AdditionalLightShadowsSupported", false);
             SetBoolProp(so, "m_RequireDepthTexture", false);
             SetBoolProp(so, "m_RequireOpaqueTexture", false);
@@ -257,6 +215,12 @@ namespace Boscis.EditorTools
             if (p != null) p.boolValue = value;
         }
 
+        static void SetFloatProp(SerializedObject so, string field, float value)
+        {
+            var p = so.FindProperty(field);
+            if (p != null) p.floatValue = value;
+        }
+
         static void SetInt(SerializedObject so, string field, int value)
         {
             var p = so.FindProperty(field);
@@ -278,19 +242,8 @@ namespace Boscis.EditorTools
                     AssetDatabase.CreateAsset(mat, path);
                 }
                 mat.shader = shader;
-                mat.SetColor("_BaseColor", kv.Value.Color);
+                Palette.Setup(mat, kv.Value);
                 mat.enableInstancing = true;
-                if (kv.Value.Kind == Palette.Kind.Lit)
-                {
-                    float s = kv.Value.Smooth;
-                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", s);
-                    if (s > 0.3f && mat.HasProperty("_SpecColor"))
-                    {
-                        mat.EnableKeyword("_SPECULAR_COLOR");
-                        mat.SetColor("_SpecColor", Color.white * (0.15f + s * 0.35f));
-                    }
-                    else mat.DisableKeyword("_SPECULAR_COLOR");
-                }
                 EditorUtility.SetDirty(mat);
             }
         }
@@ -401,6 +354,7 @@ namespace Boscis.EditorTools
             importer.importCameras = false;
             importer.importLights = false;
             importer.isReadable = true;
+            importer.preserveHierarchy = true; // a one-part model must still have its part, or it can't be painted by name
         }
     }
 }

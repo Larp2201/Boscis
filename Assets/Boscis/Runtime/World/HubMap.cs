@@ -37,17 +37,24 @@ namespace Boscis
             Box("BarPostR", new Vector3(3.95f, 0, 3.95f), new Vector3(4.05f, 2.4f, 4.05f), "Metal", false);
 
             Spawn = new Pose(new Vector3(0, 0, -7f), Quaternion.identity);
+            RunnerSpawns.AddRange(new[] { new Vector3(-6, 0, 2), new Vector3(6, 0, 4), new Vector3(-10, 0, -4), new Vector3(9, 0, -6), new Vector3(0, 0, 9), new Vector3(-3, 0, -15) });
+            MonsterSpawns.Add(new Vector3(0, 0, 10));
 
             // Board spots (front = +Z of the pose)
             BoardSpots["modes"] = new Pose(new Vector3(-4.6f, 2.2f, 15.5f), Quaternion.Euler(0, 180f, 0));
             BoardSpots["maps"] = new Pose(new Vector3(-0.6f, 2.2f, 15.5f), Quaternion.Euler(0, 180f, 0));
             BoardSpots["play"] = new Pose(new Vector3(3.2f, 2.2f, 15.5f), Quaternion.Euler(0, 180f, 0));
             BoardSpots["story"] = new Pose(new Vector3(7.4f, 2.2f, 15.5f), Quaternion.Euler(0, 180f, 0));
+            BoardSpots["monsters"] = new Pose(new Vector3(-8.9f, 2.2f, 15.5f), Quaternion.Euler(0, 180f, 0));
+            BoardSpots["quests"] = new Pose(new Vector3(-15.5f, 2.1f, 8f), Quaternion.Euler(0, 90f, 0));
+            BoardSpots["abilities"] = new Pose(new Vector3(-15.5f, 2.1f, 12.6f), Quaternion.Euler(0, 90f, 0));
             BoardSpots["settings"] = new Pose(new Vector3(-15.5f, 2.0f, -10f), Quaternion.Euler(0, 90f, 0));
             BoardSpots["computer"] = new Pose(new Vector3(-15.2f, 0, 2f), Quaternion.Euler(0, 90f, 0));
             BoardSpots["shop"] = new Pose(new Vector3(19.8f, 2.1f, -4f), Quaternion.Euler(0, -90f, 0));
-            Box("BoardWall", new Vector3(-7f, 0, 15.6f), new Vector3(9.8f, 4f, 16.0f), "Brick", false);
-            Box("BoardWallTop", new Vector3(-7.2f, 4f, 15.5f), new Vector3(10f, 4.25f, 16.1f), "Trim", false);
+            Box("BoardWall", new Vector3(-11f, 0, 15.6f), new Vector3(9.8f, 4f, 16.0f), "Brick", false);
+            Box("BoardWallTop", new Vector3(-11.2f, 4f, 15.5f), new Vector3(10f, 4.25f, 16.1f), "Trim", false);
+            Box("QuestWall", new Vector3(-16f, 0, 5.6f), new Vector3(-15.6f, 3.8f, 15f), "Brick", false);
+            Box("QuestWallTop", new Vector3(-16.1f, 3.8f, 5.4f), new Vector3(-15.5f, 4.05f, 15.2f), "Trim", false);
             Box("SettingsWall", new Vector3(-16f, 0, -12.5f), new Vector3(-15.6f, 3.5f, -7.5f), "Brick", false);
 
             ShopBuilding();
@@ -105,6 +112,7 @@ namespace Boscis
         void MineCave()
         {
             // Hollow cave dug into a hill south of the plaza.
+            // (Everything here is lit by its lanterns: the hill keeps the sun out.)
             float cx0 = -16f, cx1 = 16f, cz0 = -62f, cz1 = -28f, ch = 7f;
             Box("CaveFloor", new Vector3(cx0, -0.2f, cz0), new Vector3(cx1, 0f, -20f), "Dirt");
             NoNav(Box("CaveCeiling", new Vector3(cx0, ch, cz0), new Vector3(cx1, ch + 0.6f, cz1), "CaveRock"));

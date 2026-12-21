@@ -13,7 +13,6 @@ namespace Boscis
         protected override void BuildGeometry()
         {
             Id = "town";
-            AllowGun = true;
             Sky = new Color(0.52f, 0.76f, 0.98f);
             Fog = true;
             FogColor = new Color(0.72f, 0.84f, 0.95f);

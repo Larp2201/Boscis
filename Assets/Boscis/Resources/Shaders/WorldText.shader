@@ -6,13 +6,14 @@ Shader "Boscis/WorldText"
     {
         _MainTex ("Font Texture", 2D) = "white" {}
         _Color ("Text Color", Color) = (1,1,1,1)
+        [HideInInspector] _ZTest ("", Float) = 4 // 4 = hidden by walls, 8 = always on top (HUD)
     }
     SubShader
     {
         Tags { "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" }
         Cull Off
         ZWrite Off
-        ZTest LEqual
+        ZTest [_ZTest]
         Blend SrcAlpha OneMinusSrcAlpha
 
         Pass
@@ -45,6 +46,7 @@ Shader "Boscis/WorldText"
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
                 half4 _Color;
+                float _ZTest;
             CBUFFER_END
 
             Varyings vert(Attributes v)

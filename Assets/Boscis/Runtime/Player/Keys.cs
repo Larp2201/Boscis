@@ -125,6 +125,11 @@ namespace Boscis
                 case KeyCode.Backspace: return kb.backspaceKey;
                 case KeyCode.M: return kb.mKey;
                 case KeyCode.H: return kb.hKey;
+                case KeyCode.UpArrow: return kb.upArrowKey;
+                case KeyCode.DownArrow: return kb.downArrowKey;
+                case KeyCode.LeftArrow: return kb.leftArrowKey;
+                case KeyCode.RightArrow: return kb.rightArrowKey;
+                case KeyCode.RightShift: return kb.rightShiftKey;
                 default: return null;
             }
         }
