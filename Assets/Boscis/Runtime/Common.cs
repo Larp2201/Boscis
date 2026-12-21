@@ -220,7 +220,7 @@ namespace Boscis
         public static GameObject Model(string resource, Transform parent, Dictionary<string, Material> overrides = null)
         {
             var prefab = Resources.Load<GameObject>("Models/" + resource);
-            if (prefab == null) return null;
+            if (prefab == null) { Debug.LogWarning("[Boscis] no model called " + resource); return null; }
             var go = Object.Instantiate(prefab, parent, false);
             go.name = resource;
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))

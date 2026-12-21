@@ -22,7 +22,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: boscis-build-${{ github.ref }}
+  group: boscis-build-${{ github.ref }}-${{ inputs.site_run }}
   cancel-in-progress: true
 
 jobs:
