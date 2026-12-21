@@ -616,7 +616,48 @@ namespace Boscis
             _lRot = Quaternion.Slerp(_lRot, Num.U(State.LeftRot), k);
             _rRot = Quaternion.Slerp(_rRot, Num.U(State.RightRot), k);
             var f = (PlayerFlags)State.Flags;
-            Avatar.Pose(_head, _headRot, _l, _lRot, _r, _rRot, (f & PlayerFlags.LeftFist) != 0, (f & PlayerFlags.RightFist) != 0);
+            bool lf = (f & PlayerFlags.LeftFist) != 0, rf = (f & PlayerFlags.RightFist) != 0;
+            if ((f & PlayerFlags.InVR) == 0) { WalkOnKnuckles(lf, rf); return; }
+            Avatar.Pose(_head, _headRot, _l, _lRot, _r, _rRot, lf, rf);
+        }
+
+        float _phase, _onGround;
+        Vector3 _walkedFrom;
+
+        /// <summary>
+        /// PC and phone players have no real hands to show. What they send is where they see their own hands, up in the air:
+        /// from outside that looks like hovering. So put empty hands on the floor and let them walk.
+        /// </summary>
+        void WalkOnKnuckles(bool leftBusy, bool rightBusy)
+        {
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            Vector3 moved = _head - _walkedFrom;
+            _walkedFrom = _head;
+            moved.y = 0;
+            float speed = Mathf.Min(8f, moved.magnitude / dt), amp = Mathf.Clamp01(speed / 3f);
+            _phase += dt * speed * 2.6f;
+            RaycastHit hit;
+            bool ground = Physics.Raycast(_head, Vector3.down, out hit, 1.15f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            _onGround = Mathf.MoveTowards(_onGround, ground ? 1f : 0f, dt * 7f);
+            Vector3 fwd = Vector3.ProjectOnPlane(_headRot * Vector3.forward, Vector3.up);
+            if (fwd.sqrMagnitude < 1e-3f) fwd = Vector3.forward;
+            var yaw = Quaternion.LookRotation(fwd);
+            Vector3 floor = ground ? hit.point : _head + Vector3.down * 0.95f;
+            Vector3 head = _head + Vector3.down * (0.13f - Mathf.Abs(Mathf.Sin(_phase)) * 0.08f * amp) * _onGround;
+            Vector3 l = _l, r = _r;
+            Quaternion lr = _lRot, rr = _rRot;
+            if (!leftBusy) Plant(-1f, 0f, amp, floor, yaw, ref l, ref lr);
+            if (!rightBusy) Plant(1f, Mathf.PI, amp, floor, yaw, ref r, ref rr);
+            bool still = _onGround > 0.5f && amp < 0.05f;
+            Avatar.Pose(head, _headRot, l, lr, r, rr, leftBusy || still, rightBusy || still);
+        }
+
+        void Plant(float side, float offset, float amp, Vector3 floor, Quaternion yaw, ref Vector3 hand, ref Quaternion rot)
+        {
+            float p = _phase + offset;
+            Vector3 at = floor + yaw * new Vector3(side * 0.27f, 0.05f + Mathf.Max(0f, Mathf.Cos(p)) * 0.2f * amp, 0.16f + Mathf.Sin(p) * 0.32f * amp);
+            hand = Vector3.Lerp(hand, at, _onGround);
+            rot = Quaternion.Slerp(rot, yaw * Quaternion.Euler(0, side * -8f, 0), _onGround);
         }
     }
 }

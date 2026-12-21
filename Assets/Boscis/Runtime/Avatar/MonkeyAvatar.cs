@@ -399,10 +399,11 @@ namespace Boscis
             Vector3 d = w - s;
             float dist = Mathf.Max(0.02f, d.magnitude);
             // Long monkey arms: they bend at the elbow when the hand is close and stretch when it's far.
-            float half = Mathf.Max(ArmLength, dist * 1.015f) * 0.5f;
+            // Only part of the spare length goes into the bend, or the elbows would stick out like chicken wings.
+            float half = Mathf.Max(Mathf.Lerp(dist, ArmLength, 0.55f), dist * 1.015f) * 0.5f;
             float bend = Mathf.Sqrt(Mathf.Max(0f, half * half - dist * dist * 0.25f));
             Vector3 dir = d / dist;
-            Vector3 pole = Body.TransformDirection(new Vector3(a.Left ? -0.75f : 0.75f, -0.45f, -0.55f));
+            Vector3 pole = Body.TransformDirection(new Vector3(a.Left ? -0.45f : 0.45f, -0.8f, -0.4f));
             pole = Vector3.ProjectOnPlane(pole, dir);
             pole = pole.sqrMagnitude > 1e-5f ? pole.normalized : Vector3.down;
             Vector3 elbow = (s + w) * 0.5f + pole * bend;
