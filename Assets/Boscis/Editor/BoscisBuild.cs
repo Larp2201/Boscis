@@ -113,7 +113,9 @@ namespace Boscis.EditorTools
             }
             else Log("No Unity Cloud project id: multiplayer will say it isn't set up yet");
 
-            // Keep linear fog and the TextMesh shader in builds (they're only used from code).
+            // Keep linear fog in builds (fog is only switched on from code).
+            // The TextMesh font shader ships with Unity's built-in runtime resources already,
+            // and Unity refuses builds that list it as an always-included shader, so make sure it isn't.
             var gs = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset").FirstOrDefault();
             if (gs != null)
             {
@@ -121,16 +123,15 @@ namespace Boscis.EditorTools
                 SetInt(so, "m_FogStripping", 1);
                 SetBoolProp(so, "m_FogKeepLinear", true);
                 var always = so.FindProperty("m_AlwaysIncludedShaders");
-                var textShader = Shader.Find("GUI/Text Shader");
-                if (always != null && textShader != null)
+                if (always != null)
                 {
-                    bool has = false;
-                    for (int i = 0; i < always.arraySize; i++)
-                        if (always.GetArrayElementAtIndex(i).objectReferenceValue == textShader) has = true;
-                    if (!has)
+                    for (int i = always.arraySize - 1; i >= 0; i--)
                     {
-                        always.InsertArrayElementAtIndex(always.arraySize);
-                        always.GetArrayElementAtIndex(always.arraySize - 1).objectReferenceValue = textShader;
+                        var s = always.GetArrayElementAtIndex(i).objectReferenceValue as Shader;
+                        if (s == null || s.name != "GUI/Text Shader") continue;
+                        int before = always.arraySize;
+                        always.DeleteArrayElementAtIndex(i);
+                        if (always.arraySize == before) always.DeleteArrayElementAtIndex(i); // older behaviour: first call only clears it
                     }
                 }
                 so.ApplyModifiedProperties();
