@@ -300,7 +300,7 @@ namespace Boscis
             }
             Layers.SetRecursive(gameObject, Layers.Actor);
 
-            _rt = new RenderTexture(768, 432, 24) { antiAliasing = 2, name = "Finisher" };
+            _rt = Make.Picture("Finisher", 768, 432);
             _cam = new GameObject("FinisherCamera").AddComponent<Camera>();
             _cam.transform.SetParent(transform, false);
             _cam.targetTexture = _rt;
@@ -317,7 +317,7 @@ namespace Boscis
             _mat.SetTexture("_BaseMap", _rt);
             _mat.SetColor("_BaseColor", Color.white);
             _mat.renderQueue = 3900;
-            var frame = Make.Shape(PrimitiveType.Cube, _screen, "Frame", new Vector3(0, 0, 0.012f), new Vector3(1.03f, 0.59f, 0.015f), "Black");
+            Make.Shape(PrimitiveType.Cube, _screen, "Frame", new Vector3(0, 0, 0.012f), new Vector3(1.03f, 0.59f, 0.015f), "Black");
             var quad = Make.Shape(PrimitiveType.Quad, _screen, "Picture", Vector3.zero, new Vector3(1f, 0.5625f, 1f), "Screen");
             quad.GetComponent<Renderer>().sharedMaterial = _mat;
             Layers.SetRecursive(_screen.gameObject, Layers.HudOnly);
@@ -357,7 +357,7 @@ namespace Boscis
             Vector3 up = Vector3.up * MonkeyAvatar.BodyLength, k = new Vector3(-0.9f, 0, 0) + up, v = new Vector3(0.9f, 0, 0) + up, look = Vector3.up * 0.4f;
             Quaternion kr = Quaternion.LookRotation(Vector3.right), vr = Quaternion.LookRotation(Vector3.left);
             Vector3 kl = new Vector3(0.3f, -0.3f, 0.24f), krh = new Vector3(0.3f, -0.3f, -0.24f), vl = new Vector3(-0.3f, -0.35f, -0.24f), vrh = new Vector3(-0.3f, -0.35f, 0.24f);
-            float zoom = 1f, hit = Mathf.Clamp01((_t - 1.6f) / 1.4f);
+            float zoom = 1f;
             bool fist = false;
             switch (_how)
             {

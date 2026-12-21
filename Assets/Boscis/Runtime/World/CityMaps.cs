@@ -329,7 +329,7 @@ namespace Boscis
                 for (int k = -10; k <= 10; k++) if (k % 2 == 0) BoxAt("Merlon", q * new Vector3(k * 2f, 5.1f, 22f), new Vector3(1.3f, 0.9f, 1.2f), i * 90f, "Concrete", false);
                 Round("Turret", q * new Vector3(22, 3.8f, 22), 2.4f, 8f, "Rock");
                 Make.Shape(PrimitiveType.Sphere, Geo, "TurretRoof", q * new Vector3(22, 7.8f, 22), new Vector3(5.8f, 6f, 5.8f), "Purple");
-                foreach (int k in new[] { -12, -4, 4, 12 }) { var b = Deco("Banner", q * new Vector3(k, 2.9f, 21.3f), new Vector3(1.6f, 3f, 0.06f), mats[i % 2], i * 90f); }
+                foreach (int k in new[] { -12, -4, 4, 12 }) Deco("Banner", q * new Vector3(k, 2.9f, 21.3f), new Vector3(1.6f, 3f, 0.06f), mats[i % 2], i * 90f);
                 Prop("LampPost", q * new Vector3(15f, -0.05f, 15f), 45 + i * 90f);
                 Prop("Tree", q * new Vector3(18.5f, -0.05f, 18.5f), i * 70f);
             }
@@ -376,7 +376,7 @@ namespace Boscis
             foreach (float z in new[] { -4f, 3f }) { Box("Sill", new Vector3(-X - 0.2f, 0, z - 1f), new Vector3(-X + 0.2f, 1f, z + 1f), "Wood"); Box("Pane", new Vector3(-X - 0.03f, 1f, z - 1f), new Vector3(-X + 0.03f, 2.4f, z + 1f), "Glass", false); }
             NoNav(Box("Ceiling", new Vector3(-X, H, -Z), new Vector3(X, H + 0.2f, Z), "Wood"));
             for (int i = -2; i <= 2; i++) Deco("Beam", new Vector3(i * 3.6f, H - 0.15f, 0), new Vector3(0.3f, 0.3f, Z * 2), "Wood");
-            foreach (int s in new[] { -1, 1 }) { var d = Box("SwingDoor", new Vector3(s * 0.45f - 0.42f, 0.5f, -Z - 0.04f), new Vector3(s * 0.45f + 0.42f, 1.8f, -Z + 0.04f), "Red", false); }
+            foreach (int s in new[] { -1, 1 }) Box("SwingDoor", new Vector3(s * 0.45f - 0.42f, 0.5f, -Z - 0.04f), new Vector3(s * 0.45f + 0.42f, 1.8f, -Z + 0.04f), "Red", false);
 
             // Bar
             Box("Bar", new Vector3(-5f, 0, 5f), new Vector3(5f, 1.05f, 5.8f), "Wood");

@@ -32,7 +32,7 @@ namespace Boscis
             Make.Box(transform, "MirrorTop", new Vector3(0, size.y / 2 + 0.16f, -0.02f), new Vector3(size.x * 0.5f, 0.12f, 0.07f), "Yellow", 0f, collider: false);
 
             int w = 640, h = Mathf.Clamp(Mathf.RoundToInt(640 * size.y / size.x), 256, 1024);
-            _rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "MirrorRT", antiAliasing = 2 };
+            _rt = Make.Picture("Mirror", w, h);
 
             // The glass: a flat quad on the mirror plane, UVs matching the camera's view through it.
             var glass = new GameObject("MirrorGlass");

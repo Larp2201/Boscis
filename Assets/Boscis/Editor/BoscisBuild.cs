@@ -162,7 +162,9 @@ namespace Boscis.EditorTools
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true; // GitHub Pages doesn't send gzip headers
             PlayerSettings.WebGL.dataCaching = false;
-            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            // Branch builds (the workflow writes trace-errors.txt) say exactly where an error came from; released ones are smaller and faster.
+            bool trace = File.Exists(Path.Combine(ProjectRoot, "trace-errors.txt"));
+            PlayerSettings.WebGL.exceptionSupport = trace ? WebGLExceptionSupport.FullWithStacktrace : WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             PlayerSettings.runInBackground = true;
             PlayerSettings.WebGL.nameFilesAsHashes = true; // a new version never mixes with files your browser kept from the old one
             PlayerSettings.WebGL.template = "PROJECT:" + WebTemplate;

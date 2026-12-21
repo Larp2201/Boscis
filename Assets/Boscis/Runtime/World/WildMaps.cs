@@ -353,7 +353,7 @@ namespace Boscis
             path.Add(nest + new Vector3(1.1f, 0.02f, 1.1f));
             ClimbPaths.Add(path.ToArray());
             // A flag at the very top
-            var f = Deco("Flag", at + new Vector3(1f, 12.6f, 0), new Vector3(1.9f, 1.1f, 0.04f), "Black");
+            Deco("Flag", at + new Vector3(1f, 12.6f, 0), new Vector3(1.9f, 1.1f, 0.04f), "Black");
             if (flag.Length > 0) { Sign(flag, at + new Vector3(1f, 12.6f, 0.05f), 0f, 0.3f, Color.white); Sign(flag, at + new Vector3(1f, 12.6f, -0.05f), 180f, 0.3f, Color.white); }
         }
 

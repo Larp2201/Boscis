@@ -26,13 +26,13 @@ namespace Boscis
                 case "brick": return Paint(128, (x, y) => Brick(x, y));
                 case "carpet": return Paint(64, (x, y) => 0.85f + Noise(x, y, 0.9f, 3) * 0.15f);
                 case "wallpaper": return Paint(128, (x, y) => Wallpaper(x, y));
-                case "asphalt": return Paint(128, (x, y) => 0.75f + Noise(x, y, 0.6f, 5) * 0.2f + (Hash(x, y, 9) > 0.97f ? 0.2f : 0f));
-                case "grass": return Paint(64, (x, y) => 0.8f + Noise(x, y, 0.5f, 7) * 0.25f + (Hash(x, y, 2) > 0.9f ? 0.1f : 0f));
+                case "asphalt": return Paint(128, (x, y) => 0.82f + Noise(x, y, 0.6f, 5) * 0.2f + (Hash(x, y, 9) > 0.97f ? 0.2f : 0f));
+                case "grass": return Paint(64, (x, y) => 0.87f + Noise(x, y, 0.12f, 6) * 0.12f + Noise(x, y, 0.5f, 7) * 0.2f + (Hash(x, y, 2) > 0.9f ? 0.1f : 0f));
                 case "concrete": return Paint(128, (x, y) => 0.85f + Noise(x, y, 0.12f, 11) * 0.1f + Noise(x, y, 0.8f, 12) * 0.05f);
                 case "metal": return Paint(64, (x, y) => 0.85f + Noise(x * 0.05f, y * 2f, 1f, 13) * 0.12f);
-                case "rock": return Paint(128, (x, y) => 0.65f + Noise(x, y, 0.08f, 17) * 0.25f + Noise(x, y, 0.4f, 18) * 0.15f);
+                case "rock": return Paint(128, (x, y) => Rock(x, y));
                 case "ceiling": return Paint(128, (x, y) => Tile(x, y, 64, 2, 0.97f, 0.85f, Noise(x, y, 0.9f, 19) * 0.05f));
-                case "dirt": return Paint(64, (x, y) => 0.7f + Noise(x, y, 0.3f, 23) * 0.3f);
+                case "dirt": return Paint(64, (x, y) => 0.88f + Noise(x, y, 0.12f, 22) * 0.14f + Noise(x, y, 0.4f, 23) * 0.18f);
                 default: return null;
             }
         }
@@ -43,6 +43,7 @@ namespace Boscis
         static Texture2D Paint(int size, Shade f)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, anisoLevel = 2 };
+            _size = size;
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
@@ -78,7 +79,15 @@ namespace Boscis
             bool mortar = y % bh < 2 || (x + off) % bw < 2;
             if (mortar) return 0.98f;
             int bx = (x + off) / bw;
-            return 0.72f + (Hash(bx, row, 3) - 0.5f) * 0.18f + Noise(x, y, 0.5f, 4) * 0.06f;
+            return 0.86f + (Hash(bx, row, 3) - 0.5f) * 0.18f + Noise(x, y, 0.5f, 4) * 0.06f;
+        }
+
+        /// <summary>Lumps, layers and thin cracks.</summary>
+        static float Rock(int x, int y)
+        {
+            float lump = Noise(x, y, 0.047f, 17), crack = Mathf.Abs(Noise(x, y, 0.0625f, 19) + Noise(x, y, 0.19f, 20) * 0.35f);
+            float v = 0.9f + lump * 0.16f + Noise(x, y, 0.16f, 18) * 0.12f + Noise(x, y, 0.5f, 21) * 0.08f;
+            return v - Mathf.Clamp01(1f - crack / 0.035f) * 0.22f;
         }
 
         static float Wallpaper(int x, int y)
@@ -90,7 +99,9 @@ namespace Boscis
             return 0.9f + stripe + diamond + Noise(x, y, 0.1f, 8) * 0.04f;
         }
 
-        // ---- tiny value noise (deterministic, tiles on power-of-two sizes well enough)
+        static int _size = 128;
+
+        // ---- tiny value noise that repeats exactly at the edge of the texture, so tiled walls have no seams
         static float Hash(int x, int y, int seed)
         {
             unchecked
@@ -103,12 +114,16 @@ namespace Boscis
 
         static float Noise(float x, float y, float freq, int seed)
         {
+            int period = Mathf.Max(1, Mathf.RoundToInt(freq * _size));
+            freq = period / (float)_size;
             x *= freq; y *= freq;
             int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y);
             float fx = x - ix, fy = y - iy;
             fx = fx * fx * (3 - 2 * fx);
             fy = fy * fy * (3 - 2 * fy);
-            float a = Hash(ix, iy, seed), b = Hash(ix + 1, iy, seed), c = Hash(ix, iy + 1, seed), d = Hash(ix + 1, iy + 1, seed);
+            int jx = (ix + 1) % period, jy = (iy + 1) % period;
+            ix %= period; iy %= period;
+            float a = Hash(ix, iy, seed), b = Hash(jx, iy, seed), c = Hash(ix, jy, seed), d = Hash(jx, jy, seed);
             return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy) - 0.5f;
         }
     }

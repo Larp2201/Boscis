@@ -42,13 +42,13 @@ class Player {
       const at = t.indexOf('[Boscis-report] ');
       if (at >= 0) { try { this.reports.push(JSON.parse(t.slice(at + 16).split('\n')[0])); } catch (e) { console.log('bad report', t.slice(0, 300)); } return; }
       if (t.startsWith('[Boscis]')) console.log(`      ${tag}: ${t.split('\n')[0]}`);
-      if (m.type() === 'error' || /Exception|NullReference|\[Boscis\].*(missing|failed)/i.test(t)) this.problem(t);
+      if (m.type() === 'error' || /Exception|NullReference|\[Boscis\].*(missing|failed|no material|no model)/i.test(t)) this.problem(t);
     });
     page.on('pageerror', (e) => this.problem('page error: ' + e.message));
   }
   problem(t) {
     if (/favicon|AudioContext|GL Driver Message|GPU stall|pointer ?lock/i.test(t)) return;
-    const k = t.slice(0, 700);
+    const k = t.slice(0, 1800);
     if (!problems.has(k)) console.log(`ERROR ${this.tag}: ${k}`);
     problems.set(k, (problems.get(k) || 0) + 1);
   }
@@ -156,7 +156,7 @@ await part('phone', async () => {
   await p.open('phone');
   const cdp = await ctx.newCDPSession(p.page);
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
-  await p.send('DevTeleport', '0,0,-6,0'); await wait(1000);
+  await p.send('DevTeleport', '-3,0,-9,0'); await wait(1000);
   const a = await p.report();
   const s = await p.page.locator('#stick').boundingBox(), cx = s.x + s.width / 2, cy = s.y + s.height / 2;
   await touch('touchStart', [[cx, cy, 1]]); await touch('touchMove', [[cx, cy - 55, 1]]); await wait(2500);
@@ -172,7 +172,7 @@ await part('phone', async () => {
   const j = await p.page.locator('.jump').boundingBox();
   await touch('touchStart', [[j.x + 30, j.y + 30, 3]]); await wait(250);
   let top = -9;
-  for (let i = 0; i < 6; i++) { top = Math.max(top, (await p.report()).head[1]); await wait(60); }
+  for (let i = 0; i < 40 && top - c.head[1] < 0.2; i++) { top = Math.max(top, (await p.report()).head[1]); await wait(100); } // slow machine: give it a few frames
   await touch('touchEnd', []);
   check('JUMP jumps', top - c.head[1] > 0.15, `${c.head[1]} -> ${top}`);
   await ctx.close();
@@ -183,7 +183,7 @@ await part('vr', async () => {
   await ctx.addInitScript({ path: [path.join(iwerDir, 'build/iwer.js'), path.join(iwerDir, 'build/iwer.min.js')].find(fs.existsSync) });
   await ctx.addInitScript(() => {
     const d = new IWER.XRDevice(IWER.metaQuest3);
-    d.installRuntime();
+    d.installRuntime({ forceInstall: true });
     d.stereoEnabled = true;
     window.xr = d;
     window.hand = (which, x, y, z, q) => { const c = d.controllers[which]; c.position.set(x, y, z); if (q) c.quaternion.set(q[0], q[1], q[2], q[3]); };

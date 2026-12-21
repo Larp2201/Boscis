@@ -127,17 +127,27 @@ namespace Boscis
             // The hill: rocky lumps sitting ON TOP of the cave roof (y >= 7.6) so nothing covers the entrance or pokes
             // into the cave. The front of the hill is two solid blocks either side of the entrance tunnel.
             float top = ch + 0.6f;
-            Box("HillFrontW", new Vector3(-20.1f, 0f, -27.85f), new Vector3(-2.5f, top, -24.1f), "CaveRock", false);
-            Box("HillFrontE", new Vector3(2.5f, 0f, -27.85f), new Vector3(20.1f, top, -24.1f), "CaveRock", false);
-            Box("HillFrontTop", new Vector3(-2.5f, 4.0f, -27.85f), new Vector3(2.5f, top, -24.1f), "CaveRock", false);
-            Box("HillTop", new Vector3(-20.1f, top, -63f), new Vector3(20.1f, top + 3.4f, -24.1f), "CaveRock", false);
+            Box("HillFrontW", new Vector3(-20.1f, 0f, -27.85f), new Vector3(-2.5f, top, -24.1f), "Rock", false);
+            Box("HillFrontE", new Vector3(2.5f, 0f, -27.85f), new Vector3(20.1f, top, -24.1f), "Rock", false);
+            Box("HillFrontTop", new Vector3(-2.5f, 4.0f, -27.85f), new Vector3(2.5f, top, -24.1f), "Rock", false);
+            Box("HillTop", new Vector3(-20.1f, top, -63f), new Vector3(20.1f, top + 3.4f, -24.1f), "Rock", false);
             Box("HillB", new Vector3(-17f, top + 3.4f, -58f), new Vector3(-2f, top + 7f, -38f), "Rock", false);
             Box("HillC", new Vector3(3f, top + 3.4f, -50f), new Vector3(16f, top + 5.5f, -32f), "CaveRock", false);
             Deco("HillGrass", new Vector3(0, top + 3.42f, -43.5f), new Vector3(39.6f, 0.04f, 38.4f), "Grass");
             Deco("HillGrassB", new Vector3(-9.5f, top + 7.02f, -48f), new Vector3(14.6f, 0.04f, 19.6f), "Grass");
+            // Boulders break up the straight edges, so it reads as a hill instead of a big box
+            var lumps = new System.Random(8);
+            for (int i = 0; i < 9; i++)
+                foreach (int side in new[] { -1, 1 })
+                {
+                    float x = side * (4.6f + i * 1.9f);
+                    Solid("Boulder", new Vector3(x, -0.2f, -23.9f), lumps.Next(360), 1.7f + (float)lumps.NextDouble() * 1.8f);
+                    Solid("Boulder", new Vector3(x - side * 1.2f, 3.2f + (float)lumps.NextDouble() * 2.5f, -24.6f), lumps.Next(360), 2f + (float)lumps.NextDouble() * 1.4f);
+                }
+            for (int i = 0; i < 12; i++) Solid("Boulder", new Vector3(-19.5f + i * 3.5f, top + 1.6f, -24.8f), lumps.Next(360), 2.6f + (float)lumps.NextDouble() * 1.6f);
             // Side walls of the hill, so the cave's sides look like hillside rather than thin walls
-            Box("HillSideW", new Vector3(-20.1f, 0f, -63f), new Vector3(-16.15f, top, -27.85f), "CaveRock", false);
-            Box("HillSideE", new Vector3(16.15f, 0f, -63f), new Vector3(20.1f, top, -27.85f), "CaveRock", false);
+            Box("HillSideW", new Vector3(-20.1f, 0f, -63f), new Vector3(-16.15f, top, -27.85f), "Rock", false);
+            Box("HillSideE", new Vector3(16.15f, 0f, -63f), new Vector3(20.1f, top, -27.85f), "Rock", false);
             // Entrance frame and sign
             Deco("Beam", new Vector3(-2.2f, 1.8f, -23.4f), new Vector3(0.35f, 3.6f, 0.35f), "Wood");
             Deco("Beam", new Vector3(2.2f, 1.8f, -23.4f), new Vector3(0.35f, 3.6f, 0.35f), "Wood");

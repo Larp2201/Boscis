@@ -113,6 +113,15 @@ namespace Boscis
             return go;
         }
 
+        /// <summary>A picture a camera can draw into, smoothed as much as this machine really can.</summary>
+        public static RenderTexture Picture(string name, int width, int height)
+        {
+            var d = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 24) { msaaSamples = 4, sRGB = true };
+            int can = SystemInfo.GetRenderTextureSupportedMSAASampleCount(d);
+            d.msaaSamples = can >= 4 ? 4 : 1; // some browsers say yes to 2 and then don't do it
+            return new RenderTexture(d) { name = name };
+        }
+
         public static GameObject Shape(PrimitiveType type, Transform parent, string name, Vector3 pos, Vector3 scale,
                                        string mat, bool collider = false)
         {

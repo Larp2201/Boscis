@@ -130,6 +130,9 @@ def ArmSeg():
     """One furry arm segment along +Z from 0 to 1 m; the game stretches it between the joints."""
     reset()
     o = tube([(0, 0, 0), (0, 0, 0.12), (0, 0, 0.35), (0, 0, 0.65), (0, 0, 0.9), (0, 0, 1)], [0.42, 0.5, 0.52, 0.45, 0.38, 0.36], 14)
+    for v in o.data.vertices:  # the round ends must not stick out past the joints (the length gets stretched, the radius doesn't)
+        if v.co.z > 1: v.co.z = 1 + (v.co.z - 1) * 0.2
+        elif v.co.z < 0: v.co.z *= 0.2
     o = join([o], "Fur_Arm")
     h = fur(5.5, 0.5, 0.32)
     shade([o], {"Fur_Arm": lambda p, n: tuple(0.88 * x for x in h(p, n))}, ao=0.0, rays=1)
