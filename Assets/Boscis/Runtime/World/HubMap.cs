@@ -66,6 +66,8 @@ namespace Boscis
                 Deco("Awning", new Vector3(x0 - 0.6f, h - 0.15f, z0 + 0.8f + i * 1.7f), new Vector3(1.2f, 0.3f, 0.85f), i % 2 == 0 ? "Red" : "PaintWhite");
             Box("Counter", new Vector3(x0 + 0.5f, 0, -8f), new Vector3(x0 + 1.3f, 1.05f, 0f), "Wood");
             Deco("ShopSign", new Vector3(x0 - 0.2f, h + 0.7f, -4f), new Vector3(0.1f, 0.8f, 4f), "Yellow");
+            // A mirror on the inside of the north wall, so you can see your monkey with its hat and glasses on.
+            Mirror.Create(Dynamic, new Vector3(17.6f, 1.6f, z1 - 0.18f), new Vector2(2.4f, 2.6f), 180f);
         }
 
         void LabBuilding()

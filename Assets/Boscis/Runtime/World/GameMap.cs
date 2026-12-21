@@ -31,7 +31,7 @@ namespace Boscis
         protected float FogStart = 10f, FogEnd = 60f;
 
         protected Transform Geo;
-        protected Transform Dynamic;   // things that move or get interacted with (not static-batched)
+        public Transform Dynamic { get; private set; }   // things that move or get interacted with (not static-batched)
         NavMeshSurface _surface;
 
         public void Build()
@@ -182,6 +182,9 @@ namespace Boscis
             result = around;
             return false;
         }
+
+        /// <summary>Where loose things (blood, ripped-off parts, ore) go so they're cleared with the map.</summary>
+        public static Transform Loose => Game.Instance != null && Game.Instance.Map != null ? Game.Instance.Map.Dynamic : null;
 
         public static GameMap Create(string id)
         {

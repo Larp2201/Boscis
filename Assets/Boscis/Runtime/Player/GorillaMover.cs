@@ -11,7 +11,7 @@ namespace Boscis
     public class GorillaMover : MonoBehaviour
     {
         [Header("Feel")]
-        public float maxArmLength = 1.5f;
+        public float maxArmLength = 2.0f; // long arms (see PlayerRig.ArmReach)
         public float unstickDistance = 1f;
         public float boostAbove = 0.4f;      // m/s; slower throws aren't boosted
         public float jumpMultiplier = 1.25f;

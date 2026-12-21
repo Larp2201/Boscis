@@ -9,7 +9,9 @@ namespace Boscis
     {
         public const int World = 0;          // Default: everything you can climb, incl. props you can grab
         public const int Actor = 1;          // TransparentFX: bots, monsters, buttons, held items
-        public const int Player = 2;         // Ignore Raycast: the local player's body
+        public const int Player = 2;         // Ignore Raycast: the local player's hands and colliders
+        public const int MirrorOnly = 3;     // your own body: hidden from your eyes, drawn only in mirrors
+        public const int HudOnly = 5;        // UI: on-screen text, never drawn in mirrors
         public const int WorldMask = 1 << World;
         public const int ActorMask = 1 << Actor;
         public const int AllButPlayer = WorldMask | ActorMask;
@@ -90,7 +92,6 @@ namespace Boscis
         }
 
         public const string Credits = "By: Jay Mccue/Larpfx";
-        public const string WebUrl = "https://larp2201.github.io/Boscis/";
         public const string LabCode = "888213";
     }
 

@@ -130,6 +130,7 @@ namespace Boscis
             var go = Make.Shape(PrimitiveType.Sphere, null, "Chunk_" + ore, at, new Vector3(0.22f, 0.17f, 0.2f), ore == "Crystal" ? "Crystal" : ore, collider: true);
             go.transform.rotation = Random.rotation;
             go.layer = Layers.World;
+            go.transform.SetParent(GameMap.Loose, true); // cleaned up when you leave the hub
             var g = Grabbable.MakeProp(go, 0.8f);
             g.despawnAfter = 240f;
             g.Body.linearVelocity = Random.insideUnitSphere * 2f + Vector3.up * 2f;

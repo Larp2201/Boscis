@@ -78,7 +78,6 @@ jobs:
           body: |
             Boscis for Meta Quest 2 / 3.
             Install: download Boscis.apk below, then drag it onto your headset in SideQuest.
-            No install: play in the browser (PC or Quest browser) at https://larp2201.github.io/Boscis/
             By: Jay Mccue/Larpfx
           files: build/Android/*.apk
 

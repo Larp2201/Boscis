@@ -54,7 +54,7 @@ namespace Boscis
             Gore.Wound(t.parent, attach, outward.normalized, IsLimb ? 0.07f : 0.05f);
             Gore.Burst(attach, outward.normalized, IsLimb ? 70 : 45);
 
-            t.SetParent(null, true);
+            t.SetParent(GameMap.Loose, true);
             foreach (var c in GetComponents<Collider>()) Destroy(c);
             var r = GetComponentInChildren<Renderer>();
             var col = gameObject.AddComponent<SphereCollider>();

@@ -48,6 +48,7 @@ namespace Boscis
             if (!Save.Gore) return;
             if (SplatMeshes.Count == 0) for (int i = 0; i < 8; i++) SplatMeshes.Add(BuildSplatMesh(i));
             var go = new GameObject("BloodSplat");
+            go.transform.SetParent(GameMap.Loose, false);
             go.transform.position = point + normal * 0.004f;
             go.transform.rotation = Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(0, Random.Range(0f, 360f), 0);
             go.transform.localScale = Vector3.one * size;

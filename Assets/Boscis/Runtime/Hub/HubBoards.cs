@@ -155,8 +155,7 @@ namespace Boscis
             var mimic = _settings.AddButton("Mimic voice: soon", new Vector2(1.15f, 0.8f), new Vector2(2.0f, 0.38f), null);
             mimic.SetStyle("ButtonOff");
             _settings.ContentLabel("ABOUT\nBoscis v" + Application.version + "   " + Save.Credits, new Vector2(0, 0.25f), 0.075f, Gold);
-            _settings.ContentLabel("Play in your browser (PC or Quest, no install):\n" + Save.WebUrl, new Vector2(0, -0.25f), 0.065f, Soft);
-            _settings.AddButton("OPEN BROWSER VERSION", new Vector2(0, -0.68f), new Vector2(3.4f, 0.32f), () => Application.OpenURL(Save.WebUrl)).SetStyle("Button");
+            _settings.ContentLabel("VR: push the ground with your hands. Hold X for the hub.\nThe mirror in the shop shows your monkey.", new Vector2(0, -0.4f), 0.065f, Soft);
             _settings.ContentLabel("PC: WASD move, mouse look, Space jump, Shift run, click use, right-click grab,\n1 hands 2 pickaxe 3 spawn gun, Q spawn menu, H hub, Esc frees the mouse",
                                    new Vector2(0, -1.12f), 0.05f, Soft);
         }

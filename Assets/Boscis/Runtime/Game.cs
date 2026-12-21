@@ -49,6 +49,8 @@ namespace Boscis
             _hud = Make.Text(Player.Camera.transform, "", new Vector3(0, -0.12f, 0.9f), 0.032f, Color.white);
             _objective = Make.Text(Player.Camera.transform, "", new Vector3(-0.42f, 0.27f, 0.95f), 0.022f, new Color(1f, 0.92f, 0.6f), TextAnchor.UpperLeft);
             _objective.alignment = TextAlignment.Left;
+            _hud.gameObject.layer = Layers.HudOnly;
+            _objective.gameObject.layer = Layers.HudOnly;
             GoHub();
             ShowHud("Welcome to Boscis!\n" + (Player.InVR ? "Push the ground with your hands to move." : "Click to play. WASD + mouse. Esc frees the mouse."), 6f);
         }
@@ -81,9 +83,11 @@ namespace Boscis
 
         void Load(string mapId, Func<GameObject, ModeController> makeMode)
         {
-            if (Mode != null) Destroy(Mode.gameObject);
+            // Switch the old map and mode off right away (Destroy only happens at the end of the frame),
+            // so the new map's monsters can't latch onto the old map's walking grid.
+            if (Mode != null) { Mode.gameObject.SetActive(false); Destroy(Mode.gameObject); }
             Mode = null;
-            if (Map != null) Destroy(Map.gameObject);
+            if (Map != null) { Map.gameObject.SetActive(false); Destroy(Map.gameObject); }
             Map = null;
             SetObjective("");
             Player.RightGrab.Drop();

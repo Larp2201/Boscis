@@ -79,6 +79,7 @@ namespace Boscis
             Camera.clearFlags = CameraClearFlags.SolidColor;
             Camera.backgroundColor = new Color(0.55f, 0.78f, 0.95f);
             Camera.stereoTargetEye = StereoTargetEyeMask.Both;
+            Camera.cullingMask = ~(1 << Layers.MirrorOnly); // you can't see your own body (only in mirrors)
             _head.gameObject.AddComponent<AudioListener>();
             _headCollider = _head.gameObject.AddComponent<SphereCollider>();
             _headCollider.radius = 0.15f;
@@ -103,17 +104,16 @@ namespace Boscis
             Mover = gameObject.AddComponent<GorillaMover>();
             Mover.Init(Body, _headCollider, _leftTracked, _rightTracked);
 
-            // Your own monkey: face/eyes/nose hidden so they don't block your view.
+            // Your own monkey (with its face, hat and badge) is only drawn in mirrors: in first person you just see your hands.
             _bodyVisual = new GameObject("BodyVisual").transform;
             _bodyVisual.SetParent(transform, false);
-            _look = MonkeyLook.Build(_bodyVisual, true);
-            Layers.SetRecursive(_bodyVisual.gameObject, Layers.Player);
+            _look = MonkeyLook.Build(_bodyVisual, false);
 
             LeftHandVisual = MonkeyLook.BuildHand(transform, true).transform;
             RightHandVisual = MonkeyLook.BuildHand(transform, false).transform;
             _leftArm = MonkeyLook.BuildArm(transform).transform;
             _rightArm = MonkeyLook.BuildArm(transform).transform;
-            foreach (var t in new[] { LeftHandVisual, RightHandVisual, _leftArm, _rightArm })
+            foreach (var t in new[] { LeftHandVisual, RightHandVisual })
                 Layers.SetRecursive(t.gameObject, Layers.Player);
             ApplyLook();
 
@@ -125,6 +125,7 @@ namespace Boscis
             Tools.Init(this);
 
             _crosshair = Make.Text(_head, "+", new Vector3(0, 0, 0.6f), 0.025f, new Color(1, 1, 1, 0.8f));
+            _crosshair.gameObject.layer = Layers.HudOnly;
             Save.Profile.Changed += ApplyLook;
             Application.onBeforeRender += ReadTracking;
             InVR = !XRInputs.VRActive;
@@ -146,6 +147,10 @@ namespace Boscis
             var limb = IsMonster ? Palette.Mat("Brute") : _look.FurMaterial;
             foreach (var t in new[] { LeftHandVisual, RightHandVisual, _leftArm, _rightArm })
                 foreach (var r in t.GetComponentsInChildren<Renderer>()) r.sharedMaterial = limb;
+            // New hats/glasses are created by Apply, so re-tag the body (and arms) as mirror-only every time.
+            Layers.SetRecursive(_bodyVisual.gameObject, Layers.MirrorOnly);
+            Layers.SetRecursive(_leftArm.gameObject, Layers.MirrorOnly);
+            Layers.SetRecursive(_rightArm.gameObject, Layers.MirrorOnly);
         }
 
         // ---------------------------------------------------------------- update
@@ -312,14 +317,26 @@ namespace Boscis
             }
             if (XRInputs.HasEverTracked(XRNode.LeftHand))
             {
-                _leftTracked.localPosition = XRInputs.Position(XRNode.LeftHand);
+                _leftTracked.localPosition = LongArm(XRInputs.Position(XRNode.LeftHand));
                 _leftTracked.localRotation = XRInputs.Rotation(XRNode.LeftHand);
             }
             if (XRInputs.HasEverTracked(XRNode.RightHand))
             {
-                _rightTracked.localPosition = XRInputs.Position(XRNode.RightHand);
+                _rightTracked.localPosition = LongArm(XRInputs.Position(XRNode.RightHand));
                 _rightTracked.localRotation = XRInputs.Rotation(XRNode.RightHand);
             }
+        }
+
+        /// <summary>
+        /// Long monkey arms: your hands reach <see cref="ArmReach"/> times as far from your head as your real hands do,
+        /// so the floor is easy to reach without bending down.
+        /// </summary>
+        public const float ArmReach = 1.35f;
+
+        Vector3 LongArm(Vector3 hand)
+        {
+            Vector3 head = _head.localPosition;
+            return head + (hand - head) * ArmReach;
         }
 
         /// <summary>Move the player so their head ends up over <paramref name="feet"/>, facing <paramref name="yaw"/>.</summary>
