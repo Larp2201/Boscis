@@ -125,14 +125,16 @@ jobs:
 
       - name: Package the site
         run: |
-          ls -la build/WebGL/Boscis
-          touch build/WebGL/Boscis/.nojekyll
+          mkdir -p site
+          cp -r build/WebGL/Boscis/. site/
+          touch site/.nojekyll
+          ls -la site site/Build
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/WebGL/Boscis
+          path: site
 
       - name: Publish to GitHub Pages
         uses: actions/deploy-pages@v4
