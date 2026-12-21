@@ -77,7 +77,7 @@ namespace Boscis
             foreach (float x in new[] { -7f, 7f }) { Prop("Bench", new Vector3(x, 0, 3.4f), 180); Prop("Bench", new Vector3(x, 0, -3.4f), 0); }
             var rng = new System.Random(3);
             for (int i = 0; i < 26; i++) Deco("Litter", new Vector3(rng.Next(-30, 31), 0.012f + (i % 2) * F2, (i % 2 == 0 ? rng.Next(-5, 6) : rng.Next(4, 6))), new Vector3(0.2f + (float)rng.NextDouble() * 0.4f, 0.01f, 0.25f), i % 3 == 0 ? "Belly" : i % 3 == 1 ? "Concrete" : "Leaf", rng.Next(90));
-            for (int i = 0; i < 12; i++) { float x = -24f + i * 4.4f; Deco("Ivy", new Vector3(x, F2 - 0.9f - (i % 3) * 0.3f, (i % 2 == 0 ? 1 : -1) * 2.96f), new Vector3(0.5f + (i % 3) * 0.4f, 1.3f + (i % 3) * 0.6f, 0.06f), "Jungle"); }
+            for (int i = 0; i < 12; i++) { var fern = Prop("Fern", new Vector3(-24f + i * 4.4f, F2 + 0.02f, (i % 2 == 0 ? 1 : -1) * 2.8f), i * 50, false); fern.transform.localScale = Vector3.one * (0.8f + (i % 3) * 0.3f); } // growing over the edge
 
             Spawn = new Pose(new Vector3(0, 0, -4.6f), Quaternion.identity);
             RunnerSpawns.AddRange(new[] { new Vector3(-4, 0, 4.6f), new Vector3(5, 0, 4.6f), new Vector3(-10, 0, -4.6f), new Vector3(10, 0, -4.6f), new Vector3(-15, 0, 4.6f), new Vector3(15, 0, 4.6f), new Vector3(-10, F2, 4.5f), new Vector3(10, F2, -4.5f), new Vector3(0, F2, 0), new Vector3(-27.5f, F2, 4f) });

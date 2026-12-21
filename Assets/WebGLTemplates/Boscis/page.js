@@ -121,12 +121,16 @@
   s.onerror = function () { note.textContent = "Couldn't download the game. Check your internet and reload the page."; };
   s.onload = function () {
     createUnityInstance(canvas, config, function (p) { bar.style.width = Math.round(p * 100) + '%'; }).then(function (g) {
-      game = window.unityInstance = g;
+      window.unityInstance = g;
+      if (window.boscisReady) open(g); else { note.textContent = 'Waking up the monkeys...'; document.addEventListener('boscisReady', function () { open(g); }, { once: true }); }
+    }).catch(function (m) { note.textContent = 'The game could not start: ' + m; });
+  };
+  function open(g) {
+      game = g;
       bar.parentNode.style.visibility = 'hidden';
       note.textContent = 'How do you want to play?';
       $('pc').disabled = $('phone').disabled = false;
       headsetNote();
-    }).catch(function (m) { note.textContent = 'The game could not start: ' + m; });
-  };
+  }
   document.body.appendChild(s);
 })();

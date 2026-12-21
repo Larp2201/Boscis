@@ -12,6 +12,9 @@ var BoscisLib = {
     return Bos.ctx;
   },
 
+  // The first frame is done: the page may let people in now.
+  BoscisReady: function () { window.boscisReady = true; document.dispatchEvent(new CustomEvent('boscisReady')); },
+
   // ---- rooms between tabs
   BoscisChannelOpen: function (namePtr) {
     if (typeof BroadcastChannel === 'undefined') return 0;

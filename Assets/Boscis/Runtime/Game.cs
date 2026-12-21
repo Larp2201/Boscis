@@ -80,7 +80,16 @@ namespace Boscis
             Make.AlwaysOnTop(_objective);
             GoHub();
             ShowHud("Welcome to Boscis!\n" + (Player.InVR ? "Push the ground with your hands to move." : Controls.Phone ? "Left thumb walks, right thumb looks. Tap buttons to press them." : "Click to play. WASD + mouse. Esc frees the mouse."), 6f);
+            StartCoroutine(SayReady());
+        }
+
+        /// <summary>The web page keeps its buttons off until the first picture is on screen: before that nothing here (or in WebXR) can take orders.</summary>
+        System.Collections.IEnumerator SayReady()
+        {
+            yield return null;
+            yield return null;
             Debug.Log("[Boscis] ready");
+            Page.Ready();
         }
 
         // ------------------------------------------------------------ maps and modes (host)
@@ -353,9 +362,21 @@ namespace Boscis
 
         public void SetObjective(string text) { if (_objective != null && _objective.text != text) _objective.text = text; }
 
+        /// <summary>Round info: top left of the screen, or a bit further in for a headset, where corners are hard to read.</summary>
+        void PlaceObjective()
+        {
+            if (_objective == null) return;
+            if (Player.InVR) { _objective.transform.localPosition = new Vector3(-0.42f, 0.27f, 0.95f); return; }
+            const float z = 0.95f;
+            float h = Mathf.Tan(Player.Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * z;
+            _objective.transform.localPosition = new Vector3(-h * Player.Camera.aspect + 0.04f, h - 0.035f, z);
+            _objective.transform.localScale = Vector3.one * (Player.Camera.aspect > 1f ? 1.45f : 1f);
+        }
+
         void Update()
         {
             Save.Tick();
+            PlaceObjective();
             if (_hudTimer > 0f)
             {
                 _hudTimer -= Time.deltaTime;

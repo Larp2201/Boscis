@@ -15,8 +15,8 @@ namespace Boscis
             Indoors = true;
             AllowPickaxe = true;
             Sky = new Color(0.03f, 0.025f, 0.02f);
-            Ambient = new Color(0.4f, 0.35f, 0.31f);
-            SunIntensity = 0.12f;
+            Ambient = new Color(0.62f, 0.55f, 0.48f);
+            SunIntensity = 0.3f;
             Clouds = 0f;
             Fog = true;
             FogColor = new Color(0.07f, 0.055f, 0.045f);
@@ -91,7 +91,7 @@ namespace Boscis
 
             Color warm = new Color(1f, 0.72f, 0.38f);
             foreach (var p in new[] { new Vector3(-15.8f, 3.2f, 2f), new Vector3(4f, 3.2f, 15.8f), new Vector3(11f, 7.3f, -8.2f), new Vector3(28f, 3.4f, 10f) })
-            { Deco("Lantern", p, new Vector3(0.28f, 0.4f, 0.28f), "NightGlow"); Lamp(p + Vector3.down * 0.2f, warm, 17f, 2.2f); }
+            { Deco("Lantern", p, new Vector3(0.28f, 0.4f, 0.28f), "NightGlow"); Lamp(p + Vector3.down * 0.2f, warm, 20f, 3.2f); }
             foreach (var p in new[] { new Vector3(-21.6f, 6.4f, -4f), new Vector3(0, 9.6f, 21.6f), new Vector3(25f, 3.4f, -19.7f), new Vector3(3.5f, 6f, 3.5f) }) Deco("Lantern", p, new Vector3(0.28f, 0.4f, 0.28f), "NightGlow");
             foreach (var p in new[] { new Vector3(-21f, 0.4f, 12f), new Vector3(33f, 0.5f, 0f), new Vector3(-3.6f, 0.3f, -4f) }) Deco("CrystalGlow", p, new Vector3(0.2f, 0.7f, 0.2f), "Crystal");
 

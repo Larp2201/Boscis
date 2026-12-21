@@ -67,8 +67,9 @@ namespace Boscis
             int plank = 32;
             int row = y / plank;
             float grain = Mathf.Sin((x + row * 37) * 0.15f + Noise(x, y, 0.05f, row) * 6f) * 0.06f;
-            bool gap = y % plank == 0 || (x + row * 53) % 128 == 0;
-            return gap ? 0.55f : 0.86f + grain + (Hash(row, 0, 5) - 0.5f) * 0.12f;
+            if (y % plank == 0) return 0.6f;                      // between boards
+            if ((x + row * 53) % 128 == 0 && row % 2 == 0) return 0.76f; // where a board ends, barely visible: long planks, not bricks
+            return 0.9f + grain + (Hash(row, 0, 5) - 0.5f) * 0.12f;
         }
 
         static float Brick(int x, int y)

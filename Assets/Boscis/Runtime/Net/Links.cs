@@ -141,7 +141,10 @@ namespace Boscis
         [DllImport("__Internal")] static extern void BoscisMicStop();
         [DllImport("__Internal")] static extern int BoscisMicRead(float[] into, int count);
         [DllImport("__Internal")] static extern void BoscisVoicePlay(int who, float[] data, int count, float volume, float pan, float pitch);
+        [DllImport("__Internal")] static extern void BoscisReady();
         public const bool Here = true;
+        /// <summary>Tell the page that the buttons may work now.</summary>
+        public static void Ready() => BoscisReady();
         public static bool Open(string name) => BoscisChannelOpen(name) != 0;
         public static void Close() => BoscisChannelClose();
         public static void Send(byte[] d) => BoscisChannelSend(d, d.Length);
@@ -152,6 +155,7 @@ namespace Boscis
         public static void Play(int who, float[] d, int count, float volume, float pan, float pitch) => BoscisVoicePlay(who, d, count, volume, pan, pitch);
 #else
         public const bool Here = false;
+        public static void Ready() { }
         public static bool Open(string name) => false;
         public static void Close() { }
         public static void Send(byte[] d) { }
