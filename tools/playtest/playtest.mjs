@@ -1,5 +1,5 @@
 // Plays the browser build like a person would: PC, phone, a pretend Quest 3 headset, and two players in one room.
-//   node tools/playtest/playtest.mjs <folder with the built site> [pc,maps,modes,phone,vr,online]
+//   node tools/playtest/playtest.mjs <folder with the built site> [pc,maps,modes,phone,vr,online, or a share like maps:0]
 // Pictures land in tools/.out/playtest. With PRINT_SHOTS=1 they're also printed into the log as text (IMG lines), so they
 // can be looked at from places that can only read the log: see tools/playtest/shots.py.
 import { chromium, devices } from 'playwright';
@@ -10,6 +10,8 @@ import { createRequire } from 'node:module';
 
 const root = path.resolve(process.argv[2] || 'site');
 const parts = (process.argv[3] || 'pc,maps,modes,phone,vr,online').split(',');
+// "maps:1" is every map of the second share, so several machines can split the work.
+const share = (name, of) => { const p = parts.find((x) => x.startsWith(name + ':')); return (list) => p ? list.filter((_, i) => i % of === +p.split(':')[1]) : list; };
 const out = path.resolve('tools/.out/playtest');
 fs.mkdirSync(out, { recursive: true });
 const iwerDir = path.dirname(createRequire(import.meta.url).resolve('iwer/package.json'));
@@ -82,7 +84,7 @@ class Player {
 }
 
 async function part(name, run) {
-  if (!parts.includes(name)) return;
+  if (!parts.some((x) => x.split(':')[0] === name)) return;
   console.log(`\n==== ${name}`);
   try { await run(); } catch (e) { check(name + ' ran to the end', false, String(e && e.stack || e).slice(0, 600)); }
 }
@@ -115,7 +117,7 @@ await part('maps', async () => {
     mineshaft: ['', '-19,4,8,110'], mall: ['', '0,4.5,-1.5,70'], moonbase: ['14,0,-22,320', ''], treehouse: ['', '17,6.4,3,300'],
     rooftops: ['', '22,4,20,220'], pirateship: ['', '20,0.6,-9,300'], chessboard: ['', '-14,0,-14,45'], saloon: ['', '4,0,-5,320'],
   };
-  for (const [map, at] of Object.entries(views)) {
+  for (const [map, at] of share('maps', 2)(Object.entries(views))) {
     await p.send('DevMap', map);
     const r = await p.until(`${map} loads`, (x) => x.map === map);
     await wait(1500);
@@ -129,7 +131,7 @@ await part('maps', async () => {
 await part('modes', async () => {
   const p = await getPc();
   const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Sandbox,moonbase', 'Story'];
-  for (const m of list) {
+  for (const m of share('modes', 3)(list)) {
     if (m === 'Story') await p.send('DevStory', 1); else await p.send('DevMode', m);
     const [mode, map] = m.split(',');
     let r = await p.until(`${m} starts`, (x) => (x.phase === 'Countdown' || x.phase === 'Playing') && x.mode >= 0 && (!map || x.map === map));

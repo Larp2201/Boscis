@@ -10,8 +10,13 @@ on:
       - "Signing/**"
       - ".github/workflows/build.yml"
   workflow_dispatch:
+    inputs:
+      site_run:
+        description: "Only playtest: number (id) of an earlier run whose browser build to use"
+        default: ""
 
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -23,6 +28,7 @@ concurrency:
 jobs:
   quest:
     name: Quest APK
+    needs: web # one after the other: two jobs asking for the one Unity licence at once can lose it
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -84,6 +90,7 @@ jobs:
 
   web:
     name: Browser version (PC + Quest browser)
+    if: ${{ !inputs.site_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -137,16 +144,23 @@ jobs:
           include-hidden-files: true
 
   playtest:
-    name: Automatic playtest
+    name: Playtest (${{ matrix.part }})
     needs: web
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+    if: ${{ !cancelled() && (needs.web.result == 'success' || inputs.site_run) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: # side by side, so it's over sooner
+        part: ["pc,phone", "vr", "online", "maps:0", "maps:1", "modes:0", "modes:1", "modes:2"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: site
           path: site
+          run-id: ${{ inputs.site_run || github.run_id }}
+          github-token: ${{ github.token }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -158,11 +172,11 @@ jobs:
       - name: Play it (PC, phone, VR, two players)
         env:
           PRINT_SHOTS: "1"
-        run: node tools/playtest/playtest.mjs site
+        run: node tools/playtest/playtest.mjs site '${{ matrix.part }}'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playtest-pictures
+          name: playtest-pictures-${{ strategy.job-index }}
           path: tools/.out/playtest
           include-hidden-files: true
 
