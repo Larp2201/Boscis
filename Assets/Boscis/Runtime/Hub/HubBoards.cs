@@ -156,7 +156,7 @@ namespace Boscis
             mimic.SetStyle("ButtonOff");
             _settings.ContentLabel("ABOUT\nBoscis v" + Application.version + "   " + Save.Credits, new Vector2(0, 0.25f), 0.075f, Gold);
             _settings.ContentLabel("VR: push the ground with your hands. Hold X for the hub.\nThe mirror in the shop shows your monkey.", new Vector2(0, -0.4f), 0.065f, Soft);
-            _settings.ContentLabel("PC: WASD move, mouse look, Space jump, Shift run, click use, right-click grab,\n1 hands 2 pickaxe 3 spawn gun, Q spawn menu, H hub, Esc frees the mouse",
+            _settings.ContentLabel("PC: WASD move, mouse or arrow keys look, Space jump, Shift run, click use, right-click grab,\n1 hands 2 pickaxe 3 spawn gun, Q spawn menu, H hub, Esc frees the mouse",
                                    new Vector2(0, -1.12f), 0.05f, Soft);
         }
 

@@ -174,6 +174,7 @@ namespace Boscis.EditorTools
                 if (Directory.Exists(src))
                 {
                     CopyDir(src, dst);
+                    PatchTemplate(Path.Combine(dst, "index.html"));
                     AssetDatabase.Refresh();
                     PlayerSettings.WebGL.template = "PROJECT:" + WebTemplate;
                     Log("WebXR template: " + WebTemplate);
@@ -181,6 +182,31 @@ namespace Boscis.EditorTools
                 else Log("WebXR template folder missing: " + src);
             }
             else Log("WebXR package not found - building without the VR button");
+        }
+
+        /// <summary>
+        /// If the browser refuses to capture the mouse (pointer lock), Unity's page treats the refusal as a crash and
+        /// stops the game. This little script, loaded before Unity, swallows just that error.
+        /// </summary>
+        static void PatchTemplate(string indexPath)
+        {
+            if (!File.Exists(indexPath)) { Log("Template index.html not found: " + indexPath); return; }
+            string html = File.ReadAllText(indexPath);
+            const string marker = "<!-- boscis-pointerlock-guard -->";
+            if (html.Contains(marker)) return;
+            string guard = marker + @"
+    <script>
+      (function () {
+        function isPointerLock(x) { var s = String((x && (x.message || x.name)) || x || ''); return /pointer ?lock/i.test(s) || /WrongDocumentError/.test(s); }
+        window.addEventListener('unhandledrejection', function (e) { if (isPointerLock(e.reason)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+        window.addEventListener('error', function (e) { if (isPointerLock(e.error || e.message)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+      })();
+    </script>
+";
+            int head = html.IndexOf("<head>", System.StringComparison.OrdinalIgnoreCase);
+            html = head >= 0 ? html.Insert(head + 6, "\n    " + guard) : guard + html;
+            File.WriteAllText(indexPath, html);
+            Log("Patched web page: pointer lock refusals no longer stop the game");
         }
 
         static void CopyDir(string src, string dst)

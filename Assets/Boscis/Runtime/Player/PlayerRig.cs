@@ -233,6 +233,17 @@ namespace Boscis
                 transform.Rotate(0, m.x, 0, Space.World);
                 _pitch = Mathf.Clamp(_pitch - m.y, -85f, 85f);
             }
+            // Arrow keys turn and look too (works even when the browser won't capture the mouse).
+            if (!Computer.Typing)
+            {
+                float turn = 0f, look = 0f;
+                if (Keys.Held(KeyCode.LeftArrow)) turn -= 1f;
+                if (Keys.Held(KeyCode.RightArrow)) turn += 1f;
+                if (Keys.Held(KeyCode.UpArrow)) look -= 1f;
+                if (Keys.Held(KeyCode.DownArrow)) look += 1f;
+                transform.Rotate(0, turn * 110f * Time.deltaTime, 0, Space.World);
+                _pitch = Mathf.Clamp(_pitch + look * 80f * Time.deltaTime, -85f, 85f);
+            }
             _head.localPosition = new Vector3(0, DesktopEye, 0);
             _head.localRotation = Quaternion.Euler(_pitch, 0, 0);
 
