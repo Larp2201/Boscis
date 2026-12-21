@@ -289,6 +289,9 @@ namespace Boscis
             _rightTracked.localRotation = handRot;
         }
 
+        /// <summary>Testing helper: set the PC look-up/down angle.</summary>
+        public void DevPitch(float pitch) => _pitch = Mathf.Clamp(pitch, -85f, 85f);
+
         /// <summary>PC: throw a punch with the right hand (used for catching, poking, hitting).</summary>
         public void Punch() => _punch = 1f;
 

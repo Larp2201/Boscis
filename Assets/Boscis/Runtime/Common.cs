@@ -150,16 +150,23 @@ namespace Boscis
         static Material _textMat;
         /// <summary>
         /// Unity's font material draws text on top of everything (that's why you could read boards through walls).
-        /// This copy is depth-tested, so walls hide it.
+        /// Our own WorldText shader is depth-tested, so walls hide it.
         /// </summary>
         public static Material TextMaterial
         {
             get
             {
                 if (_textMat != null) return _textMat;
-                _textMat = new Material(Font.material) { name = "WorldText" };
-                _textMat.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.LessEqual);
-                _textMat.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.LessEqual);
+                var shader = Resources.Load<Shader>("Shaders/WorldText");
+                if (shader == null || !shader.isSupported)
+                {
+                    Debug.LogWarning("[Boscis] WorldText shader missing, falling back to Unity's font material");
+                    return _textMat = Font.material;
+                }
+                _textMat = new Material(shader) { name = "WorldText" };
+                _textMat.mainTexture = Font.material.mainTexture;
+                // The font's texture is rebuilt when new letters are needed: keep pointing at the current one.
+                UnityEngine.Font.textureRebuilt += f => { if (f == Font && _textMat != null) _textMat.mainTexture = Font.material.mainTexture; };
                 return _textMat;
             }
         }

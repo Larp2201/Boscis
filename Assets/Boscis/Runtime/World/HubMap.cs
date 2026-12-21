@@ -19,7 +19,9 @@ namespace Boscis
             for (int i = 0; i < 14; i++)
             {
                 float a = i / 14f * Mathf.PI * 2f;
-                Prop("Tree", new Vector3(Mathf.Cos(a) * 27f, -0.2f, Mathf.Sin(a) * 27f + 3f), i * 47, true);
+                var at = new Vector3(Mathf.Cos(a) * 27f, -0.2f, Mathf.Sin(a) * 27f + 3f);
+                if (at.z < -19f) continue; // no trees growing into the hill in front of the mine
+                Prop("Tree", at, i * 47, true);
             }
             Prop("Bench", new Vector3(-5, 0, -12), 0, true);
             Prop("Bench", new Vector3(5, 0, -12), 0, true);

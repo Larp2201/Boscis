@@ -158,6 +158,31 @@ namespace Boscis
             }
         }
 
+        // ------------------------------------------------------------ testing helpers
+        // Only reachable from the browser's developer console, e.g.
+        //   unityInstance.SendMessage('Boscis', 'DevTeleport', '17,0,-3,0')
+        // They let the PC test version jump straight to things instead of walking there.
+
+        public void DevTeleport(string args)
+        {
+            var p = args.Split(',');
+            if (p.Length < 3) return;
+            float x = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture);
+            float y = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
+            float z = float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture);
+            float yaw = p.Length > 3 ? float.Parse(p[3], System.Globalization.CultureInfo.InvariantCulture) : 0f;
+            Player.Teleport(new Vector3(x, y, z), yaw);
+        }
+
+        public void DevLook(string pitch) => Player.DevPitch(float.Parse(pitch, System.Globalization.CultureInfo.InvariantCulture));
+        public void DevStory(string level) => StartStory(int.Parse(level));
+        public void DevMode(string modeAndMap)
+        {
+            var p = modeAndMap.Split(',');
+            if (Enum.TryParse(p[0], out GameMode m)) StartMode(m, p.Length > 1 ? p[1] : "school");
+        }
+        public void DevHub(string _) => GoHub();
+
         void OnApplicationPause(bool paused) { if (paused) Save.Flush(); }
         void OnApplicationQuit() => Save.Flush();
     }
