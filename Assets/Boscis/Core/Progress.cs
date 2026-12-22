@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Boscis.Core
 {
-    public enum Slot { Hat, Face }
+    public enum Slot { Hat, Face, Pickaxe, Bag, Ability, Monster }
 
     public sealed class ShopItem
     {
@@ -14,12 +14,20 @@ namespace Boscis.Core
         public int Price { get; }
         public Slot Slot { get; }
         public bool VipOnly { get; }
-        public ShopItem(string id, string name, int price, Slot slot, bool vipOnly = false)
+        /// <summary>The player level you need before you can buy it.</summary>
+        public int Level { get; }
+        public string Tip { get; }
+        /// <summary>Which ability or monster this unlocks.</summary>
+        public int Index { get; }
+        public ShopItem(string id, string name, int price, Slot slot, int level = 1, bool vipOnly = false, string tip = "", int index = 0)
         {
-            Id = id; Name = name; Price = price; Slot = slot; VipOnly = vipOnly;
+            Id = id; Name = name; Price = price; Slot = slot; VipOnly = vipOnly; Level = level; Tip = tip; Index = index;
         }
+        /// <summary>Everybody starts with the free things.</summary>
+        public bool Free => Price == 0;
     }
 
+    /// <summary>Everything the shop sells. Price 0 = you start with it.</summary>
     public static class ShopCatalog
     {
         public static readonly IReadOnlyList<ShopItem> All = new[]
@@ -27,12 +35,62 @@ namespace Boscis.Core
             new ShopItem("HatParty", "Party Hat", 25, Slot.Hat),
             new ShopItem("HatBeanie", "Beanie", 40, Slot.Hat),
             new ShopItem("HatCowboy", "Cowboy Hat", 75, Slot.Hat),
+            new ShopItem("HatMiner", "Mining Helmet", 90, Slot.Hat),
             new ShopItem("HatPropeller", "Propeller Cap", 120, Slot.Hat),
-            new ShopItem("Glasses", "Sunglasses", 60, Slot.Face),
+            new ShopItem("HatTop", "Top Hat", 140, Slot.Hat),
+            new ShopItem("HatWizard", "Wizard Hat", 180, Slot.Hat),
+            new ShopItem("HatViking", "Viking Helmet", 220, Slot.Hat),
             new ShopItem("HatCrown", "Gold Crown", 500, Slot.Hat, vipOnly: true),
+            new ShopItem("MaskBandit", "Bandit Mask", 50, Slot.Face),
+            new ShopItem("Glasses", "Sunglasses", 60, Slot.Face),
+            new ShopItem("MaskHockey", "Hockey Mask", 120, Slot.Face),
+            new ShopItem("MaskTiki", "Tiki Mask", 160, Slot.Face),
+            new ShopItem("MaskSkull", "Skull Mask", 200, Slot.Face),
+            new ShopItem("MaskRobot", "Robot Mask", 260, Slot.Face),
+            new ShopItem("PickWood", "Old Pickaxe", 0, Slot.Pickaxe, tip: "Hits for 1", index: 1),
+            new ShopItem("PickIron", "Iron Pickaxe", 150, Slot.Pickaxe, tip: "Hits for 2", index: 2),
+            new ShopItem("PickGold", "Gold Pickaxe", 400, Slot.Pickaxe, 3, tip: "Hits for 3", index: 3),
+            new ShopItem("PickCrystal", "Crystal Pickaxe", 900, Slot.Pickaxe, 5, tip: "Hits for 5", index: 5),
+            new ShopItem("BagSmall", "Ore Bag", 0, Slot.Bag, tip: "Holds 10", index: 10),
+            new ShopItem("BagBig", "Big Ore Bag", 250, Slot.Bag, 2, tip: "Holds 25", index: 25),
+            new ShopItem("AbilityBananaGun", "Banana Gun", 0, Slot.Ability, tip: "6 seconds of a gun that shoots bananas", index: (int)Ability.BananaGun),
+            new ShopItem("AbilityParry", "Parry", 120, Slot.Ability, 2, tip: "Sends the next hit straight back", index: (int)Ability.Parry),
+            new ShopItem("AbilitySpeed", "Super Speed", 220, Slot.Ability, 3, tip: "4 seconds of being way too fast", index: (int)Ability.SuperSpeed),
+            new ShopItem("AbilityStrength", "Super Strength", 350, Slot.Ability, 4, tip: "4 seconds of punches that send people flying", index: (int)Ability.SuperStrength),
+            Beast(MonsterKind.Brute, 0, 1), Beast(MonsterKind.Crawler, 120, 1), Beast(MonsterKind.Mimic, 200, 2), Beast(MonsterKind.BunBun, 250, 2),
+            Beast(MonsterKind.Wilt, 320, 3), Beast(MonsterKind.Swarm, 400, 3), Beast(MonsterKind.Statue, 550, 4), Beast(MonsterKind.OreGolem, 700, 5),
         };
 
+        static ShopItem Beast(MonsterKind k, int price, int level)
+        {
+            var m = Monsters.Get(k);
+            return new ShopItem("Monster" + k, m.Name, price, Slot.Monster, level, tip: m.Tip, index: (int)k);
+        }
+
         public static ShopItem Get(string id) => All.FirstOrDefault(i => i.Id == id);
+        public static IEnumerable<ShopItem> Of(Slot s) => All.Where(i => i.Slot == s);
+        public static ShopItem For(Ability a) => All.First(i => i.Slot == Slot.Ability && i.Index == (int)a);
+        public static ShopItem For(MonsterKind k) => All.FirstOrDefault(i => i.Slot == Slot.Monster && i.Index == (int)k);
+    }
+
+    /// <summary>Player levels: quests give XP, and you can buy the next level with coins from the mine.</summary>
+    public static class Levels
+    {
+        public const int Max = 50;
+        public const int QuestXp = 100;
+
+        /// <summary>XP needed to reach a level: 0, 100, 300, 600, 1000... (each one needs 100 more than the last).</summary>
+        public static int XpFor(int level) => Math.Max(0, level - 1) * level * 50;
+
+        public static int Of(int xp)
+        {
+            int level = 1;
+            while (level < Max && xp >= XpFor(level + 1)) level++;
+            return level;
+        }
+
+        /// <summary>What the next level costs in coins.</summary>
+        public static int Price(int level) => 75 * level;
     }
 
     /// <summary>Everything that's saved between sessions.</summary>
@@ -49,7 +107,11 @@ namespace Boscis.Core
         public bool Gore = true;
         public int StoryUnlocked = 1;            // highest story level you can play (1..3)
         public int StoryCompleted;               // highest finished
-        public int MiningXp;
+        public int MiningXp;                     // from before levels came from quests; counted once (see Profile)
+        public int Xp;                           // player level: Levels.Of(Xp)
+        public int Format;                       // which version of the game last looked at this save
+        public string Pickaxe = "PickWood";
+        public string Bag = "BagSmall";
         public int Ability;                      // which PvP ability you use
         public int Monster;                      // which monster you play in Be the Monster
         public bool Shadows = true;
@@ -63,7 +125,7 @@ namespace Boscis.Core
         public bool[] QuestClaimed = new bool[3];
     }
 
-    public enum BuyResult { Bought, AlreadyOwned, NotEnoughBananas, VipOnly, Unknown }
+    public enum BuyResult { Bought, AlreadyOwned, NotEnoughBananas, VipOnly, LevelTooLow, Unknown }
 
     /// <summary>Bananas, shop, equipping and the colour code: rules only, no Unity.</summary>
     public sealed class Profile
@@ -71,7 +133,76 @@ namespace Boscis.Core
         public SaveData Data { get; }
         public event Action Changed;
 
-        public Profile(SaveData data) { Data = data ?? new SaveData(); }
+        public Profile(SaveData data) { Data = data ?? new SaveData(); Upgrade(); }
+
+        /// <summary>Saves from before the shop sold abilities and monsters: keep everything they could already use.</summary>
+        void Upgrade()
+        {
+            if (Data.Owned == null) Data.Owned = new List<string>();
+            if (Data.Format < 1)
+            {
+                Data.Xp = Math.Max(Data.Xp, Data.MiningXp);
+                int old = Levels.Of(Data.MiningXp);
+                if (old >= 2) Give(ShopCatalog.For(Ability.Parry));
+                if (old >= 3) Give(ShopCatalog.For(Ability.SuperSpeed));
+                if (old >= 4) Give(ShopCatalog.For(Ability.SuperStrength));
+                Data.Format = 1;
+            }
+            // Never point at something that isn't yours (or isn't there any more).
+            if (!Has(Slot.Ability, Data.Ability)) Data.Ability = (int)Ability.BananaGun;
+            if (!Has(Slot.Monster, Data.Monster)) Data.Monster = (int)MonsterKind.Brute;
+            if (!Owns(Data.Pickaxe)) Data.Pickaxe = "PickWood";
+            if (!Owns(Data.Bag)) Data.Bag = "BagSmall";
+        }
+
+        void Give(ShopItem i) { if (i != null && !i.Free && !Data.Owned.Contains(i.Id)) Data.Owned.Add(i.Id); }
+        bool Has(Slot slot, int index) => ShopCatalog.Of(slot).Any(i => i.Index == index && Owns(i.Id));
+
+        public int Level => Levels.Of(Data.Xp);
+        public bool Has(Ability a) => Has(Slot.Ability, (int)a);
+        public bool Has(MonsterKind k) => Has(Slot.Monster, (int)k);
+        /// <summary>How hard your pickaxe hits and how much ore your bag holds.</summary>
+        public int PickPower => ShopCatalog.Get(Data.Pickaxe).Index;
+        public int BagSize => ShopCatalog.Get(Data.Bag).Index;
+
+        /// <summary>Returns true if that was enough for a new level.</summary>
+        public bool AddXp(int xp)
+        {
+            if (xp <= 0) return false;
+            int before = Level;
+            Data.Xp = Math.Min(Levels.XpFor(Levels.Max), Data.Xp + xp);
+            Changed?.Invoke();
+            return Level > before;
+        }
+
+        /// <summary>Pay for the next level. What you already earned towards it isn't lost: you only pay for the part that's missing.</summary>
+        public BuyResult BuyLevel()
+        {
+            if (Level >= Levels.Max) return BuyResult.AlreadyOwned;
+            if (!Spend(NextLevelPrice)) return BuyResult.NotEnoughBananas;
+            Data.Xp = Levels.XpFor(Level + 1);
+            Changed?.Invoke();
+            return BuyResult.Bought;
+        }
+
+        public int NextLevelPrice
+        {
+            get
+            {
+                int l = Level, from = Levels.XpFor(l), to = Levels.XpFor(l + 1);
+                return Math.Max(1, (int)Math.Ceiling(Levels.Price(l) * (to - Data.Xp) / (double)(to - from)));
+            }
+        }
+
+        /// <summary>The admin room's big button: everything in the shop, every story level and level 50.</summary>
+        public void UnlockAll()
+        {
+            Data.Vip = true;
+            foreach (var i in ShopCatalog.All) Give(i);
+            Data.Xp = Levels.XpFor(Levels.Max);
+            Data.StoryUnlocked = 3;
+            Changed?.Invoke();
+        }
 
         public void AddBananas(int amount)
         {
@@ -88,7 +219,11 @@ namespace Boscis.Core
             return true;
         }
 
-        public bool Owns(string id) => Data.Owned.Contains(id);
+        public bool Owns(string id)
+        {
+            var i = ShopCatalog.Get(id);
+            return i != null && (i.Free || Data.Owned.Contains(id));
+        }
 
         public BuyResult Buy(string id)
         {
@@ -96,19 +231,41 @@ namespace Boscis.Core
             if (item == null) return BuyResult.Unknown;
             if (Owns(id)) return BuyResult.AlreadyOwned;
             if (item.VipOnly && !Data.Vip) return BuyResult.VipOnly;
+            if (Level < item.Level) return BuyResult.LevelTooLow;
             if (!Spend(item.Price)) return BuyResult.NotEnoughBananas;
             Data.Owned.Add(id);
             Changed?.Invoke();
             return BuyResult.Bought;
         }
 
-        /// <summary>Equip an owned item, or take it off if it's already on.</summary>
+        /// <summary>Is this what you're wearing or using?</summary>
+        public bool Using(ShopItem i)
+        {
+            switch (i.Slot)
+            {
+                case Slot.Hat: return Data.Hat == i.Id;
+                case Slot.Face: return Data.Face == i.Id;
+                case Slot.Pickaxe: return Data.Pickaxe == i.Id;
+                case Slot.Bag: return Data.Bag == i.Id;
+                case Slot.Ability: return Data.Ability == i.Index;
+                default: return Data.Monster == i.Index;
+            }
+        }
+
+        /// <summary>Use something you own. Hats and masks come off again if they're already on.</summary>
         public bool ToggleEquip(string id)
         {
             var item = ShopCatalog.Get(id);
             if (item == null || !Owns(id)) return false;
-            if (item.Slot == Slot.Hat) Data.Hat = Data.Hat == id ? "" : id;
-            else Data.Face = Data.Face == id ? "" : id;
+            switch (item.Slot)
+            {
+                case Slot.Hat: Data.Hat = Data.Hat == id ? "" : id; break;
+                case Slot.Face: Data.Face = Data.Face == id ? "" : id; break;
+                case Slot.Pickaxe: Data.Pickaxe = id; break;
+                case Slot.Bag: Data.Bag = id; break;
+                case Slot.Ability: Data.Ability = item.Index; break;
+                default: Data.Monster = item.Index; break;
+            }
             Changed?.Invoke();
             return true;
         }
@@ -147,8 +304,6 @@ namespace Boscis.Core
 
         public void UnlockAllStory() { Data.StoryUnlocked = 3; Changed?.Invoke(); }
 
-        public void AddMiningXp(int xp) { if (xp > 0) { Data.MiningXp += xp; Changed?.Invoke(); } }
-
         /// <summary>For settings changed straight on Data.</summary>
         public void Touch() => Changed?.Invoke();
 
@@ -182,13 +337,14 @@ namespace Boscis.Core
             return done;
         }
 
-        /// <summary>Collect the reward of a finished quest (once). Returns the bananas.</summary>
+        /// <summary>Collect the reward of a finished quest (once): coins and XP. Returns the coins.</summary>
         public int ClaimQuest(int day, int index)
         {
             var quests = TodaysQuests(day);
             if (index < 0 || index >= quests.Count || Data.QuestClaimed[index] || Data.QuestProgress[index] < quests[index].Goal) return 0;
             Data.QuestClaimed[index] = true;
             AddBananas(quests[index].Reward);
+            AddXp(Levels.QuestXp);
             return quests[index].Reward;
         }
     }
@@ -254,38 +410,29 @@ namespace Boscis.Core
         public void Clear() { if (!Unlocked) _typed.Clear(); }
     }
 
-    /// <summary>Mining: what each ore is worth and what level your XP makes you.</summary>
+    /// <summary>Mining: what each ore is worth and how hard the rocks are.</summary>
     public static class Mining
     {
         public static readonly string[] Ores = { "Copper", "Iron", "Gold", "Crystal" };
 
+        /// <summary>Coins for one piece.</summary>
         public static int Value(string ore)
         {
             switch (ore)
             {
-                case "Copper": return 2;
-                case "Iron": return 4;
-                case "Gold": return 10;
-                case "Crystal": return 25;
+                case "Copper": return 4;
+                case "Iron": return 8;
+                case "Gold": return 18;
+                case "Crystal": return 40;
                 default: return 0;
             }
         }
 
-        public static int Xp(string ore) => Value(ore) * 3;
-
-        /// <summary>Level 1 at 0 xp, each level needs 100 more xp than the last.</summary>
-        public static int Level(int xp)
+        /// <summary>Hits to break a rock: a better pickaxe needs fewer, and never less than one.</summary>
+        public static int HitsToBreak(string ore, int power)
         {
-            int level = 1, need = 100;
-            while (xp >= need) { xp -= need; level++; need += 100; }
-            return level;
-        }
-
-        /// <summary>Hits to break a rock: fewer as you level up, never below 1.</summary>
-        public static int HitsToBreak(string ore, int level)
-        {
-            int baseHits = ore == "Crystal" ? 8 : ore == "Gold" ? 6 : ore == "Iron" ? 4 : 3;
-            return Math.Max(1, baseHits - (level - 1) / 2);
+            int hard = ore == "Crystal" ? 10 : ore == "Gold" ? 7 : ore == "Iron" ? 5 : 3;
+            return Math.Max(1, (hard + Math.Max(1, power) - 1) / Math.Max(1, power));
         }
 
         /// <summary>Picks an ore for a rock; deeper rocks (0..1) are more likely to be rare.</summary>
@@ -297,6 +444,32 @@ namespace Boscis.Core
             if (r < 0.5) return "Iron";
             return "Copper";
         }
+    }
+
+    /// <summary>The bag on your back in the mine: ore goes in until it's full.</summary>
+    public sealed class OreBag
+    {
+        readonly List<string> _ore = new List<string>();
+        public int Size;
+        public OreBag(int size) { Size = size; }
+        public int Count => _ore.Count;
+        public bool Full => _ore.Count >= Size;
+        public int Worth => _ore.Sum(o => Mining.Value(o));
+        public IReadOnlyList<string> Ore => _ore;
+        public bool Add(string ore)
+        {
+            if (Full || Mining.Value(ore) == 0) return false;
+            _ore.Add(ore);
+            return true;
+        }
+        /// <summary>Tip up to this many pieces out.</summary>
+        public List<string> Take(int most)
+        {
+            var l = _ore.Take(Math.Max(0, most)).ToList();
+            _ore.RemoveRange(0, l.Count);
+            return l;
+        }
+        public void Clear() => _ore.Clear();
     }
 
     /// <summary>A story level's checklist.</summary>

@@ -77,53 +77,39 @@ def ProboscisMonkey():
     export("ProboscisMonkey", [furm, face, pot, nose, whites, pupils])
 
 
-# ------------------------------------------------------------------ hands (RIGHT hand, palm down, fingers forward, origin = palm)
-def _hand(name, curl):
+# ------------------------------------------------------------------ hand (RIGHT hand, palm down, fingers forward, origin = palm)
+def Hand():
+    """A palm, a thumb and two fat fingers. Every finger is two parts, <Finger>1 and <Finger>2, that the game bends at their joints."""
     reset()
-    parts = [ball((0, 0.012, 0.002), (0.036, 0.042, 0.0165)), ball((0, -0.018, 0.004), (0.039, 0.02, 0.0145)),
-             ball((0.024, 0.012, -0.007), (0.019, 0.03, 0.014)),                        # thumb pad
-             ball((-0.022, 0.018, -0.006), (0.016, 0.028, 0.012)),
-             tube([(0, 0.035, 0.001), (0, 0.062, 0.002), (0, 0.085, 0.003)], [0.0265, 0.0225, 0.024])]   # wrist
-    tips = []
-    lens = [0.060, 0.070, 0.067, 0.052]
-    xs = [0.0285, 0.0095, -0.0100, -0.0285]
-    for x, l, sp in zip(xs, lens, (0.10, 0.02, -0.05, -0.16)):
-        base = V((x, -0.034, 0.004)); a = 0.10; pts = [base]
-        d0 = [0.12, 0.22, 0.20] if curl == 0 else [1.35, 1.65, 1.0]
-        p = base.copy()
-        for seg, bend in zip((0.46, 0.32, 0.24), d0):
-            a += bend
-            p = p + V((sp * math.cos(a) * 0.9, -math.cos(a), -math.sin(a))) * l * seg
-            pts.append(p.copy())
-        r = 0.0098 if l > 0.055 else 0.0088
-        parts.append(tube(pts, [r * 1.12, r * 1.02, r * 0.98, r * 0.86], 12))
-        parts.append(ball(base + V((0, 0.0, 0.0035)), (r * 1.12, r * 1.2, r * 1.0)))
-        d = (pts[-1] - pts[-2]).normalized(); up = V((0, 0, 1)) - d * d.z; up = up.normalized() if up.length > 0.1 else V((0, -1, 0))
-        tips.append((pts[-1] + up * r * 0.62, d, r))
-    if curl == 0:
-        th = [(0.026, 0.018, -0.006), (0.047, -0.004, -0.012), (0.058, -0.026, -0.014), (0.062, -0.043, -0.015)]
-    else:
-        th = [(0.028, 0.012, -0.010), (0.044, -0.012, -0.022), (0.034, -0.036, -0.036), (0.016, -0.046, -0.041)]
-    parts.append(tube(th, [0.0135, 0.0118, 0.0108, 0.0092], 12))
-    skin = fuse(parts, "Limb_Hand", 0.0032, 3, 1500)
-    nails = []
-    for p, d, r in tips:
-        q = d.to_track_quat("-Y", "Z").to_euler()
-        nails.append(ball(p, (r * 0.62, r * 0.95, r * 0.22), [math.degrees(a) for a in q], sub=2))
-    nail = join(nails, "Eye_Nails")
-    cuff = fuse([tube([(0, 0.052, 0.002), (0, 0.075, 0.003), (0, 0.098, 0.003)], [0.027, 0.0315, 0.029])]
-                + [cone((0.024 * math.cos(a), 0.06, 0.002 + 0.02 * math.sin(a)), (0.031 * math.cos(a), 0.030, 0.002 + 0.026 * math.sin(a)), 0.011)
+    palm = fuse([ball((0, 0.008, 0.002), (0.040, 0.044, 0.0185)), ball((0.004, -0.020, 0.004), (0.043, 0.021, 0.0165)),
+                 ball((0.028, 0.012, -0.006), (0.021, 0.030, 0.016)), ball((-0.022, 0.018, -0.006), (0.019, 0.029, 0.014)),
+                 tube([(0, 0.035, 0.001), (0, 0.062, 0.002), (0, 0.085, 0.003)], [0.029, 0.0235, 0.024])], "Limb_Palm", 0.0034, 4, 700)
+    objs, paints = [palm], {}
+    def finger(name, base, dirs, lens, r):
+        p = V(base)
+        for k, (d, l) in enumerate(zip(dirs, lens)):
+            d = V(d).normalized(); q = p + d * l; r0, r1 = r * (1.06 - .08 * k), r * (.98 - .1 * k)
+            seg = tube([p, p + d * l * .5, q], [r0, (r0 + r1) * .5, r1], 12)
+            # The tube's own round ends reach past the joint, so neighbours always overlap when they bend.
+            o = join([seg, ball(p, r0 * 1.02, sub=2)], "Limb_%s%d" % (name, k + 1)); thin(o, 230); pivot(o, p); objs.append(o)
+            if k == 1:
+                up = V((0, 0, 1)) - d * d.z; up.normalize()
+                n = join([ball(q - d * r * .05 + up * r1 * .70, (r * .60, r * .80, r * .26), [math.degrees(x) for x in d.to_track_quat("-Y", "Z").to_euler()], sub=2)], "Eye_%sNail" % name); thin(n, 60)
+                pivot(n, p); objs.append(n)
+            p = q
+    finger("Index", (0.0215, -0.030, 0.003), [(0.10, -1, -0.10), (0.05, -1, -0.30)], (0.040, 0.036), 0.0152)
+    finger("Middle", (-0.0175, -0.030, 0.003), [(-0.10, -1, -0.10), (-0.05, -1, -0.30)], (0.042, 0.038), 0.0156)
+    finger("Thumb", (0.034, 0.016, -0.005), [(0.95, -0.72, -0.20), (0.45, -1, -0.24)], (0.032, 0.030), 0.0146)
+    cuff = fuse([tube([(0, 0.052, 0.002), (0, 0.075, 0.003), (0, 0.098, 0.003)], [0.029, 0.0325, 0.029])]
+                + [cone((0.026 * math.cos(a), 0.06, 0.002 + 0.022 * math.sin(a)), (0.033 * math.cos(a), 0.030, 0.002 + 0.028 * math.sin(a)), 0.011)
                    for a in [k * 2 * math.pi / 9 for k in range(9)]], "Fur_Cuff", 0.0042, 2, 700)
+    objs.append(cuff)
     def skinp(p, n):
         k = 1 + noise.fractal(p * 130, 1, 2, 3) * 0.10
         crease = step(0.35, 0.9, -n.z)                          # palm is a bit pinker and paler
         return tuple(k * x for x in mix((0.86, 0.86, 0.88), (1.0, 0.90, 0.86), crease))
-    shade([skin, nail, cuff], {"Limb_Hand": skinp, "Fur_Cuff": lambda p, n: tuple(0.86 * x for x in fur(120, 1, 0.3)(p, n))}, ao=0.6, dist=0.05)
-    export(name, [skin, nail, cuff])
-
-
-def HandOpen(): _hand("HandOpen", 0)
-def HandFist(): _hand("HandFist", 1)
+    shade(objs, dict([(o.name, skinp) for o in objs if o.name.startswith("Limb")], Fur_Cuff=lambda p, n: tuple(0.86 * x for x in fur(120, 1, 0.3)(p, n))), ao=0.35, dist=0.03)
+    export("Hand", objs)
 
 
 def ArmSeg():
@@ -413,7 +399,7 @@ def Hollow():
     export("Hollow", out)
 
 
-ALL = [ProboscisMonkey, HandOpen, HandFist, ArmSeg, Brute, Crawler, Statue, MimicMaw, Wilt, OreGolem, SwarmBug, BunBun, Hollow]
+ALL = [ProboscisMonkey, Hand, ArmSeg, Brute, Crawler, Statue, MimicMaw, Wilt, OreGolem, SwarmBug, BunBun, Hollow]
 if __name__ == "__main__":
     want = sys.argv[1:]
     for f in ALL:

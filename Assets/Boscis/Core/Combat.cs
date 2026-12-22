@@ -50,9 +50,6 @@ namespace Boscis.Core
     {
         public static readonly Ability[] All = { Ability.BananaGun, Ability.Parry, Ability.SuperSpeed, Ability.SuperStrength };
 
-        /// <summary>Mining level you need. Banana Gun is free.</summary>
-        public static int UnlockLevel(Ability a) => a == Ability.BananaGun ? 1 : a == Ability.Parry ? 2 : a == Ability.SuperSpeed ? 3 : 4;
-        public static bool Unlocked(Ability a, int miningLevel) => miningLevel >= UnlockLevel(a);
         public static float Duration(Ability a) => a == Ability.Parry ? 0.8f : a == Ability.BananaGun ? 6f : 4f;
         public static float Cooldown(Ability a) => a == Ability.Parry ? 4f : 14f;
         public static string Name(Ability a)

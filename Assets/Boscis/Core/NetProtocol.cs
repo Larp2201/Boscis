@@ -16,6 +16,7 @@ namespace Boscis.Core
         public Vector3 Left, Right;
         public Quaternion LeftRot, RightRot;
         public byte Flags;            // PlayerFlags
+        public byte Fingers;          // Core.Fingers
         public byte Weapon;           // WeaponId, or 100 + tool
         public byte R, G, B;
         public bool Vip;
@@ -26,6 +27,10 @@ namespace Boscis.Core
 
     [Flags]
     public enum PlayerFlags : byte { None = 0, LeftFist = 1, RightFist = 2, InVR = 4, Parry = 8, Speed = 16, Strength = 32, Talking = 64, MimicVoiceOk = 128 }
+
+    /// <summary>Three fingers a hand. In VR the trigger, the grip and the A (or X) button each curl one.</summary>
+    [Flags]
+    public enum Fingers : byte { None = 0, LeftTrigger = 1, LeftGrip = 2, LeftButton = 4, RightTrigger = 8, RightGrip = 16, RightButton = 32, ToolInLeft = 64 }
 
     /// <summary>A bot, monster, prop or item the host is looking after.</summary>
     public struct ThingState
@@ -96,9 +101,9 @@ namespace Boscis.Core
     {
         None,
         // requests to the host
-        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RoulettePass, Disguise, Vine, MinedNear, ThrowPart, Explode,
+        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RoulettePass, Disguise, Vine, MinedNear, ThrowPart, Explode, Stow, Unstow, Sit, Steer,
         // orders to one player
-        Teleport = 60, Freeze, Hud, Weapon, Die, Revive, Push, Buzz, Reward, QuestTick,
+        Teleport = 60, Freeze, Hud, Weapon, Die, Revive, Push, Buzz, Reward, QuestTick, Stowed, Seat,
         // shown to everybody
         Shot = 120, Fx, Sound, Ripped, Finisher, HudAll, Attach, Despawn, Kill, Explosion, MimicSpeak,
     }
@@ -110,7 +115,7 @@ namespace Boscis.Core
         /// <summary>Things per packet, so an unreliable packet never needs splitting.</summary>
         public const int ThingsPerPacket = 34;
         /// <summary>Goes up whenever the messages change, so old and new versions don't mix.</summary>
-        public const byte Version = 3;
+        public const byte Version = 4;
 
         delegate void Writer(BinaryWriter w);
         static byte[] Pack(byte type, Writer f)
@@ -147,7 +152,7 @@ namespace Boscis.Core
             Write(w, s.Head); WriteRot(w, s.HeadRot);
             Write(w, s.Left); WriteRot(w, s.LeftRot);
             Write(w, s.Right); WriteRot(w, s.RightRot);
-            w.Write(s.Flags); w.Write(s.Weapon);
+            w.Write(s.Flags); w.Write(s.Fingers); w.Write(s.Weapon);
             w.Write(s.R); w.Write(s.G); w.Write(s.B); w.Write(s.Vip);
             w.Write(Short(s.Name, 12)); w.Write(Short(s.Hat, 16)); w.Write(Short(s.Face, 16));
         });
@@ -158,7 +163,7 @@ namespace Boscis.Core
             Head = Read(r), HeadRot = ReadRot(r),
             Left = Read(r), LeftRot = ReadRot(r),
             Right = Read(r), RightRot = ReadRot(r),
-            Flags = r.ReadByte(), Weapon = r.ReadByte(),
+            Flags = r.ReadByte(), Fingers = r.ReadByte(), Weapon = r.ReadByte(),
             R = r.ReadByte(), G = r.ReadByte(), B = r.ReadByte(), Vip = r.ReadBoolean(),
             Name = r.ReadString(), Hat = r.ReadString(), Face = r.ReadString(),
         }, out s) && Finite(s.Head) && Finite(s.Left) && Finite(s.Right);

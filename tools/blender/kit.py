@@ -163,6 +163,15 @@ def fuse(objs, name, voxel=0.008, smooth=6, tris=2500, bump=0.0, bumpscale=20.0)
     return o
 
 
+def thin(o, tris):
+    """Fewer triangles, same shape."""
+    n = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    if n > tris:
+        _only(o); m = o.modifiers.new("d", "DECIMATE"); m.ratio = tris / n
+        bpy.ops.object.modifier_apply(modifier="d"); bpy.ops.object.shade_smooth()
+    return o
+
+
 def pivot(o, p):
     p = V(p)
     o.data.transform(Matrix.Translation(-(p - o.location)))

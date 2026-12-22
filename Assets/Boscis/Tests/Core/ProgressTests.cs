@@ -139,16 +139,6 @@ namespace Boscis.Tests
     public class MiningTests
     {
         [Test]
-        public void LevelsNeedMoreXpEachTime()
-        {
-            Assert.AreEqual(1, Mining.Level(0));
-            Assert.AreEqual(1, Mining.Level(99));
-            Assert.AreEqual(2, Mining.Level(100));
-            Assert.AreEqual(2, Mining.Level(299));
-            Assert.AreEqual(3, Mining.Level(300));
-        }
-
-        [Test]
         public void RarerOreIsWorthMore()
         {
             Assert.Less(Mining.Value("Copper"), Mining.Value("Iron"));
@@ -157,7 +147,7 @@ namespace Boscis.Tests
         }
 
         [Test]
-        public void HigherLevelBreaksRocksFasterButNeverZeroHits()
+        public void BetterPickaxeBreaksRocksFasterButNeverZeroHits()
         {
             Assert.Greater(Mining.HitsToBreak("Crystal", 1), Mining.HitsToBreak("Crystal", 9));
             Assert.AreEqual(1, Mining.HitsToBreak("Copper", 50));
@@ -201,7 +191,7 @@ namespace Boscis.Tests
             {
                 Id = 3, Head = new Vector3(1, 2, 3), HeadRot = new Quaternion(0, 0.7f, 0, 0.7f),
                 Left = new Vector3(-1, 1, 0), Right = new Vector3(1, 1, 0), R = 9, G = 2, B = 0,
-                Vip = true, Name = "LARP", Hat = "HatCrown", Face = "", World = 7, Weapon = 4, Flags = (byte)PlayerFlags.LeftFist,
+                Vip = true, Name = "LARP", Hat = "HatCrown", Face = "", World = 7, Weapon = 4, Flags = (byte)PlayerFlags.LeftFist, Fingers = (byte)(Fingers.LeftGrip | Fingers.RightButton),
                 LeftRot = new Quaternion(0.7071f, 0, 0, 0.7071f),
             };
             PlayerState back;
@@ -215,6 +205,7 @@ namespace Boscis.Tests
             Assert.AreEqual("HatCrown", back.Hat);
             Assert.AreEqual(7, back.World);
             Assert.AreEqual(4, back.Weapon);
+            Assert.AreEqual((byte)(Fingers.LeftGrip | Fingers.RightButton), back.Fingers);
             Assert.IsTrue(back.Vip);
         }
 

@@ -83,13 +83,6 @@ namespace Boscis.Core.Tests
             Assert.IsTrue(c.Use());
         }
 
-        [Test] public void AbilitiesUnlockByMiningLevel()
-        {
-            Assert.IsTrue(Abilities.Unlocked(Ability.BananaGun, 1));
-            Assert.IsFalse(Abilities.Unlocked(Ability.SuperStrength, 3));
-            Assert.IsTrue(Abilities.Unlocked(Ability.SuperStrength, 4));
-        }
-
         [Test] public void WavesAreNeverEmptyOrHuge()
         {
             for (int w = 1; w <= Waves.Count; w++)
