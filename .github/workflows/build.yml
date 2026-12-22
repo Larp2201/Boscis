@@ -226,7 +226,7 @@ jobs:
       - name: Meet in a room (publishing doesn't wait for this, somebody else runs that server)
         env:
           PRINT_SHOTS: "1"
-        run: node tools/playtest/playtest.mjs site live
+        run: node tools/playtest/playtest.mjs site trace
 
   publish:
     name: Publish the browser version

@@ -357,6 +357,31 @@ await part('online', async () => {
 });
 
 // The same through the real matchmaker on the internet. Not needed for publishing: somebody else runs that server.
+// TEMPORARY: where does the body go in VR, step by step?
+await part('trace', async () => {
+  for (const [w, h] of [[1000, 500], [320, 160]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+    await ctx.addInitScript({ path: [path.join(iwerDir, 'build/iwer.js'), path.join(iwerDir, 'build/iwer.min.js')].find(fs.existsSync) });
+    await ctx.addInitScript(() => {
+      const d = new IWER.XRDevice(IWER.metaQuest3);
+      d.installRuntime({ forceInstall: true }); d.stereoEnabled = true; window.xr = d;
+      window.both = (y, z) => { for (const [n, x] of [['left', -0.25], ['right', 0.25]]) { d.controllers[n].position.set(x, y, z); d.controllers[n].quaternion.set(0, 0, 0, 1); } };
+      d.position.set(0, 1.5, 0); both(1.6, -0.4);
+    });
+    const p = new Player(await ctx.newPage(), 'vr' + w);
+    await p.open('vr');
+    const say = async (what, n = 1) => { for (let i = 0; i < n; i++) { const r = await p.report(); console.log(`TRACE ${w} ${what} head ${r.head} left ${r.left} right ${r.right} fps ${r.fps}`); if (n > 1) await wait(120); } };
+    await p.until('VR starts', (x) => x.vr, 30000);
+    await say('hands high', 14);
+    const go = async (y, z, what) => { await p.page.evaluate(([y, z]) => both(y, z), [y, z]); await wait(500); await say(`${what} hand ${y},${z}`); };
+    await go(1.2, -0.45, 'lower'); await go(1.0, -0.45, 'lower'); await go(0.9, -0.45, 'lower'); await go(0.8, -0.45, 'lower');
+    for (let i = 1; i <= 5; i++) await go(0.8, -0.45 + i * 0.1, 'pull');
+    await go(1.5, 0.05, 'lift'); await go(1.6, -0.4, 'forward');
+    await say('rest', 5);
+    await ctx.close();
+  }
+});
+
 await part('live', async () => {
   const [, , done] = await twoPlayers('T' + Math.random().toString(36).slice(2, 9).toUpperCase());
   await done();
