@@ -177,7 +177,7 @@ namespace Boscis
                     p.Data.Monster = (int)pick;
                     p.Touch();
                     G.SendPicks();
-                    Sfx.Play(Sfx.Growl, G.Player.HeadPosition, 0.6f);
+                    Sfx.Play(Sfx.Voice(pick), G.Player.HeadPosition, 0.6f);
                     G.ShowHud("You'll be the " + it.Name, 1.5f);
                     Fill();
                 });

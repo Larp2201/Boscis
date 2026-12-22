@@ -95,18 +95,18 @@ namespace Boscis
             switch (w)
             {
                 case WeaponId.None: Sfx.Play(Sfx.Pew, from, 0.6f); Tracer.Show(from, to, 0.02f, "Glow"); return;
-                case WeaponId.Launcher: Sfx.Play(Sfx.BigShot, from); Rocket.Launch(from, to); return;
+                case WeaponId.Launcher: Sfx.Play(Sfx.Launch, from); Rocket.Launch(from, to); return;
                 case WeaponId.BananaGun:
                     Sfx.Play(Sfx.Pew, from, 0.8f);
                     Rocket.Banana(from, to);
                     return;
                 case WeaponId.Shotgun:
-                    Sfx.Play(Sfx.BigShot, from);
+                    Sfx.Play(Sfx.Buckshot, from);
                     float len = Vector3.Distance(from, to);
                     for (int i = 0; i < 7; i++) Tracer.Show(from, to + Random.insideUnitSphere * len * 0.08f, 0.012f, "NightGlow");
                     break;
                 case WeaponId.Sniper: Sfx.Play(Sfx.BigShot, from); Tracer.Show(from, to, 0.035f, "Light"); break;
-                default: Sfx.Play(Sfx.Shot, from, w == WeaponId.Minigun ? 0.5f : 0.85f); Tracer.Show(from, to, 0.014f, "NightGlow"); break;
+                default: Sfx.Play(w == WeaponId.Minigun ? Sfx.Rattle : w == WeaponId.Revolver ? Sfx.Revolver : Sfx.Shot, from, w == WeaponId.Minigun ? 0.55f : 0.9f); Tracer.Show(from, to, 0.014f, "NightGlow"); break;
             }
             Flash.Show(from, 0.22f);
             Gore.Dust(to, (from - to).normalized, 4);

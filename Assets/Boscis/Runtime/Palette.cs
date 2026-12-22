@@ -310,6 +310,17 @@ namespace Boscis
             return m;
         }
 
+        static readonly HashSet<string> Wooden = new HashSet<string> { "planks", "deck", "woodfloor", "grain", "darkwood", "bark" }, Metallic = new HashSet<string> { "scratches", "paintedmetal", "panels", "rust" },
+            Yielding = new HashSet<string> { "grass", "dirt", "sand", "carpet", "moondust", "fur", "hide" };
+        /// <summary>What something sounds like when you slap it: hard, wood, metal or soft.</summary>
+        public static string Feel(Collider c)
+        {
+            var r = c != null ? c.GetComponentInChildren<Renderer>() : null;
+            var tex = r != null && r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseMap") ? r.sharedMaterial.GetTexture("_BaseMap") : null;
+            string n = tex != null ? tex.name : "";
+            return Wooden.Contains(n) ? "wood" : Metallic.Contains(n) ? "metal" : Yielding.Contains(n) ? "soft" : "hard";
+        }
+
         static readonly Dictionary<Material, Material> Stilled = new Dictionary<Material, Material>();
         /// <summary>The same material for a piece of the map with its lamplight painted in and its own uv (<see cref="Stills"/>).</summary>
         public static Material Still(Material m)

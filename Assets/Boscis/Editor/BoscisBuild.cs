@@ -373,6 +373,24 @@ namespace Boscis.EditorTools
         }
     }
 
+    /// <summary>Recordings (Resources/Sfx): short, one channel, unpacked once so they play right away.</summary>
+    class BoscisSoundImport : AssetPostprocessor
+    {
+        void OnPreprocessAudio()
+        {
+            if (!assetPath.StartsWith("Assets/Boscis/Resources/Sfx")) return;
+            var importer = (AudioImporter)assetImporter;
+            importer.forceToMono = true;
+            importer.loadInBackground = false;
+            var s = importer.defaultSampleSettings;
+            s.loadType = AudioClipLoadType.DecompressOnLoad;
+            s.compressionFormat = AudioCompressionFormat.Vorbis;
+            s.quality = 0.6f;
+            s.preloadAudioData = true;
+            importer.defaultSampleSettings = s;
+        }
+    }
+
     /// <summary>Models come in without materials (the game paints them by part name) and stay readable.</summary>
     class BoscisModelImport : AssetPostprocessor
     {

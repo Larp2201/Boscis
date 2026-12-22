@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Boscis.Core;
 
 namespace Boscis
 {
@@ -28,6 +29,11 @@ namespace Boscis
         public static AudioClip Splash => Get("splash", 0.7f, t => Noise() * Mathf.Exp(-t * 5f) * (0.5f + 0.5f * Mathf.Sin(t * 60f)) * 0.7f);
         public static AudioClip Torch => Get("torch", 0.07f, t => (Mathf.Sin(t * 1700f * 6.283f) * 0.4f + Noise() * 0.4f) * Env(t, 0.02f + 0.05f * (t > 0.03f ? 1f : 0f)));
 
+        // ---- hands on things
+        /// <summary>A hand landing on something: "hard", "wood", "metal" or "soft".</summary>
+        public static AudioClip Tap(string what) => Get("tap_" + what, 0.12f, t => Low(0.4f) * Env(t, 0.12f));
+        public static AudioClip BloodDrip => Get("blooddrip", 0.12f, t => Sweep(t, 500f, 900f, 0.07f) * Mathf.Exp(-t * 40f) * 0.3f);
+
         // ---- mining
         public static AudioClip Pick => Get("pick", 0.3f, t => (Mathf.Sin(t * 2150f * 6.283f) * 0.35f + Mathf.Sin(t * 3480f * 6.283f) * 0.22f) * Mathf.Exp(-t * 22f) + Noise() * 0.7f * Mathf.Exp(-t * 60f) + Low(0.25f) * Mathf.Exp(-t * 26f));
         public static AudioClip RockBreak => Get("rockbreak", 0.9f, t => Low(0.3f) * 1.5f * Mathf.Exp(-t * 5f) * (0.55f + 0.45f * Mathf.Sign(Mathf.Sin(t * 53f + Mathf.Sin(t * 17f) * 4f))) + Noise() * 0.4f * Mathf.Exp(-t * 18f));
@@ -35,6 +41,10 @@ namespace Boscis
 
         // ---- guns and power
         public static AudioClip Shot => Get("shot", 0.28f, t => (Noise() * Mathf.Exp(-t * 30f) + Low(0.2f) * 1.6f * Mathf.Exp(-t * 11f) + Sweep(t, 320f, 60f, 0.28f) * Mathf.Exp(-t * 18f)) * 0.75f);
+        public static AudioClip Revolver => Get("shot_revolver", 0.7f, t => (Noise() * Mathf.Exp(-t * 20f) + Low(0.15f) * 2f * Mathf.Exp(-t * 8f)) * 0.75f);
+        public static AudioClip Rattle => Get("shot_minigun", 0.2f, t => (Noise() * Mathf.Exp(-t * 30f) + Low(0.2f) * 1.6f * Mathf.Exp(-t * 14f)) * 0.7f);
+        public static AudioClip Buckshot => Get("shot_shotgun", 0.8f, t => (Noise() * Mathf.Exp(-t * 14f) + Low(0.12f) * 2.2f * Mathf.Exp(-t * 5f)) * 0.8f);
+        public static AudioClip Launch => Get("launch", 0.8f, t => (Noise() * Mathf.Exp(-t * 5f) * 0.6f + Low(0.12f) * 2f * Mathf.Exp(-t * 7f)) * 0.8f);
         public static AudioClip BigShot => Get("bigshot", 0.7f, t => (Noise() * Mathf.Exp(-t * 16f) + Low(0.12f) * 2.2f * Mathf.Exp(-t * 5f) + Sweep(t, 200f, 35f, 0.7f) * Mathf.Exp(-t * 8f)) * 0.8f);
         public static AudioClip Pew => Get("pew", 0.16f, t => Sweep(t, 1300f, 240f, 0.16f) * Env(t, 0.16f) * 0.5f);
         public static AudioClip Boom => Get("boom", 1.6f, t => Noise() * Mathf.Exp(-t * 9f) * 0.6f + Low(0.07f) * 3f * Mathf.Exp(-t * 2.8f) + Sweep(t, 110f, 25f, 1.6f) * Mathf.Exp(-t * 3.5f) * 0.6f);
@@ -44,6 +54,9 @@ namespace Boscis
 
         // ---- monsters and dread
         public static AudioClip Growl => Get("growl", 1.4f, t => (Mathf.Sin(t * 62f * 6.283f + Mathf.Sin(t * 9f) * 4f + Mathf.Sin(t * 190f) * 1.6f) * 0.5f + Low(0.25f) * 0.9f) * (0.6f + 0.4f * Mathf.Sin(t * 41f)) * Mathf.Sin(Mathf.Clamp01(t / 1.4f) * 3.1416f));
+        /// <summary>Every monster has its own voice.</summary>
+        public static AudioClip Voice(MonsterKind kind) => Get("growl_" + kind, 1.2f, t => (Mathf.Sin(t * 62f * 6.283f + Mathf.Sin(t * 9f) * 4f) * 0.5f + Low(0.25f) * 0.9f) * Mathf.Sin(Mathf.Clamp01(t / 1.2f) * 3.1416f));
+        public static AudioClip Laugh => Get("laugh", 1.4f, t => Mathf.Sin(t * 240f * 6.283f + Mathf.Sin(t * 31f) * 3f) * 0.3f * Mathf.Max(0f, Mathf.Sin(t * 26f)) * (1f - t / 1.4f));
         public static AudioClip Scream => Get("scream", 1.6f, t => (Sweep(t, 500f, 1100f, 1.6f) * 0.4f + Mathf.Sin(t * 730f * 6.283f + Mathf.Sin(t * 47f) * 6f) * 0.35f + Noise() * 0.2f) * Mathf.Sin(Mathf.Clamp01(t / 1.6f) * Mathf.PI));
         public static AudioClip Jump => Get("jumpscare", 1.2f, t => Mathf.Clamp((Mathf.Sin(t * 640f * 6.283f + Mathf.Sin(t * 71f) * 9f) + Mathf.Sin(t * 911f * 6.283f + Mathf.Sin(t * 53f) * 7f) + Noise() * 0.8f) * 0.8f, -1f, 1f) * Mathf.Exp(-t * 2.2f));
         public static AudioClip Heart => Get("heart", 0.5f, t => (Mathf.Sin(t * 52f * 6.283f) * Mathf.Exp(-t * 16f) + (t > 0.2f ? Mathf.Sin((t - 0.2f) * 44f * 6.283f) * Mathf.Exp(-(t - 0.2f) * 18f) * 0.75f : 0f)) * 0.95f);
@@ -54,7 +67,7 @@ namespace Boscis
         public static AudioClip Echo => Get("echo", 0.6f, t => Mathf.Sin(t * 1900f * 6.283f) * 0.3f * (Mathf.Exp(-Mathf.Repeat(t, 0.15f) * 60f)) * (1f - t / 0.6f));
 
         // ---- loops: whole waves and a crossfade, so they go round without a click
-        public static AudioClip Engine => Get("engine", 1f, t => (Mathf.Sin(t * 58f * 6.283185f) * 0.5f + Mathf.Sin(t * 116f * 6.283185f + Mathf.Sin(t * 29f * 6.283185f) * 1.2f) * 0.32f + Mathf.Sin(t * 29f * 6.283185f) * 0.3f) * (0.8f + 0.2f * Mathf.Sin(t * 14f * 6.283185f)) * 0.7f);
+        public static AudioClip Engine => Loop("engine", 1f, t => (Mathf.Sin(t * 58f * 6.283185f) * 0.5f + Mathf.Sin(t * 116f * 6.283185f + Mathf.Sin(t * 29f * 6.283185f) * 1.2f) * 0.32f + Mathf.Sin(t * 29f * 6.283185f) * 0.3f) * (0.8f + 0.2f * Mathf.Sin(t * 14f * 6.283185f)) * 0.7f);
         public static AudioClip JetLoop => Loop("jetloop", 1.5f, t => Low(0.25f) * 1.5f + Mathf.Sin(t * 88f * 6.283185f) * 0.2f);
         public static AudioClip Drone => Loop("drone", 8f, t => (Mathf.Sin(t * 41f * 6.283185f) + Mathf.Sin(t * 43.5f * 6.283185f) + Mathf.Sin(t * 61.5f * 6.283185f) * 0.5f) * 0.17f * (0.7f + 0.3f * Mathf.Sin(t * 0.25f * 6.283185f)) + Low(0.02f) * 1.1f);
         public static AudioClip Wind => Loop("wind", 8f, t => Low(0.05f + 0.035f * Mathf.Sin(t * 0.125f * 6.283185f)) * (1.4f + 0.6f * Mathf.Sin(t * 0.25f * 6.283185f)));
@@ -70,7 +83,7 @@ namespace Boscis
                 case 0: return Click; case 1: return Hit; case 2: return Splat; case 3: return Growl; case 4: return Coin; case 5: return Door;
                 case 6: return Boom; case 7: return Splash; case 8: return Power; case 9: return Bell; case 10: return ClickEmpty; case 11: return Squeak;
                 case 12: return Scream; case 13: return Win; case 14: return Lose; case 16: return Laser; case 17: return Slam; case 18: return Echo;
-                case 19: return Bang; case 20: return Whisper; case 21: return Rip; case 22: return Pick; case 23: return RockBreak; case 24: return Torch;
+                case 19: return Bang; case 20: return Whisper; case 21: return Rip; case 22: return Pick; case 23: return RockBreak; case 24: return Torch; case 25: return Laugh;
                 default: return Step;
             }
         }
@@ -79,7 +92,19 @@ namespace Boscis
 
         public static void Play(AudioClip clip, Vector3 at, float volume = 1f)
         {
-            if (clip != null && Loudness > 0f) AudioSource.PlayClipAtPoint(clip, at, volume);
+            if (clip == null || Loudness <= 0f) return;
+            var go = new GameObject("Sound");
+            go.transform.position = at;
+            var a = go.AddComponent<AudioSource>();
+            a.clip = clip;
+            a.volume = volume;
+            a.spatialBlend = 1f;
+            a.minDistance = 1.2f;
+            // Never quite the same twice. Tunes stay in tune.
+            bool tune = clip.name.StartsWith("win") || clip.name.StartsWith("lose") || clip.name.StartsWith("bell") || clip.name.StartsWith("coin");
+            a.pitch = tune ? 1f : Random.Range(0.94f, 1.06f);
+            a.Play();
+            Object.Destroy(go, clip.length / a.pitch + 0.1f);
         }
 
         /// <summary>A sound that isn't anywhere in particular: your own heart, the music of dread.</summary>
@@ -111,13 +136,25 @@ namespace Boscis
             return c[c.Length == 1 ? 0 : Random.Range(0, c.Length)];
         }
 
+        const int LoopRate = 22050;
         /// <summary>Like Get, with the end faded into the start.</summary>
         static AudioClip Loop(string name, float len, Wave f)
         {
             AudioClip[] c;
             if (Bank.TryGetValue(name, out c) && c.Length > 0 && c[0] != null) return c[0];
-            c = Resources.LoadAll<AudioClip>("Sfx/" + name);
-            if (c.Length == 0)
+            // Loops are kept as plain samples: a compressed one leaves a little gap every time it comes round in a browser.
+            var raw = Resources.Load<TextAsset>("Sfx/Loops/" + name);
+            if (raw != null)
+            {
+                var b = raw.bytes;
+                var wave = new float[b.Length / 2];
+                for (int i = 0; i < wave.Length; i++) wave[i] = (short)(b[i * 2] | b[i * 2 + 1] << 8) / 32768f;
+                var real = AudioClip.Create(name, wave.Length, 1, LoopRate, false);
+                real.SetData(wave, 0);
+                c = new[] { real };
+                Resources.UnloadAsset(raw);
+            }
+            else
             {
                 int n = Mathf.CeilToInt(len * Rate), over = Mathf.Min(n / 3, Rate / 2);
                 var d = new float[n + over];

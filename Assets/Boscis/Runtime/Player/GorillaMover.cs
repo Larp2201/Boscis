@@ -151,10 +151,18 @@ namespace Boscis
             if (rightHit && (right - _lastRight).magnitude > unstickDistance && !BlockedFromHead(right))
             { _lastRight = right; rightHit = false; }
 
-            if (leftHit && !_wasLeft) XRInputs.Buzz(XRNode.LeftHand, 0.25f, 0.03f);
-            if (rightHit && !_wasRight) XRInputs.Buzz(XRNode.RightHand, 0.25f, 0.03f);
+            if (leftHit && !_wasLeft) { XRInputs.Buzz(XRNode.LeftHand, 0.25f, 0.03f); Tap(_lastLeft, LeftNormal); }
+            if (rightHit && !_wasRight) { XRInputs.Buzz(XRNode.RightHand, 0.25f, 0.03f); Tap(_lastRight, RightNormal); }
             _wasLeft = leftHit;
             _wasRight = rightHit;
+        }
+
+        /// <summary>What your hand lands on, you hear.</summary>
+        void Tap(Vector3 at, Vector3 normal)
+        {
+            RaycastHit hit;
+            if (!Physics.Raycast(at + normal * 0.05f, -normal, out hit, 0.3f, _mask, QueryTriggerInteraction.Ignore)) return;
+            Sfx.Play(Sfx.Tap(Palette.Feel(hit.collider)), at, Mathf.Clamp(0.25f + _lastVelocity.magnitude * 0.06f, 0.25f, 0.7f));
         }
 
         bool FloorUnder(Vector3 head, out RaycastHit hit)

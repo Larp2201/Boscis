@@ -148,6 +148,7 @@ namespace Boscis
                 case Monster:
                     go = new GameObject("Monster");
                     look = MonsterVisual.Create(go.transform, (MonsterKind)s.Variant, s.Id);
+                    look.Loud = true;
                     MonsterBot.AddHitbox(go, (MonsterKind)s.Variant, s.Id);
                     break;
                 case Prop: go = Props.Build((SpawnItem)s.Variant, Vector3.zero, 0f); break;

@@ -27,6 +27,85 @@ namespace Boscis
 
         static Game G => Game.Instance;
 
+        string _goal;
+        float _chase;
+        static readonly string[] Words = { "RUN", "IT SEES YOU", "BEHIND YOU", "NO WAY OUT", "DON'T LOOK BACK", "IT'S HERE", "HELP ME", "YOU'RE NEXT" };
+
+        /// <summary>Written on a wall near you, in something red. It wasn't there before.</summary>
+        bool Write(Vector3 me)
+        {
+            if (!Save.Gore) return false;
+            RaycastHit hit;
+            Vector3 f = Flat(G.Player.Camera.transform.forward);
+            for (int i = 0; i < 14; i++)
+            {
+                Vector3 way = Quaternion.Euler(Random.Range(-6f, 4f), Random.Range(-75f, 75f), 0) * f;
+                if (!Physics.Raycast(me, way, out hit, 9f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || hit.distance < 1.4f || Mathf.Abs(hit.normal.y) > 0.1f) continue;
+                // Flat and wide enough for the words?
+                Vector3 side = Vector3.Cross(Vector3.up, hit.normal).normalized;
+                RaycastHit a, b;
+                if (!Physics.Raycast(hit.point + side * 0.8f + hit.normal * 0.3f, -hit.normal, out a, 0.36f, Layers.WorldMask) || !Physics.Raycast(hit.point - side * 0.8f + hit.normal * 0.3f, -hit.normal, out b, 0.36f, Layers.WorldMask)
+                    || Mathf.Abs(a.distance - b.distance) > 0.02f) continue;
+                var red = new Color(0.42f, 0.02f, 0.03f);
+                var t = Make.Text(GameMap.Loose, Words[Random.Range(0, Words.Length)], Vector3.zero, 0.34f, red);
+                t.fontStyle = FontStyle.Bold;
+                t.transform.position = hit.point + hit.normal * 0.02f;
+                t.transform.rotation = Quaternion.LookRotation(-hit.normal) * Quaternion.Euler(0, 0, Random.Range(-7f, 7f));
+                for (int k = 0; k < 7; k++)
+                {
+                    // It's still running down.
+                    float len = Random.Range(0.12f, 0.5f);
+                    var run = Make.Box(t.transform, "Run", new Vector3(Random.Range(-0.7f, 0.7f), -0.1f - len * 0.5f, 0.005f), new Vector3(Random.Range(0.012f, 0.026f), len, 0.004f), "Blood", 0f, false, 0f);
+                    run.transform.rotation = Quaternion.LookRotation(-hit.normal);
+                }
+                Destroy(t.gameObject, 45f);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Something runs across in front of you, from one side to the other.</summary>
+        bool Dart(Vector3 me)
+        {
+            if (!Stand(me)) return false;
+            Vector3 side = Vector3.Cross(Vector3.up, Flat(_figure.transform.position - me)) * (Random.value < 0.5f ? 1f : -1f);
+            _run = side * 7.5f;
+            _figure.transform.position -= side * 1.5f;
+            _figure.transform.rotation = Quaternion.LookRotation(-side) * Quaternion.Euler(-24f, 0, 0);
+            _figureLeft = 1.3f;
+            for (int i = 0; i < 4; i++) StartCoroutine(Patter(i * 0.13f));
+            return true;
+        }
+        Vector3 _run;
+        System.Collections.IEnumerator Patter(float wait)
+        {
+            yield return new WaitForSeconds(wait);
+            if (_figure != null) Sfx.Play(Sfx.Step, _figure.transform.position, 1f);
+        }
+
+        /// <summary>Story: whatever lives here notices when you take something, and when you're about to get away.</summary>
+        void Notice(Vector3 me, float dt)
+        {
+            string goal = G.Round.Goal ?? "";
+            if (_goal != null && goal != _goal && _goal.Length > 0 && goal.Length > 0)
+            {
+                Frights++;
+                G.Map.Lights.Flicker(0.8f);
+                G.Map.Lights.Dim(3f, 0.06f);
+                Sfx.Play(Random.value < 0.5f ? Sfx.Laugh : Sfx.Scream, me - Flat(G.Player.Camera.transform.forward) * 14f, 1f);
+                Write(me);
+                _next = Random.Range(7f, 12f);
+            }
+            _goal = goal;
+            if (G.Round.Extra != 1) return;
+            // The way out is open: the lamps give up and it knows.
+            _chase -= dt;
+            if (_chase > 0f) return;
+            _chase = Random.Range(2f, 4.5f);
+            G.Map.Lights.Flicker(Random.Range(0.5f, 1.4f));
+            if (Random.value < 0.35f) Sfx.Play(Sfx.Bang, me + Random.onUnitSphere * 12f, 0.8f);
+        }
+
         void Start()
         {
             _bed = Sfx.Looped(gameObject, Sfx.Wind, 0f, true);
@@ -53,7 +132,8 @@ namespace Boscis
             Measure(me, haunted || cave);
             Heart(haunted || cave, me, dt);
             if (cave) { _drip -= dt; if (_drip <= 0f) { _drip = Random.Range(1.2f, 5f); Sfx.Play(Sfx.Drip, me + Random.insideUnitSphere * 7f, 0.5f); } }
-            if (haunted) Frighten(me, dt);
+            if (haunted) { Frighten(me, dt); if (G.Playing == GameMode.Story) Notice(me, dt); }
+            else _goal = null;
             Steps(me, dt);
             Figure(me, dt);
             Face(dt);
@@ -125,7 +205,7 @@ namespace Boscis
             _next = Random.Range(11f, 26f);
             Frights++;
             Vector3 back = -Flat(G.Player.Camera.transform.forward);
-            switch (Random.Range(0, 7))
+            switch (Random.Range(0, 10))
             {
                 case 0: Sfx.Play(Sfx.Creak, me + Quaternion.Euler(0, Random.Range(-60f, 60f), 0) * back * 6f, 0.9f); break;
                 case 1: Sfx.Play(Sfx.Bang, me + Quaternion.Euler(0, Random.Range(-80f, 80f), 0) * back * 11f, 1f); G.Map.Lights.Flicker(0.4f); break;
@@ -133,6 +213,9 @@ namespace Boscis
                 case 3: G.Map.Lights.Flicker(1.6f); Sfx.Play(Sfx.Hum, me + Vector3.up * 2f, 1f); break;
                 case 4: _step = me + back * 7f; _stepLeft = 7; _stepNext = 0f; break;
                 case 5: G.Map.Lights.Flicker(0.5f); G.Map.Lights.Dim(3.5f, 0.12f); Sfx.Play(Sfx.Bang, me, 0.5f); break;
+                case 6: Sfx.Play(Sfx.Laugh, me + Quaternion.Euler(0, Random.Range(-70f, 70f), 0) * back * 13f, 0.9f); break;
+                case 7: if (!Write(me)) goto default; Sfx.Play(Sfx.Whisper, me + back * 0.8f, 0.9f); G.Map.Lights.Flicker(0.5f); break;
+                case 8: if (!Dart(me)) goto default; break;
                 default: if (!Stand(me)) { _step = me + back * 6f; _stepLeft = 5; _stepNext = 0f; } break;
             }
         }
@@ -169,6 +252,7 @@ namespace Boscis
                 _figure.transform.rotation = Quaternion.LookRotation(Flat(at - me));
                 Layers.SetRecursive(_figure, Layers.Actor);
                 _figureLeft = 9f;
+                _run = Vector3.zero;
                 _seen = 0f;
                 return true;
             }
@@ -179,6 +263,12 @@ namespace Boscis
         {
             if (_figure == null) return;
             _figureLeft -= dt;
+            if (_run.sqrMagnitude > 0f)
+            {
+                _figure.transform.position += _run * dt;
+                if (_figureLeft <= 0f) { Destroy(_figure); _figure = null; }
+                return;
+            }
             Vector3 d = _figure.transform.position + Vector3.up * 1.4f - me;
             if (Vector3.Dot(G.Player.Camera.transform.forward, d.normalized) > 0.9f) _seen += dt;
             if (_seen < 1.1f && _figureLeft > 0f && d.magnitude > 5f) return;

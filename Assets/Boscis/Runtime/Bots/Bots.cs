@@ -383,6 +383,7 @@ namespace Boscis
             Hp = _info.Hp;
             Thing = NetThing.Host(gameObject, NetThing.Monster, (byte)kind);
             Thing.Look = MonsterVisual.Create(transform, kind, Thing.Id);
+            Thing.Look.Loud = true;
             AddHitbox(gameObject, kind, Thing.Id);
             _agent = gameObject.AddComponent<NavMeshAgent>();
             _agent.updateRotation = false; // we turn the body ourselves so it always faces where it's going

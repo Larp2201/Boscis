@@ -124,9 +124,30 @@ namespace Boscis
             _vineLeft = seconds;
         }
 
+        /// <summary>A real one, not a doll in a menu: it makes noise.</summary>
+        public bool Loud;
+        float _voice = -1f;
+        bool _hunting;
+
+        /// <summary>It roars when it's after you, and grumbles to itself when it isn't. Bun Bun and the statue keep quiet until they chase.</summary>
+        void Speak(bool chasing, float dt)
+        {
+            if (_voice < 0f) _voice = Random.Range(3f, 9f);
+            bool now = chasing && !_hunting;
+            _hunting = chasing;
+            _voice -= dt;
+            if (now ? _voice > 6f && _roared : _voice > 0f) return;
+            _roared = chasing;
+            _voice = chasing ? Random.Range(3.5f, 7f) : Random.Range(9f, 20f);
+            if (!chasing && (Kind == MonsterKind.BunBun || Kind == MonsterKind.Statue || Kind == MonsterKind.Mimic)) return;
+            Sfx.Play(Sfx.Voice(Kind), transform.position + Vector3.up * 1.2f, chasing ? 1f : 0.45f);
+        }
+        bool _roared;
+
         public void Animate(float speed, bool chasing)
         {
             float dt = Time.deltaTime;
+            if (Loud) Speak(chasing, dt);
             var info = Monsters.Get(Kind);
             float amp = Mathf.Clamp01(speed / Mathf.Max(0.5f, info.Speed));
             _phase += dt * (1.5f + speed * (Kind == MonsterKind.Crawler ? 3.2f : 2.1f));

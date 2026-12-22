@@ -18,7 +18,7 @@ namespace Boscis
         readonly List<Job> _jobs = new List<Job>();
         readonly Dictionary<NetThing, Job> _items = new Dictionary<NetThing, Job>();
         string _exit;
-        bool _open;
+        bool _open, _second;
         int _level;
 
         protected override void Setup()
@@ -100,6 +100,15 @@ namespace Boscis
                     Destroy(kv.Key.gameObject);
                     G.Emit(new NetAct { Kind = ActKind.Sound, A = 4, P = Num.N(p) });
                     a.Quest(QuestKind.CollectStoryItem);
+                    foreach (var m in Monsters) m.Investigate(a.Body);
+                    if (_level < 3 && !_second && !_open && _jobs.Sum(j => j.Got) * 2 >= _jobs.Sum(j => j.Need))
+                    {
+                        // Halfway: you're not alone with only one of them any more.
+                        _second = true;
+                        Hunt(_level == 1 ? MonsterKind.Hollow : MonsterKind.Gnash, 1);
+                        foreach (var m in Monsters) m.Frozen = false;
+                        foreach (var x in Actors) x.Hud("Something else woke up...", 2.5f);
+                    }
                     if (!_open && _jobs.All(j => j.Got >= j.Need))
                     {
                         _open = true;

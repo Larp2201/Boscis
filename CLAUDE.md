@@ -16,13 +16,19 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - Build script: `Assets/Boscis/Editor/BoscisBuild.cs` (settings, URP, XR, materials, web template patch).
 - 3D models come from `tools/blender/make_characters.py and make_props.py` (Blender bpy) and are committed as FBX in `Assets/Boscis/Resources/Models`.
   Model parts are named `<Material>_<Part>`; moving parts have pivots at their joints.
+- Textures: `tools/textures/make_textures.py` (real ones, CC0) → `Resources/Textures`; which material uses which: `Runtime/Palette.cs`.
+- Sounds: `tools/sounds/make_sounds.py` (real recordings, CC0) → `Resources/Sfx/<name>/*.ogg` (a random one plays each time), loops as plain samples in
+  `Sfx/Loops`. Names and the made-up fallback: `Runtime/Visual/Sfx.cs`. Everything borrowed is in `CREDITS.md`: only take CC0.
+- Speed: `Runtime/World/Stills.cs` melts everything that never moves into big pieces when a map is built and paints the lamps' light into them;
+  `Runtime/Visual/Pace.cs` turns details up and down to keep the frame rate (setting on the watch: AUTO / FAST / PRETTY, and an FPS counter).
+  Something on a map that must move or be switched on and off can't be a plain still: see how `Stills.Merge` picks them.
 - Unity secrets live in GitHub (UNITY_EMAIL, UNITY_PASSWORD, UNITY_LICENSE). Never ask for or print them.
 
 ## Code map
 - `Assets/Boscis/Core` – pure C# game rules (no Unity): catalog of modes/maps, weapons, abilities, chess, roulette, quests, shop, save data, net messages.
   Tests: `tools/test-core.sh` (mono + NUnit).
 - `Runtime/Game.cs` – start here. One player is the host and runs the rules (`Mode`); everybody (also when alone) asks with `Do`, shows with `Emit`.
-- `Runtime/Player` – PlayerRig (VR + PC/phone, sitting in cars), GorillaMover (GT movement), XRInputs (hand poses: read the comment on top before touching hands), Controls (keyboard/mouse/touch), Tools (ToolBelt: what's in your hand and in your slots), Pockets (the slots on your body), SpawnGun (its menu, preview and tools). Rules for slots: `Core/Inventory.cs`.
+- `Runtime/Player` – PlayerRig (VR + PC/phone, sitting in cars), GorillaMover (GT movement), XRInputs (hand poses: read the comment on top before touching hands; players can turn their hands in steps of 15° in the watch's settings), Controls (keyboard/mouse/touch), Tools (ToolBelt: what's in your hand and in your slots), Pockets (the slots on your body), SpawnGun (its menu, preview and tools). Rules for slots: `Core/Inventory.cs`.
 - `Runtime/Avatar` – MonkeyAvatar (everyone's monkey, costumes, body parts), Hand (three fingers: trigger, grip, A), BodySlicer (cuts a body in two), MonsterVisual, Gore.
 - `Runtime/Things` – NetThing (anything loose that everybody sees; also Grabber: grabbing and pulling parts off), Car (drivable buggy, Sandbox), Props, Actor (players and bots, for the rules).
 - `Runtime/World` – GameMap base; HubMap (lab facility), CaveMesh + MineCave (the mine: one bumpy rock surface around rooms and tunnels, light painted in), SchoolMap, ParkingLotMap (+ Backrooms), TownMap, MineshaftMap, WildMaps (treehouse, pirate ship, moon), CityMaps (mall, rooftops, chess board, saloon), Mirror.
@@ -37,13 +43,15 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 
 ## Layers
 World 0 (climbable), Actor 1 (bots, buttons), Player 2 (your hands/colliders), MirrorOnly 3 (your own body: only mirrors draw it),
-HudOnly 5 (on-screen text, never in mirrors), Small 6 (little things, not drawn past 32 m).
+HudOnly 5 (on-screen text, never in mirrors), Small 6 (little things, not drawn past 32 m),
+Still 7 and StillSmall 8 (the melted map pieces: only for drawing, the colliders stay where they were).
 
 ## Checking changes
 - `tools/typecheck.sh` compiles the runtime code without Unity (C# 7.2: no local functions), `tools/test-core.sh` runs the rule tests.
 - Then run the workflow and read the playtest log. `python3 tools/playtest/shots.py log.txt folder` turns its IMG lines into pictures: look at them.
 - PC: WASD, mouse, E/click use, right-click/F grab, Space jump/climb, Q ability, Tab items, 1-4 slots, R next slot, F at a car gets in/out, F at somebody rips that part off (hold for head/in two), X rip your own arm (if switched on in the settings), H hub.
   Browser console: `unityInstance.SendMessage('Boscis','DevMode','PvP,town')`, `DevMap`, `DevStory` (1-3), `DevTeleport` ('x,y,z,yaw'), `DevSkip`, `DevJoin`, `DevHub`, `DevReport`,
-  `DevPublic`, `DevItem` (pick a spawn item), `DevCoins`, `DevBot` ('x,y,z,yaw': nearest bot stands still there), `DevGun` (weapon number), `DevMenu` (spawn menu page 0-4), `DevSelfRip` (1/0), `DevLook` (pitch), `DevCarry` (teleport without letting go).
+  `DevPublic`, `DevItem` (pick a spawn item), `DevCoins`, `DevBot` ('x,y,z,yaw': nearest bot stands still there), `DevGun` (weapon number), `DevMenu` (spawn menu page 0-4), `DevSelfRip` (1/0), `DevLook` (pitch), `DevCarry` (teleport without letting go),
+  `DevSit` (into the nearest car), `DevGraphics` (0 auto, 1 fast, 2 pretty).
 
 Design doc: `docs/superpowers/specs/2026-12-20-boscis-design.md`.

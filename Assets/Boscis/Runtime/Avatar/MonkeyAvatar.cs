@@ -417,6 +417,7 @@ namespace Boscis
                 {
                     Monster = MonsterVisual.Create(_root, monster.Value);
                     Monster.Worn = true;
+                    Monster.Loud = !_own;
                     Layers.SetRecursive(Monster.gameObject, _own ? Layers.MirrorOnly : Layers.Actor);
                 }
             }

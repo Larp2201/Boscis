@@ -290,6 +290,7 @@ namespace Boscis
             if (_next > 0f) return;
             _next = Random.Range(0.05f, 0.14f) + Mathf.Min(0.6f, _age * 0.03f);
             Gore.Drop(transform.position + Random.insideUnitSphere * 0.02f, ref _puddle);
+            if (Random.value < 0.3f) Sfx.Play(Sfx.BloodDrip, transform.position + Vector3.down * 0.5f, 0.35f);
         }
     }
 
