@@ -369,12 +369,58 @@ namespace Boscis
                 }
             }
 
+            Carry(HeldThing != null ? HeldThing.gameObject : Held != null ? Held.gameObject : null);
             if (Held != null)
             {
                 Held.Body.MovePosition(transform.position + transform.rotation * _at);
                 Held.Body.MoveRotation(transform.rotation * _turn);
             }
         }
+
+        GameObject _carried;
+        readonly List<GameObject> _solid = new List<GameObject>();
+        float _solidAgain;
+
+        /// <summary>What you hold isn't solid to yourself: it would push you around, and your hands would climb on it.
+        /// Shortly after you let go it's part of the world again.</summary>
+        void Carry(GameObject now)
+        {
+            if (now == _carried)
+            {
+                if (now == null && _solid.Count > 0 && Time.time > _solidAgain) Solid();
+                return;
+            }
+            Solid();
+            if (now == null)
+            {
+                // Just let go: it's still in your hand, so give it a moment.
+                if (_carried != null) Ghost(_carried);
+                _solidAgain = Time.time + 0.3f;
+            }
+            else Ghost(now);
+            _carried = now;
+        }
+
+        void Ghost(GameObject go)
+        {
+            foreach (var c in go.GetComponentsInChildren<Collider>())
+                if (c.gameObject.layer == Layers.World) { c.gameObject.layer = Layers.Actor; _solid.Add(c.gameObject); }
+        }
+
+        void Solid()
+        {
+            var other = _rig == null ? null : Left ? _rig.RightGrab : _rig.LeftGrab;
+            foreach (var g in _solid)
+            {
+                if (g == null) continue;
+                // Passed to the other hand: that one makes it solid again.
+                if (other != null && other._carried != null && g.transform.IsChildOf(other._carried.transform)) other._solid.Add(g);
+                else g.layer = Layers.World;
+            }
+            _solid.Clear();
+        }
+
+        void OnDisable() => Solid();
 
         /// <summary>PC and phone: left arm first, then the right one, then the nose.</summary>
         void RipSelf()

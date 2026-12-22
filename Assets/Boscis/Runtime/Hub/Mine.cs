@@ -143,6 +143,8 @@ namespace Boscis
             go.transform.SetParent(GameMap.Loose, true); // cleaned up when you leave the hub
             var g = Grabbable.MakeProp(go, 0.8f);
             g.despawnAfter = 240f;
+            g.Body.angularDamping = 6f; // round things would roll to the other end of the mine
+            g.Body.linearDamping = 0.5f;
             g.Body.linearVelocity = Random.insideUnitSphere * 2f + Vector3.up * 2f;
             var c = go.AddComponent<OreChunk>();
             c.Ore = ore;

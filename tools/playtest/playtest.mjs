@@ -165,6 +165,9 @@ await part('mine', async () => {
   await p.shot('holding-chunk');
   // Teleporting lets go of things, so walk to the cart from here: the chunk gets carried like a player would.
   await p.send('DevCarry', '-7.3,0,-31,270'); await p.send('DevLook', 14); await wait(900);
+  r = await p.report();
+  check('carrying a chunk doesn\'t push you around', Math.abs(r.head[0] + 7.3) < 0.4 && Math.abs(r.head[2] + 31) < 0.4, `${r.head}`);
+  await p.shot('at-the-cart');
   await p.page.keyboard.press('KeyF'); await wait(2500);
   await p.shot('in-the-cart');
   await p.page.keyboard.press('KeyE');
@@ -325,12 +328,15 @@ const twoPlayers = async (code, matchmaker) => {
     });
     made.push(await pcPage(tag, ctx));
   }
-  const [a, b] = made;
+  let [a, b] = made;
   await Promise.all([a.open('pc'), b.open('pc')]);
-  await a.send('DevJoin', code); await a.until('host makes the room', (x) => x.room === code && x.host);
-  await b.send('DevJoin', code); const r = await b.until('guest joins', (x) => x.room === code && x.players === 2 && !x.host, 60000);
-  check('two players in one room', r.players === 2, JSON.stringify(r));
-  await a.until('host sees the guest', (x) => x.players === 2 && x.host);
+  await a.send('DevJoin', code); await a.until('the first one is in the room', (x) => x.room === code);
+  await b.send('DevJoin', code);
+  let rb = await b.until('the second one meets the first', (x) => x.room === code && x.players === 2, 60000);
+  let ra = await a.until('the first one meets the second', (x) => x.room === code && x.players === 2);
+  check('two players in one room', ra.players === 2 && rb.players === 2, `${ra.room} ${ra.players} / ${rb.room} ${rb.players}`);
+  check('exactly one of them is the host', ra.host !== rb.host, `${ra.host} ${rb.host}`);
+  if (rb.host) [a, b] = [b, a]; // whoever reached the matchmaker first made the room
   return [a, b, async () => { for (const p of made) await p.page.context().close(); }];
 };
 
