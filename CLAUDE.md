@@ -42,6 +42,6 @@ HudOnly 5 (on-screen text, never in mirrors).
 - Then run the workflow and read the playtest log. `python3 tools/playtest/shots.py log.txt folder` turns its IMG lines into pictures: look at them.
 - PC: WASD, mouse, E/click use, right-click/F grab, Space jump/climb, Q ability, Tab items, R tool, X rip your own arm (if switched on in the settings), H hub.
   Browser console: `unityInstance.SendMessage('Boscis','DevMode','PvP,town')`, `DevMap`, `DevStory` (1-3), `DevTeleport` ('x,y,z,yaw'), `DevSkip`, `DevJoin`, `DevHub`, `DevReport`,
-  `DevPublic`, `DevGun` (weapon number), `DevMenu` (spawn menu page 0-3), `DevSelfRip` (1/0).
+  `DevPublic`, `DevGun` (weapon number), `DevMenu` (spawn menu page 0-3), `DevSelfRip` (1/0), `DevLook` (pitch), `DevCarry` (teleport without letting go).
 
 Design doc: `docs/superpowers/specs/2026-12-20-boscis-design.md`.

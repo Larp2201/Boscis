@@ -1,5 +1,5 @@
 // Plays the browser build like a person would: PC, phone, a pretend Quest 3 headset, and two players in one room.
-//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,maps,modes,phone,vr,online,live, or a share like maps:0]
+//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,maps,modes,phone,vr,online,live, or a share like maps:0]
 // Pictures land in tools/.out/playtest. With PRINT_SHOTS=1 they're also printed into the log as text (IMG lines), so they
 // can be looked at from places that can only read the log: see tools/playtest/shots.py.
 import { chromium, devices } from 'playwright';
@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(process.argv[2] || 'site');
-const parts = (process.argv[3] || 'pc,sandbox,maps,modes,phone,vr,online').split(',');
+const parts = (process.argv[3] || 'pc,sandbox,mine,maps,modes,phone,vr,online').split(',');
 // "maps:1" is every map of the second share, so several machines can split the work.
 const share = (name, of) => { const p = parts.find((x) => x.startsWith(name + ':')); return (list) => p ? list.filter((_, i) => i % of === +p.split(':')[1]) : list; };
 const out = path.resolve('tools/.out/playtest');
@@ -136,6 +136,41 @@ await part('sandbox', async () => {
   await p.send('DevHub'); await p.until('back to the hub', (x) => x.map === 'hub');
   await p.send('DevTeleport', '-11.5,0,-10,270'); await wait(1200); await p.shot('settings-on');
   await p.send('DevSelfRip', 0);
+});
+
+// The whole mining job, with mouse and keyboard: break a rock, pick up a chunk, put it in the cart, push, get paid.
+await part('mine', async () => {
+  const p = await getPc();
+  await p.page.mouse.move(400, 225);
+  await p.send('DevTeleport', '5,0,-33.3,180'); await p.send('DevLook', 20); await wait(900);
+  await p.page.keyboard.press('Digit2'); await wait(900);
+  let r = await p.report();
+  const before = r;
+  check('2 gives you the pickaxe', r.tool === 'Pickaxe', r.tool);
+  await p.shot('pickaxe');
+  await p.page.keyboard.down('KeyE');
+  r = await p.until('the rock breaks', (x) => x.xp > before.xp, 30000);
+  await p.page.keyboard.up('KeyE');
+  check('the rock breaks into chunks', r.xp > before.xp && r.chunks.length >= 2, `xp ${before.xp} -> ${r.xp}, ${r.chunks.length} chunks`);
+  await wait(3500); await p.shot('chunks');
+  for (let i = 0; i < 6 && !r.holding; i++) { // stand next to a chunk, look at it, grab it
+    r = await p.report();
+    const c = r.chunks[i % r.chunks.length];
+    await p.send('DevTeleport', `${c[0]},0,${c[2] + 1.1},180`);
+    await p.send('DevLook', Math.atan2(0.95 - c[1], 1.1) * 180 / Math.PI); await wait(900);
+    await p.page.keyboard.press('KeyF'); await wait(900);
+    r = await p.report();
+  }
+  check('you can pick up a chunk', r.holding && r.tool === 'Hands', `${r.holding} ${r.tool}`);
+  await p.shot('holding-chunk');
+  // Teleporting lets go of things, so walk to the cart from here: the chunk gets carried like a player would.
+  await p.send('DevCarry', '-7.3,0,-31,270'); await p.send('DevLook', 14); await wait(900);
+  await p.page.keyboard.press('KeyF'); await wait(2500);
+  await p.shot('in-the-cart');
+  await p.page.keyboard.press('KeyE');
+  r = await p.until('the cart pays bananas', (x) => x.bananas > before.bananas, 90000);
+  check('the cart pays bananas', r.bananas > before.bananas, `${before.bananas} -> ${r.bananas}`);
+  await p.shot('paid');
 });
 
 await part('maps', async () => {

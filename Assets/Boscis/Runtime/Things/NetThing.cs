@@ -309,6 +309,8 @@ namespace Boscis
         public NetThing HeldThing { get; private set; }
         public bool Holding => Held != null || HeldThing != null;
         public Vector3 Velocity { get; private set; }
+        /// <summary>When this hand last let go of something: that click isn't also a punch.</summary>
+        public float LastDrop { get; private set; } = -9f;
 
         PlayerRig _rig;
         bool _wasGripping;
@@ -356,7 +358,12 @@ namespace Boscis
                     if (Controls.Grab)
                     {
                         if (Holding) Drop();
-                        else if (_rig.Tools.Current == ToolKind.Hands) TryGrabAimed();
+                        else
+                        {
+                            // Picking up ore with the pickaxe out: put it away by itself.
+                            if (_rig.Tools.Current == ToolKind.Pickaxe) _rig.Tools.Equip(ToolKind.Hands);
+                            if (_rig.Tools.Current == ToolKind.Hands) TryGrabAimed();
+                        }
                     }
                     else if (Holding && Controls.Use) Drop();
                 }
@@ -485,6 +492,11 @@ namespace Boscis
             Held = null;
             g.HeldBy = null;
             g.Body.isKinematic = false;
+            LastDrop = Time.time;
+            // PC and phone: aim at the mine cart and it goes in, instead of flying over it.
+            RaycastHit hit;
+            var cart = !_rig.InVR && g.GetComponent<OreChunk>() != null && Physics.Raycast(_rig.AimRay, out hit, 4f, Layers.AllButPlayer, QueryTriggerInteraction.Ignore) ? hit.collider.GetComponentInParent<MineCart>() : null;
+            if (cart != null && cart.Load(g)) return;
             g.Body.linearVelocity = v;
         }
     }

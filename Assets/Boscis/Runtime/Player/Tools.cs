@@ -259,7 +259,7 @@ namespace Boscis
             RaycastHit hit;
             if (!Physics.SphereCast(_rig.AimRay, 0.1f, out hit, 2.1f, Layers.AllButPlayer, QueryTriggerInteraction.Collide)) return;
             var cart = hit.collider.GetComponentInParent<MineCart>();
-            if (cart != null) { cart.Push(); return; }
+            if (cart != null) { if (Time.time - _rig.RightGrab.LastDrop > 0.25f) cart.Push(); return; }
             int id = TargetOf(hit.collider);
             if (id >= 0 && id != Game.Instance.MyId && _punchWait <= 0f) Land(id, 5f, hit.point, XRNode.RightHand);
         }

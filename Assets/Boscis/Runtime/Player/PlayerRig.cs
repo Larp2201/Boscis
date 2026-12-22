@@ -429,10 +429,9 @@ namespace Boscis
         }
 
         /// <summary>Move so you stand (or sit on your belly, in VR) at <paramref name="feet"/>, looking along <paramref name="yaw"/>.</summary>
-        public void Teleport(Vector3 feet, float yaw)
+        public void Teleport(Vector3 feet, float yaw, bool keepHolding = false)
         {
-            LeftGrab.Drop();
-            RightGrab.Drop();
+            if (!keepHolding) { LeftGrab.Drop(); RightGrab.Drop(); }
             float headYaw = InVR ? _head.localEulerAngles.y : 0f;
             transform.rotation = Quaternion.Euler(0, yaw - headYaw, 0);
             _pitch = 0f;

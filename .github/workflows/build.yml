@@ -14,6 +14,10 @@ on:
       site_run:
         description: "Only playtest: number (id) of an earlier run whose browser build to use"
         default: ""
+      only_live:
+        description: "With the one above: only the test over the real internet"
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -22,7 +26,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: boscis-build-${{ github.ref }}-${{ inputs.site_run }}
+  group: boscis-build-${{ github.ref }}-${{ inputs.site_run }}-${{ inputs.only_live }}
   cancel-in-progress: true
 
 jobs:
@@ -147,13 +151,13 @@ jobs:
   playtest:
     name: Playtest (${{ matrix.part }})
     needs: web
-    if: ${{ !cancelled() && (needs.web.result == 'success' || inputs.site_run) }}
+    if: ${{ !cancelled() && !inputs.only_live && (needs.web.result == 'success' || inputs.site_run) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix: # side by side, so it's over sooner
-        part: ["pc,phone", "sandbox", "vr", "online", "maps:0", "maps:1", "modes:0", "modes:1", "modes:2"]
+        part: ["pc,phone", "sandbox,mine", "vr", "online", "maps:0", "maps:1", "modes:0", "modes:1", "modes:2"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -206,7 +210,7 @@ jobs:
       - name: Meet in a room (publishing doesn't wait for this, somebody else runs that server)
         env:
           PRINT_SHOTS: "1"
-        run: node tools/playtest/playtest.mjs site live
+        run: cd tools/playtest && npm i --no-save mqtt@5 peerjs@1 && node probe.mjs
 
   publish:
     name: Publish the browser version

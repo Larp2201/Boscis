@@ -99,7 +99,7 @@ namespace Boscis
             int chunks = Ore == "Copper" ? 3 : 2;
             for (int i = 0; i < chunks; i++) OreChunk.Spawn(Ore, transform.position + Vector3.up * 0.7f + Random.insideUnitSphere * 0.25f);
             Save.Profile.AddMiningXp(Mining.Xp(Ore));
-            Game.Instance.ShowHud($"{Ore}! Put it in the cart", 2f);
+            Game.Instance.ShowHud($"{Ore}! " + (Game.Instance.Player.InVR ? "Grab it" : Controls.Phone ? "GRAB it" : "Right-click to pick it up") + " and put it in the cart", 3f);
             Game.Instance.Quest(QuestKind.MineOre);
             int now = Mining.Level(Save.Data.MiningXp);
             if (now > level)
@@ -190,6 +190,18 @@ namespace Boscis
             cart._label = Make.Text(go.transform, "PUSH ME", new Vector3(0, 1.5f, 0), 0.18f, new Color(1f, 0.85f, 0.3f));
             cart._label.gameObject.AddComponent<FaceCamera>();
             return cart;
+        }
+
+        /// <summary>Drops a chunk in from above.</summary>
+        public bool Load(Grabbable chunk)
+        {
+            if (_state != State.Waiting) return false;
+            Vector3 at = transform.position + new Vector3(Random.Range(-0.15f, 0.15f), 0.75f, 0) + transform.forward * Random.Range(-0.35f, 0.35f);
+            chunk.transform.position = at;
+            chunk.Body.position = at;
+            chunk.Body.linearVelocity = Vector3.down * 0.5f;
+            Game.Instance.ShowHud("In the cart! Put in more, or push it", 2f);
+            return true;
         }
 
         public void Push()
