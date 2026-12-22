@@ -164,12 +164,12 @@ await part('sandbox', async () => {
   check('you keep your arms while the setting is off', r.arms === 2, String(r.arms));
   await p.send('DevSelfRip', 1);
   await p.page.keyboard.press('KeyX');
-  r = await p.until('X rips your left arm off', (x) => x.arms === 1);
-  check('X rips your left arm off', r.arms === 1);
-  await wait(900); await p.shot('own-arm');
-  await wait(1200); await p.page.keyboard.press('KeyX');
-  r = await p.until('X again rips the other one off', (x) => x.arms === 0);
-  check('X again rips the other one off', r.arms === 0);
+  r = await p.until('X rips your left hand off', (x) => x.gone === 'LeftHand', 8000);
+  check('X rips your left hand off', r.gone === 'LeftHand', r.gone);
+  await wait(900); await p.shot('own-hand');
+  for (let i = 0; i < 3; i++) { await wait(900); await p.page.keyboard.press('KeyX'); }
+  r = await p.until('X again and again: both arms gone', (x) => x.arms === 0, 8000);
+  check('X again and again: both arms gone', r.arms === 0, r.gone);
   await wait(600); await p.shot('no-arms');
   // Drive the nearest parked car.
   r = await p.until('both arms are back', (x) => x.arms === 2, 60000);

@@ -25,7 +25,11 @@ Open **https://larp2201.github.io/Boscis/**
 - **Modes:** Bot is Monster, Be the Monster, Infection, Hide and Seek, King of the Hill, Don't Splash, PvP, Waves, Chess Battle,
   Russian Roulette (with a banana cannon), Sandbox, and a three-level Story.
 - **Maps:** School, Parking Lot, Backrooms, Mineshaft, Abandoned Mall, Moon Base, Jungle Treehouse, Night Rooftops, Pirate Ship, Town, Chess Board, Banana Saloon.
-- **Four abilities** you unlock by mining, with finishers; daily quests; a hat shop; and a secret lab.
+- **The hub** is a research facility: mode boards, a computer for friends, a walk-in shop, a mine, and a secret room.
+- **The mine:** grab the pickaxe at the entrance, break rocks in a cave full of tunnels, fill your bag, empty it into the cart, push it, get coins.
+- **The shop:** hats, masks, better pickaxes, a bigger bag, abilities and monsters to play as. Daily quests level you up, or buy levels with coins.
+- **Sandbox:** a spawn gun, welding, guns, cars you can drive, and you can turn into a monster.
+- **Pulling people apart:** nose, hands, arms, head, or right through the middle. It grows back.
 - **Rooms of 10** with codes or public rooms with a map vote. The host leaving doesn't end the room.
 
 ## Playing together

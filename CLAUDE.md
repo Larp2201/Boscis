@@ -22,11 +22,11 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - `Assets/Boscis/Core` – pure C# game rules (no Unity): catalog of modes/maps, weapons, abilities, chess, roulette, quests, shop, save data, net messages.
   Tests: `tools/test-core.sh` (mono + NUnit).
 - `Runtime/Game.cs` – start here. One player is the host and runs the rules (`Mode`); everybody (also when alone) asks with `Do`, shows with `Emit`.
-- `Runtime/Player` – PlayerRig (VR + PC/phone), GorillaMover (GT movement), XRInputs (hand poses: read the comment on top before touching hands), Controls (keyboard/mouse/touch), Tools (pickaxe, spawn gun, guns).
-- `Runtime/Avatar` – MonkeyAvatar (everyone's monkey, costumes, ripping), MonsterVisual, Gore.
-- `Runtime/Things` – NetThing (anything loose that everybody sees), Props, Actor (players and bots, for the rules).
-- `Runtime/World` – GameMap base; HubMap, SchoolMap, ParkingLotMap (+ Backrooms), TownMap, WildMaps (mineshaft, treehouse, pirate ship, moon), CityMaps (mall, rooftops, chess board, saloon), Mirror.
-- `Runtime/Hub` – Computer (room codes/name/colour), HubBoards (all boards, keypad 888213 lab door), Mine.
+- `Runtime/Player` – PlayerRig (VR + PC/phone, sitting in cars), GorillaMover (GT movement), XRInputs (hand poses: read the comment on top before touching hands), Controls (keyboard/mouse/touch), Tools (ToolBelt: what's in your hand and in your slots), Pockets (the slots on your body), SpawnGun (its menu, preview and tools). Rules for slots: `Core/Inventory.cs`.
+- `Runtime/Avatar` – MonkeyAvatar (everyone's monkey, costumes, body parts), Hand (three fingers: trigger, grip, A), BodySlicer (cuts a body in two), MonsterVisual, Gore.
+- `Runtime/Things` – NetThing (anything loose that everybody sees; also Grabber: grabbing and pulling parts off), Car (drivable buggy, Sandbox), Props, Actor (players and bots, for the rules).
+- `Runtime/World` – GameMap base; HubMap (lab facility), CaveMesh + MineCave (the mine: one bumpy rock surface around rooms and tunnels, light painted in), SchoolMap, ParkingLotMap (+ Backrooms), TownMap, WildMaps (mineshaft, treehouse, pirate ship, moon), CityMaps (mall, rooftops, chess board, saloon), Mirror.
+- `Runtime/Hub` – Computer (room codes/name/colour), HubBoards (all boards, keypad 888213 opens the secret admin room: unlock everything, long arms, mods), Shop (walk-in shop, buying levels), Mine (pickaxe rack, ore bag, rocks, cart). What things cost: `Core/Progress.cs`.
 - `Runtime/Modes` – ModeController base + one class per mode (Modes, Fights, StoryMode, Sandbox); ModeView draws the round for everybody, FinisherStage plays finisher films.
 - `Runtime/Bots` – RunnerBot, MonsterBot (all 9 monsters).
 - `Runtime/Net` – NetSession (rooms, syncing), Links (PeerLink: rooms over direct WebRTC lines, found through the public PeerJS matchmaker), Wires (the bare
@@ -40,8 +40,8 @@ HudOnly 5 (on-screen text, never in mirrors).
 ## Checking changes
 - `tools/typecheck.sh` compiles the runtime code without Unity (C# 7.2: no local functions), `tools/test-core.sh` runs the rule tests.
 - Then run the workflow and read the playtest log. `python3 tools/playtest/shots.py log.txt folder` turns its IMG lines into pictures: look at them.
-- PC: WASD, mouse, E/click use, right-click/F grab, Space jump/climb, Q ability, Tab items, R tool, X rip your own arm (if switched on in the settings), H hub.
+- PC: WASD, mouse, E/click use, right-click/F grab, Space jump/climb, Q ability, Tab items, 1-4 slots, R next slot, F at a car gets in/out, F at somebody rips that part off (hold for head/in two), X rip your own arm (if switched on in the settings), H hub.
   Browser console: `unityInstance.SendMessage('Boscis','DevMode','PvP,town')`, `DevMap`, `DevStory` (1-3), `DevTeleport` ('x,y,z,yaw'), `DevSkip`, `DevJoin`, `DevHub`, `DevReport`,
-  `DevPublic`, `DevGun` (weapon number), `DevMenu` (spawn menu page 0-3), `DevSelfRip` (1/0), `DevLook` (pitch), `DevCarry` (teleport without letting go).
+  `DevPublic`, `DevItem` (pick a spawn item), `DevCoins`, `DevBot` ('x,y,z,yaw': nearest bot stands still there), `DevGun` (weapon number), `DevMenu` (spawn menu page 0-4), `DevSelfRip` (1/0), `DevLook` (pitch), `DevCarry` (teleport without letting go).
 
 Design doc: `docs/superpowers/specs/2026-12-20-boscis-design.md`.

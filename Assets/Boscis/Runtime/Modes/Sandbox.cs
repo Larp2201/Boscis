@@ -97,6 +97,23 @@ namespace Boscis
 
         static void Wake(Rigidbody b) { b.isKinematic = false; b.WakeUp(); }
 
+        /// <summary>Somebody who turned into a monster: monkeys run from them, and die when touched.</summary>
+        protected override void Tick(float dt)
+        {
+            foreach (var m in People.ToList())
+            {
+                if (m.Look == 0 || !m.Alive) continue;
+                foreach (var a in Actors.ToList())
+                {
+                    if (a == m || !a.Alive || a.Look != 0) continue;
+                    if (a.IsBot && m.Look != 1 + (int)MonsterKind.BunBun && (a.Body - m.Body).sqrMagnitude < 81f) ((BotActor)a).Bot.Threat = m.Body;
+                    if (!Touches(m, a)) continue;
+                    Kill(m, a);
+                    m.Quest(QuestKind.CatchMonkeys);
+                }
+            }
+        }
+
         void Become(Actor who, MonsterKind kind)
         {
             who.Look = (byte)(1 + (int)kind);
