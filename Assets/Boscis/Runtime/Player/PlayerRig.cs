@@ -108,6 +108,7 @@ namespace Boscis
             _left = Child("LeftTracked", _tracking, new Vector3(-0.25f, 0.6f, 0.3f));
             _right = Child("RightTracked", _tracking, new Vector3(0.25f, 0.6f, 0.3f));
             Mover = gameObject.AddComponent<GorillaMover>();
+            Mover.belly = VRBelly;
             Mover.Init(Body, _headCollider, _left, _right);
 
             Avatar = MonkeyAvatar.Create(transform, true, Layers.Player);

@@ -20,6 +20,8 @@ namespace Boscis
         public float precision = 0.995f;
         public float slide = 0.03f;          // how much a two-hand push slides along walls
         public int velocityHistorySize = 6;
+        public float belly = 0.6f;           // your belly rests on the floor this far under your eyes
+        const float BellyRadius = 0.14f;
 
         public Rigidbody Body { get; private set; }
         public SphereCollider Head { get; private set; }
@@ -77,6 +79,7 @@ namespace Boscis
             if (Frozen) { Snap(); return; }
 
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            StayAboveFloor(dt);
             bool leftHit = false, rightHit = false;
             Vector3 leftMove = Vector3.zero, rightMove = Vector3.zero, end;
             // Reaches a few millimetres down, so resting hands count as touching. A slow frame mustn't make that metres.
@@ -101,6 +104,10 @@ namespace Boscis
 
             bool both = (leftHit || _wasLeft) && (rightHit || _wasRight);
             Vector3 move = both ? (leftMove + rightMove) * 0.5f : leftMove + rightMove;
+
+            // A hand resting on the floor never pulls your belly into it.
+            RaycastHit floor;
+            if (move.y < 0f && FloorUnder(Head.transform.position, out floor)) move.y = 0f;
 
             // Make sure the head can actually go there.
             Vector3 headNow = Head.transform.position;
@@ -145,6 +152,41 @@ namespace Boscis
             if (rightHit && !_wasRight) XRInputs.Buzz(XRNode.RightHand, 0.25f, 0.03f);
             _wasLeft = leftHit;
             _wasRight = rightHit;
+        }
+
+        bool FloorUnder(Vector3 head, out RaycastHit hit)
+            => Physics.SphereCast(head, BellyRadius * 0.7f, Vector3.down, out hit, belly - BellyRadius * 0.7f + 0.005f, _mask, QueryTriggerInteraction.Ignore);
+
+        /// <summary>The physics engine can drop you through the floor in a slow frame. This looks at the way you came and puts you back on top.</summary>
+        void StayAboveFloor(float dt)
+        {
+            Vector3 fell = transform.position - _lastPosition;
+            RaycastHit hit;
+            if (fell.y < -0.001f)
+            {
+                Vector3 from = _lastHead + Vector3.down * (belly - BellyRadius - 0.02f);
+                if (Physics.SphereCast(from, BellyRadius, Vector3.down, out hit, 0.02f - fell.y, _mask, QueryTriggerInteraction.Ignore) && hit.normal.y > 0.6f)
+                {
+                    float allowed = Mathf.Max(0f, hit.distance - 0.02f);
+                    if (allowed < -fell.y - 0.002f)
+                    {
+                        transform.position += Vector3.up * (-fell.y - allowed);
+                        StopFalling();
+                    }
+                }
+            }
+            // Still too low (you ducked, or something pushed you down): come up smoothly.
+            if (FloorUnder(Head.transform.position, out hit) && hit.normal.y > 0.6f)
+            {
+                float low = belly - BellyRadius * 0.7f - hit.distance;
+                if (low > 0.03f) { transform.position += Vector3.up * Mathf.Min(low, 3f * dt); StopFalling(); }
+            }
+        }
+
+        void StopFalling()
+        {
+            Vector3 v = Body.linearVelocity;
+            if (v.y < 0f) Body.linearVelocity = new Vector3(v.x, 0f, v.z);
         }
 
         bool BlockedFromHead(Vector3 hand)

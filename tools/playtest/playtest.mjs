@@ -288,22 +288,21 @@ await part('vr', async () => {
   await p.page.evaluate(() => xr.controllers.right.updateButtonValue('squeeze', 0));
   await p.send('DevSelfRip', 0);
   await p.until('the arm grows back', (x) => x.arms === 2, 45000);
-  // Gorilla walk: both hands down in front, pull back, lift, reach forward. A monkey has no legs, so with the headset at 1.5 the
-  // ground is at about 1.18. Slowly: this machine only draws a few frames a second.
-  await p.page.evaluate(() => { hand('left', -0.25, 1.25, -0.45, [0, 0, 0, 1]); hand('right', 0.25, 1.25, -0.45, [0, 0, 0, 1]); });
-  await wait(1500);
+  // Hands in the air: you sit on your belly, eyes 60 cm up. This slow machine is also the test for falling through the floor.
+  const pose = (y, z) => p.page.evaluate(([y, z]) => { hand('left', -0.25, y, z, [0, 0, 0, 1]); hand('right', 0.25, y, z, [0, 0, 0, 1]); }, [y, z]);
+  await pose(1.4, -0.4); await wait(2500);
   const s = await p.report();
-  await p.page.evaluate(async () => {
-    const at = async (y, z) => { hand('left', -0.25, y, z); hand('right', 0.25, y, z); await new Promise((ok) => setTimeout(ok, 420)); };
-    for (let k = 0; k < 4; k++) {
-      await at(1.1, -0.45); await at(0.98, -0.45);
-      for (let i = 1; i <= 4; i++) await at(0.98, -0.45 + i * 0.13);
-      await at(1.4, 0.07); await at(1.4, -0.2); await at(1.4, -0.45);
-    }
-  });
+  check('the floor holds you up', Math.abs(s.head[1] - 0.6) < 0.06, `${s.head}`);
+  // Gorilla walk: hands down in front, pull back, lift, reach forward. With the headset at 1.5 the ground is at 0.9.
+  let low = 9;
+  for (let k = 0; k < 4; k++) {
+    for (const [y, z] of [[0.95, -0.45], [0.85, -0.45], [0.85, -0.32], [0.85, -0.19], [0.85, -0.06], [0.85, 0.07], [1.25, 0.07], [1.25, -0.45]]) { await pose(y, z); await wait(420); }
+    low = Math.min(low, (await p.report()).head[1]);
+  }
   await wait(600);
   const e = await p.report();
-  check('pushing the ground moves you forward', e.head[2] - s.head[2] > 0.5, `${s.head} -> ${e.head}`);
+  check('walking never pulls you into the floor', low > 0.54, `${low}`);
+  check('pushing the ground moves you forward', e.head[2] - s.head[2] > 1.2, `${s.head} -> ${e.head}`);
   await p.shot('walked');
   await p.send('DevMode', 'PvP,town'); await p.until('PvP in VR', (x) => x.mode >= 0); await p.send('DevSkip'); await wait(3000);
   await p.page.evaluate(() => { hand('right', 0.2, 1.3, -0.45, [0, 0, 0, 1]); });
@@ -357,31 +356,6 @@ await part('online', async () => {
 });
 
 // The same through the real matchmaker on the internet. Not needed for publishing: somebody else runs that server.
-// TEMPORARY: where does the body go in VR, step by step?
-await part('trace', async () => {
-  for (const [w, h] of [[1000, 500], [320, 160]]) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
-    await ctx.addInitScript({ path: [path.join(iwerDir, 'build/iwer.js'), path.join(iwerDir, 'build/iwer.min.js')].find(fs.existsSync) });
-    await ctx.addInitScript(() => {
-      const d = new IWER.XRDevice(IWER.metaQuest3);
-      d.installRuntime({ forceInstall: true }); d.stereoEnabled = true; window.xr = d;
-      window.both = (y, z) => { for (const [n, x] of [['left', -0.25], ['right', 0.25]]) { d.controllers[n].position.set(x, y, z); d.controllers[n].quaternion.set(0, 0, 0, 1); } };
-      d.position.set(0, 1.5, 0); both(1.6, -0.4);
-    });
-    const p = new Player(await ctx.newPage(), 'vr' + w);
-    await p.open('vr');
-    const say = async (what, n = 1) => { for (let i = 0; i < n; i++) { const r = await p.report(); console.log(`TRACE ${w} ${what} head ${r.head} left ${r.left} right ${r.right} fps ${r.fps}`); if (n > 1) await wait(120); } };
-    await p.until('VR starts', (x) => x.vr, 30000);
-    await say('hands high', 14);
-    const go = async (y, z, what) => { await p.page.evaluate(([y, z]) => both(y, z), [y, z]); await wait(500); await say(`${what} hand ${y},${z}`); };
-    await go(1.2, -0.45, 'lower'); await go(1.0, -0.45, 'lower'); await go(0.9, -0.45, 'lower'); await go(0.8, -0.45, 'lower');
-    for (let i = 1; i <= 5; i++) await go(0.8, -0.45 + i * 0.1, 'pull');
-    await go(1.5, 0.05, 'lift'); await go(1.6, -0.4, 'forward');
-    await say('rest', 5);
-    await ctx.close();
-  }
-});
-
 await part('live', async () => {
   const [, , done] = await twoPlayers('T' + Math.random().toString(36).slice(2, 9).toUpperCase());
   await done();
