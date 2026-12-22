@@ -289,7 +289,7 @@ await part('vr', async () => {
   await p.send('DevSelfRip', 0);
   await p.until('the arm grows back', (x) => x.arms === 2, 45000);
   // Gorilla walk: both hands down in front, pull back, lift, reach forward. A monkey has no legs, so with the headset at 1.5 the
-  // ground is at about 1.03. Slowly: this machine only draws a few frames a second.
+  // ground is at about 1.18. Slowly: this machine only draws a few frames a second.
   await p.page.evaluate(() => { hand('left', -0.25, 1.25, -0.45, [0, 0, 0, 1]); hand('right', 0.25, 1.25, -0.45, [0, 0, 0, 1]); });
   await wait(1500);
   const s = await p.report();
@@ -298,7 +298,7 @@ await part('vr', async () => {
     for (let k = 0; k < 4; k++) {
       await at(1.1, -0.45); await at(0.98, -0.45);
       for (let i = 1; i <= 4; i++) await at(0.98, -0.45 + i * 0.13);
-      await at(1.2, 0.07); await at(1.25, -0.2); await at(1.25, -0.45);
+      await at(1.4, 0.07); await at(1.4, -0.2); await at(1.4, -0.45);
     }
   });
   await wait(600);

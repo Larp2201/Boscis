@@ -210,7 +210,7 @@ jobs:
       - name: Meet in a room (publishing doesn't wait for this, somebody else runs that server)
         env:
           PRINT_SHOTS: "1"
-        run: cd tools/playtest && npm i --no-save mqtt@5 peerjs@1 && node probe.mjs
+        run: REAL=1 node tools/playtest/probe.mjs Assets/Boscis/Plugins/WebGL/Boscis.jslib
 
   publish:
     name: Publish the browser version
