@@ -203,9 +203,14 @@ namespace Boscis
             _next -= dt;
             if (_next > 0f) return;
             _next = Random.Range(11f, 26f);
+            Happen(Random.Range(0, 10), me);
+        }
+
+        public void Happen(int what, Vector3 me)
+        {
             Frights++;
             Vector3 back = -Flat(G.Player.Camera.transform.forward);
-            switch (Random.Range(0, 10))
+            switch (what)
             {
                 case 0: Sfx.Play(Sfx.Creak, me + Quaternion.Euler(0, Random.Range(-60f, 60f), 0) * back * 6f, 0.9f); break;
                 case 1: Sfx.Play(Sfx.Bang, me + Quaternion.Euler(0, Random.Range(-80f, 80f), 0) * back * 11f, 1f); G.Map.Lights.Flicker(0.4f); break;

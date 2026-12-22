@@ -23,14 +23,21 @@ Open **https://larp2201.github.io/Boscis/**
 ## What's in it
 
 - **Modes:** Bot is Monster, Be the Monster, Infection, Hide and Seek, King of the Hill, Don't Splash, PvP, Waves, Chess Battle,
-  Russian Roulette (with a banana cannon), Sandbox, and a three-level Story.
+  Russian Roulette (with a banana cannon), Blackout, Sandbox, and a three-level horror Story.
 - **Maps:** School, Parking Lot, Backrooms, Mineshaft, Abandoned Mall, Moon Base, Jungle Treehouse, Night Rooftops, Pirate Ship, Town, Chess Board, Banana Saloon.
-- **The hub** is a research facility: mode boards, a computer for friends, a walk-in shop, a mine, and a secret room.
+- **The hub** is a research facility: a big screen where you pick (or vote for) the map and mode, a working computer for your name, colour and room code,
+  a walk-in shop, a mine, and a secret room.
+- **Your watch:** look at your wrist and poke it for monsters, abilities, quests, story and settings.
 - **The mine:** grab the pickaxe at the entrance, break rocks in a cave full of tunnels, fill your bag, empty it into the cart, push it, get coins.
 - **The shop:** hats, masks, better pickaxes, a bigger bag, abilities and monsters to play as. Daily quests level you up, or buy levels with coins.
 - **Sandbox:** a spawn gun, welding, guns, cars you can drive, and you can turn into a monster.
 - **Pulling people apart:** nose, hands, arms, head, or right through the middle. It grows back.
 - **Rooms of 10** with codes or public rooms with a map vote. The host leaving doesn't end the room.
+
+## Settings worth knowing (on your watch)
+
+- **Graphics:** AUTO turns details up and down by itself to keep the game smooth. FAST is the lightest, PRETTY the nicest. There's an FPS counter too.
+- **Hands up/down** and **Hands roll:** turn your hands in steps if they don't sit right with your controllers.
 
 ## Playing together
 
@@ -44,6 +51,7 @@ A few strict networks (some schools and offices) block this kind of connection.
 ## How it's built
 
 Unity 6000.3.31f1, URP, OpenXR and WebXR. Everything (maps, boards, settings) is made from code, and GitHub Actions builds and tests it.
-See `CLAUDE.md` for the tour of the code. Models come from `tools/blender` (`pip install bpy`).
+See `CLAUDE.md` for the tour of the code. Models come from `tools/blender` (`pip install bpy`), textures and
+sounds from free CC0 libraries (`CREDITS.md`).
 The APK is signed with `Signing/boscis-sideload.keystore` so new versions install over old ones. It's only for sideloading;
 make a private key before any store release.

@@ -427,6 +427,41 @@ await part('modes', async () => {
   await p.send('DevHub');
   await p.until('back to the hub', (x) => x.map === 'hub');
 });
+
+await part('story', async () => {
+  // All three levels, from the first page to the way out. Nobody can catch us, but they try.
+  const p = await getPc();
+  await p.send('DevSafe', 1);
+  for (const [level, map, need] of [[1, 'school', 4], [2, 'parkinglot', 3], [3, 'backrooms', 4]]) {
+    await p.send('DevStory', level);
+    let r = await p.until(`story ${level} starts`, (x) => x.map === map && (x.phase === 'Countdown' || x.phase === 'Playing') && x.items.length > 0);
+    await p.rest(1500); await p.shot(`story-${level}-start`);
+    await p.send('DevSkip');
+    await p.until(`story ${level} plays`, (x) => x.phase === 'Playing');
+    r = await p.report();
+    check(`story ${level}: ${need} things to find`, r.items.length === need, r.goal);
+    const monsters = r.monsters.length, frights = r.frights;
+    check(`story ${level}: something hunts you`, monsters >= 1, `${monsters}`);
+    for (let i = 0; i < need + 3; i++) {
+      r = await p.report();
+      if (!r.items.length) break;
+      const [x, y, z] = r.items[0], left = r.items.length;
+      await p.send('DevTeleport', `${x},${y - 0.3},${z},${i * 90}`);
+      r = await p.until(`story ${level}: item ${i + 1} picked up`, (q) => q.items.length < left, 25000);
+      if (i === 0) await p.shot(`story-${level}-item`);
+      if (i === 1) await p.shot(`story-${level}-after`);
+    }
+    if (level < 3) check(`story ${level}: a second monster wakes up halfway`, r.monsters.length > monsters, `${monsters} -> ${r.monsters.length}`);
+    check(`story ${level}: it notices you`, r.frights > frights, `${frights} -> ${r.frights}`);
+    if (level === 1) for (const [n, name] of [[7, 'writing'], [9, 'figure'], [8, 'dart']]) { await p.send('DevTeleport', `${map === 'school' ? '0,0,10,0' : '0,0,0,0'}`); await p.rest(900); await p.send('DevFright', n); await p.rest(500); await p.shot('fright-' + name); await p.rest(2500); }
+    await p.send('DevTeleport', `${r.exit[0]},${r.exit[1] + 0.1},${r.exit[2]},180`);
+    r = await p.until(`story ${level}: you get out`, (q) => q.phase === 'Over', 25000);
+    await p.shot(`story-${level}-end`);
+  }
+  await p.send('DevSafe', 0);
+  await p.send('DevHub');
+  await p.until('back to the hub', (x) => x.map === 'hub');
+});
 if (pc) { await pc.page.context().close(); pc = null; }
 
 await part('phone', async () => {
