@@ -1,4 +1,4 @@
-// Plays the browser build like a person would: PC, phone, a pretend Quest 3 headset, and two players in one room.
+// Plays the browser build like a person would: PC, phone, a pretend Quest 3 (vr) and Quest 2 (vr:quest2), and two players in one room.
 //   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,monsters,maps,modes,phone,vr,online,live, or a share like maps:0]
 // Pictures land in tools/.out/playtest. With PRINT_SHOTS=1 they're also printed into the log as text (IMG lines), so they
 // can be looked at from places that can only read the log: see tools/playtest/shots.py.
@@ -497,8 +497,10 @@ await part('phone', async () => {
 await part('vr', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 500 } });
   await ctx.addInitScript({ path: [path.join(iwerDir, 'build/iwer.js'), path.join(iwerDir, 'build/iwer.min.js')].find(fs.existsSync) });
-  await ctx.addInitScript(() => {
-    const d = new IWER.XRDevice(IWER.metaQuest3);
+  const headset = parts.includes('vr:quest2') ? 'metaQuest2' : 'metaQuest3'; // Larp plays on a Quest 2
+  console.log('      headset:', headset);
+  await ctx.addInitScript((headset) => {
+    const d = new IWER.XRDevice(IWER[headset]);
     d.installRuntime({ forceInstall: true });
     d.stereoEnabled = true;
     window.xr = d;
@@ -506,7 +508,7 @@ await part('vr', async () => {
     d.position.set(0, 1.5, 0);
     hand('left', -0.22, 1.1, -0.35, [0, 0, 0, 1]);
     hand('right', 0.22, 1.1, -0.35, [0, 0, 0, 1]);
-  });
+  }, headset);
   const p = new Player(await ctx.newPage(), 'vr');
   p.shotMenu = true;
   await p.open('vr');

@@ -196,7 +196,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: # side by side, so it's over sooner
-        part: ["pc", "phone", "sandbox", "mine", "monsters", "vr", "online", "maps:0", "maps:1", "modes:0", "modes:1", "modes:2", "story"]
+        part: ["pc", "phone", "sandbox", "mine", "monsters", "vr", "vr:quest2", "online", "maps:0", "maps:1", "modes:0", "modes:1", "modes:2", "story"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
