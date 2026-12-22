@@ -34,7 +34,7 @@ namespace Boscis
             // The screen and keyboard live on one board in front of the stand.
             c._board = WorldBoard.Create(new Pose(spot.position + spot.rotation * new Vector3(0, 1.55f, 0.2f), spot.rotation),
                                          new Vector2(2.8f, 2.3f), "COMPUTER", true, go.transform);
-            c._screen = c._board.Label("", new Vector2(0, 0.62f), 0.085f, new Color(0.5f, 1f, 0.6f));
+            c._screen = c._board.Label("", new Vector2(0, 0.49f), 0.07f, new Color(0.5f, 1f, 0.6f));
             c.Rebuild();
             return c;
         }

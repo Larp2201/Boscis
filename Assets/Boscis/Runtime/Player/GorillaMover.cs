@@ -79,7 +79,9 @@ namespace Boscis
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
             bool leftHit = false, rightHit = false;
             Vector3 leftMove = Vector3.zero, rightMove = Vector3.zero, end;
-            Vector3 gravityNudge = Physics.gravity * 2f * dt * dt;
+            // Reaches a few millimetres down, so resting hands count as touching. A slow frame mustn't make that metres.
+            float nudge = Mathf.Min(dt, 1f / 30f);
+            Vector3 gravityNudge = Physics.gravity * 2f * nudge * nudge;
 
             // Hands that hit something this frame want to push the body.
             Vector3 left = CurrentHand(LeftTracked);

@@ -39,14 +39,14 @@ namespace Boscis
         public void Join(string code)
         {
             code = RoomCodes.Normalize(code);
-            if (code == null || Busy) return;
+            if (code == null || (Busy && !Public && code == Code)) return; // asking for another room while still connecting is fine
             if (InRoom && code == Code) { Status = "You're already in " + code; return; }
             Connect(code, false);
         }
 
         public void JoinPublic()
         {
-            if (Busy || (InRoom && Public)) return;
+            if (Public && (Busy || InRoom)) return;
             Connect("PUBLIC", true);
         }
 
@@ -87,7 +87,7 @@ namespace Boscis
                 Status = Friendly(e);
                 Game.Instance.ShowHud(Status, 4f);
             }
-            finally { Busy = false; }
+            finally { if (attempt == _attempt) Busy = false; }
         }
 
         static string Friendly(Exception e)
@@ -113,6 +113,7 @@ namespace Boscis
         {
             bool was = InRoom;
             _attempt++;
+            Busy = false;
             Shutdown();
             Status = "Not in a room";
             Code = "";
@@ -155,7 +156,6 @@ namespace Boscis
             int attempt = _attempt;
             Busy = true;
             await Awaitable.WaitForSecondsAsync(UnityEngine.Random.Range(1.5f, 3.5f));
-            Busy = false;
             if (attempt == _attempt && this != null) Connect(code, open);
         }
 

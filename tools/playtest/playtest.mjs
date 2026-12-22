@@ -253,16 +253,19 @@ await part('vr', async () => {
   await p.page.evaluate(() => xr.controllers.right.updateButtonValue('squeeze', 0));
   await p.send('DevSelfRip', 0);
   await p.until('the arm grows back', (x) => x.arms === 2, 45000);
-  // Gorilla walk: both hands down in front, pull back.
+  // Gorilla walk: both hands down in front, pull back, lift, reach forward. A monkey has no legs, so with the headset at 1.5 the
+  // ground is at about 1.03. Slowly: this machine only draws a few frames a second.
+  await p.page.evaluate(() => { hand('left', -0.25, 1.25, -0.45, [0, 0, 0, 1]); hand('right', 0.25, 1.25, -0.45, [0, 0, 0, 1]); });
+  await wait(1500);
   const s = await p.report();
-  for (let k = 0; k < 5; k++) {
-    await p.page.evaluate(async () => {
-      const step = () => new Promise((ok) => setTimeout(ok, 60));
-      for (let i = 0; i <= 8; i++) { const y = 1.0 - i * 0.12; hand('left', -0.25, y, -0.5); hand('right', 0.25, y, -0.5); await step(); }
-      for (let i = 0; i <= 8; i++) { const z = -0.5 + i * 0.09; hand('left', -0.25, 0.04, z); hand('right', 0.25, 0.04, z); await step(); }
-      for (let i = 0; i <= 4; i++) { hand('left', -0.25, 0.04 + i * 0.24, 0.2 - i * 0.17); hand('right', 0.25, 0.04 + i * 0.24, 0.2 - i * 0.17); await step(); }
-    });
-  }
+  await p.page.evaluate(async () => {
+    const at = async (y, z) => { hand('left', -0.25, y, z); hand('right', 0.25, y, z); await new Promise((ok) => setTimeout(ok, 420)); };
+    for (let k = 0; k < 4; k++) {
+      await at(1.1, -0.45); await at(0.98, -0.45);
+      for (let i = 1; i <= 4; i++) await at(0.98, -0.45 + i * 0.13);
+      await at(1.2, 0.07); await at(1.25, -0.2); await at(1.25, -0.45);
+    }
+  });
   await wait(600);
   const e = await p.report();
   check('pushing the ground moves you forward', e.head[2] - s.head[2] > 0.5, `${s.head} -> ${e.head}`);
@@ -279,6 +282,13 @@ const twoPlayers = async (code, matchmaker) => {
   for (const tag of ['host', 'guest']) {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
     if (matchmaker) await ctx.addInitScript((m) => { window.boscisMatchmaker = m; }, matchmaker);
+    else await ctx.addInitScript(() => { // write down what's said to the real one
+      const Real = window.WebSocket, say = (d, t) => { if (!/HEARTBEAT/.test(t)) console.log('[Boscis] matchmaker ' + d + ' ' + String(t).replace(/\\[rn]/g, ' ').slice(0, 230)); };
+      window.WebSocket = class extends Real {
+        constructor(u) { super(u); say('dial', new URL(u).searchParams.get('id')); this.addEventListener('message', (e) => say('<-', e.data)); this.addEventListener('close', (e) => say('closed', e.code)); }
+        send(t) { say('->', t); super.send(t); }
+      };
+    });
     made.push(await pcPage(tag, ctx));
   }
   const [a, b] = made;
@@ -303,7 +313,7 @@ await part('online', async () => {
   check('guest is in the same round', r.map === 'school', JSON.stringify(r));
   await a.send('DevSkip'); await wait(6000); await b.shot('playing');
   await a.page.close();
-  r = await b.until('guest becomes host when the host leaves', (x) => x.host && x.room === 'APES', 60000);
+  r = await b.until('guest becomes host when the host leaves', (x) => x.host && x.room === 'APES' && /the host/.test(x.status), 60000);
   check('room survives the host leaving', r.host, JSON.stringify(r));
   await b.send('DevPublic');
   r = await b.until('public room', (x) => x.host && x.room !== 'APES' && /public/.test(x.status));
@@ -313,6 +323,25 @@ await part('online', async () => {
 
 // The same through the real matchmaker on the internet. Not needed for publishing: somebody else runs that server.
 await part('live', async () => {
+  // TEMPORARY: what does the real matchmaker pass on?
+  const sock = (id) => new Promise((ok) => {
+    const got = [], w = new WebSocket(`wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4&id=${id}&token=t${Math.random().toString(36).slice(2)}`);
+    const o = { id, got, w, post: (type, dst, payload) => w.send(JSON.stringify({ type, src: id, dst, payload })) };
+    w.onmessage = (e) => { got.push(e.data.slice(0, 200)); if (/"OPEN"|TAKEN|ERROR/.test(e.data)) ok(o); };
+    w.onclose = (e) => { got.push(`closed ${e.code} ${e.reason}`); ok(o); }; w.onerror = () => { got.push('error'); ok(o); };
+  });
+  const r = Math.random().toString(36).slice(2, 8), sdp = 'v=0\r\n' + 'a=x\r\n'.repeat(200);
+  const A = await sock('boscis5-' + r.toUpperCase()), B = await sock('boscis5-guest-' + r + 'aaaaaaaaaaaaaaaaaaaaaaaaaa');
+  for (const [x, y] of [[B, A], [A, B]]) {
+    x.post('LEAVE', y.id, { ask: 1 }); await wait(700);
+    x.post('CANDIDATE', y.id, { candidate: 'plain', mid: '0', line: 0 }); await wait(700);
+    x.post('OFFER', y.id, { sdp: 'short' }); await wait(700);
+    x.post('OFFER', y.id, { sdp }); await wait(700);
+    x.post('OFFER', y.id, { sdp: { type: 'offer', sdp }, type: 'data', connectionId: 'dc_1', label: 'dc_1', reliable: true, serialization: 'binary' }); await wait(700);
+    x.post('ANSWER', y.id, { sdp: { type: 'answer', sdp }, type: 'data', connectionId: 'dc_1' }); await wait(700);
+  }
+  await wait(3000);
+  for (const x of [A, B]) { console.log('PROBE', x.id); for (const g of x.got) console.log('   ', g.replace(/\\r\\n/g, '|').slice(0, 160)); x.w.close(); }
   const [, , done] = await twoPlayers('T' + Math.random().toString(36).slice(2, 9).toUpperCase());
   await done();
 });

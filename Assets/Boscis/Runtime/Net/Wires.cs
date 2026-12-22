@@ -74,20 +74,25 @@ namespace Boscis
         [DllImport("__Internal")] static extern int BoscisWireNext(byte[] into, int max);
         static readonly byte[] Buffer = new byte[262144];
 
-        public BrowserWires() { BoscisWireStopAll(); }
-        public void OpenSocket(int id, string url) => BoscisWireSocket(id, url);
-        public void SendSocket(string text) => BoscisWireSocketSend(text);
-        public void CloseSocket() => BoscisWireSocketClose();
-        public void Start(int peer, bool call) => BoscisWireStart(peer, call ? 1 : 0);
-        public void Remote(int peer, bool offer, string sdp) => BoscisWireRemote(peer, offer ? 1 : 0, sdp ?? "");
-        public void Candidate(int peer, string candidate, string mid, int line) => BoscisWireCandidate(peer, candidate, mid ?? "", line);
-        public void Send(int peer, byte[] data, bool reliable) => BoscisWireSend(peer, data, data.Length, reliable ? 1 : 0);
-        public void Stop(int peer) => BoscisWireStop(peer);
-        public void Dispose() => BoscisWireStopAll();
+        /// <summary>The page has one set of lines. Ask for another room and the old attempt mustn't touch the new one's.</summary>
+        static BrowserWires _now;
+        bool Now => _now == this;
+
+        public BrowserWires() { _now = this; BoscisWireStopAll(); }
+        public void OpenSocket(int id, string url) { if (Now) BoscisWireSocket(id, url); }
+        public void SendSocket(string text) { if (Now) BoscisWireSocketSend(text); }
+        public void CloseSocket() { if (Now) BoscisWireSocketClose(); }
+        public void Start(int peer, bool call) { if (Now) BoscisWireStart(peer, call ? 1 : 0); }
+        public void Remote(int peer, bool offer, string sdp) { if (Now) BoscisWireRemote(peer, offer ? 1 : 0, sdp ?? ""); }
+        public void Candidate(int peer, string candidate, string mid, int line) { if (Now) BoscisWireCandidate(peer, candidate, mid ?? "", line); }
+        public void Send(int peer, byte[] data, bool reliable) { if (Now) BoscisWireSend(peer, data, data.Length, reliable ? 1 : 0); }
+        public void Stop(int peer) { if (Now) BoscisWireStop(peer); }
+        public void Dispose() { if (!Now) return; _now = null; BoscisWireStopAll(); }
 
         public bool Next(out WireEvent ev, out int id, out byte[] data)
         {
             ev = WireEvent.None; id = 0; data = null;
+            if (!Now) return false;
             int n = BoscisWireNext(Buffer, Buffer.Length);
             if (n < 5) return false;
             ev = (WireEvent)Buffer[0];

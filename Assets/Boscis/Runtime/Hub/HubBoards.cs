@@ -122,10 +122,10 @@ namespace Boscis
         {
             _play.Clear();
             _play.AddButton("START", new Vector2(0, 0.62f), new Vector2(3f, 0.66f), StartPressed).SetStyle("ButtonOn");
-            _playStatus = _play.ContentLabel("", new Vector2(0, -0.12f), 0.07f, Soft);
+            _playStatus = _play.ContentLabel("", new Vector2(0, -0.12f), 0.085f, Soft);
             _play.AddButton("PLAY WITH ANYONE", new Vector2(-0.68f, -0.82f), new Vector2(1.95f, 0.36f), () => G.Net.JoinPublic()).SetStyle("Yellow");
             _play.AddButton("LEAVE ROOM", new Vector2(1.08f, -0.82f), new Vector2(1.2f, 0.36f), () => G.Net.Leave()).SetStyle("ButtonRed");
-            _play.ContentLabel("Playing with friends? Type the same code on the computer.", new Vector2(0, -1.2f), 0.048f, Gold);
+            _play.ContentLabel("Playing with friends? Type the same code on the computer.", new Vector2(0, -1.2f), 0.07f, Gold);
         }
 
         void StartPressed()
@@ -153,7 +153,7 @@ namespace Boscis
                 });
                 b.SetStyle(!unlocked ? "ButtonOff" : done ? "ButtonOn" : "Button");
             }
-            _story.ContentLabel("Find everything, then escape. Alone or with friends.\nDon't get caught.", new Vector2(0, -1.0f), 0.065f, Soft);
+            _story.ContentLabel("Find everything, then escape. Alone or with friends.\nDon't get caught.", new Vector2(0, -1.0f), 0.085f, Soft);
         }
 
         // ------------------------------------------------------------ your monster, your ability, quests
@@ -172,7 +172,7 @@ namespace Boscis
                     BuildMonsters();
                 }).SetStyle(Save.Data.Monster == (int)info.Kind ? "ButtonOn" : "Button");
             }
-            _monsters.ContentLabel(Monsters.Get((MonsterKind)Save.Data.Monster).Tip + "\n(for Be the Monster and Sandbox)", new Vector2(0, -1.05f), 0.062f, Soft);
+            _monsters.ContentLabel(Monsters.Get((MonsterKind)Save.Data.Monster).Tip + "\n(for Be the Monster and Sandbox)", new Vector2(0, -1.05f), 0.075f, Soft);
         }
 
         void BuildAbilities()
@@ -193,9 +193,9 @@ namespace Boscis
                     G.SendPicks();
                     BuildAbilities();
                 }).SetStyle(!has ? "ButtonOff" : Save.Data.Ability == (int)a ? "ButtonOn" : "Button");
-                _abilities.ContentLabel(has ? what[i] : $"Unlocks at mining level {Abilities.UnlockLevel(a)}", new Vector2(0.88f, y), 0.047f, has ? Color.white : new Color(0.6f, 0.62f, 0.68f));
+                _abilities.ContentLabel(has ? what[i] : $"Unlocks at mining level {Abilities.UnlockLevel(a)}", new Vector2(0.88f, y), 0.066f, has ? Color.white : new Color(0.6f, 0.62f, 0.68f));
             }
-            _abilities.ContentLabel($"Your mining level: {level}.  Use it in PvP, Waves and King of the Hill.\nKill with it for a finisher!", new Vector2(0, -1.12f), 0.055f, Gold);
+            _abilities.ContentLabel($"Your mining level: {level}.  Use it in PvP, Waves and King of the Hill.\nKill with it for a finisher!", new Vector2(0, -1.12f), 0.07f, Gold);
         }
 
         void BuildQuests()
@@ -208,8 +208,8 @@ namespace Boscis
                 var q = list[i];
                 bool done = got >= q.Goal, claimed = Save.Data.QuestClaimed[i];
                 float y = 0.62f - i * 0.6f;
-                _quests.ContentLabel(q.Text, new Vector2(-0.55f, y + 0.1f), 0.066f, Color.white);
-                _quests.ContentLabel($"{got} / {q.Goal}", new Vector2(-0.55f, y - 0.11f), 0.055f, done ? new Color(0.5f, 1f, 0.6f) : Soft);
+                _quests.ContentLabel(q.Text, new Vector2(-0.55f, y + 0.1f), 0.095f, Color.white);
+                _quests.ContentLabel($"{got} / {q.Goal}", new Vector2(-0.55f, y - 0.11f), 0.08f, done ? new Color(0.5f, 1f, 0.6f) : Soft);
                 _quests.AddButton(claimed ? "DONE" : done ? $"GET {q.Reward}" : $"{q.Reward}", new Vector2(1.45f, y), new Vector2(1f, 0.38f), () =>
                 {
                     int n = Save.Profile.ClaimQuest(Game.Today, index);
@@ -242,7 +242,7 @@ namespace Boscis
                 G.Player.InVR ? "Push the ground with your hands. Squeeze grip to grab, trigger to use.\nB next tool, A ability, Y spawn menu. Hold X to go back to the hub.\nRight stick turns. The mirror in the shop shows your monkey."
                 : Controls.Phone ? "Left thumb walks, right thumb looks. Tap a button to press it.\nUSE hits and shoots, GRAB picks up and throws."
                 : "WASD move, mouse look, Space jump (against a wall: climb), Shift run\nClick or E use, right-click or F grab and throw, Q ability, Tab spawn menu\n1 hands  2 pickaxe or gun  3 spawn gun  R next, H hub, Esc frees the mouse",
-                new Vector2(0, -0.82f), 0.07f, Soft);
+                new Vector2(0, -0.82f), 0.08f, Soft);
         }
 
         void Option(int i, string name, bool on, System.Action flip)
