@@ -78,6 +78,7 @@ namespace Boscis
             Player.transform.SetParent(transform, true);
             Net = gameObject.AddComponent<NetSession>();
             gameObject.AddComponent<Voice>();
+            gameObject.AddComponent<Pace>();
             Dread = gameObject.AddComponent<Dread>();
             Wrist = gameObject.AddComponent<WristMenu>();
             Me = new LocalActor(Player, 0);
@@ -153,6 +154,7 @@ namespace Boscis
             _serial = info.Serial;
             Round = new RoundInfo();
             Map = GameMap.Create(info.Map);
+            Pace.NewMap();
             Map.Lights.ForMode(info.Mode < 0 ? (GameMode?)null : (GameMode)info.Mode, info.Map);
             ApplyMood();
             Dread.NewWorld();
@@ -472,7 +474,7 @@ namespace Boscis
         public void PadUp(string b) => Controls.PadUp(b);
         public void PadTap(string xy) => Controls.PadTap(xy);
         /// <summary>"phone" or "pc": which kind of screen the page decided this is.</summary>
-        public void PadMode(string kind) { Controls.Phone = kind == "phone"; ApplyMood(); }
+        public void PadMode(string kind) { Controls.Phone = kind == "phone"; Pace.Restart(); }
 
         // ------------------------------------------------------------ testing helpers
         // Only reachable from the browser's developer console, e.g.
@@ -522,7 +524,18 @@ namespace Boscis
             b.Frozen = true;
         }
         public void DevCoins(string n) => Save.Profile.AddBananas((int)Floats(n)[0]);
+        static string F(float x) => x.ToString("0.000", CultureInfo.InvariantCulture);
         static string F(Curl c) => string.Format(CultureInfo.InvariantCulture, "[{0:0.00},{1:0.00},{2:0.00}]", c.Index, c.Middle, c.Thumb);
+        /// <summary>Get behind the wheel of the nearest car, wherever it is.</summary>
+        public void DevSit(string _)
+        {
+            var car = FindObjectsByType<Car>(FindObjectsSortMode.None).OrderBy(c => (c.transform.position - Player.HeadPosition).sqrMagnitude).FirstOrDefault();
+            if (car == null) return;
+            Player.Teleport(car.Beside(0), car.Yaw);
+            car.Ask(Player.HeadPosition);
+        }
+        /// <summary>0 = by itself, 1 = fast, 2 = pretty.</summary>
+        public void DevGraphics(string how) { Save.Data.Graphics = (int)Floats(how)[0]; Pace.Restart(); }
         public void DevSelfRip(string on) { Save.Data.SelfRip = on == "1"; Save.Profile.Touch(); }
         public void DevMenu(string page) => Player.Tools.DevMenu((int)Floats(page)[0]);
         public void DevWrist(string page) => Wrist.DevOpen((int)Floats(page)[0]);
@@ -557,7 +570,7 @@ namespace Boscis
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)
                 + ",\"leftFingers\":" + v(p.LeftHandVisual.forward) + ",\"rightFingers\":" + v(p.RightHandVisual.forward) + ",\"leftBack\":" + v(p.LeftHandVisual.up) + ",\"rightBack\":" + v(p.RightHandVisual.up)
-                + ",\"aim\":" + v(p.AimRay.direction) + ",\"xp\":" + Save.Data.Xp + ",\"level\":" + Save.Profile.Level + ",\"bananas\":" + Save.Data.Bananas + ",\"holding\":" + (p.RightGrab.Holding ? "true" : "false") + ",\"chunks\":[" + string.Join(",", FindObjectsByType<OreChunk>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"arms\":" + ((p.Avatar.Has(BodyPart.LeftArm) ? 1 : 0) + (p.Avatar.Has(BodyPart.RightArm) ? 1 : 0)) + ",\"gone\":\"" + string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !p.Avatar.Has(x)).Select(x => x.ToString()).ToArray()) + "\",\"fingers\":[" + F(p.LeftCurl) + "," + F(p.RightCurl) + "],\"slots\":\"" + string.Join("|", Enumerable.Range(0, p.Tools.Slots.Count).Select(i => (i == p.Tools.Slots.Out ? "*" : "") + Pockets.Label(p.Tools.Slots[i])).ToArray()) + "\",\"driving\":" + (p.Driving ? "true" : "false") + ",\"cars\":[" + string.Join(",", FindObjectsByType<Car>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"look\":" + (p.AsMonster.HasValue ? (int)p.AsMonster.Value : -1) + ",\"bag\":\"" + (OreSack.Mine != null ? OreSack.Mine.Bag.Count + "/" + OreSack.Mine.Bag.Size + "/" + OreSack.Mine.Bag.Worth : "") + "\",\"bot\":\"" + (DevNearest == null ? "" : string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !DevNearest.Actor.Avatar.Has(x)).Select(x => x.ToString()).ToArray())) + "\",\"botAt\":" + (DevNearest == null ? "null" : v(DevNearest.transform.position)) + ",\"tool\":\"" + p.Tools.Current + "\",\"gun\":\"" + p.Tools.Gun + "\",\"status\":\"" + Net.Status.Replace("\n", " ").Replace("\"", "'") + "\",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
+                + ",\"aim\":" + v(p.AimRay.direction) + ",\"xp\":" + Save.Data.Xp + ",\"level\":" + Save.Profile.Level + ",\"bananas\":" + Save.Data.Bananas + ",\"holding\":" + (p.RightGrab.Holding ? "true" : "false") + ",\"chunks\":[" + string.Join(",", FindObjectsByType<OreChunk>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"arms\":" + ((p.Avatar.Has(BodyPart.LeftArm) ? 1 : 0) + (p.Avatar.Has(BodyPart.RightArm) ? 1 : 0)) + ",\"gone\":\"" + string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !p.Avatar.Has(x)).Select(x => x.ToString()).ToArray()) + "\",\"fingers\":[" + F(p.LeftCurl) + "," + F(p.RightCurl) + "],\"slots\":\"" + string.Join("|", Enumerable.Range(0, p.Tools.Slots.Count).Select(i => (i == p.Tools.Slots.Out ? "*" : "") + Pockets.Label(p.Tools.Slots[i])).ToArray()) + "\",\"driving\":" + (p.Driving ? "true" : "false") + ",\"wheel\":" + F(p.Wheel) + ",\"wheelAt\":" + (p.Car != null ? v(p.Car.WheelCentre) : "null") + ",\"carYaw\":" + (p.Car != null ? F(p.Car.Yaw) : "0") + ",\"steer\":" + (p.Car != null ? F(p.Car.Steer) : "0") + ",\"cars\":[" + string.Join(",", FindObjectsByType<Car>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"look\":" + (p.AsMonster.HasValue ? (int)p.AsMonster.Value : -1) + ",\"bag\":\"" + (OreSack.Mine != null ? OreSack.Mine.Bag.Count + "/" + OreSack.Mine.Bag.Size + "/" + OreSack.Mine.Bag.Worth : "") + "\",\"bot\":\"" + (DevNearest == null ? "" : string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !DevNearest.Actor.Avatar.Has(x)).Select(x => x.ToString()).ToArray())) + "\",\"botAt\":" + (DevNearest == null ? "null" : v(DevNearest.transform.position)) + ",\"tool\":\"" + p.Tools.Current + "\",\"gun\":\"" + p.Tools.Gun + "\",\"status\":\"" + Net.Status.Replace("\n", " ").Replace("\"", "'") + "\",\"pieces\":" + Stills.Meshes + ",\"triangles\":" + Stills.Triangles + ",\"pace\":" + Pace.Level + ",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
         }
 
         void OnApplicationPause(bool paused) { if (paused) Save.Flush(); }

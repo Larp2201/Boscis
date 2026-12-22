@@ -27,6 +27,18 @@ namespace Boscis
         public bool Under { get; private set; }
 
         public void Init(GameMap map) { _map = map; Palette.Dim(1f, 1f); }
+        /// <summary>For painting them into the map.</summary>
+        public List<Stills.Lamp> Painted()
+        {
+            var list = new List<Stills.Lamp>();
+            foreach (var l in _lamps)
+            {
+                Color c = l.Light.color.linear * l.Full;
+                list.Add(new Stills.Lamp { At = l.Light.transform.position, Light = new Vector3(c.r, c.g, c.b), Range = l.Light.range, Broken = l.Broken });
+            }
+            return list;
+        }
+
         public void Add(Light l) => _lamps.Add(new Lamp { Light = l, Full = l.intensity, Broken = _lamps.Count % 4 == 2 });
 
         /// <summary>What a mode looks like. Everything's bright unless it's meant to be scary.</summary>
@@ -82,6 +94,8 @@ namespace Boscis
         void Show(float day, float lamp, bool force)
         {
             _shownLamp = lamp;
+            var me = Game.Instance != null && Game.Instance.Player != null ? Game.Instance.Player.HeadPosition : Vector3.zero;
+            float bad = 1f;
             foreach (var l in _lamps)
             {
                 if (l.Light == null) continue;
@@ -92,9 +106,15 @@ namespace Boscis
                     if (l.Next <= 0f) { bool low = l.Wobble > 0.6f; l.Wobble = low ? Random.Range(0.05f, 0.4f) : 1f; l.Next = low ? Random.Range(0.04f, 0.2f) : Random.Range(0.08f, 1f) * (Random.value < 0.2f ? 5f : 1f); }
                 }
                 else l.Wobble = 1f;
+                if (l.Broken) bad = l.Wobble;
                 float want = l.Full * lamp * _flickNow * l.Wobble;
-                if (Mathf.Abs(l.Light.intensity - want) > 0.004f) { l.Light.intensity = want; l.Light.enabled = want > 0.01f; }
+                if (Mathf.Abs(l.Light.intensity - want) > 0.004f) l.Light.intensity = want;
+                // Only what moves still needs the real lamp: nobody misses it far away.
+                float far = l.Light.range + 24f;
+                bool on = want > 0.01f && (me - l.Light.transform.position).sqrMagnitude < far * far;
+                if (l.Light.enabled != on) l.Light.enabled = on;
             }
+            Stills.Shine(lamp * _flickNow, lamp * _flickNow * bad);
             if (!force && Mathf.Abs(day - _shownDay) < 0.004f && Mathf.Abs(_glow - lamp * _flickNow) < 0.01f) return;
             _shownDay = day;
             _glow = lamp * _flickNow;

@@ -127,6 +127,9 @@ namespace Boscis.Core
         public bool ModMenu;                     // the MODS tab on your wrist menu
         public int FlySpeed = 6;                 // the fly mod, metres per second
         public float Volume = 1f;
+        public int Graphics;                     // 0 = by itself, 1 = fast, 2 = pretty
+        public bool ShowFps;
+        public int HandTilt, HandRoll;           // VR: turn the hands on your controllers, in steps of 15 degrees
         public bool LongArms;                    // hands reach further than your real ones
         public bool SelfRip;                     // may you tear off your own arms and nose?
         public bool Voice;                       // microphone on in rooms

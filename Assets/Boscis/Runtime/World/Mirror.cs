@@ -31,7 +31,7 @@ namespace Boscis
             Make.Box(transform, "MirrorFrame", new Vector3(0, 0, -0.03f), new Vector3(size.x + 0.18f, size.y + 0.18f, 0.05f), "Wood", 0f, collider: false);
             Make.Box(transform, "MirrorTop", new Vector3(0, size.y / 2 + 0.16f, -0.02f), new Vector3(size.x * 0.5f, 0.12f, 0.07f), "Yellow", 0f, collider: false);
 
-            int w = 640, h = Mathf.Clamp(Mathf.RoundToInt(640 * size.y / size.x), 256, 1024);
+            int w = 512, h = Mathf.Clamp(Mathf.RoundToInt(512 * size.y / size.x), 256, 768);
             _rt = Make.Picture("Mirror", w, h);
 
             // The glass: a flat quad on the mirror plane, UVs matching the camera's view through it.
@@ -59,6 +59,9 @@ namespace Boscis
             _cam.targetTexture = _rt;
             _cam.stereoTargetEye = StereoTargetEyeMask.None;
             _cam.cullingMask = ~(1 << Layers.HudOnly);
+            var far = new float[32];
+            far[Layers.Small] = far[Layers.StillSmall] = 12f;
+            _cam.layerCullDistances = far;
             _cam.clearFlags = CameraClearFlags.Skybox;
             _cam.allowHDR = false;
             _cam.allowMSAA = true;
@@ -87,7 +90,10 @@ namespace Boscis
             Vector3 eye = main.transform.position;
             Vector3 n = transform.forward, p0 = transform.position;
             float dist = Vector3.Dot(eye - p0, n);
-            bool show = dist > 0.05f && (eye - p0).sqrMagnitude < 18f * 18f && isActiveAndEnabled;
+            // A mirror draws the whole room again: only when you're near and it's in front of you.
+            float reach = Pace.Level == 0 ? 14f : 7f;
+            bool show = dist > 0.05f && (eye - p0).sqrMagnitude < reach * reach && isActiveAndEnabled
+                && Vector3.Dot(main.transform.forward, (p0 - eye).normalized) > (dist < 1.5f ? -0.2f : 0.35f);
             _cam.enabled = show;
             if (!show) return;
 
@@ -102,8 +108,8 @@ namespace Boscis
             float l = (-_size.x / 2 - local.x) * k, rr = (_size.x / 2 - local.x) * k;
             float b = (-_size.y / 2 - local.y) * k, t = (_size.y / 2 - local.y) * k;
             _cam.nearClipPlane = near;
-            _cam.farClipPlane = 150f;
-            _cam.projectionMatrix = Matrix4x4.Frustum(l, rr, b, t, near, 150f);
+            _cam.farClipPlane = 60f;
+            _cam.projectionMatrix = Matrix4x4.Frustum(l, rr, b, t, near, 60f);
         }
     }
 }

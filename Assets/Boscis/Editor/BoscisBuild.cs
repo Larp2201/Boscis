@@ -179,7 +179,7 @@ namespace Boscis.EditorTools
             SetBoolProp(so, "m_AdditionalLightShadowsSupported", false);
             SetBoolProp(so, "m_RequireDepthTexture", false);
             SetBoolProp(so, "m_RequireOpaqueTexture", false);
-            SetInt(so, "m_AdditionalLightsPerObjectLimit", 4);
+            SetInt(so, "m_AdditionalLightsPerObjectLimit", 2); // the map has its lamps painted in (Stills.cs)
             so.ApplyModifiedProperties();
             EditorUtility.SetDirty(asset);
 
@@ -247,6 +247,12 @@ namespace Boscis.EditorTools
                 AssetDatabase.CreateAsset(settings, path);
                 AssetDatabase.SaveAssets();
             }
+            // A headset's browser has less to spend than the app: a slightly smaller picture there.
+            var so = new SerializedObject(settings);
+            SetBoolProp(so, "UseFramebufferScaleFactor", true);
+            SetFloatProp(so, "FramebufferScaleFactor", 0.85f);
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(settings);
             EditorBuildSettings.AddConfigObject(key, settings, true);
             Log("WebXR settings ready");
         }
@@ -279,9 +285,17 @@ namespace Boscis.EditorTools
             var openxr = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
             if (openxr == null) { Debug.LogError("[Boscis] OpenXR settings for Android not found"); return; }
             openxr.renderMode = OpenXRSettings.RenderMode.SinglePassInstanced;
+            openxr.foveatedRenderingApi = OpenXRSettings.BackendFovationApi.SRPFoveation;
             foreach (var feature in openxr.GetFeatures())
             {
-                bool want = feature is MetaQuestFeature || feature is OculusTouchControllerProfile || feature is MetaQuestTouchPlusControllerProfile;
+                bool want = feature is MetaQuestFeature || feature is OculusTouchControllerProfile || feature is MetaQuestTouchPlusControllerProfile || feature is FoveatedRenderingFeature;
+                if (feature is MetaQuestFeature)
+                {
+                    var so = new SerializedObject(feature);
+                    SetInt(so, "m_foveatedRenderingApi", (int)OpenXRSettings.BackendFovationApi.SRPFoveation);
+                    so.ApplyModifiedProperties();
+                    EditorUtility.SetDirty(feature);
+                }
                 if (want && !feature.enabled) { feature.enabled = true; EditorUtility.SetDirty(feature); }
             }
             EditorUtility.SetDirty(openxr);
@@ -340,6 +354,23 @@ namespace Boscis.EditorTools
             return string.IsNullOrEmpty(n) ? "0" : n;
         }
         static void Log(string msg) => Debug.Log("[Boscis] " + msg);
+    }
+
+    /// <summary>Textures repeat, stay sharp at an angle, and the "_n" ones are directions, not colours.</summary>
+    class BoscisTextureImport : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith("Assets/Boscis/Resources/Textures")) return;
+            var importer = (TextureImporter)assetImporter;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.filterMode = FilterMode.Trilinear;
+            importer.anisoLevel = 4;
+            importer.mipmapEnabled = true;
+            importer.sRGBTexture = !System.IO.Path.GetFileNameWithoutExtension(assetPath).EndsWith("_n");
+            importer.maxTextureSize = 1024;
+            importer.textureCompression = TextureImporterCompression.Compressed;
+        }
     }
 
     /// <summary>Models come in without materials (the game paints them by part name) and stay readable.</summary>

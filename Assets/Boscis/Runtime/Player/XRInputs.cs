@@ -12,10 +12,11 @@ namespace Boscis
     /// controllers through WebXR Export's events. Keeps the last good pose when tracking drops.
     ///
     /// Two poses per hand:
-    ///  - Grip: where your palm is. OpenXR and WebXR define it as the middle of the tube your closed hand makes: +Z runs along
-    ///    the tube out past your thumb, the fingers go along -Y and +X points right. <see cref="HandRotation"/> turns that into
-    ///    "fingers = +Z, back of the hand = +Y", which is how our hand models are made.
-    ///  - Aim: where the controller points (+Z). Guns use this one.
+    ///  - Grip: where your palm is: the middle of the tube your closed hand makes. +Z runs along the tube (the handle) out past
+    ///    your thumb and +X points right. The handle of a Touch controller leans back, so -Y is NOT where your fingers point:
+    ///    it's 45 degrees below that.
+    ///  - Aim: where the controller points (+Z), which is also where the fingers of a flat hand point. Guns use this one too.
+    /// <see cref="HandRotation"/> makes "fingers = +Z, back of the hand = +Y" out of the two, which is how our hand models are made.
     /// </summary>
     public static class XRInputs
     {
@@ -25,13 +26,18 @@ namespace Boscis
         static readonly List<XRInputSubsystem> Subsystems = new List<XRInputSubsystem>();
         static bool _floorSet;
 
-        static readonly Quaternion GripToRight = Quaternion.LookRotation(Vector3.down, Vector3.right);
-        static readonly Quaternion GripToLeft = Quaternion.LookRotation(Vector3.down, Vector3.left);
         /// <summary>Handle of a tool held in the fist: up the tube (+Y of the tool) with its business side along the fingers.</summary>
         static readonly Quaternion GripToTool = Quaternion.LookRotation(Vector3.down, Vector3.forward);
 
         /// <summary>Open-hand rotation (fingers +Z, back of hand +Y) in tracking space.</summary>
-        public static Quaternion HandRotation(XRNode hand) => Rotation(hand) * (hand == XRNode.LeftHand ? GripToLeft : GripToRight);
+        public static Quaternion HandRotation(XRNode hand)
+        {
+            bool left = hand == XRNode.LeftHand;
+            // Hands that don't match yours? The wrist menu turns them in steps of 15 degrees.
+            Vector3 fingers = AimRotation(hand) * Quaternion.Euler(Save.Data.HandTilt * -15f, 0, 0) * Vector3.forward, back = Rotation(hand) * (left ? Vector3.left : Vector3.right);
+            if (Vector3.Cross(fingers, back).sqrMagnitude < 0.01f) back = Rotation(hand) * Vector3.up;
+            return Quaternion.LookRotation(fingers, back) * Quaternion.Euler(0, 0, Save.Data.HandRoll * (left ? -15f : 15f));
+        }
         public static Quaternion ToolRotation(XRNode hand) => Rotation(hand) * GripToTool;
 
         /// <summary>True while a headset is actually rendering the game (Quest app, or "Play in VR" in the browser).</summary>
@@ -62,7 +68,7 @@ namespace Boscis
                 bool noGrip = data.gripPosition == Vector3.zero;
                 var h = new WebHand
                 {
-                    Grip = new Pose { Pos = noGrip ? data.position : data.gripPosition, Rot = noGrip ? data.rotation * Quaternion.Euler(-60f, 0, 0) : data.gripRotation, Ever = true },
+                    Grip = new Pose { Pos = noGrip ? data.position : data.gripPosition, Rot = noGrip ? data.rotation * Quaternion.Euler(-45f, 0, 0) : data.gripRotation, Ever = true },
                     Aim = new Pose { Pos = data.position, Rot = data.rotation, Ever = true },
                     Squeeze = data.squeeze, Trigger = data.trigger,
                     A = data.buttonA > 0.5f, B = data.buttonB > 0.5f, Stick = new Vector2(data.thumbstickX, data.thumbstickY), Click = data.thumbstick > 0.5f,
@@ -110,8 +116,8 @@ namespace Boscis
 #endif
             Quaternion q;
             if (InputDevices.GetDeviceAtXRNode(hand).TryGetFeatureValue(PointerRotation, out q) && (q.x != 0 || q.y != 0 || q.z != 0)) return q;
-            // No pointer pose from the headset: on Touch controllers it's the grip tilted 60 degrees forward.
-            return Rotation(hand) * Quaternion.Euler(60f, 0, 0);
+            // No pointer pose from the headset: on Touch controllers it's the grip tilted 45 degrees forward.
+            return Rotation(hand) * Quaternion.Euler(45f, 0, 0);
         }
 
         static Pose Get(XRNode node)

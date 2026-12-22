@@ -11,6 +11,11 @@ Shader "Boscis/Surface"
         _Water ("Water ripples", Range(0,1)) = 0
         _Emission ("Glow", Range(0,2)) = 0
         _Baked ("Light is painted into the mesh", Range(0,1)) = 0
+        [NoScaleOffset] _BumpMap ("Bumps", 2D) = "bump" {}
+        _Bump ("How bumpy", Range(0,2)) = 0
+        _Gain ("Texture brightness", Float) = 1
+        _Tri ("Texture from three sides, times per metre (0 = the mesh has its own uv)", Float) = 0
+        _Still ("Lamplight is painted into the mesh (Stills.cs)", Float) = 0
         [HideInInspector] _SrcBlend ("", Float) = 1
         [HideInInspector] _DstBlend ("", Float) = 0
         [HideInInspector] _ZWrite ("", Float) = 1
@@ -30,6 +35,10 @@ Shader "Boscis/Surface"
             half _Water;
             half _Emission;
             half _Baked;
+            half _Bump;
+            half _Gain;
+            float _Tri;
+            half _Still;
         CBUFFER_END
         // Set for the whole game by Torches.cs: up to four head torches, and one ball of darkness (Umbra).
         float4 _BoscisTorchPos[4];      // where, reach
@@ -37,6 +46,8 @@ Shader "Boscis/Surface"
         half4 _BoscisTorchColor[4];
         float _BoscisTorches;
         float4 _BoscisGloom;            // where, how big
+        half4 _BoscisLamps;             // how bright the painted lamps are: good ones, flickering ones
+        half _BoscisFine;               // 1 = this machine can afford bumps (Pace.cs)
 
         half3 TorchLight(float3 p, half3 n)
         {
@@ -82,6 +93,8 @@ Shader "Boscis/Surface"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_BumpMap);
+            SAMPLER(sampler_BumpMap);
 
             struct Attributes
             {
@@ -89,6 +102,7 @@ Shader "Boscis/Surface"
                 float3 normalOS : NORMAL;
                 half4 color : COLOR;
                 float2 uv : TEXCOORD0;
+                half4 lamps : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -96,10 +110,13 @@ Shader "Boscis/Surface"
             {
                 float4 positionCS : SV_POSITION;
                 half4 color : COLOR;
-                float2 uv : TEXCOORD0;
+                float3 uv : TEXCOORD0;
                 float3 positionWS : TEXCOORD1;
                 half3 normalWS : TEXCOORD2;
                 half fogFactor : TEXCOORD3;
+                half3 normalOS : TEXCOORD4;
+                half3 lamp : TEXCOORD5;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -107,12 +124,21 @@ Shader "Boscis/Surface"
             {
                 Varyings o = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_TRANSFER_INSTANCE_ID(v, o);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.color = half4(FastSRGBToLinear(v.color.rgb), v.color.a);
-                o.uv = v.uv * _BaseMap_ST.xy + _BaseMap_ST.zw;
+                o.normalOS = v.normalOS;
+                o.uv = float3(v.uv * _BaseMap_ST.xy + _BaseMap_ST.zw, 0);
+                if (_Tri > 0.0)
+                {
+                    // In metres, however the part is scaled.
+                    float4x4 m = GetObjectToWorldMatrix();
+                    o.uv = v.positionOS.xyz * float3(length(m._m00_m10_m20), length(m._m01_m11_m21), length(m._m02_m12_m22)) * _Tri;
+                }
+                if (_Still > 0.0) o.lamp = v.lamps.rgb * _BoscisLamps.x + v.lamps.w * _BoscisLamps.y * half3(1.0, 0.93, 0.8);
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
@@ -128,10 +154,45 @@ Shader "Boscis/Surface"
                 return (albedo * wrap * wrap * 1.25 + spec) * light.color * atten;
             }
 
+            half2 Bumps(float2 uv) { return (SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv).rg * 2.0 - 1.0) * _Bump; }
+
+            /// The texture's colour; bends the normal along with its bumps.
+            half3 Skin(Varyings i, inout half3 n)
+            {
+                if (_Tri > 0.0)
+                {
+                    half3 o = normalize(i.normalOS), w = o * o;
+                    w *= w;
+                    w /= w.x + w.y + w.z;
+                    half3 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.zy).rgb * w.x + SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.xz).rgb * w.y
+                        + SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.xy).rgb * w.z;
+                    if (_Bump * _BoscisFine > 0.0)
+                    {
+                        half2 x = Bumps(i.uv.zy) * w.x, y = Bumps(i.uv.xz) * w.y, z = Bumps(i.uv.xy) * w.z;
+                        n = normalize(TransformObjectToWorldNormal(o + half3(y.x + z.x, x.y + z.y, x.x + y.y)));
+                    }
+                    return c;
+                }
+                if (_Bump * _BoscisFine > 0.0)
+                {
+                    // Which way the picture runs over the surface, from how it changes between neighbouring pixels.
+                    float3 px = ddx(i.positionWS), py = ddy(i.positionWS);
+                    float2 ux = ddx(i.uv.xy), uy = ddy(i.uv.xy);
+                    float3 a = cross(py, n), b = cross(n, px);
+                    float3 t = a * ux.x + b * uy.x, u = a * ux.y + b * uy.y;
+                    float k = rsqrt(max(max(dot(t, t), dot(u, u)), 1e-20)) * (dot(px, a) < 0.0 ? -1.0 : 1.0);
+                    half2 bump = Bumps(i.uv.xy);
+                    n = normalize(n + (t * bump.x + u * bump.y) * k);
+                }
+                return SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.xy).rgb;
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
-                half3 n = normalize(i.normalWS);
+                half3 n = normalize(i.normalWS), even = n;
+                half3 skin = Skin(i, n) * _Gain;
                 if (_Water > 0.0)
                 {
                     float2 p = i.positionWS.xz;
@@ -141,12 +202,14 @@ Shader "Boscis/Surface"
                     n = normalize(n);
                 }
                 half3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
-                half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
+                half3 paint = skin * _BaseColor.rgb;
                 half3 albedo = paint * i.color.rgb;
                 half3 torch = TorchLight(i.positionWS, n);
                 half gloom = Gloom(i.positionWS);
+                // The mesh knows how light it is, but not about the texture's bumps: lit a little from above.
+                if (_Baked > 0.0) albedo *= saturate(1.0 + dot(n - even, half3(0.25, 0.8, 0.35)) * 0.9);
                 if (_Baked > 0.0) return half4(MixFog((albedo + paint * torch * 0.75) * gloom, i.fogFactor), 1);
-                half gloss = _Smoothness * _Smoothness * 0.7;
+                half gloss = _Smoothness * _Smoothness * 0.7 * min(skin.g, 1.5);
 
                 half3 ambient = SampleSH(n);
                 half3 col = albedo * ambient;
@@ -158,10 +221,15 @@ Shader "Boscis/Surface"
                 #endif
                 col += Lit(sun, n, v, albedo, gloss);
 
+                // Things that never move have their lamps painted in already; only what moves asks the real ones.
+                if (_Still > 0.0) col += albedo * i.lamp * saturate(1.0 + dot(n - even, half3(0.25, 0.8, 0.35)) * 0.9);
                 #if defined(_ADDITIONAL_LIGHTS)
+                else
+                {
                     uint count = GetAdditionalLightsCount();
                     for (uint k = 0u; k < count; k++)
                         col += Lit(GetAdditionalLight(k, i.positionWS), n, v, albedo, gloss);
+                }
                 #endif
 
                 col += albedo * torch;

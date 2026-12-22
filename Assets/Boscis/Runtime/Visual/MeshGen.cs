@@ -8,21 +8,23 @@ namespace Boscis
     {
         static readonly Dictionary<long, Mesh> Cache = new Dictionary<long, Mesh>();
 
-        /// <summary>A box of the given size with edges rounded by radius r (~300 triangles).</summary>
+        /// <summary>A box of the given size with edges rounded by radius r (108 triangles; 12 for walls and floors, whose edges nobody sees).</summary>
         public static Mesh RoundedBox(Vector3 size, float r)
         {
             size = new Vector3(Mathf.Max(size.x, 0.001f), Mathf.Max(size.y, 0.001f), Mathf.Max(size.z, 0.001f));
             r = Mathf.Clamp(r, 0f, Mathf.Min(size.x, Mathf.Min(size.y, size.z)) * 0.45f);
+            float big = Mathf.Max(size.x, Mathf.Max(size.y, size.z)), thin = Mathf.Min(size.x, Mathf.Min(size.y, size.z));
+            if (size.x + size.y + size.z - big - thin > 2.4f || thin < 0.03f) r = 0f;
             long key = Q(size.x) * 73856093L ^ Q(size.y) * 19349663L ^ Q(size.z) * 83492791L ^ Q(r) * 2654435761L;
             Mesh cached;
             if (Cache.TryGetValue(key, out cached) && cached != null) return cached;
 
             var h = size * 0.5f;
-            var verts = new List<Vector3>(216);
-            var normals = new List<Vector3>(216);
-            var uvs = new List<Vector2>(216);
-            var colors = new List<Color32>(216);
-            var tris = new List<int>(1800);
+            var verts = new List<Vector3>(96);
+            var normals = new List<Vector3>(96);
+            var uvs = new List<Vector2>(96);
+            var colors = new List<Color32>(96);
+            var tris = new List<int>(324);
 
             // Six faces: (normal axis, u axis, v axis)
             AddFace(Vector3.right, Vector3.forward, Vector3.up, h, r, verts, normals, uvs, tris);
@@ -113,7 +115,7 @@ namespace Boscis
         static float[] Samples(float half, float r)
         {
             if (r <= 0.0001f) return new[] { -half, half };
-            return new[] { -half, -half + r * 0.3f, -half + r, half - r, half - r * 0.3f, half };
+            return new[] { -half, -half + r, half - r, half };
         }
 
         static void AddFace(Vector3 n, Vector3 u, Vector3 v, Vector3 h, float r,

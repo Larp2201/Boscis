@@ -134,7 +134,7 @@ namespace Boscis
             Camera.nearClipPlane = 0.03f;
             Camera.farClipPlane = 400f;
             var far = new float[32];
-            far[Layers.Small] = 32f;
+            far[Layers.Small] = far[Layers.StillSmall] = 32f;
             Camera.layerCullDistances = far;
             Camera.layerCullSpherical = true;
             Camera.fieldOfView = 72f;
@@ -631,8 +631,19 @@ namespace Boscis
                 }
                 l = OnSurface(Mover.LeftTouching, Mover.LeftHand, Mover.LeftNormal, _left, LeftFist, step, ref _leftLay, ref lr);
                 r = OnSurface(Mover.RightTouching, Mover.RightHand, Mover.RightNormal, _right, RightFist, step, ref _rightLay, ref rr);
+                OnRim(_gripL, ref l);
+                OnRim(_gripR, ref r);
+                // The hand with a gun or a pickaxe in it closes around that.
+                if (Tools.HandBusy(XRNode.LeftHand)) lr = Holding(XRNode.LeftHand);
+                if (Tools.HandBusy(XRNode.RightHand)) rr = Holding(XRNode.RightHand);
             }
             Avatar.Pose(_head.position, _head.rotation, l, lr, r, rr, LeftCurl, RightCurl);
+        }
+
+        Quaternion Holding(XRNode node)
+        {
+            bool left = node == XRNode.LeftHand;
+            return Tools.Current == ToolKind.Pickaxe ? Fist.HandForStick(_tracking.rotation * XRInputs.ToolRotation(node), left) : Fist.HandFor(_tracking.rotation * XRInputs.AimRotation(node), left);
         }
 
         /// <summary>Three fingers, three buttons: the trigger closes the first, the grip the second, A (or X) the thumb.</summary>
@@ -712,6 +723,7 @@ namespace Boscis
             var car = Car;
             Car = null;
             _outAt = Time.time;
+            _gripL = _gripR = null;
             Solid(true);
             if (!stand) return;
             float yaw = _head.eulerAngles.y;
@@ -727,12 +739,15 @@ namespace Boscis
             float steer, gas, brake;
             if (InVR)
             {
+                // First sit where the car is now: hands are measured against the wheel, and at speed one frame is a long way.
+                FollowCar();
                 Vector2 st = XRInputs.Stick(XRNode.LeftHand);
                 float turned = 0f;
                 int hands = Hold(true, ref _gripL, ref turned) + Hold(false, ref _gripR, ref turned);
-                if (hands > 0) _wheel = Mathf.Clamp(_wheel + turned / hands, -115f, 115f);
-                else _wheel = Mathf.MoveTowards(_wheel, Mathf.Abs(st.x) > 0.15f ? st.x * 110f : 0f, 420f * Time.deltaTime);
-                steer = _wheel / 110f;
+                if (Mathf.Abs(st.x) > 0.2f) _wheel = Mathf.MoveTowards(_wheel, st.x * Car.Lock, 300f * Time.deltaTime);
+                else if (hands > 0) _wheel = Mathf.Clamp(_wheel + turned / hands, -Car.Lock, Car.Lock);
+                else _wheel = Mathf.MoveTowards(_wheel, 0f, 300f * Time.deltaTime);
+                steer = _wheel / Car.Lock;
                 gas = Mathf.Max(Tools.HandBusy(XRNode.RightHand) ? 0f : XRInputs.Trigger(XRNode.RightHand), st.y);
                 brake = Mathf.Max(Tools.HandBusy(XRNode.LeftHand) ? 0f : XRInputs.Trigger(XRNode.LeftHand), -st.y);
                 if (gas < 0.12f) gas = 0f;
@@ -741,8 +756,8 @@ namespace Boscis
             else
             {
                 Vector2 m = Tools.MenuOpen && !Controls.Phone || Computer.Typing ? Vector2.zero : Controls.Move;
-                _wheel = Mathf.MoveTowards(_wheel, m.x * 110f, (Mathf.Abs(m.x) > 0.05f ? 260f : 420f) * Time.deltaTime);
-                steer = _wheel / 110f;
+                _wheel = Mathf.MoveTowards(_wheel, m.x * Car.Lock, (Mathf.Abs(m.x) > 0.05f ? 190f : 300f) * Time.deltaTime);
+                steer = _wheel / Car.Lock;
                 gas = Mathf.Clamp01(m.y * 1.2f);
                 brake = Mathf.Clamp01(-m.y * 1.2f);
             }
@@ -754,21 +769,34 @@ namespace Boscis
             Game.Instance.Do(new NetAct { Kind = ActKind.Steer, A = Car.Thing.Id, P = Num.N(now) });
         }
 
-        public bool OnWheel(bool left) => Car != null && _seat == 0 && ((left ? LeftHandVisual : RightHandVisual).position - Car.WheelCentre).sqrMagnitude < 0.33f * 0.33f;
+        /// <summary>How far you've turned the steering wheel, in degrees.</summary>
+        public float Wheel => _wheel;
+        public bool AtTheWheel(Car car) => _seat == 0 && ReferenceEquals(Car, car);
+        /// <summary>Where your real hand is, whatever the hand you see is doing.</summary>
+        Vector3 TrueHand(bool left) => Mover.CurrentHand(left ? _left : _right);
+        public bool OnWheel(bool left) => Car != null && _seat == 0 && (TrueHand(left) - Car.WheelCentre).sqrMagnitude < 0.36f * 0.36f;
 
         /// <summary>A hand on the steering wheel turns it.</summary>
         int Hold(bool left, ref Vector3? grip, ref float turned)
         {
             var node = left ? XRNode.LeftHand : XRNode.RightHand;
-            bool on = XRInputs.Grip(node) > 0.5f && !Tools.HandBusy(node) && (grip.HasValue || OnWheel(left));
+            bool on = XRInputs.Grip(node) > 0.4f && !Tools.HandBusy(node) && (grip.HasValue ? (TrueHand(left) - Car.WheelCentre).sqrMagnitude < 0.6f * 0.6f : OnWheel(left));
             if (!on) { grip = null; return 0; }
-            Vector3 n = Car.WheelNormal;
             // Seen from the car, or the wheel would turn when the car does.
-            Vector3 arm = Vector3.ProjectOnPlane((left ? LeftHandVisual : RightHandVisual).position - Car.WheelCentre, n);
-            Vector3 now = Car.transform.InverseTransformDirection(arm);
-            if (grip.HasValue && now.sqrMagnitude > 0.0009f) turned += Vector3.SignedAngle(grip.Value, now, Car.transform.InverseTransformDirection(n));
-            if (now.sqrMagnitude > 0.0009f) grip = now;
+            Vector3 n = Car.transform.InverseTransformDirection(Car.WheelNormal);
+            Vector3 now = Vector3.ProjectOnPlane(Car.transform.InverseTransformPoint(TrueHand(left)) - Car.transform.InverseTransformPoint(Car.WheelCentre), n);
+            if (now.sqrMagnitude < 0.0016f) return 1;
+            if (grip.HasValue) turned += Vector3.SignedAngle(grip.Value, now, n);
+            else XRInputs.Buzz(node, 0.4f, 0.05f);
+            grip = now;
             return 1;
+        }
+
+        /// <summary>A hand that holds the wheel is drawn on its rim.</summary>
+        void OnRim(Vector3? grip, ref Vector3 at)
+        {
+            if (Car == null || !grip.HasValue) return;
+            at = Car.WheelCentre + Car.transform.TransformDirection(grip.Value.normalized) * Car.RimSize;
         }
 
         /// <summary>Stay in your seat. In VR you can lean around in it.</summary>

@@ -23,6 +23,16 @@
     navigator.xr.isSessionSupported('immersive-vr').then(function (ok) { vrOk = ok; headsetNote(); }, headsetNote);
   } else headsetNote();
 
+  // Headsets: less detail at the edge of your view, where the lenses blur it anyway.
+  function lighten(s) {
+    var update = s.updateRenderState && s.updateRenderState.bind(s);
+    if (!update) return;
+    s.updateRenderState = function (state) {
+      try { if (state && state.baseLayer && 'fixedFoveation' in state.baseLayer) state.baseLayer.fixedFoveation = 0.8; } catch (e) { }
+      return update(state);
+    };
+  }
+
   // We hear about the headset session here, so the menu can come back when you take it off.
   function watchSessions() {
     if (!navigator.xr || !navigator.xr.requestSession || navigator.xr.boscis) return;
@@ -32,6 +42,7 @@
       return ask(mode, opts).then(function (s) {
         vrOn = window.boscisInVR = true;
         menu.hidden = true;
+        lighten(s);
         s.addEventListener('end', function () { vrOn = window.boscisInVR = false; note.textContent = 'You left VR. Keep playing?'; menu.hidden = false; });
         return s;
       }, function (err) {

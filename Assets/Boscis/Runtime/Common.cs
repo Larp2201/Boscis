@@ -13,6 +13,8 @@ namespace Boscis
         public const int MirrorOnly = 3;     // your own body: hidden from your eyes, drawn only in mirrors
         public const int HudOnly = 5;        // UI: on-screen text, never drawn in mirrors
         public const int Small = 6;          // little things nobody misses from far away: not drawn there
+        public const int Still = 7;          // the map as it's drawn: big merged meshes without colliders (Stills.cs)
+        public const int StillSmall = 8;     // the same for the little things: not drawn far away
         public const int WorldMask = 1 << World;
         public const int ActorMask = 1 << Actor;
         public const int AllButPlayer = WorldMask | ActorMask;

@@ -71,7 +71,7 @@ namespace Boscis
             _surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             _surface.layerMask = Layers.WorldMask;
             _surface.BuildNavMesh();
-            StaticBatchingUtility.Combine(Geo.gameObject);
+            Stills.Merge(Geo, Lights.Painted());
             AfterBuild();
         }
 
@@ -145,7 +145,7 @@ namespace Boscis
                 sun.intensity = SunIntensity * day;
                 sun.color = Color.Lerp(new Color(0.62f, 0.72f, 1f), SunColor, day);
                 sun.transform.rotation = Quaternion.Euler(SunAngles);
-                sun.shadows = Save.Data.Shadows && !Indoors && StrongEnough ? LightShadows.Hard : LightShadows.None;
+                sun.shadows = Save.Data.Shadows && !Indoors && Pace.Level == 0 ? LightShadows.Hard : LightShadows.None;
                 sun.shadowStrength = 0.75f;
                 sun.shadowBias = 0.05f;
                 sun.shadowNormalBias = 0.6f;
@@ -156,18 +156,6 @@ namespace Boscis
         public virtual bool InCave(Vector3 at) => false;
         public float Brightness => Ambient.grayscale;
         Material _sky;
-
-        /// <summary>Real sun shadows cost too much on a Quest 2, on phones and in a headset's web browser; those keep the soft spots under everyone.</summary>
-        static bool StrongEnough
-        {
-            get
-            {
-                if (Controls.Phone) return false;
-                bool vr = Game.Instance != null && Game.Instance.Player != null && Game.Instance.Player.InVR;
-                if (Application.platform == RuntimePlatform.WebGLPlayer) return !vr;
-                return !SystemInfo.graphicsDeviceName.Contains("650"); // Quest 2's chip
-            }
-        }
 
         void OnDestroy() { if (_sky != null) Destroy(_sky); }
 

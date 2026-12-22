@@ -255,7 +255,7 @@ namespace Boscis
             var go = new GameObject("Bit_" + ore);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = at;
-            var m = Make.Model("OreRock", go.transform, new Dictionary<string, Material> { { "Glow", Palette.Mat(ore) }, { "Rock", Palette.Mat("CaveRock") } });
+            var m = Make.Model("OreRock", go.transform, new Dictionary<string, Material> { { "Glow", Palette.ModelMat(ore) }, { "Rock", Palette.ModelMat("CaveRock") } });
             if (m == null) m = Make.Shape(PrimitiveType.Sphere, go.transform, "Bit", Vector3.zero, Vector3.one, ore);
             m.transform.localScale *= size;
             m.transform.localPosition = Vector3.down * 0.35f * size;
@@ -273,7 +273,7 @@ namespace Boscis
             rock._home = at;
             rock._depth = depth;
             rock._parent = parent;
-            var ov = new Dictionary<string, Material> { { "Glow", Palette.Mat(ore) }, { "Rock", Palette.Mat("CaveRock") } };
+            var ov = new Dictionary<string, Material> { { "Glow", Palette.ModelMat(ore) }, { "Rock", Palette.ModelMat("CaveRock") } };
             var m = Make.Model("OreRock", go.transform, ov);
             if (m == null) m = Make.Shape(PrimitiveType.Sphere, go.transform, "Rock", Vector3.up * 0.35f, new Vector3(1.1f, 0.8f, 0.9f), "CaveRock");
             rock._model = m.transform;

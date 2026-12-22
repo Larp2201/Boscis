@@ -596,6 +596,13 @@ namespace Boscis
         void Update()
         {
             if (_flash > 0f) { _flash -= Time.deltaTime; ApplyFur(); }
+            if (Time.frameCount % 16 == (GetInstanceID() & 15) && Game.Instance != null && Game.Instance.Player != null)
+            {
+                float reach = Pace.Level > 1 ? 9f : 15f;
+                bool far = (Game.Instance.Player.HeadPosition - Body.position).sqrMagnitude > reach * reach;
+                if (_left.Fingers != null) _left.Fingers.Far(far);
+                if (_right.Fingers != null) _right.Fingers.Far(far);
+            }
             bool grew = false;
             for (int i = 0; i < _gone.Length; i++)
             {

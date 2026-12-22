@@ -6,7 +6,7 @@ namespace Boscis
     /// <summary>
     /// Every material in the game. The editor build script turns each entry into a material asset in
     /// Resources/Materials so the URP shaders get included in the build; at runtime Mat() loads them and
-    /// adds the procedural texture (tiled per metre).
+    /// adds the texture from Resources/Textures (tiled per metre).
     /// </summary>
     public static class Palette
     {
@@ -32,28 +32,28 @@ namespace Boscis
         public static readonly Dictionary<string, Entry> Entries = new Dictionary<string, Entry>
         {
             // Monkeys (Fur is replaced by each player's own colour)
-            { "Fur", new Entry("#B9652F", smooth: 0.05f) },
-            { "Belly", new Entry("#E6C79A", smooth: 0.05f) },
+            { "Fur", new Entry("#B9652F", texture: "fur", tile: 0.3f, smooth: 0.05f) },
+            { "Belly", new Entry("#E6C79A", texture: "fur", tile: 0.24f, smooth: 0.05f) },
             { "Face", new Entry("#E8A07C", smooth: 0.25f) },
             { "Nose", new Entry("#DC7D68", smooth: 0.35f) },
             { "Eye", new Entry("#0E0E10", smooth: 0.9f) },
             { "EyeWhite", new Entry("#F4F1EA", smooth: 0.7f) },
-            { "Limb", new Entry("#A9A79F", smooth: 0.1f) },
-            { "BotFur", new Entry("#9A5A2D", smooth: 0.05f) },
+            { "Limb", new Entry("#A9A79F", texture: "fur", tile: 0.24f, smooth: 0.1f) },
+            { "BotFur", new Entry("#9A5A2D", texture: "fur", tile: 0.3f, smooth: 0.05f) },
 
             // Monsters
-            { "Brute", new Entry("#2B3127", smooth: 0.1f) },
-            { "BruteSkin", new Entry("#6C4B45", smooth: 0.35f) },
-            { "Crawler", new Entry("#18161E", smooth: 0.55f) },
-            { "Statue", new Entry("#D9D6CE", smooth: 0.4f) },
+            { "Brute", new Entry("#2B3127", texture: "fur", tile: 0.6f, smooth: 0.1f) },
+            { "BruteSkin", new Entry("#6C4B45", texture: "hide", tile: 0.5f, smooth: 0.35f) },
+            { "Crawler", new Entry("#18161E", texture: "hide", tile: 0.35f, smooth: 0.55f) },
+            { "Statue", new Entry("#D9D6CE", texture: "stone", tile: 1.2f, smooth: 0.4f) },
             { "MonsterEye", new Entry("#FF2B12", Kind.Unlit) },
             { "Teeth", new Entry("#E8E2C8", smooth: 0.5f) },
 
-            { "Vine", new Entry("#55642F", smooth: 0.1f) },
+            { "Vine", new Entry("#55642F", texture: "bark", tile: 0.5f, smooth: 0.1f) },
             { "Petal", new Entry("#8C1F48", smooth: 0.3f) },
-            { "Hollow", new Entry("#B9B3AC", smooth: 0.35f) },
-            { "Pink", new Entry("#F2A7BC", smooth: 0.2f) },
-            { "Gnash", new Entry("#C9BDB4", smooth: 0.45f) },
+            { "Hollow", new Entry("#B9B3AC", texture: "hide", tile: 0.5f, smooth: 0.35f) },
+            { "Pink", new Entry("#F2A7BC", texture: "hide", tile: 0.4f, smooth: 0.2f) },
+            { "Gnash", new Entry("#C9BDB4", texture: "hide", tile: 0.6f, smooth: 0.45f) },
             { "GnashMouth", new Entry("#7A1720", smooth: 0.75f) },
             { "Shadow", new Entry("#050507", smooth: 0.25f) },
             { "Fog", new Entry("#000000FF", Kind.Clear, smooth: 0f) },
@@ -62,20 +62,20 @@ namespace Boscis
 
             // Generic colours used by models (prefix of the part name)
             { "Purple", new Entry("#6B2FA0", smooth: 0.2f) },
-            { "Leather", new Entry("#7A4A28", smooth: 0.25f) },
-            { "Gunmetal", new Entry("#4A4F57", smooth: 0.65f) },
+            { "Leather", new Entry("#7A4A28", texture: "hide", tile: 0.35f, smooth: 0.25f) },
+            { "Gunmetal", new Entry("#4A4F57", texture: "scratches", tile: 0.35f, smooth: 0.65f) },
             { "Olive", new Entry("#5B6538", smooth: 0.3f) },
             { "Camo", new Entry("#4F5B3A", smooth: 0.15f) },
             { "Banana", new Entry("#FFD63A", smooth: 0.35f) },
-            { "Plank", new Entry("#A8794A", texture: "wood", tile: 1.2f) },
-            { "Rust", new Entry("#8A5238", texture: "metal", smooth: 0.3f) },
-            { "Bark", new Entry("#6A4A32", smooth: 0.03f) },
+            { "Plank", new Entry("#A8794A", texture: "planks", tile: 2f) },
+            { "Rust", new Entry("#8A5238", texture: "rust", tile: 2f, smooth: 0.3f) },
+            { "Bark", new Entry("#6A4A32", texture: "bark", tile: 1.3f, smooth: 0.03f) },
             { "Jungle", new Entry("#2F7A34", smooth: 0.08f) },
             { "PieceLight", new Entry("#EFE3C6", smooth: 0.55f) },
             { "PieceDark", new Entry("#3A2A26", smooth: 0.6f) },
             { "Piece", new Entry("#EFE3C6", smooth: 0.55f) },
-            { "Wood", new Entry("#8A5A33", texture: "wood", tile: 1.2f) },
-            { "Metal", new Entry("#8C9198", texture: "metal", smooth: 0.6f) },
+            { "Wood", new Entry("#8A5A33", texture: "darkwood", tile: 1.6f) },
+            { "Metal", new Entry("#8C9198", texture: "scratches", tile: 0.8f, smooth: 0.6f) },
             { "Gold", new Entry("#F2BE32", smooth: 0.8f) },
             { "Red", new Entry("#C8201E", smooth: 0.3f) },
             { "Blue", new Entry("#2B5FD9", smooth: 0.2f) },
@@ -85,7 +85,7 @@ namespace Boscis
             { "Yellow", new Entry("#F2D333", smooth: 0.3f) },
             { "Orange", new Entry("#FF7A12", smooth: 0.3f) },
             { "Glow", new Entry("#4FE6FF", Kind.Unlit) },
-            { "Rock", new Entry("#857B72", texture: "rock", tile: 1.5f) },
+            { "Rock", new Entry("#857B72", texture: "rock", tile: 2.2f) },
             { "Leaf", new Entry("#3E8A2F", smooth: 0.05f) },
             { "Glass", new Entry("#8FC4DE66", Kind.Clear, smooth: 0.9f) },
             { "Shade", new Entry("#0000008C", Kind.Clear, smooth: 0f) },
@@ -97,78 +97,78 @@ namespace Boscis
             { "PaintWhite", new Entry("#E9E9E9", smooth: 0.7f) },
 
             // School
-            { "Floor", new Entry("#E2DCCB", texture: "tiles", tile: 1.2f, smooth: 0.45f) },
-            { "Dado", new Entry("#6E8F86", texture: "concrete", tile: 3f) },
-            { "DadoB", new Entry("#A8745A", texture: "concrete", tile: 3f) },
-            { "Wall", new Entry("#EDE6D2", texture: "concrete", tile: 3f) },
+            { "Floor", new Entry("#E2DCCB", texture: "schooltile", tile: 2.6f, smooth: 0.45f) },
+            { "Dado", new Entry("#6E8F86", texture: "paintedwall", tile: 3f) },
+            { "DadoB", new Entry("#A8745A", texture: "paintedwall", tile: 3f) },
+            { "Wall", new Entry("#EDE6D2", texture: "paintedwall", tile: 3f) },
             { "Trim", new Entry("#3F6EA3") },
-            { "Locker", new Entry("#3768B0", texture: "metal", smooth: 0.5f) },
-            { "Desk", new Entry("#C99B5B", texture: "wood", tile: 1f, smooth: 0.3f) },
+            { "Locker", new Entry("#3768B0", texture: "paintedmetal", tile: 1.6f, smooth: 0.5f) },
+            { "Desk", new Entry("#C99B5B", texture: "grain", tile: 0.9f, smooth: 0.3f) },
             { "Chalkboard", new Entry("#29463A", smooth: 0.05f) },
-            { "Ceiling", new Entry("#F3F0E8", texture: "ceiling", tile: 1.2f) },
-            { "GymFloor", new Entry("#D9A65B", texture: "wood", tile: 1.5f, smooth: 0.55f) },
+            { "Ceiling", new Entry("#F3F0E8", texture: "officeceiling", tile: 3.6f) },
+            { "GymFloor", new Entry("#D9A65B", texture: "woodfloor", tile: 2f, smooth: 0.55f) },
             { "Mat", new Entry("#2A6BC5", smooth: 0.1f) },
-            { "Door", new Entry("#7E5432", texture: "wood", tile: 1f) },
-            { "Brick", new Entry("#A6533F", texture: "brick", tile: 2f) },
+            { "Door", new Entry("#7E5432", texture: "grain", tile: 1f) },
+            { "Brick", new Entry("#A6533F", texture: "brick", tile: 1.7f) },
             { "Window", new Entry("#A9DCF5", Kind.Unlit) },
             { "Light", new Entry("#FFF6DA", Kind.Unlit) },
 
             // Outside / town / parking
             { "Grass", new Entry("#5C9A3D", texture: "grass", tile: 2f, smooth: 0.02f) },
-            { "Asphalt", new Entry("#4A4A50", texture: "asphalt", tile: 3f, smooth: 0.1f) },
-            { "Concrete", new Entry("#9C9A95", texture: "concrete", tile: 3f) },
-            { "Sidewalk", new Entry("#B9B6AE", texture: "tiles", tile: 1.5f) },
+            { "Asphalt", new Entry("#4A4A50", texture: "asphalt", tile: 4f, smooth: 0.1f) },
+            { "Concrete", new Entry("#9C9A95", texture: "concrete", tile: 4f) },
+            { "Sidewalk", new Entry("#B9B6AE", texture: "paving", tile: 2.4f) },
             { "LineWhite", new Entry("#ECECEC", Kind.Unlit) },
             { "LineYellow", new Entry("#F2C42B", Kind.Unlit) },
-            { "Roof", new Entry("#5A3A2E", smooth: 0.1f) },
-            { "HouseA", new Entry("#E8C9A0", texture: "concrete", tile: 3f) },
-            { "HouseB", new Entry("#A8C6E0", texture: "concrete", tile: 3f) },
-            { "HouseC", new Entry("#E2A6A6", texture: "concrete", tile: 3f) },
+            { "Roof", new Entry("#5A3A2E", texture: "shingles", tile: 2.6f, smooth: 0.1f) },
+            { "HouseA", new Entry("#E8C9A0", texture: "plaster", tile: 1.6f) },
+            { "HouseB", new Entry("#A8C6E0", texture: "plaster", tile: 1.6f) },
+            { "HouseC", new Entry("#E2A6A6", texture: "plaster", tile: 1.6f) },
             { "Water", new Entry("#2F8FD0C8", Kind.Water, smooth: 0.85f) },
 
             // New maps
-            { "MallFloor", new Entry("#D9D2C6", texture: "tiles", tile: 2.4f, smooth: 0.6f) },
-            { "MallWall", new Entry("#C9C1B6", texture: "concrete", tile: 4f) },
-            { "Moon", new Entry("#A9A9B2", texture: "rock", tile: 6f, smooth: 0.02f) },
-            { "Hull", new Entry("#E6E8EE", texture: "metal", tile: 2.5f, smooth: 0.5f) },
-            { "HullDark", new Entry("#4D5566", texture: "metal", tile: 2f, smooth: 0.5f) },
-            { "Deck", new Entry("#9A6A3C", texture: "wood", tile: 1.8f, smooth: 0.15f) },
-            { "ShipHull", new Entry("#5B3A22", texture: "wood", tile: 2.2f, smooth: 0.15f) },
-            { "Sail", new Entry("#EFE6CF", smooth: 0.02f) },
-            { "Rope", new Entry("#B99A62", smooth: 0.02f) },
-            { "Tarmac", new Entry("#33363F", texture: "asphalt", tile: 3f, smooth: 0.2f) },
-            { "NightWall", new Entry("#3B4258", texture: "brick", tile: 2.4f) },
-            { "NightWallB", new Entry("#57405A", texture: "brick", tile: 2.4f) },
+            { "MallFloor", new Entry("#D9D2C6", texture: "marble", tile: 3.6f, smooth: 0.6f) },
+            { "MallWall", new Entry("#C9C1B6", texture: "plaster", tile: 2f) },
+            { "Moon", new Entry("#A9A9B2", texture: "moondust", tile: 5f, smooth: 0.02f) },
+            { "Hull", new Entry("#E6E8EE", texture: "panels", tile: 4f, smooth: 0.5f) },
+            { "HullDark", new Entry("#4D5566", texture: "panels", tile: 4f, smooth: 0.5f) },
+            { "Deck", new Entry("#9A6A3C", texture: "deck", tile: 2f, smooth: 0.15f) },
+            { "ShipHull", new Entry("#5B3A22", texture: "planks", tile: 2.4f, smooth: 0.15f) },
+            { "Sail", new Entry("#EFE6CF", texture: "carpet", tile: 0.7f, smooth: 0.02f) },
+            { "Rope", new Entry("#B99A62", texture: "carpet", tile: 0.3f, smooth: 0.02f) },
+            { "Tarmac", new Entry("#33363F", texture: "tarmac", tile: 4f, smooth: 0.2f) },
+            { "NightWall", new Entry("#3B4258", texture: "nightbrick", tile: 2f) },
+            { "NightWallB", new Entry("#57405A", texture: "nightbrick", tile: 2f) },
             { "NightGlow", new Entry("#FFCF70", Kind.Unlit) },
             { "NeonPink", new Entry("#FF4FA8", Kind.Unlit) },
             { "NeonBlue", new Entry("#4FA8FF", Kind.Unlit) },
             { "NeonGreen", new Entry("#5BFF8A", Kind.Unlit) },
-            { "BoardLight", new Entry("#EAD9B5", texture: "wood", tile: 3f, smooth: 0.4f) },
-            { "BoardDark", new Entry("#5A3B2A", texture: "wood", tile: 3f, smooth: 0.4f) },
-            { "Felt", new Entry("#1F6B45", texture: "carpet", tile: 1f, smooth: 0.02f) },
+            { "BoardLight", new Entry("#EAD9B5", texture: "grain", tile: 2.4f, smooth: 0.4f) },
+            { "BoardDark", new Entry("#5A3B2A", texture: "grain", tile: 2.4f, smooth: 0.4f) },
+            { "Felt", new Entry("#1F6B45", texture: "carpet", tile: 0.6f, smooth: 0.02f) },
             { "Banner", new Entry("#8E1B2F", smooth: 0.05f) },
-            { "Sand", new Entry("#DCC58C", texture: "dirt", tile: 3f, smooth: 0.02f) },
+            { "Sand", new Entry("#DCC58C", texture: "sand", tile: 2.4f, smooth: 0.02f) },
 
             // Backrooms
-            { "Wallpaper", new Entry("#D8C77A", texture: "wallpaper", tile: 2f) },
-            { "Carpet", new Entry("#B6A15A", texture: "carpet", tile: 1f, smooth: 0.02f) },
-            { "BRCeiling", new Entry("#E4DDB8", texture: "ceiling", tile: 1.2f) },
+            { "Wallpaper", new Entry("#D8C77A", texture: "wallpaper", tile: 2.4f) },
+            { "Carpet", new Entry("#B6A15A", texture: "carpet", tile: 1.1f, smooth: 0.02f) },
+            { "BRCeiling", new Entry("#E4DDB8", texture: "officeceiling", tile: 3.6f) },
 
             // Hub / lab / mine
-            { "HubFloor", new Entry("#CFC7B5", texture: "tiles", tile: 2f, smooth: 0.4f) },
-            { "LabWall", new Entry("#DCE4EA", texture: "metal", tile: 2f, smooth: 0.5f) },
-            { "HubTile", new Entry("#C3CBD3", texture: "tiles", tile: 2f, smooth: 0.55f) },
-            { "ShopTile", new Entry("#5A4B6E", texture: "tiles", tile: 1.5f, smooth: 0.55f) },
-            { "ShopWall", new Entry("#E9D9C4", texture: "concrete", tile: 3f) },
+            { "HubFloor", new Entry("#CFC7B5", texture: "whitetile", tile: 4.8f, smooth: 0.4f) },
+            { "LabWall", new Entry("#DCE4EA", texture: "panels", tile: 6f, smooth: 0.5f) },
+            { "HubTile", new Entry("#C3CBD3", texture: "whitetile", tile: 4.8f, smooth: 0.55f) },
+            { "ShopTile", new Entry("#5A4B6E", texture: "darktile", tile: 4f, smooth: 0.55f) },
+            { "ShopWall", new Entry("#E9D9C4", texture: "plaster", tile: 2f) },
             { "NeonOrange", new Entry("#FF8A2B", Kind.Unlit) },
-            { "CaveWall", new Entry("#C9B6A4", Kind.Baked, texture: "rock", tile: 2.2f) },
-            { "CaveGround", new Entry("#B08A66", Kind.Baked, texture: "rock", tile: 1.6f) },
-            { "LabFloor", new Entry("#59636E", texture: "tiles", tile: 1f, smooth: 0.6f) },
-            { "CaveRock", new Entry("#7A6E64", texture: "rock", tile: 2.5f, smooth: 0.1f) },
+            { "CaveWall", new Entry("#C9B6A4", Kind.Baked, texture: "caverock", tile: 2.6f) },
+            { "CaveGround", new Entry("#B08A66", Kind.Baked, texture: "dirt", tile: 2f) },
+            { "LabFloor", new Entry("#59636E", texture: "darktile", tile: 4.8f, smooth: 0.6f) },
+            { "CaveRock", new Entry("#7A6E64", texture: "caverock", tile: 2f, smooth: 0.1f) },
             { "Dirt", new Entry("#6B5139", texture: "dirt", tile: 2f, smooth: 0.02f) },
-            { "Rail", new Entry("#6E6A66", smooth: 0.6f) },
-            { "Copper", new Entry("#D07A3A", smooth: 0.6f) },
-            { "Iron", new Entry("#9A9EA6", smooth: 0.6f) },
+            { "Rail", new Entry("#6E6A66", texture: "scratches", tile: 0.6f, smooth: 0.6f) },
+            { "Copper", new Entry("#D07A3A", texture: "scratches", tile: 0.5f, smooth: 0.6f) },
+            { "Iron", new Entry("#9A9EA6", texture: "scratches", tile: 0.5f, smooth: 0.6f) },
             { "Crystal", new Entry("#6FE7FF", Kind.Unlit) },
             { "Darkness", new Entry("#000000", Kind.Unlit) },
 
@@ -239,19 +239,30 @@ namespace Boscis
                 Entries.TryGetValue("White", out e);
             }
             m = Load(name, e);
-            if (!string.IsNullOrEmpty(e.Texture))
-            {
-                var tex = ProcTextures.Get(e.Texture);
-                if (tex != null)
-                {
-                    m.SetTexture("_BaseMap", tex);
-                    float s = 1f / Mathf.Max(0.05f, e.Tile);
-                    m.SetTextureScale("_BaseMap", new Vector2(s, s));
-                }
-            }
+            Dress(m, e, e.Kind == Kind.Baked);
             Cache[name] = m;
             Tint(name, m);
             return m;
+        }
+
+        /// <summary>
+        /// Puts the texture and its bumps on. Pictures are evened out to half brightness (tools/textures) and turned up again here, so the
+        /// material's colour stays about what it says above. <paramref name="around"/>: for meshes without uv (models, the cave), laid on from three sides.
+        /// </summary>
+        static void Dress(Material m, Entry e, bool around)
+        {
+            if (string.IsNullOrEmpty(e.Texture)) return;
+            var tex = Resources.Load<Texture2D>("Textures/" + e.Texture);
+            var bumps = Resources.Load<Texture2D>("Textures/" + e.Texture + "_n");
+            if (tex == null) { Debug.LogWarning("[Boscis] no texture called " + e.Texture); return; }
+            float s = 1f / Mathf.Max(0.05f, e.Tile);
+            m.SetTexture("_BaseMap", tex);
+            m.SetTextureScale("_BaseMap", new Vector2(s, s));
+            m.SetFloat("_Gain", around ? 1.9f : 1.6f);
+            m.SetFloat("_Tri", around ? s : 0f);
+            if (bumps == null) return;
+            m.SetTexture("_BumpMap", bumps);
+            m.SetFloat("_Bump", 1f);
         }
 
         // ---- lights out: things that glow by themselves have to go dark along with the lamps
@@ -286,7 +297,7 @@ namespace Boscis
             return m;
         }
 
-        /// <summary>For sculpted models: their detail is painted into the mesh, so no tiling texture.</summary>
+        /// <summary>For sculpted models: they have no uv, so the texture goes on from three sides.</summary>
         public static Material ModelMat(string name)
         {
             Entry e;
@@ -294,8 +305,21 @@ namespace Boscis
             Material m;
             if (Plain.TryGetValue(name, out m) && m != null) return m;
             m = Load(name, e);
+            Dress(m, e, true);
             Plain[name] = m;
             return m;
+        }
+
+        static readonly Dictionary<Material, Material> Stilled = new Dictionary<Material, Material>();
+        /// <summary>The same material for a piece of the map with its lamplight painted in and its own uv (<see cref="Stills"/>).</summary>
+        public static Material Still(Material m)
+        {
+            Material s;
+            if (Stilled.TryGetValue(m, out s) && s != null) return s;
+            s = new Material(m);
+            s.SetFloat("_Still", 1f);
+            s.SetFloat("_Tri", 0f);
+            return Stilled[m] = s;
         }
 
         /// <summary>A private copy of a material with a different colour (player fur, cars...).</summary>

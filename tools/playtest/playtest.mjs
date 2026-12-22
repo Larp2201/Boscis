@@ -90,6 +90,8 @@ class Player {
     await this.page.goto(url);
     await this.page.waitForFunction((b) => window.unityInstance && !document.getElementById(b).disabled, button, { timeout: 240000 });
     if (this.shotMenu) await this.shot('menu');
+    // This machine is far too slow for AUTO, which would turn everything down; the pictures should show the real thing.
+    await this.send('DevGraphics', button === 'vr' ? 0 : 2);
     await this.page.click('#' + button);
     await wait(1500);
   }
@@ -481,7 +483,7 @@ await part('vr', async () => {
   const rel = (r2, k) => r2[k].map((v, i) => +(v - r2.head[i]).toFixed(3));
   check('left hand is on the left, right on the right', rel(a, 'left')[0] < -0.12 && rel(a, 'right')[0] > 0.12, `${rel(a, 'left')} ${rel(a, 'right')}`);
   check('hands are where the controllers are', Math.abs(rel(a, 'right')[1] + 0.4) < 0.14 && Math.abs(rel(a, 'right')[2] - 0.35) < 0.14, `${rel(a, 'right')}`);
-  check('fingers point forward', a.rightFingers[2] > 0.5 && a.leftFingers[2] > 0.5, `${a.leftFingers} ${a.rightFingers}`);
+  check('fingers point forward', a.rightFingers[2] > 0.93 && a.leftFingers[2] > 0.93, `${a.leftFingers} ${a.rightFingers}`);
   check('backs of the hands face outward/up', a.leftBack[0] < 0.2 && a.rightBack[0] > -0.2, `${a.leftBack} ${a.rightBack}`);
   await p.shot('hands');
   await p.page.evaluate(() => { hand('left', -0.22, 1.35, -0.4, [0, 0, 0, 1]); hand('right', 0.22, 1.35, -0.4, [0, 0, 0, 1]); });
@@ -552,6 +554,38 @@ await part('vr', async () => {
   await p.rest(700); await p.shot('gun');
   const armed = await p.report();
   check('PvP gives you two guns', armed.slots.split('|').length === 2 && !armed.slots.includes('-'), armed.slots);
+  // Driving with your hands: sit down, take the wheel with both hands and turn it, gas with the right trigger.
+  await p.page.evaluate(() => { hand('left', -0.3, 1.0, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.0, -0.2, [0, 0, 0, 1]); });
+  await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.cars.length > 0); await p.send('DevSkip'); await p.rest(1500);
+  await p.send('DevSit', '');
+  let c = await p.until('you sit in the car', (x) => x.driving && x.wheelAt, 15000);
+  if (check('you sit in the car', c.driving)) {
+    await p.rest(800); c = await p.report();
+    // The wheel's middle, seen from the headset (which looks where the car goes).
+    const yaw = c.carYaw * Math.PI / 180, dx = c.wheelAt[0] - c.head[0], dz = c.wheelAt[2] - c.head[2];
+    const at = [dx * Math.cos(yaw) - dz * Math.sin(yaw), c.wheelAt[1] - c.head[1] + 1.5, -(dx * Math.sin(yaw) + dz * Math.cos(yaw))];
+    // Turn it like a real one: hands go round in the plane of the wheel. Positive = to the right.
+    const grab = (deg) => p.page.evaluate(([m, deg]) => {
+      const t = deg * Math.PI / 180, r = 0.17, up = [0, 0.883, -0.469];
+      for (const [w, s] of [['left', -1], ['right', 1]]) { const x = s * r * Math.cos(t), u = -s * r * Math.sin(t); hand(w, m[0] + x, m[1] + u * up[1], m[2] + u * up[2], [0, 0, 0, 1]); }
+    }, [at, deg]);
+    await grab(0); await p.rest(500);
+    await p.page.evaluate(() => { for (const h of ['left', 'right']) xr.controllers[h].updateButtonValue('squeeze', 1); });
+    await p.rest(500);
+    await p.shot('wheel');
+    for (const d of [8, 16, 24, 32]) { await grab(d); await p.rest(250); }
+    c = await p.report();
+    check('the wheel turns with your hands', c.wheel > 24 && c.wheel < 40, `${c.wheel} degrees`);
+    check('and the car hears about it', c.steer > 0.3, `${c.steer}`);
+    const before = c.carYaw;
+    await p.page.evaluate(() => xr.controllers.right.updateButtonValue('trigger', 0.7));
+    let turned = 0, held = c.wheel;
+    for (let i = 0; i < 14 && turned < 35; i++) { await p.rest(400); c = await p.report(); turned = ((c.carYaw - before + 540) % 360) - 180; held = Math.min(held, c.wheel); }
+    check('the car goes round the corner to the right', turned > 35, `${before} -> ${c.carYaw}`);
+    check('driving does not twist the wheel out of your hands', held > 20, `${held} degrees`);
+    await p.shot('driving');
+    await p.page.evaluate(() => { for (const h of ['left', 'right']) { xr.controllers[h].updateButtonValue('squeeze', 0); xr.controllers[h].updateButtonValue('trigger', 0); } });
+  }
   await ctx.close();
 });
 

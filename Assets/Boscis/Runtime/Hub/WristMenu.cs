@@ -270,23 +270,42 @@ namespace Boscis
             Option(3, "Snap turning (VR)", d.SnapTurn, () => d.SnapTurn = !d.SnapTurn);
             Option(4, "Mimic copies my voice", d.MimicVoice, () => d.MimicVoice = !d.MimicVoice);
             Option(5, "Rip my own limbs", d.SelfRip, () => d.SelfRip = !d.SelfRip);
-            _menu.ContentLabel($"Sound  {Mathf.RoundToInt(d.Volume * 10)}", new Vector2(-1.02f, 0.02f), 0.075f, Color.white);
-            _menu.AddButton("-", new Vector2(-1.5f, 0.02f), new Vector2(0.26f, 0.22f), () => Volume(-0.1f));
-            _menu.AddButton("+", new Vector2(-0.52f, 0.02f), new Vector2(0.26f, 0.22f), () => Volume(0.1f));
-            _menu.AddButton("BACK TO THE HUB", new Vector2(0.78f, 0.02f), new Vector2(1.6f, 0.24f), () => { Close(); G.LeaveToHub(); }).SetStyle("Yellow");
+            Option(6, "Show frames per second", d.ShowFps, () => d.ShowFps = !d.ShowFps);
+            string[] looks = { "AUTO", "FAST", "PRETTY" };
+            _menu.AddButton("Graphics: " + looks[Mathf.Clamp(d.Graphics, 0, 2)], Spot(7), new Vector2(1.08f, 0.22f), () => { d.Graphics = (d.Graphics + 1) % 3; Save.Profile.Touch(); Pace.Restart(); Fill(); }).SetStyle("Button");
+            _menu.AddButton("BACK TO THE HUB", Spot(8), new Vector2(1.08f, 0.22f), () => { Close(); G.LeaveToHub(); }).SetStyle("Yellow");
+            Dial(0, $"Sound {Mathf.RoundToInt(d.Volume * 10)}", by => d.Volume = Mathf.Clamp01(d.Volume + by * 0.1f));
+            if (G.Player.InVR)
+            {
+                // Everybody holds their controllers a bit differently.
+                Dial(1, $"Hands up/down {d.HandTilt * 15}°", by => d.HandTilt = Mathf.Clamp(d.HandTilt + by, -6, 6));
+                Dial(2, $"Hands roll {d.HandRoll * 15}°", by => d.HandRoll = Mathf.Clamp(d.HandRoll + by, -12, 12));
+            }
             _menu.ContentLabel(
                 G.Player.InVR ? "Push the ground with your hands. Grip grabs, trigger uses, A is your ability.\nPress the left stick: flashlight. Hip and shoulders: your slots (squeeze to take, let go to put back).\nPoint at a button and pull the trigger, or poke it. Y spawn menu, hold X for the hub.\nCars: grab the wheel, right trigger drives, left trigger brakes, B gets out."
                 : Controls.Phone ? "Left thumb walks, right thumb looks. Tap a button to press it.\nUSE hits and shoots, GRAB picks up, throws, rips and gets in cars.\nTOOL switches what's in your hand. LIGHT is your flashlight."
                 : "WASD move, mouse look, Space jump (against a wall: climb), Shift run, T flashlight\nClick or E use, right-click or F grab and throw, Q ability, Tab spawn menu, M this menu\n1-4 take out or put away, R next, F at a car: get in or out\nF at somebody: rip that bit off. H hub, Esc frees the mouse",
-                new Vector2(0, -0.48f), 0.066f, Soft);
+                new Vector2(0, -0.64f), 0.062f, Soft);
             _menu.ContentLabel("Boscis v" + Application.version + "   " + Save.Credits, new Vector2(-0.15f, -1.05f), 0.056f, Gold);
         }
 
-        void Volume(float by) { Save.Data.Volume = Mathf.Clamp01(Save.Data.Volume + by); Save.Profile.Touch(); Fill(); }
+        /// <summary>A number with - and + next to it, in the row under the switches.</summary>
+        void Dial(int i, string name, System.Action<int> turn)
+        {
+            float x = -1.13f + i * 1.13f, y = -0.22f;
+            _menu.ContentLabel(name, new Vector2(x, y), 0.056f, Color.white);
+            foreach (int by in new[] { -1, 1 })
+            {
+                int way = by;
+                _menu.AddButton(by < 0 ? "-" : "+", new Vector2(x + by * 0.44f, y), new Vector2(0.18f, 0.2f), () => { turn(way); Save.Profile.Touch(); Fill(); });
+            }
+        }
+
+        static Vector2 Spot(int i) => new Vector2(-1.13f + (i % 3) * 1.13f, 0.68f - (i / 3) * 0.27f);
 
         void Option(int i, string name, bool on, System.Action flip)
         {
-            _menu.AddButton(name + (on ? ": ON" : ": OFF"), new Vector2(-1.13f + (i % 3) * 1.13f, 0.66f - (i / 3) * 0.32f), new Vector2(1.08f, 0.27f), () =>
+            _menu.AddButton(name + (on ? ": ON" : ": OFF"), Spot(i), new Vector2(1.08f, 0.22f), () =>
             {
                 flip();
                 Save.Profile.Touch();

@@ -17,6 +17,9 @@ namespace Boscis
         /// <summary>Where your eyes are in each seat; the first one drives.</summary>
         static readonly Vector3[] Eyes = { new Vector3(-0.39f, 1.2f, -0.06f), new Vector3(0.39f, 1.2f, -0.06f), new Vector3(-0.39f, 1.2f, -0.96f), new Vector3(0.39f, 1.2f, -0.96f) };
         static readonly Vector3[] Hubs = { new Vector3(-0.78f, Radius, 1.3f), new Vector3(0.78f, Radius, 1.3f), new Vector3(-0.78f, Radius, -1.3f), new Vector3(0.78f, Radius, -1.3f) };
+        /// <summary>How far the steering wheel turns each way, in degrees: far enough to feel, near enough to do without letting go.</summary>
+        public const float Lock = 75f;
+        public const float RimSize = 0.165f;
         static readonly string[] Names = { "FL", "FR", "BL", "BR" };
         static readonly Vector3 WheelAt = new Vector3(-0.38f, 0.965f, 0.42f), WheelAxis = new Vector3(0, 0.469f, -0.883f);
         static readonly Color[] Paints = { new Color(0.85f, 0.12f, 0.1f), new Color(0.1f, 0.35f, 0.85f), new Color(0.95f, 0.7f, 0.08f), new Color(0.12f, 0.6f, 0.25f), new Color(0.95f, 0.45f, 0.1f), new Color(0.55f, 0.2f, 0.75f) };
@@ -171,6 +174,11 @@ namespace Boscis
             _heard = Time.time;
         }
 
+        /// <summary>How far the front wheels turn: less when you're fast, or you'd spin.</summary>
+        static float Angle(float speed) => Mathf.Lerp(36f, 15f, Mathf.Clamp01(Mathf.Abs(speed) / Fast));
+        /// <summary>For the automatic playtest.</summary>
+        public float Steer => _steer;
+
         // ---------------------------------------------------------------- driving (host)
 
         void FixedUpdate()
@@ -193,7 +201,7 @@ namespace Boscis
             if (rb.isKinematic || rb.IsSleeping() && !driver) return;
 
             float along = Vector3.Dot(vel, transform.forward), load = rb.mass * 0.25f;
-            float turn = Mathf.Lerp(33f, 8f, Mathf.Clamp01(Mathf.Abs(along) / Fast)) * _steer;
+            float turn = Angle(along) * _steer;
             int ground = 0;
             for (int i = 0; i < 4; i++)
             {
@@ -213,9 +221,15 @@ namespace Boscis
                 if (_gas > 0.05f) drive += vf < -0.5f ? 14f * _gas : 9f * _gas * Mathf.Clamp01(1.05f - vf / Fast);
                 if (_brake > 0.05f) drive -= vf > 0.5f ? 16f * _brake : 6f * _brake * Mathf.Clamp01(1.05f + vf / 6f);
                 if (_gas < 0.05f && _brake < 0.05f) drive -= Mathf.Clamp(vf * (driver ? 0.7f : 5f), -9f, 9f);
-                Vector3 force = (fwd * drive - side * Mathf.Clamp(vs * 9f, -13f, 13f)) * load;
+                Vector3 force = (fwd * drive - side * Mathf.Clamp(vs * 10f, -15f, 15f)) * load;
                 // Pushing a bit above the ground keeps it from flipping in corners.
                 rb.AddForceAtPosition(force, hit.point + transform.up * 0.24f);
+            }
+            // It goes round the corner the wheel asks for, whatever the tyres and the bumps think of it.
+            if (ground >= 2 && Mathf.Abs(along) > 0.4f)
+            {
+                float most = 14f / Mathf.Abs(along), round = Mathf.Clamp(along * Mathf.Tan(turn * Mathf.Deg2Rad) / 2.6f, -most, most);
+                rb.AddTorque(transform.up * ((round - Vector3.Dot(rb.angularVelocity, transform.up)) * 7f), ForceMode.Acceleration);
             }
             // On its side or roof with somebody in it: roll back over.
             _tipped = driver && transform.up.y < 0.35f && vel.sqrMagnitude < 4f ? _tipped + Time.fixedDeltaTime : 0f;
@@ -254,13 +268,14 @@ namespace Boscis
             _last = transform.position;
             float speed = moved.sqrMagnitude > 25f ? 0f : Vector3.Dot(moved, transform.forward) / dt;
             float want = Thing.Anim == NetThing.Mood.None ? 0f : ((byte)Thing.Anim - 128f) / 100f;
-            _show = Mathf.Lerp(_show, want, 1f - Mathf.Exp(-14f * dt));
+            // The wheel in your own hands turns with them, right away.
+            _show = G.Player != null && G.Player.AtTheWheel(this) ? G.Player.Wheel / Lock : Mathf.Lerp(_show, want, 1f - Mathf.Exp(-14f * dt));
             Sound(Mathf.Abs(speed));
             if (Mathf.Abs(speed) < 0.03f && Mathf.Abs(_show - _drawn) < 0.004f && Time.time > _again) return;
             if (Mathf.Abs(speed) >= 0.03f) _again = Time.time + 1f;
             _drawn = _show;
             _roll = Mathf.Repeat(_roll + speed * dt / Radius * Mathf.Rad2Deg, 360f);
-            float turn = Mathf.Lerp(33f, 8f, Mathf.Clamp01(Mathf.Abs(speed) / Fast)) * _show;
+            float turn = Angle(speed) * _show;
             for (int i = 0; i < 4; i++)
             {
                 RaycastHit hit;
@@ -272,7 +287,7 @@ namespace Boscis
                 if (_tyres[i] != null) _tyres[i].SetPositionAndRotation(at, rot * _tyreRest[i]);
                 if (_rims[i] != null) _rims[i].SetPositionAndRotation(at, rot * _rimRest[i]);
             }
-            if (_wheel != null) _wheel.rotation = transform.rotation * Quaternion.AngleAxis(_show * 110f, WheelAxis) * _wheelRest;
+            if (_wheel != null) _wheel.rotation = transform.rotation * Quaternion.AngleAxis(_show * Lock, WheelAxis) * _wheelRest;
         }
         float _drawn = 9f, _again = 1f;
 
@@ -291,8 +306,8 @@ namespace Boscis
         /// <summary>Where a hand holds the steering wheel; -1 left, 1 right.</summary>
         public void Rim(float side, out Vector3 at, out Quaternion rot)
         {
-            var spin = Quaternion.AngleAxis(_show * 110f, WheelAxis);
-            at = transform.TransformPoint(WheelAt + spin * new Vector3(side * 0.165f, 0, 0) - new Vector3(0, 0, 0.03f));
+            var spin = Quaternion.AngleAxis(_show * Lock, WheelAxis);
+            at = transform.TransformPoint(WheelAt + spin * new Vector3(side * RimSize, 0, 0) - new Vector3(0, 0, 0.03f));
             rot = transform.rotation * spin * Quaternion.Euler(-38f, side * -14f, side * 24f);
         }
     }

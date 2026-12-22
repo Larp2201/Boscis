@@ -105,6 +105,16 @@ namespace Boscis
             return rig;
         }
 
+        /// <summary>Far away nobody can tell fingers apart: eight fewer things to draw per hand.</summary>
+        public void Far(bool far)
+        {
+            if (far == _far) return;
+            _far = far;
+            foreach (var f in _fingers)
+                if (f != null) foreach (var r in f.One.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = far;
+        }
+        bool _far;
+
         /// <summary>Fingers move towards this over a few frames, or right away.</summary>
         public void Set(Curl c, bool now = false)
         {

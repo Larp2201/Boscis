@@ -6,3 +6,6 @@ Larp's own words, kept whole:
 
 ## Added while building (Larp)
 "also fix the gun models make them fit better in your hand and look better if you werent going ti"
+
+Also asked (22 Dec, after playing v0.2.30 in VR), first priority:
+"the game is laggy, i dont mean bugs i mean fps, try make the new build more lightweight, the hands should face forward, they are tilted 90° the wrong way, on vr and fix the steering, the wheel moves and doesnt steer"
