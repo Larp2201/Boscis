@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Unity.Collections;
-using Unity.Networking.Transport;
-using Unity.Networking.Transport.Relay;
+using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Boscis
@@ -22,121 +21,310 @@ namespace Boscis
         public abstract void Dispose();
     }
 
-    /// <summary>The real thing: Unity Relay. Works between the Quest app and the browser.</summary>
-    public sealed class RelayLink : NetLink
+    /// <summary>
+    /// Players connect straight to each other (WebRTC), so there's no game server, no account and nothing to pay for.
+    /// Two computers can't find each other out of nowhere, though: for that we use the free public PeerJS matchmaker. The host
+    /// takes the name "boscis5-CODE" there, a guest leaves a note for that name, and from then on they talk directly.
+    /// Works between the Quest app and the browser. The bare connections are in Wires.cs.
+    /// </summary>
+    public sealed class PeerLink : NetLink
     {
-        NetworkDriver _driver;
-        readonly NetworkPipeline _sure;
-        readonly Dictionary<int, NetworkConnection> _peers = new Dictionary<int, NetworkConnection>();
-        readonly Dictionary<int, Queue<byte[]>> _waiting = new Dictionary<int, Queue<byte[]>>();
-        readonly Queue<int> _fresh = new Queue<int>();
-        int _next = 1;
+        const string Matchmaker = "wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4";
+        const string Prefix = "boscis5-";
+        const int PublicRooms = 6;
+        /// <summary>The matchmaker keeps a crashed host's name for up to a minute and a half.</summary>
+        const float Patience = 100f;
 
-        public RelayLink(RelayServerData data, bool host)
+        // What goes through the matchmaker. It only looks at type, src and dst.
+        [Serializable] class Note { public string type, src, dst; public Payload payload = new Payload(); }
+        [Serializable] class Payload { public string sdp = "", candidate = "", mid = ""; public int line, ask, players; public bool full; }
+
+        enum Named { Waiting, Mine, Taken, Failed }
+        enum Call { Waiting, Connected, Full, NoAnswer, Blocked }
+
+        readonly IWires _wires;
+        readonly Dictionary<int, string> _nameOf = new Dictionary<int, string>();
+        readonly Dictionary<string, int> _peerOf = new Dictionary<string, int>();
+        readonly Dictionary<int, float> _seen = new Dictionary<int, float>();    // open peers
+        readonly Dictionary<int, float> _started = new Dictionary<int, float>(); // still connecting
+        readonly Dictionary<int, List<byte[]>> _early = new Dictionary<int, List<byte[]>>();
+        readonly Dictionary<string, int> _publicRooms = new Dictionary<string, int>(); // answers: room -> players in it
+        readonly Queue<LinkEvent> _what = new Queue<LinkEvent>();
+        readonly Queue<int> _who = new Queue<int>();
+        readonly Queue<byte[]> _data = new Queue<byte[]>();
+        readonly string _token = Guid.NewGuid().ToString("N");
+        readonly int _max;
+        string _name;
+        int _socket, _next = 1;
+        Named _named;
+        bool _socketUp, _answered, _full, _lost;
+        float _beat, _reopen, _lastTick;
+
+        PeerLink(IWires wires, int max) { _wires = wires; _max = max; _lastTick = Time.realtimeSinceStartup; }
+
+        /// <summary>
+        /// Joins the room with this code, or becomes its host when nobody's there. With <paramref name="open"/>: any public room
+        /// with space. Throws with "offline", "full", "blocked" or "silent" in the message when it can't.
+        /// </summary>
+        public static async Task<PeerLink> Join(IWires wires, string code, bool open, int max, Func<bool> stop, Action<string> say)
         {
-            IsHost = host;
-            var settings = new NetworkSettings();
-            settings.WithRelayParameters(ref data);
-#if UNITY_WEBGL
-            _driver = NetworkDriver.Create(new WebSocketNetworkInterface(), settings);
-#else
-            _driver = NetworkDriver.Create(settings);
-#endif
-            _sure = _driver.CreatePipeline(typeof(FragmentationPipelineStage), typeof(ReliableSequencedPipelineStage));
-            if (_driver.Bind(NetworkEndpoint.AnyIpv4) != 0) throw new Exception("couldn't open a connection");
-            if (host) { if (_driver.Listen() != 0) throw new Exception("couldn't start hosting"); }
-            else { _peers[0] = _driver.Connect(data.Endpoint); _waiting[0] = new Queue<byte[]>(); }
+            var l = new PeerLink(wires, max);
+            try
+            {
+                var skip = new HashSet<string>();
+                float end = Time.realtimeSinceStartup + Patience;
+                int offline = 0, blocked = 0;
+                while (true)
+                {
+                    if (stop()) throw new OperationCanceledException();
+                    string room = Prefix + code;
+                    if (open)
+                    {
+                        if (!await l.TakeName(null, stop)) { if (++offline >= 3) throw new Exception("offline"); await l.Wait(1.5f, stop); continue; }
+                        room = await l.PickPublic(skip, stop);
+                    }
+                    // Nobody has this name? Then it's our room.
+                    bool mine = await l.TakeName(room, stop);
+                    if (mine) { l.IsHost = true; return l; }
+                    if (l._named == Named.Failed) { if (++offline >= 3) throw new Exception("offline"); await l.Wait(1.5f, stop); continue; }
+                    offline = 0;
+                    // Somebody does: call them.
+                    if (!await l.TakeName(null, stop)) continue;
+                    var got = await l.Ring(room, stop);
+                    if (got == Call.Connected) { l.CloseSocket(); return l; }
+                    if (open) { skip.Add(room); if (skip.Count >= PublicRooms) throw new Exception("silent"); continue; }
+                    if (got == Call.Full) throw new Exception("full");
+                    if (got == Call.Blocked && ++blocked >= 2) throw new Exception("blocked");
+                    if (Time.realtimeSinceStartup > end) throw new Exception("silent");
+                    say("Waiting for that room to answer...");
+                    await l.Wait(2f, stop);
+                }
+            }
+            catch (Exception) { l.Dispose(); throw; }
+        }
+
+        async Task Wait(float seconds, Func<bool> stop)
+        {
+            float until = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < until && !stop()) { await Awaitable.NextFrameAsync(); Tick(); }
+        }
+
+        /// <summary>Signs in at the matchmaker. Null = any name, just to be able to talk.</summary>
+        async Task<bool> TakeName(string name, Func<bool> stop)
+        {
+            CloseSocket();
+            _name = name ?? Prefix + "guest-" + Guid.NewGuid().ToString("N");
+            _named = Named.Waiting;
+            OpenSocket();
+            float until = Time.realtimeSinceStartup + 9f;
+            while (_named == Named.Waiting && Time.realtimeSinceStartup < until && !stop()) { await Awaitable.NextFrameAsync(); Tick(); }
+            if (_named == Named.Waiting) _named = Named.Failed;
+            if (_named != Named.Mine) CloseSocket();
+            return _named == Named.Mine;
+        }
+
+        /// <summary>Asks all public rooms how many are in there; the fullest one with space is the most fun.</summary>
+        async Task<string> PickPublic(HashSet<string> skip, Func<bool> stop)
+        {
+            _publicRooms.Clear();
+            // A LEAVE note is thrown away when nobody has that name; other kinds would wait for the next one who does.
+            for (int i = 1; i <= PublicRooms; i++) Post(new Note { type = "LEAVE", dst = PublicRoom(i), payload = new Payload { ask = 1 } });
+            await Wait(1.8f, stop);
+            string best = null, empty = null;
+            for (int i = 1; i <= PublicRooms; i++)
+            {
+                string r = PublicRoom(i);
+                int n;
+                if (skip.Contains(r)) continue;
+                if (!_publicRooms.TryGetValue(r, out n)) { if (empty == null) empty = r; }
+                else if (n < _max && (best == null || n > _publicRooms[best])) best = r;
+            }
+            if (best == null && empty == null) throw new Exception("full");
+            return best ?? empty;
+        }
+
+        /// <summary>Codes are capitals and numbers only, so no private room ever lands in here.</summary>
+        static string PublicRoom(int i) => Prefix + "public-" + i;
+
+        async Task<Call> Ring(string room, Func<bool> stop)
+        {
+            _answered = _full = false;
+            _nameOf[0] = room;
+            _peerOf[room] = 0;
+            _started[0] = Time.realtimeSinceStartup;
+            _wires.Start(0, true);
+            float until = Time.realtimeSinceStartup + 9f;
+            bool more = false;
+            var got = Call.Waiting;
+            while (got == Call.Waiting && !stop())
+            {
+                await Awaitable.NextFrameAsync();
+                Tick();
+                if (_seen.ContainsKey(0)) return Call.Connected;
+                if (_full) got = Call.Full;
+                else if (_answered && !more) { more = true; until = Time.realtimeSinceStartup + 18f; } // they're there, now it's up to the internet
+                else if (Time.realtimeSinceStartup > until || !_peerOf.ContainsKey(room)) got = _answered ? Call.Blocked : Call.NoAnswer;
+            }
+            Forget(0);
+            return got;
+        }
+
+        // ---------------------------------------------------------------- the matchmaker
+
+        void OpenSocket()
+        {
+            _socketUp = false;
+            _beat = Time.realtimeSinceStartup + 5f;
+            _wires.OpenSocket(++_socket, Matchmaker + "&id=" + Uri.EscapeDataString(_name) + "&token=" + _token);
+        }
+
+        void CloseSocket() { _socketUp = false; _socket++; _wires.CloseSocket(); }
+
+        void Post(Note n) { n.src = _name; _wires.SendSocket(JsonUtility.ToJson(n)); }
+
+        void Read(string text)
+        {
+            Note n;
+            try { n = JsonUtility.FromJson<Note>(text); } catch (Exception) { return; }
+            if (n == null || string.IsNullOrEmpty(n.type)) return;
+            var p = n.payload ?? new Payload();
+            int peer;
+            bool known = _peerOf.TryGetValue(n.src ?? "", out peer);
+            switch (n.type)
+            {
+                case "OPEN": _named = Named.Mine; return;
+                case "ID-TAKEN":
+                    if (IsHost) { if (_seen.Count == 0) _lost = true; else _reopen = Time.realtimeSinceStartup + 15f; }
+                    else _named = Named.Taken;
+                    return;
+                case "ERROR": if (!IsHost) _named = Named.Failed; return;
+                case "LEAVE":
+                    if (p.ask == 1 && IsHost) Post(new Note { type = "LEAVE", dst = n.src, payload = new Payload { ask = 2, players = _peerOf.Count + 1 } });
+                    else if (p.ask == 2) _publicRooms[n.src] = p.players;
+                    return;
+                case "OFFER":
+                    if (!IsHost || string.IsNullOrEmpty(n.src)) return;
+                    if (known) Forget(peer);
+                    if (_peerOf.Count >= _max - 1) { Post(new Note { type = "ANSWER", dst = n.src, payload = new Payload { full = true } }); return; }
+                    peer = _next++;
+                    _nameOf[peer] = n.src;
+                    _peerOf[n.src] = peer;
+                    _started[peer] = Time.realtimeSinceStartup;
+                    _wires.Start(peer, false);
+                    _wires.Remote(peer, true, p.sdp);
+                    return;
+                case "ANSWER":
+                    if (IsHost || !known) return;
+                    if (p.full) { _full = true; return; }
+                    _answered = true;
+                    _wires.Remote(peer, false, p.sdp);
+                    return;
+                case "CANDIDATE":
+                    if (known && !string.IsNullOrEmpty(p.candidate)) _wires.Candidate(peer, p.candidate, p.mid, p.line);
+                    return;
+            }
+        }
+
+        // ---------------------------------------------------------------- every frame
+
+        void Put(LinkEvent e, int peer, byte[] data = null) { _what.Enqueue(e); _who.Enqueue(peer); _data.Enqueue(data); }
+
+        void Forget(int peer)
+        {
+            string name;
+            if (!_nameOf.TryGetValue(peer, out name)) return;
+            _nameOf.Remove(peer);
+            _peerOf.Remove(name);
+            _started.Remove(peer);
+            _early.Remove(peer);
+            _wires.Stop(peer);
+            if (_seen.Remove(peer)) Put(LinkEvent.Gone, peer);
         }
 
         public override void Tick()
         {
-            if (!_driver.IsCreated) return;
-            _driver.ScheduleUpdate().Complete();
-            if (IsHost)
+            WireEvent ev;
+            int from;
+            byte[] data;
+            while (_wires.Next(out ev, out from, out data))
             {
-                NetworkConnection c;
-                while ((c = _driver.Accept()) != default(NetworkConnection))
+                string to;
+                switch (ev)
                 {
-                    int id = _next++;
-                    _peers[id] = c;
-                    _waiting[id] = new Queue<byte[]>();
-                    _fresh.Enqueue(id);
+                    case WireEvent.SocketOpen: if (from == _socket) _socketUp = true; break;
+                    case WireEvent.SocketText: if (from == _socket) Read(Encoding.UTF8.GetString(data)); break;
+                    case WireEvent.SocketClosed:
+                        if (from != _socket) break;
+                        _socketUp = false;
+                        if (_named == Named.Waiting) _named = Named.Failed;
+                        if (IsHost) _reopen = Mathf.Max(_reopen, Time.realtimeSinceStartup + 3f); // so new friends can still find us
+                        break;
+                    case WireEvent.Description:
+                        if (_nameOf.TryGetValue(from, out to)) Post(new Note { type = IsHost ? "ANSWER" : "OFFER", dst = to, payload = new Payload { sdp = Encoding.UTF8.GetString(data) } });
+                        break;
+                    case WireEvent.Candidate:
+                        var c = Encoding.UTF8.GetString(data).Split(new[] { '\n' }, 3);
+                        int line;
+                        if (c.Length == 3 && int.TryParse(c[1], out line) && _nameOf.TryGetValue(from, out to))
+                            Post(new Note { type = "CANDIDATE", dst = to, payload = new Payload { mid = c[0], line = line, candidate = c[2] } });
+                        break;
+                    case WireEvent.Open:
+                        if (!_nameOf.ContainsKey(from) || _seen.ContainsKey(from)) break;
+                        _started.Remove(from);
+                        _seen[from] = Time.realtimeSinceStartup;
+                        Put(LinkEvent.Connected, from);
+                        List<byte[]> early;
+                        if (_early.TryGetValue(from, out early)) foreach (var d in early) Put(LinkEvent.Data, from, d);
+                        _early.Remove(from);
+                        break;
+                    case WireEvent.Data:
+                        if (_seen.ContainsKey(from)) { _seen[from] = Time.realtimeSinceStartup; Put(LinkEvent.Data, from, data); }
+                        else if (_nameOf.ContainsKey(from))
+                        {
+                            if (!_early.TryGetValue(from, out early)) _early[from] = early = new List<byte[]>();
+                            if (early.Count < 200) early.Add(data);
+                        }
+                        break;
+                    case WireEvent.Closed: Forget(from); break;
                 }
             }
-            // Messages that must arrive wait here while the line is full.
-            foreach (var kv in _waiting)
-                while (kv.Value.Count > 0 && Push(kv.Key, kv.Value.Peek(), true)) kv.Value.Dequeue();
+
+            float now = Time.realtimeSinceStartup;
+            // We were asleep ourselves (headset off, tab hidden): that's not the others' fault.
+            if (now - _lastTick > 4f)
+            {
+                foreach (var p in new List<int>(_seen.Keys)) _seen[p] = now;
+                foreach (var p in new List<int>(_started.Keys)) _started[p] = now;
+            }
+            _lastTick = now;
+            foreach (var p in new List<int>(_seen.Keys)) if (now - _seen[p] > 20f) Forget(p);
+            if (IsHost) foreach (var p in new List<int>(_started.Keys)) if (now - _started[p] > 25f) Forget(p);
+            if (_socketUp && now > _beat) { _beat = now + 5f; _wires.SendSocket("{\"type\":\"HEARTBEAT\"}"); }
+            if (IsHost && _reopen > 0f && now > _reopen) { _reopen = 0f; OpenSocket(); }
         }
+
+        /// <summary>Host with nobody left, and somebody else runs a room with this code by now: go join them.</summary>
+        public bool Lost => _lost;
 
         public override LinkEvent Next(out int peer, out byte[] data)
         {
-            data = null;
-            if (_fresh.Count > 0) { peer = _fresh.Dequeue(); return LinkEvent.Connected; }
-            foreach (var kv in _peers)
-            {
-                DataStreamReader reader;
-                var ev = _driver.PopEventForConnection(kv.Value, out reader);
-                peer = kv.Key;
-                if (ev == NetworkEvent.Type.Connect) return LinkEvent.Connected;
-                if (ev == NetworkEvent.Type.Data)
-                {
-                    using (var na = new NativeArray<byte>(reader.Length, Allocator.Temp))
-                    {
-                        reader.ReadBytes(na);
-                        data = na.ToArray();
-                    }
-                    return LinkEvent.Data;
-                }
-                if (ev == NetworkEvent.Type.Disconnect) { _peers.Remove(peer); _waiting.Remove(peer); return LinkEvent.Gone; }
-            }
             peer = -1;
-            return LinkEvent.None;
+            data = null;
+            if (_what.Count == 0) return LinkEvent.None;
+            peer = _who.Dequeue();
+            data = _data.Dequeue();
+            return _what.Dequeue();
         }
 
-        public override void Send(int peer, byte[] data, bool reliable)
-        {
-            Queue<byte[]> q;
-            if (!_waiting.TryGetValue(peer, out q)) return;
-            if (!reliable) { Push(peer, data, false); return; }
-            if (q.Count > 0 || !Push(peer, data, true)) { if (q.Count < 2000) q.Enqueue(data); }
-        }
-
-        bool Push(int peer, byte[] data, bool reliable)
-        {
-            NetworkConnection c;
-            if (!_peers.TryGetValue(peer, out c) || !c.IsCreated) return true; // nobody to send to
-            DataStreamWriter w;
-            if (_driver.BeginSend(reliable ? _sure : NetworkPipeline.Null, c, out w) != 0) return false;
-            using (var na = new NativeArray<byte>(data, Allocator.Temp)) w.WriteBytes(na);
-            return _driver.EndSend(w) >= 0;
-        }
-
-        public override void Kick(int peer)
-        {
-            NetworkConnection c;
-            if (_peers.TryGetValue(peer, out c)) _driver.Disconnect(c);
-            _peers.Remove(peer);
-            _waiting.Remove(peer);
-        }
-
-        public override void Dispose()
-        {
-            if (!_driver.IsCreated) return;
-            foreach (var c in _peers.Values) if (c.IsCreated) _driver.Disconnect(c);
-            _driver.ScheduleUpdate().Complete();
-            _driver.Dispose();
-            _peers.Clear();
-        }
+        public override void Send(int peer, byte[] data, bool reliable) { if (_seen.ContainsKey(peer)) _wires.Send(peer, data, reliable); }
+        public override void Kick(int peer) { _seen.Remove(peer); Forget(peer); }
+        public override void Dispose() => _wires.Dispose();
     }
 
     /// <summary>Talks to the page's jslib. Does nothing outside the browser.</summary>
     public static class Page
     {
 #if UNITY_WEBGL && !UNITY_EDITOR
-        [DllImport("__Internal")] static extern int BoscisChannelOpen(string name);
-        [DllImport("__Internal")] static extern void BoscisChannelClose();
-        [DllImport("__Internal")] static extern void BoscisChannelSend(byte[] data, int len);
-        [DllImport("__Internal")] static extern int BoscisChannelRead(byte[] into, int max);
         [DllImport("__Internal")] static extern void BoscisMicStart();
         [DllImport("__Internal")] static extern void BoscisMicStop();
         [DllImport("__Internal")] static extern int BoscisMicRead(float[] into, int count);
@@ -145,10 +333,9 @@ namespace Boscis
         public const bool Here = true;
         /// <summary>Tell the page that the buttons may work now.</summary>
         public static void Ready() => BoscisReady();
-        public static bool Open(string name) => BoscisChannelOpen(name) != 0;
-        public static void Close() => BoscisChannelClose();
-        public static void Send(byte[] d) => BoscisChannelSend(d, d.Length);
-        public static int Read(byte[] into) => BoscisChannelRead(into, into.Length);
+        [DllImport("__Internal")] static extern void BoscisPadButton(string id, int on);
+        /// <summary>Show or hide one of the phone buttons.</summary>
+        public static void PadButton(string id, bool on) => BoscisPadButton(id, on ? 1 : 0);
         public static void MicStart() => BoscisMicStart();
         public static void MicStop() => BoscisMicStop();
         public static int MicRead(float[] into) => BoscisMicRead(into, into.Length);
@@ -156,128 +343,11 @@ namespace Boscis
 #else
         public const bool Here = false;
         public static void Ready() { }
-        public static bool Open(string name) => false;
-        public static void Close() { }
-        public static void Send(byte[] d) { }
-        public static int Read(byte[] into) => 0;
+        public static void PadButton(string id, bool on) { }
         public static void MicStart() { }
         public static void MicStop() { }
         public static int MicRead(float[] into) => 0;
         public static void Play(int who, float[] d, int count, float volume, float pan, float pitch) { }
 #endif
-    }
-
-    /// <summary>
-    /// A room between tabs of the same browser. Only for testing: the game uses it when the online service isn't set up
-    /// yet, so multiplayer can still be tried (and checked automatically) without any accounts.
-    /// Packet: to (4 bytes), from (4), kind (1), then the message.
-    /// </summary>
-    public sealed class TabLink : NetLink
-    {
-        const byte Hello = 0, Accept = 1, Message = 2, Bye = 3, Ping = 4;
-        readonly int _me = UnityEngine.Random.Range(1, int.MaxValue);
-        readonly Dictionary<int, int> _peerOf = new Dictionary<int, int>(); // tab -> peer
-        readonly Dictionary<int, int> _tabOf = new Dictionary<int, int>();
-        readonly Dictionary<int, float> _seen = new Dictionary<int, float>();
-        readonly Queue<KeyValuePair<LinkEvent, KeyValuePair<int, byte[]>>> _events = new Queue<KeyValuePair<LinkEvent, KeyValuePair<int, byte[]>>>();
-        static readonly byte[] Buffer = new byte[16384];
-        int _next = 1;
-        float _ping;
-
-        TabLink() { }
-
-        /// <summary>Joins the tab that hosts this code, or becomes the host when nobody answers.</summary>
-        public static async System.Threading.Tasks.Task<TabLink> Join(string code)
-        {
-            var l = new TabLink();
-            if (!Page.Open("boscis-room-" + code)) throw new Exception("this browser can't do test rooms");
-            for (int i = 0; i < 6 && !l._tabOf.ContainsKey(0); i++)
-            {
-                l.Out(0, Hello, null);
-                float until = Time.realtimeSinceStartup + 0.25f;
-                while (Time.realtimeSinceStartup < until && !l._tabOf.ContainsKey(0)) { await Awaitable.NextFrameAsync(); l.Tick(); }
-            }
-            l.IsHost = !l._tabOf.ContainsKey(0);
-            return l;
-        }
-
-        void Out(int to, byte kind, byte[] data)
-        {
-            var d = new byte[9 + (data != null ? data.Length : 0)];
-            BitConverter.GetBytes(to).CopyTo(d, 0);
-            BitConverter.GetBytes(_me).CopyTo(d, 4);
-            d[8] = kind;
-            if (data != null) data.CopyTo(d, 9);
-            Page.Send(d);
-        }
-
-        void Put(LinkEvent e, int peer, byte[] data = null) => _events.Enqueue(new KeyValuePair<LinkEvent, KeyValuePair<int, byte[]>>(e, new KeyValuePair<int, byte[]>(peer, data)));
-
-        void Add(int tab, int peer)
-        {
-            _peerOf[tab] = peer;
-            _tabOf[peer] = tab;
-            _seen[peer] = Time.realtimeSinceStartup;
-            Put(LinkEvent.Connected, peer);
-        }
-
-        void Remove(int peer)
-        {
-            int tab;
-            if (!_tabOf.TryGetValue(peer, out tab)) return;
-            _tabOf.Remove(peer);
-            _peerOf.Remove(tab);
-            _seen.Remove(peer);
-            Put(LinkEvent.Gone, peer);
-        }
-
-        public override void Tick()
-        {
-            int n;
-            while ((n = Page.Read(Buffer)) > 0)
-            {
-                if (n < 9) continue;
-                int to = BitConverter.ToInt32(Buffer, 0), from = BitConverter.ToInt32(Buffer, 4);
-                if (to != 0 && to != _me) continue;
-                byte kind = Buffer[8];
-                int peer;
-                bool known = _peerOf.TryGetValue(from, out peer);
-                if (known) _seen[peer] = Time.realtimeSinceStartup;
-                if (kind == Hello && IsHost && !known) { Add(from, _next++); Out(from, Accept, null); }
-                else if (kind == Accept && !IsHost && !_tabOf.ContainsKey(0)) Add(from, 0);
-                else if (kind == Bye && known) Remove(peer);
-                else if (kind == Message && known)
-                {
-                    var data = new byte[n - 9];
-                    System.Buffer.BlockCopy(Buffer, 9, data, 0, data.Length);
-                    Put(LinkEvent.Data, peer, data);
-                }
-            }
-            float now = Time.realtimeSinceStartup;
-            if (now < _ping) return;
-            _ping = now + 1f;
-            foreach (var t in _tabOf.Values) Out(t, Ping, null);
-            foreach (var p in new List<int>(_seen.Keys)) if (now - _seen[p] > 12f) Remove(p);
-        }
-
-        public override LinkEvent Next(out int peer, out byte[] data)
-        {
-            peer = -1;
-            data = null;
-            if (_events.Count == 0) return LinkEvent.None;
-            var e = _events.Dequeue();
-            peer = e.Value.Key;
-            data = e.Value.Value;
-            return e.Key;
-        }
-
-        public override void Send(int peer, byte[] data, bool reliable) { int t; if (_tabOf.TryGetValue(peer, out t)) Out(t, Message, data); }
-        public override void Kick(int peer) { int t; if (_tabOf.TryGetValue(peer, out t)) Out(t, Bye, null); Remove(peer); }
-        public override void Dispose()
-        {
-            foreach (var t in _tabOf.Values) Out(t, Bye, null);
-            _tabOf.Clear();
-            Page.Close();
-        }
     }
 }

@@ -48,6 +48,8 @@ namespace Boscis
             if (!Allowed(Current)) Equip(ToolKind.Hands);
         }
 
+        public void DevMenu(int page) { Equip(ToolKind.SpawnGun); _spawner.ShowPage(page); }
+
         bool Allowed(ToolKind k) => k == ToolKind.Hands || (k == ToolKind.Pickaxe && PickaxeAllowed) || (k == ToolKind.SpawnGun && GunAllowed) || (k == ToolKind.Weapon && Shooting != WeaponId.None);
 
         /// <summary>The mode gives you a gun, or takes it away.</summary>
@@ -129,7 +131,7 @@ namespace Boscis
             else
             {
                 if (Controls.Number == 1) Equip(ToolKind.Hands);
-                if (Controls.Number == 2) Equip(PickaxeAllowed || Gun == WeaponId.None ? ToolKind.Pickaxe : ToolKind.Weapon);
+                if (Controls.Number == 2) Equip(Gun == WeaponId.None ? ToolKind.Pickaxe : ToolKind.Weapon);
                 if (Controls.Number == 3) Equip(ToolKind.SpawnGun);
                 if (Controls.NextTool) Next();
                 if (Controls.Menu && GunAllowed) { if (Current != ToolKind.SpawnGun) Equip(ToolKind.SpawnGun); _spawner.ToggleMenu(); }
@@ -339,6 +341,8 @@ namespace Boscis
             _menu = null;
         }
 
+        public void ShowPage(int page) { _page = page; CloseMenu(); OpenMenu(); }
+
         void OpenMenu()
         {
             // Floats in front of you: point and click, tap, or poke.
@@ -354,18 +358,37 @@ namespace Boscis
         void Fill()
         {
             _menu.Clear();
-            string[] pages = { "THINGS", "ALIVE", "TOOLS" };
-            for (int i = 0; i < 3; i++)
+            string[] pages = { "THINGS", "ALIVE", "TOOLS", "GUNS" };
+            for (int i = 0; i < pages.Length; i++)
             {
                 int p = i;
-                _menu.AddButton(pages[i], new Vector2(-0.86f + i * 0.86f, 0.66f), new Vector2(0.8f, 0.26f), () => { _page = p; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
+                _menu.AddButton(pages[i], new Vector2(-0.96f + i * 0.64f, 0.66f), new Vector2(0.6f, 0.26f), () => { _page = p; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
             }
+            if (_page == 3) { FillGuns(); return; }
             int n = _page == 0 ? Things.Length : _page == 1 ? Alive.Length : ToolList.Length;
             for (int i = 0; i < n; i++)
             {
                 byte id = _page == 0 ? (byte)Things[i] : _page == 1 ? (byte)Alive[i] : (byte)ToolList[i];
                 var b = _menu.AddButton(Label(id), new Vector2(-0.86f + (i % 3) * 0.86f, 0.36f - (i / 3) * 0.265f), new Vector2(0.8f, 0.23f), () => Select(id));
                 b.SetStyle(id == _selected ? "ButtonOn" : id == (byte)SandTool.Remove || id == (byte)SandTool.Clear ? "ButtonRed" : "Button");
+            }
+        }
+
+        /// <summary>Take any gun you like. R (PC), B (VR) or TOOL (phone) switches between it, your hands and the spawn gun.</summary>
+        void FillGuns()
+        {
+            for (int i = 0; i <= Weapons.All.Count; i++)
+            {
+                var w = i < Weapons.All.Count ? Weapons.All[i] : null;
+                var id = w != null ? w.Id : WeaponId.None;
+                _menu.AddButton(w != null ? w.Name : "No gun", new Vector2(-0.86f + (i % 3) * 0.86f, 0.3f - (i / 3) * 0.36f), new Vector2(0.8f, 0.3f), () =>
+                {
+                    CloseMenu();
+                    _rig.Tools.Give(id);
+                    if (w == null) return;
+                    Sfx.Play(Sfx.Step, _rig.HeadPosition, 0.5f);
+                    Game.Instance.ShowHud(w.Name + (w.Auto ? "\nHold to keep shooting" : ""), 1.5f);
+                }).SetStyle(w == null ? "ButtonRed" : id == _rig.Tools.Gun ? "ButtonOn" : "Button");
             }
         }
 

@@ -442,6 +442,10 @@ namespace Boscis
         }
         public void DevMap(string map) => StartWorld(map, -1, 0);
         public void DevJoin(string code) => Net.Join(code);
+        public void DevPublic(string _) => Net.JoinPublic();
+        public void DevGun(string id) => Player.Tools.Give((WeaponId)(int)Floats(id)[0]);
+        public void DevSelfRip(string on) { Save.Data.SelfRip = on == "1"; Save.Profile.Touch(); }
+        public void DevMenu(string page) => Player.Tools.DevMenu((int)Floats(page)[0]);
         public void DevSkip(string _) { if (Mode != null) Mode.SkipCountdown(); }
         /// <summary>One line about everything, for the automatic playtest.</summary>
         public void DevReport(string tag)
@@ -452,7 +456,7 @@ namespace Boscis
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)
                 + ",\"leftFingers\":" + v(p.LeftHandVisual.forward) + ",\"rightFingers\":" + v(p.RightHandVisual.forward) + ",\"leftBack\":" + v(p.LeftHandVisual.up) + ",\"rightBack\":" + v(p.RightHandVisual.up)
-                + ",\"aim\":" + v(p.AimRay.direction) + ",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
+                + ",\"aim\":" + v(p.AimRay.direction) + ",\"arms\":" + ((p.Avatar.Has(BodyPart.LeftArm) ? 1 : 0) + (p.Avatar.Has(BodyPart.RightArm) ? 1 : 0)) + ",\"tool\":\"" + p.Tools.Current + "\",\"gun\":\"" + p.Tools.Gun + "\",\"status\":\"" + Net.Status.Replace("\n", " ").Replace("\"", "'") + "\",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
         }
 
         void OnApplicationPause(bool paused) { if (paused) Save.Flush(); }

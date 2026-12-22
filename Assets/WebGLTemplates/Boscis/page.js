@@ -30,9 +30,9 @@
     navigator.xr.boscis = true;
     navigator.xr.requestSession = function (mode, opts) {
       return ask(mode, opts).then(function (s) {
-        vrOn = true;
+        vrOn = window.boscisInVR = true;
         menu.hidden = true;
-        s.addEventListener('end', function () { vrOn = false; note.textContent = 'You left VR. Keep playing?'; menu.hidden = false; });
+        s.addEventListener('end', function () { vrOn = window.boscisInVR = false; note.textContent = 'You left VR. Keep playing?'; menu.hidden = false; });
         return s;
       }, function (err) {
         note.textContent = "The headset didn't start VR (" + (err && err.message || err) + '). Try again.';

@@ -28,12 +28,14 @@ Open **https://larp2201.github.io/Boscis/**
 - **Four abilities** you unlock by mining, with finishers; daily quests; a hat shop; and a secret lab.
 - **Rooms of 10** with codes or public rooms with a map vote. The host leaving doesn't end the room.
 
-## Turning on online play (once)
+## Playing together
 
-1. On https://cloud.unity.com make a project, and switch on **Lobby** and **Relay** in it.
-2. Copy its **Project ID**.
-3. In this repo: Settings > Secrets and variables > Actions > **Variables** > New variable `BOSCIS_UNITY_PROJECT_ID`, paste the ID.
-4. Run the build again (Actions > Build Boscis > Run workflow).
+Walk to the computer in the hub, type a code and press JOIN: everyone who types the same code lands in the same room, on Quest, PC and
+phone. Or press the public room button. There is nothing to set up and no account to make.
+
+Players connect straight to each other. They find each other through the free public [PeerJS](https://peerjs.com) matchmaker, so if that is
+down you can't join new rooms for a while. Because the connection is direct, players in a room could look up each other's IP address.
+A few strict networks (some schools and offices) block this kind of connection.
 
 ## How it's built
 

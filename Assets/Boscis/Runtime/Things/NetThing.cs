@@ -337,12 +337,17 @@ namespace Boscis
                 foreach (var t in NetThing.All.Values)
                     if (t != null && t.Kind == NetThing.Part && t.HeldBy < 0 && (t.transform.position - transform.position).sqrMagnitude < 0.6f && t.Mine == null) { Hold(t); _ripWait = 0f; break; }
 
+            // No arm, no holding.
+            bool armless = !_rig.Avatar.Has(Left ? BodyPart.LeftArm : BodyPart.RightArm);
+            if (Holding && armless) Drop();
+
             if (!_rig.Dead)
             {
+                if (!_rig.InVR && !Left && Controls.RipSelf) RipSelf();
                 if (_rig.InVR)
                 {
                     bool gripping = XRInputs.Grip(Node) > 0.6f;
-                    if (gripping && !_wasGripping && !_rig.Tools.HandBusy(Node)) TryGrabNear();
+                    if (gripping && !_wasGripping && !armless && !_rig.Tools.HandBusy(Node)) TryGrabNear();
                     if (!gripping && _wasGripping) { Drop(); _ripWait = 0f; }
                     _wasGripping = gripping;
                 }
@@ -362,6 +367,23 @@ namespace Boscis
                 Held.Body.MovePosition(transform.position + transform.rotation * _at);
                 Held.Body.MoveRotation(transform.rotation * _turn);
             }
+        }
+
+        /// <summary>PC and phone: left arm first, then the right one, then the nose.</summary>
+        void RipSelf()
+        {
+            if (!Save.Data.SelfRip) { Game.Instance.ShowHud("Want to rip your own arms off?\nSwitch it on at the settings board in the hub", 3f); return; }
+            var me = _rig.Avatar;
+            var part = me.Has(BodyPart.LeftArm) ? BodyPart.LeftArm : me.Has(BodyPart.RightArm) ? BodyPart.RightArm : BodyPart.Nose;
+            if (!me.Has(part)) { Game.Instance.ShowHud("Nothing left to rip off. It'll grow back.", 2f); return; }
+            RipOwn(part, part == BodyPart.LeftArm ? transform.position : _rig.HeadPosition + _rig.Camera.transform.forward * 0.4f);
+        }
+
+        void RipOwn(BodyPart part, Vector3 at)
+        {
+            Game.Instance.Do(new NetAct { Kind = ActKind.Rip, A = Game.Instance.MyId, B = (int)part, F = Left ? 1 : 0, P = Num.N(at) });
+            if (part != BodyPart.RightArm || Left) if (_rig.InVR || _rig.Tools.Current == ToolKind.Hands) _ripWait = 1.2f;
+            XRInputs.Buzz(Node, 1f, 0.25f);
         }
 
         void TryGrabNear()
@@ -413,6 +435,11 @@ namespace Boscis
                 _at = Vector3.forward * 0.02f + Vector3.down * 0.08f;
                 _turn = Quaternion.Inverse(transform.rotation) * local.transform.rotation;
                 XRInputs.Buzz(Node, 0.4f, 0.05f);
+            }
+            else if (_rig.InVR && Save.Data.SelfRip)
+            {
+                var mine = _rig.Avatar.OwnPartAt(at, Left);
+                if (mine.HasValue) RipOwn(mine.Value, at);
             }
         }
 

@@ -13,7 +13,6 @@
 __pycache__/
 *.blend1
 build-number.txt
-unity-cloud-project-id.txt
 /Assets/Scenes/
 /Assets/XR/
 /Assets/Boscis/Settings/

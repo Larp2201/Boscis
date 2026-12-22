@@ -47,7 +47,6 @@ jobs:
       - name: Build settings for Unity
         run: |
           echo "${{ github.run_number }}" > build-number.txt
-          echo "${{ vars.BOSCIS_UNITY_PROJECT_ID }}" > unity-cloud-project-id.txt
 
       - name: Cache Unity Library folder
         uses: actions/cache@v4
@@ -109,8 +108,9 @@ jobs:
       - name: Build settings for Unity
         run: |
           echo "${{ github.run_number }}" > build-number.txt
-          echo "${{ vars.BOSCIS_UNITY_PROJECT_ID }}" > unity-cloud-project-id.txt
           if [ "$GITHUB_REF" != refs/heads/main ]; then touch trace-errors.txt; fi
+          sed -i '/"com.unity.webrtc"/d; s/\("com.de-panther.webxr": .*\),$/\1/' Packages/manifest.json # browsers have WebRTC built in
+          python3 -m json.tool Packages/manifest.json > /dev/null
 
       - name: Cache Unity Library folder
         uses: actions/cache@v4
@@ -153,7 +153,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: # side by side, so it's over sooner
-        part: ["pc,phone", "vr", "online", "maps:0", "maps:1", "modes:0", "modes:1", "modes:2"]
+        part: ["pc,phone", "sandbox", "vr", "online", "maps:0", "maps:1", "modes:0", "modes:1", "modes:2"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -180,6 +180,33 @@ jobs:
           name: playtest-pictures-${{ strategy.job-index }}
           path: tools/.out/playtest
           include-hidden-files: true
+
+  live:
+    name: Two players over the real internet matchmaker
+    needs: web
+    if: ${{ !cancelled() && (needs.web.result == 'success' || inputs.site_run) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+          run-id: ${{ inputs.site_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get a browser and a pretend headset
+        working-directory: tools/playtest
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Meet in a room (publishing doesn't wait for this, somebody else runs that server)
+        env:
+          PRINT_SHOTS: "1"
+        run: node tools/playtest/playtest.mjs site live
 
   publish:
     name: Publish the browser version

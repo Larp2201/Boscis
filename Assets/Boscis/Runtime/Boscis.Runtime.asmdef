@@ -7,12 +7,7 @@
         "Unity.AI.Navigation",
         "Unity.InputSystem",
         "Unity.XR.Management",
-        "Unity.Collections",
-        "Unity.Networking.Transport",
-        "Unity.Services.Core",
-        "Unity.Services.Authentication",
-        "Unity.Services.Lobbies",
-        "Unity.Services.Relay"
+        "Unity.WebRTC"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -21,6 +16,12 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.webrtc",
+            "expression": "",
+            "define": "BOSCIS_WEBRTC"
+        }
+    ],
     "noEngineReferences": false
 }

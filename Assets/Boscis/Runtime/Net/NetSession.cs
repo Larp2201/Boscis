@@ -1,12 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
-using Unity.Networking.Transport.Relay;
-using Unity.Services.Authentication;
-using Unity.Services.Core;
-using Unity.Services.Lobbies;
-using Unity.Services.Lobbies.Models;
-using Unity.Services.Relay;
 using UnityEngine;
 using Boscis.Core;
 
@@ -14,14 +7,14 @@ namespace Boscis
 {
     /// <summary>
     /// Multiplayer rooms. Private: everybody types the same code (first one in makes the room). Public: one button, you land
-    /// in any room with space. Unity Lobby finds the room, Unity Relay carries it, so it works between Quest and browser.
+    /// in any room with space. Everybody connects straight to the host (PeerLink in Links.cs), so it needs no accounts or servers
+    /// of our own and works between Quest and browser.
     /// Everyone sends where their head and hands are 20 times a second; the host passes it on and runs the game.
     /// If the host leaves, everyone else finds each other again in a new room with the same code.
     /// </summary>
     public class NetSession : MonoBehaviour
     {
         public const int MaxPlayers = 10;
-        const string PublicName = "BOSCIS PUBLIC 3";
 
         public string Status { get; private set; } = "Not in a room";
         public bool InRoom => _link != null && _ready;
@@ -30,26 +23,15 @@ namespace Boscis
         public int MyId { get; private set; }
         public string Code { get; private set; } = "";
         public bool Public { get; private set; }
-        /// <summary>No online service: rooms only work between tabs of this browser.</summary>
-        public bool TestRoom => _link is TabLink;
         public int PlayerCount => InRoom ? _remotes.Count + 1 : 1;
-        public static bool OnlineSetUp => !string.IsNullOrEmpty(Application.cloudProjectId);
 
-        NetLink _link;
+        PeerLink _link;
         bool _ready;
-        string _lobbyId;
         readonly Dictionary<int, RemotePlayer> _remotes = new Dictionary<int, RemotePlayer>();
         readonly Dictionary<int, int> _idOf = new Dictionary<int, int>(); // host: peer -> player id
-        float _sendTimer, _thingTimer, _heartbeat, _joinStarted;
+        float _sendTimer, _thingTimer, _joinStarted;
         int _attempt; // goes up when you ask for another room, so an old answer can't land in the new one
         readonly List<ThingState> _things = new List<ThingState>();
-
-        static string ConnectionType =>
-#if UNITY_WEBGL
-            "wss";
-#else
-            "dtls";
-#endif
 
         // ---------------------------------------------------------------- joining and leaving
 
@@ -80,10 +62,9 @@ namespace Boscis
             Status = open ? "Looking for a public room..." : "Connecting to " + code + "...";
             try
             {
-                NetLink link;
-                if (OnlineSetUp) link = await Online(code, open);
-                else if (Page.Here) link = await TabLink.Join(code);
-                else throw new Exception("project");
+                var wires = Wires.Create();
+                if (wires == null) throw new Exception("This version can't play online");
+                var link = await PeerLink.Join(wires, code, open, MaxPlayers, () => attempt != _attempt || this == null, t => { if (attempt == _attempt) Status = t; });
                 if (attempt != _attempt || this == null) { link.Dispose(); return; }
                 _link = link;
                 _joinStarted = Time.realtimeSinceStartup;
@@ -98,7 +79,8 @@ namespace Boscis
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Boscis] multiplayer: " + e);
+                if (attempt != _attempt || this == null) return; // you already asked for something else
+                Debug.LogWarning("[Boscis] multiplayer: " + e.Message);
                 Shutdown();
                 Code = "";
                 Public = false;
@@ -108,124 +90,22 @@ namespace Boscis
             finally { Busy = false; }
         }
 
-        async Task<NetLink> Online(string code, bool open)
-        {
-            if (UnityServices.State != ServicesInitializationState.Initialized)
-            {
-                var options = new InitializationOptions();
-#if UNITY_WEBGL
-                // Every tab is its own player; otherwise two tabs would be the same person twice.
-                options.SetProfile("web" + UnityEngine.Random.Range(100000, 999999));
-#endif
-                await UnityServices.InitializeAsync(options);
-            }
-            if (!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
-            string me = AuthenticationService.Instance.PlayerId;
-
-            // A room whose host crashed can hang around for a while: if it doesn't answer, use the next one with this code.
-            for (int spare = 0; spare < 3; spare++)
-            {
-                Lobby lobby;
-                if (open) lobby = await FindPublic();
-                else lobby = await LobbyService.Instance.CreateOrJoinLobbyAsync("BOSCIS3" + code + (spare == 0 ? "" : "-" + spare), "Boscis " + code, MaxPlayers, new CreateLobbyOptions { IsPrivate = true });
-                _lobbyId = lobby.Id;
-                bool host = lobby.HostId == me;
-                string relay = RelayOf(lobby);
-                for (int i = 0; i < 8 && !host && relay == null; i++)
-                {
-                    // The host may still be setting up. (Task.Delay never finishes in a browser; Awaitable does.)
-                    await Awaitable.WaitForSecondsAsync(1.2f);
-                    lobby = await LobbyService.Instance.GetLobbyAsync(_lobbyId);
-                    relay = RelayOf(lobby);
-                    host = lobby.HostId == me;
-                }
-                if (host) return await Host();
-                if (relay != null)
-                {
-                    var link = await TryRelay(relay);
-                    if (link != null) return link;
-                }
-                await LeaveLobby(_lobbyId, me, false);
-                _lobbyId = null;
-            }
-            throw new Exception("The room's host didn't answer. Try another code");
-        }
-
-        static async Task<Lobby> FindPublic()
-        {
-            try
-            {
-                return await LobbyService.Instance.QuickJoinLobbyAsync(new QuickJoinLobbyOptions
-                { Filter = new List<QueryFilter> { new QueryFilter(QueryFilter.FieldOptions.Name, PublicName, QueryFilter.OpOptions.EQ) } });
-            }
-            catch (LobbyServiceException) // nobody has one open: open one
-            {
-                return await LobbyService.Instance.CreateLobbyAsync(PublicName, MaxPlayers, new CreateLobbyOptions { IsPrivate = false });
-            }
-        }
-
-        /// <summary>The relay code, if it was put there by the room's current host.</summary>
-        static string RelayOf(Lobby lobby)
-        {
-            DataObject d, h;
-            if (lobby.Data == null || !lobby.Data.TryGetValue("relay", out d) || !lobby.Data.TryGetValue("host", out h)) return null;
-            return h.Value == lobby.HostId && !string.IsNullOrEmpty(d.Value) ? d.Value : null;
-        }
-
-        async Task<NetLink> Host()
-        {
-            var alloc = await RelayService.Instance.CreateAllocationAsync(MaxPlayers - 1);
-            string joinCode = await RelayService.Instance.GetJoinCodeAsync(alloc.AllocationId);
-            var link = new RelayLink(new RelayServerData(alloc, ConnectionType), true);
-            await LobbyService.Instance.UpdateLobbyAsync(_lobbyId, new UpdateLobbyOptions
-            {
-                Data = new Dictionary<string, DataObject>
-                {
-                    { "relay", new DataObject(DataObject.VisibilityOptions.Member, joinCode) },
-                    { "host", new DataObject(DataObject.VisibilityOptions.Member, AuthenticationService.Instance.PlayerId) },
-                },
-            });
-            return link;
-        }
-
-        static async Task<NetLink> TryRelay(string relay)
-        {
-            RelayLink link = null;
-            try
-            {
-                var join = await RelayService.Instance.JoinAllocationAsync(relay);
-                link = new RelayLink(new RelayServerData(join, ConnectionType), false);
-                float until = Time.realtimeSinceStartup + 9f;
-                while (Time.realtimeSinceStartup < until)
-                {
-                    await Awaitable.NextFrameAsync();
-                    link.Tick();
-                    int peer;
-                    byte[] data;
-                    var ev = link.Next(out peer, out data);
-                    if (ev == LinkEvent.Connected) return link;
-                    if (ev == LinkEvent.Gone) break;
-                }
-            }
-            catch (Exception e) { Debug.LogWarning("[Boscis] relay: " + e.Message); }
-            if (link != null) link.Dispose();
-            return null;
-        }
-
         static string Friendly(Exception e)
         {
-            string m = e.Message ?? "";
-            if (e is ServicesInitializationException || m.IndexOf("project", StringComparison.OrdinalIgnoreCase) >= 0)
-                return "Online play isn't switched on yet\n(the owner has to add the Unity project ID)";
-            if (m.IndexOf("full", StringComparison.OrdinalIgnoreCase) >= 0) return "That room is full";
-            return "Couldn't join: " + (m.Length > 60 ? m.Substring(0, 60) : m);
+            switch (e.Message)
+            {
+                case "offline": return "Can't reach the matchmaker.\nCheck your internet and try again";
+                case "full": return "That room is full";
+                case "blocked": return "Your internet and theirs won't connect.\nTry another wifi, or a phone hotspot";
+                case "silent": return "That room doesn't answer.\nTry again, or use another code";
+                default: return "Couldn't join: " + (e.Message.Length > 60 ? e.Message.Substring(0, 60) : e.Message);
+            }
         }
 
         void SayRoom()
         {
             string where = Public ? "a public room" : "room " + Code;
-            Status = !_ready ? "Joining " + where + "..." : $"In {where}, {PlayerCount} player{(PlayerCount == 1 ? "" : "s")}{(IsHost ? " (you're the host)" : "")}"
-                + (TestRoom ? "\nTEST ROOM: only tabs of this browser" : "");
+            Status = !_ready ? "Joining " + where + "..." : $"In {where}, {PlayerCount} player{(PlayerCount == 1 ? "" : "s")}{(IsHost ? " (you're the host)" : "")}";
         }
 
         /// <summary>You chose to leave.</summary>
@@ -240,21 +120,8 @@ namespace Boscis
             if (was && Game.Instance != null) { Game.Instance.RoomChanged(); Game.Instance.ShowHud("Left the room", 1.5f); }
         }
 
-        static async Task LeaveLobby(string lobby, string me, bool close)
-        {
-            try
-            {
-                if (close) await LobbyService.Instance.DeleteLobbyAsync(lobby);
-                else await LobbyService.Instance.RemovePlayerAsync(lobby, me);
-            }
-            catch (Exception) { /* already gone */ }
-        }
-
         void Shutdown()
         {
-            if (!string.IsNullOrEmpty(_lobbyId) && AuthenticationService.Instance != null && AuthenticationService.Instance.IsSignedIn)
-                _ = LeaveLobby(_lobbyId, AuthenticationService.Instance.PlayerId, IsHost); // a host takes the room down; the others remake it
-            _lobbyId = null;
             if (_link != null) _link.Dispose();
             _link = null;
             _ready = false;
@@ -266,6 +133,16 @@ namespace Boscis
 
         void OnDestroy() { _attempt++; Shutdown(); }
 
+#if !UNITY_WEBGL || UNITY_EDITOR
+        bool _slept;
+        /// <summary>Headset off: the game stops. Hang up right away so the others don't wait for us, and come back when you do.</summary>
+        void OnApplicationPause(bool paused)
+        {
+            if (paused && InRoom) { _slept = true; _link.Dispose(); }
+            else if (!paused && _slept) { _slept = false; if (_link != null) HostGone(); }
+        }
+#endif
+
         /// <summary>The host went away: meet everyone else in a fresh room with the same code.</summary>
         async void HostGone()
         {
@@ -273,8 +150,8 @@ namespace Boscis
             bool open = Public;
             Shutdown();
             Game.Instance.RoomChanged();
-            Game.Instance.ShowHud("The host left. Finding everyone again...", 3f);
-            Status = "The host left. Reconnecting...";
+            Game.Instance.ShowHud("Finding everyone again...", 3f);
+            Status = "Reconnecting...";
             int attempt = _attempt;
             Busy = true;
             await Awaitable.WaitForSecondsAsync(UnityEngine.Random.Range(1.5f, 3.5f));
@@ -302,6 +179,7 @@ namespace Boscis
                 catch (Exception e) { Debug.LogException(e); } // one bad message mustn't stop the rest
             }
             if (_link != link) return;
+            if (link.Lost) { HostGone(); return; }
             if (!_ready)
             {
                 if (Time.realtimeSinceStartup - _joinStarted > 15f) { Leave(); Status = "The room didn't answer"; }
@@ -319,13 +197,6 @@ namespace Boscis
             if (!IsHost) return;
             _thingTimer -= Time.unscaledDeltaTime;
             if (_thingTimer <= 0f && _idOf.Count > 0) { _thingTimer = 0.09f; SendThings(); }
-            _heartbeat -= Time.unscaledDeltaTime;
-            if (_heartbeat <= 0f && _lobbyId != null) { _heartbeat = 15f; _ = Heartbeat(_lobbyId); }
-        }
-
-        static async Task Heartbeat(string lobby)
-        {
-            try { await LobbyService.Instance.SendHeartbeatPingAsync(lobby); } catch (Exception) { }
         }
 
         void SendThings()

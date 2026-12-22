@@ -302,8 +302,9 @@ namespace Boscis
         public void Rip(Actor by, int targetId, BodyPart part, Vector3 at)
         {
             var target = G.FindActor(targetId);
-            if (target == null || target == by || !by.Alive || !target.Alive && !target.IsBot || target.Avatar == null || !target.Avatar.Has(part)) return;
+            if (target == null || !by.Alive || !target.Alive && !target.IsBot || target.Avatar == null || !target.Avatar.Has(part)) return;
             if ((by.Body - target.Body).sqrMagnitude > 16f || !CanRip(by, target)) return;
+            if ((at - target.Body).sqrMagnitude > 9f) at = target.Body;
             var colour = target.Avatar.Fur.GetColor("_BaseColor");
             G.Emit(new NetAct { Kind = ActKind.Ripped, A = targetId, B = (int)part });
             byte variant = Props.PartVariant(part, colour);
@@ -316,7 +317,7 @@ namespace Boscis
             t.Expires = Time.time + 90f;
             if (target.IsBot) { ((BotActor)target).Bot.Scare(); ((BotActor)target).Bot.Threat = by.Body; }
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 11, P = Num.N(target.Head) });
-            if (part == BodyPart.Nose) by.Quest(QuestKind.RipNoses);
+            if (part == BodyPart.Nose && by != target) by.Quest(QuestKind.RipNoses);
         }
         protected virtual bool CanRip(Actor by, Actor target) => true;
 

@@ -234,17 +234,20 @@ namespace Boscis
             Option(3, "Snap turning (VR)", d.SnapTurn, () => d.SnapTurn = !d.SnapTurn);
             Option(4, "Long arms (VR)", d.LongArms, () => d.LongArms = !d.LongArms);
             Option(5, "Mimic can copy my voice", d.MimicVoice, () => d.MimicVoice = !d.MimicVoice);
-            _settings.ContentLabel("Boscis v" + Application.version + "   " + Save.Credits, new Vector2(0, -0.12f), 0.07f, Gold);
+            Option(6, "Rip my own limbs", d.SelfRip, () => d.SelfRip = !d.SelfRip);
+            if (d.SelfRip)
+                _settings.ContentLabel(G.Player.InVR ? "Grab your other arm (or your nose) and squeeze. It grows back." : Controls.Phone ? "Press RIP. It grows back." : "Press X. It grows back.", new Vector2(0.75f, 0.03f), 0.06f, Soft);
+            _settings.ContentLabel("Boscis v" + Application.version + "   " + Save.Credits, new Vector2(0, -0.3f), 0.07f, Gold);
             _settings.ContentLabel(
                 G.Player.InVR ? "Push the ground with your hands. Squeeze grip to grab, trigger to use.\nB next tool, A ability, Y spawn menu. Hold X to go back to the hub.\nRight stick turns. The mirror in the shop shows your monkey."
                 : Controls.Phone ? "Left thumb walks, right thumb looks. Tap a button to press it.\nUSE hits and shoots, GRAB picks up and throws."
-                : "WASD move, mouse look, Space jump (against a wall: climb), Shift run\nClick or E use, right-click or F grab and throw, Q ability, Tab spawn menu\n1 hands  2 pickaxe  3 spawn gun  R next, H hub, Esc frees the mouse",
-                new Vector2(0, -0.72f), 0.055f, Soft);
+                : "WASD move, mouse look, Space jump (against a wall: climb), Shift run\nClick or E use, right-click or F grab and throw, Q ability, Tab spawn menu\n1 hands  2 pickaxe or gun  3 spawn gun  R next, H hub, Esc frees the mouse",
+                new Vector2(0, -0.8f), 0.055f, Soft);
         }
 
         void Option(int i, string name, bool on, System.Action flip)
         {
-            _settings.AddButton(name + (on ? ": ON" : ": OFF"), new Vector2(-1.48f + (i % 3) * 1.48f, 0.78f - (i / 3) * 0.44f), new Vector2(1.4f, 0.34f), () =>
+            _settings.AddButton(name + (on ? ": ON" : ": OFF"), new Vector2(-1.48f + (i % 3) * 1.48f, 0.82f - (i / 3) * 0.395f), new Vector2(1.4f, 0.33f), () =>
             {
                 flip();
                 Save.Profile.Touch();

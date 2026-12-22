@@ -147,6 +147,7 @@ namespace Boscis
         public void ApplyLook()
         {
             var d = Save.Data;
+            Page.PadButton("rip", d.SelfRip);
             Avatar.SetLook(Save.PlayerColor, d.Hat, d.Face, d.Vip);
             Avatar.OwnLayers(Layers.MirrorOnly, Layers.Player);
             if (!Ability.Active) Ability.Ability = (Ability)Mathf.Clamp(d.Ability, 0, 3);

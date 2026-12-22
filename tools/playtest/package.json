@@ -1,1 +1,1 @@
-{ "name": "boscis-playtest", "private": true, "type": "module", "dependencies": { "playwright": "1.56.1", "iwer": "2.9.2" } }
+{ "name": "boscis-playtest", "private": true, "type": "module", "dependencies": { "playwright": "1.56.1", "iwer": "2.9.2", "peer": "1.0.2" } }

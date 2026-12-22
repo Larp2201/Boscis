@@ -29,8 +29,9 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - `Runtime/Hub` – Computer (room codes/name/colour), HubBoards (all boards, keypad 888213 lab door), Mine.
 - `Runtime/Modes` – ModeController base + one class per mode (Modes, Fights, StoryMode, Sandbox); ModeView draws the round for everybody, FinisherStage plays finisher films.
 - `Runtime/Bots` – RunnerBot, MonsterBot (all 9 monsters).
-- `Runtime/Net` – NetSession (rooms, syncing), Links (Unity Relay, or tabs of one browser when online isn't set up), Voice.
-- `Assets/WebGLTemplates/Boscis` – the web page: PLAY IN VR / ON PC / ON PHONE and the touch controls. `Plugins/WebGL/Boscis.jslib` – browser mic and tab rooms.
+- `Runtime/Net` – NetSession (rooms, syncing), Links (PeerLink: rooms over direct WebRTC lines, found through the public PeerJS matchmaker), Wires (the bare
+  connections: `Boscis.jslib` in the browser, com.unity.webrtc on Quest; the web build removes that package), Voice.
+- `Assets/WebGLTemplates/Boscis` – the web page: PLAY IN VR / ON PC / ON PHONE and the touch controls. `Plugins/WebGL/Boscis.jslib` – browser mic and connections.
 
 ## Layers
 World 0 (climbable), Actor 1 (bots, buttons), Player 2 (your hands/colliders), MirrorOnly 3 (your own body: only mirrors draw it),
@@ -39,11 +40,8 @@ HudOnly 5 (on-screen text, never in mirrors).
 ## Checking changes
 - `tools/typecheck.sh` compiles the runtime code without Unity (C# 7.2: no local functions), `tools/test-core.sh` runs the rule tests.
 - Then run the workflow and read the playtest log. `python3 tools/playtest/shots.py log.txt folder` turns its IMG lines into pictures: look at them.
-- PC: WASD, mouse, E/click use, right-click/F grab, Space jump/climb, Q ability, Tab items, R tool, H hub.
-  Browser console: `unityInstance.SendMessage('Boscis','DevMode','PvP,town')`, `DevMap`, `DevStory` (1-3), `DevTeleport` ('x,y,z,yaw'), `DevSkip`, `DevJoin`, `DevHub`, `DevReport`.
-
-## Needs Larp
-Online play needs a Unity Cloud project with Lobby + Relay switched on, and its project ID in the repo variable `BOSCIS_UNITY_PROJECT_ID`.
-Until then the game says so, and room codes only connect tabs of the same browser ("TEST ROOM").
+- PC: WASD, mouse, E/click use, right-click/F grab, Space jump/climb, Q ability, Tab items, R tool, X rip your own arm (if switched on in the settings), H hub.
+  Browser console: `unityInstance.SendMessage('Boscis','DevMode','PvP,town')`, `DevMap`, `DevStory` (1-3), `DevTeleport` ('x,y,z,yaw'), `DevSkip`, `DevJoin`, `DevHub`, `DevReport`,
+  `DevPublic`, `DevGun` (weapon number), `DevMenu` (spawn menu page 0-3), `DevSelfRip` (1/0).
 
 Design doc: `docs/superpowers/specs/2026-12-20-boscis-design.md`.

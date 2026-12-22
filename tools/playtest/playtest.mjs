@@ -1,5 +1,5 @@
 // Plays the browser build like a person would: PC, phone, a pretend Quest 3 headset, and two players in one room.
-//   node tools/playtest/playtest.mjs <folder with the built site> [pc,maps,modes,phone,vr,online, or a share like maps:0]
+//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,maps,modes,phone,vr,online,live, or a share like maps:0]
 // Pictures land in tools/.out/playtest. With PRINT_SHOTS=1 they're also printed into the log as text (IMG lines), so they
 // can be looked at from places that can only read the log: see tools/playtest/shots.py.
 import { chromium, devices } from 'playwright';
@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(process.argv[2] || 'site');
-const parts = (process.argv[3] || 'pc,maps,modes,phone,vr,online').split(',');
+const parts = (process.argv[3] || 'pc,sandbox,maps,modes,phone,vr,online').split(',');
 // "maps:1" is every map of the second share, so several machines can split the work.
 const share = (name, of) => { const p = parts.find((x) => x.startsWith(name + ':')); return (list) => p ? list.filter((_, i) => i % of === +p.split(':')[1]) : list; };
 const out = path.resolve('tools/.out/playtest');
@@ -32,7 +32,7 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
 
 class Player {
   constructor(page, tag) {
@@ -108,6 +108,34 @@ await part('pc', async () => {
   const b = await p.report();
   check('W walks forward', b.head[2] - a.head[2] > 1.5, `${a.head} -> ${b.head}`);
   await p.page.keyboard.press('KeyH'); await wait(500);
+});
+
+await part('sandbox', async () => {
+  const p = await getPc();
+  await p.send('DevMode', 'Sandbox,moonbase');
+  await p.until('sandbox starts', (x) => x.map === 'moonbase' && x.mode >= 0);
+  await wait(1500);
+  await p.send('DevMenu', 3); await wait(900); await p.shot('guns-menu');
+  await p.send('DevGun', 3); await wait(700);
+  let r = await p.report();
+  check('sandbox gives you a gun', r.tool === 'Weapon' && r.gun !== 'None', `${r.tool} ${r.gun}`);
+  await p.shot('gun');
+  await p.send('DevGun', 0); await wait(400);
+  await p.page.keyboard.press('KeyX'); await wait(900);
+  r = await p.report();
+  check('you keep your arms while the setting is off', r.arms === 2, String(r.arms));
+  await p.send('DevSelfRip', 1);
+  await p.page.keyboard.press('KeyX');
+  r = await p.until('X rips your left arm off', (x) => x.arms === 1);
+  check('X rips your left arm off', r.arms === 1);
+  await wait(900); await p.shot('own-arm');
+  await wait(1200); await p.page.keyboard.press('KeyX');
+  r = await p.until('X again rips the other one off', (x) => x.arms === 0);
+  check('X again rips the other one off', r.arms === 0);
+  await wait(600); await p.shot('no-arms');
+  await p.send('DevHub'); await p.until('back to the hub', (x) => x.map === 'hub');
+  await p.send('DevTeleport', '-11.5,0,-10,270'); await wait(1200); await p.shot('settings-on');
+  await p.send('DevSelfRip', 0);
 });
 
 await part('maps', async () => {
@@ -214,6 +242,17 @@ await part('vr', async () => {
   await p.page.evaluate(() => { xr.controllers.right.updateButtonValue('squeeze', 1); xr.controllers.right.updateButtonValue('trigger', 1); });
   await wait(700); await p.shot('fist');
   await p.page.evaluate(() => { xr.controllers.right.updateButtonValue('squeeze', 0); xr.controllers.right.updateButtonValue('trigger', 0); });
+  // Grab your own left arm with the right hand.
+  await p.send('DevSelfRip', 1);
+  await p.page.evaluate(() => { hand('left', -0.05, 1.25, -0.4, [0, 0, 0, 1]); hand('right', -0.02, 1.25, -0.36, [0, 0, 0, 1]); });
+  await wait(600);
+  await p.page.evaluate(() => xr.controllers.right.updateButtonValue('squeeze', 1));
+  const ripped = await p.until('squeezing your other arm rips it off', (x) => x.arms === 1, 8000);
+  check('squeezing your other arm rips it off', ripped.arms === 1);
+  await wait(500); await p.shot('own-arm');
+  await p.page.evaluate(() => xr.controllers.right.updateButtonValue('squeeze', 0));
+  await p.send('DevSelfRip', 0);
+  await p.until('the arm grows back', (x) => x.arms === 2, 45000);
   // Gorilla walk: both hands down in front, pull back.
   const s = await p.report();
   for (let k = 0; k < 5; k++) {
@@ -234,24 +273,48 @@ await part('vr', async () => {
   await ctx.close();
 });
 
-await part('online', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
-  const a = await pcPage('host', ctx), b = await pcPage('guest', ctx);
-  await a.open('pc'); await b.open('pc');
-  await a.send('DevJoin', 'APES'); await a.until('host makes the room', (x) => x.room === 'APES');
-  await b.send('DevJoin', 'APES'); let r = await b.until('guest joins', (x) => x.room === 'APES' && x.players === 2 && !x.host);
+// Two players with nothing in common but the internet: separate browser profiles, meeting through a matchmaker.
+const twoPlayers = async (code, matchmaker) => {
+  const made = [];
+  for (const tag of ['host', 'guest']) {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
+    if (matchmaker) await ctx.addInitScript((m) => { window.boscisMatchmaker = m; }, matchmaker);
+    made.push(await pcPage(tag, ctx));
+  }
+  const [a, b] = made;
+  await Promise.all([a.open('pc'), b.open('pc')]);
+  await a.send('DevJoin', code); await a.until('host makes the room', (x) => x.room === code && x.host);
+  await b.send('DevJoin', code); const r = await b.until('guest joins', (x) => x.room === code && x.players === 2 && !x.host, 60000);
   check('two players in one room', r.players === 2, JSON.stringify(r));
   await a.until('host sees the guest', (x) => x.players === 2 && x.host);
+  return [a, b, async () => { for (const p of made) await p.page.context().close(); }];
+};
+
+await part('online', async () => {
+  const { PeerServer } = await import('peer');
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  PeerServer({ port, host: '127.0.0.1' });
+  for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${port}/`); break; } catch { await wait(100); } }
+  const [a, b, done] = await twoPlayers('APES', `ws://127.0.0.1:${port}/peerjs`);
   await a.send('DevTeleport', '0,0,-3,180'); await b.send('DevTeleport', '0,0,-6,0'); await wait(2500);
   await a.shot('sees-guest'); await b.shot('sees-host');
   await a.send('DevMode', 'Infection,school');
-  r = await b.until('guest follows into the game', (x) => x.map === 'school' && x.mode >= 0 && x.actors > 1);
+  let r = await b.until('guest follows into the game', (x) => x.map === 'school' && x.mode >= 0 && x.actors > 1);
   check('guest is in the same round', r.map === 'school', JSON.stringify(r));
   await a.send('DevSkip'); await wait(6000); await b.shot('playing');
   await a.page.close();
   r = await b.until('guest becomes host when the host leaves', (x) => x.host && x.room === 'APES', 60000);
   check('room survives the host leaving', r.host, JSON.stringify(r));
-  await ctx.close();
+  await b.send('DevPublic');
+  r = await b.until('public room', (x) => x.host && x.room !== 'APES' && /public/.test(x.status));
+  check('the public button finds a room', /public/.test(r.status), r.status);
+  await done();
+});
+
+// The same through the real matchmaker on the internet. Not needed for publishing: somebody else runs that server.
+await part('live', async () => {
+  const [, , done] = await twoPlayers('T' + Math.random().toString(36).slice(2, 9).toUpperCase());
+  await done();
 });
 
 await browser.close();

@@ -55,6 +55,7 @@ namespace Boscis.Core
         public bool Shadows = true;
         public bool SnapTurn = true;
         public bool LongArms;                    // hands reach further than your real ones
+        public bool SelfRip;                     // may you tear off your own arms and nose?
         public bool Voice;                       // microphone on in rooms
         public bool MimicVoice = true;           // the Mimic may replay what you said this match
         public int QuestDay = -1;

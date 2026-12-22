@@ -1,7 +1,6 @@
-// Browser-only bits: microphone and voice playback, and a "test room" between tabs of the same browser
-// (BroadcastChannel), used when the real online service isn't set up.
+// Browser-only bits: direct connections between players (WebRTC), microphone and voice playback.
 var BoscisLib = {
-  $Bos: { ch: null, inbox: [], mic: null, micOn: false, micLeft: [], micAcc: 0, micN: 0, ctx: null, voices: {} },
+  $Bos: { ws: null, lines: {}, events: [], watching: false, hidden: 0, mic: null, micOn: false, micLeft: [], micAcc: 0, micN: 0, ctx: null, voices: {} },
 
   $BosCtx: function () {
     if (!Bos.ctx) {
@@ -15,23 +14,108 @@ var BoscisLib = {
   // The first frame is done: the page may let people in now.
   BoscisReady: function () { window.boscisReady = true; document.dispatchEvent(new CustomEvent('boscisReady')); },
 
-  // ---- rooms between tabs
-  BoscisChannelOpen: function (namePtr) {
-    if (typeof BroadcastChannel === 'undefined') return 0;
-    if (Bos.ch) Bos.ch.close();
-    Bos.inbox = [];
-    Bos.ch = new BroadcastChannel(UTF8ToString(namePtr));
-    Bos.ch.onmessage = function (e) { if (Bos.inbox.length < 5000) Bos.inbox.push(e.data); };
-    return 1;
+  BoscisPadButton: function (id, on) { var b = document.getElementById(UTF8ToString(id)); if (b) b.hidden = !on; },
+
+  // ---- multiplayer: one web socket to the matchmaker, and a direct WebRTC line to every player (see Wires.cs)
+  $BosPut: function (kind, id, data) {
+    if (typeof data === 'string') data = new TextEncoder().encode(data);
+    Bos.events.push([kind, id, data || new Uint8Array(0)]);
   },
-  BoscisChannelClose: function () { if (Bos.ch) Bos.ch.close(); Bos.ch = null; Bos.inbox = []; },
-  BoscisChannelSend: function (ptr, len) { if (Bos.ch) Bos.ch.postMessage(HEAPU8.slice(ptr, ptr + len)); },
-  BoscisChannelRead: function (ptr, max) {
-    while (Bos.inbox.length) {
-      var m = Bos.inbox.shift();
-      if (!m || !m.length || m.length > max) continue;
-      HEAPU8.set(m, ptr);
-      return m.length;
+  $BosStop: function (peer) {
+    var l = Bos.lines[peer];
+    if (!l) return;
+    delete Bos.lines[peer];
+    l.dead = true;
+    try { l.sure.close(); l.fast.close(); l.pc.close(); } catch (e) { }
+  },
+  $BosHangUp: function () {
+    var s = Bos.ws;
+    Bos.ws = null;
+    if (s) { s.boscisOld = true; s.close(); }
+    for (var p in Bos.lines) BosStop(p);
+  },
+  BoscisWireSocket: function (id, urlPtr) {
+    var url = UTF8ToString(urlPtr), s;
+    if (window.boscisMatchmaker) url = window.boscisMatchmaker + url.slice(url.indexOf('?')); // the automatic test brings its own
+    if (Bos.ws) { Bos.ws.boscisOld = true; Bos.ws.close(); }
+    try { s = Bos.ws = new WebSocket(url); } catch (e) { BosPut(3, id); return; }
+    s.boscisId = id;
+    s.onopen = function () { if (!s.boscisOld) BosPut(1, id); };
+    s.onmessage = function (e) { if (!s.boscisOld && typeof e.data === 'string') BosPut(2, id, e.data); };
+    s.onclose = function () { if (!s.boscisOld) { Bos.ws = null; BosPut(3, id); } };
+    if (Bos.watching) return;
+    Bos.watching = true;
+    window.addEventListener('pagehide', BosHangUp);
+    // A hidden tab stops running the game. Hang up after a while, so the others can go on without us; we rejoin when we're back.
+    document.addEventListener('visibilitychange', function () {
+      clearTimeout(Bos.hidden);
+      if (document.hidden && !window.boscisInVR) Bos.hidden = setTimeout(function () {
+        var had = Bos.ws ? Bos.ws.boscisId : 0, ws = Bos.ws, lines = Object.keys(Bos.lines);
+        BosHangUp();
+        if (ws) BosPut(3, had);
+        lines.forEach(function (p) { BosPut(8, +p); });
+      }, 12000);
+    });
+  },
+  BoscisWireSocketSend: function (ptr) { if (Bos.ws && Bos.ws.readyState === 1) Bos.ws.send(UTF8ToString(ptr)); },
+  BoscisWireSocketClose: function () { var s = Bos.ws; Bos.ws = null; if (s) { s.boscisOld = true; s.close(); } },
+  $BosDescribe: function (peer, l, how) {
+    l.pc[how]().then(function (d) { return l.pc.setLocalDescription(d); })
+      .then(function () { if (!l.dead) BosPut(4, peer, l.pc.localDescription.sdp); })
+      .catch(function (e) { console.warn('[Boscis] connection: ' + e); BosDie(peer, l); });
+  },
+  $BosDie: function (peer, l) { if (l.dead) return; l.dead = true; BosPut(8, peer); },
+  BoscisWireStart: function (peer, call) {
+    BosStop(peer);
+    var l = { early: [], open: false, dead: false, heard: false }, pc;
+    try {
+      pc = l.pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' },
+        { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] });
+      l.sure = pc.createDataChannel('sure', { negotiated: true, id: 0, ordered: true });
+      l.fast = pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
+    } catch (e) { console.warn('[Boscis] connection: ' + e); BosPut(8, peer); return; }
+    Bos.lines[peer] = l;
+    pc.onicecandidate = function (e) { if (e.candidate && e.candidate.candidate && !l.dead) BosPut(5, peer, (e.candidate.sdpMid || '0') + '\n' + (e.candidate.sdpMLineIndex || 0) + '\n' + e.candidate.candidate); };
+    pc.onconnectionstatechange = function () { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') BosDie(peer, l); };
+    [l.sure, l.fast].forEach(function (c) {
+      c.binaryType = 'arraybuffer';
+      c.onopen = function () { if (l.open || l.dead || l.sure.readyState !== 'open' || l.fast.readyState !== 'open') return; l.open = true; BosPut(6, peer); };
+      c.onmessage = function (e) { if (!l.dead) BosPut(7, peer, new Uint8Array(e.data)); };
+      c.onclose = function () { BosDie(peer, l); };
+    });
+    if (call) BosDescribe(peer, l, 'createOffer');
+  },
+  BoscisWireRemote: function (peer, offer, ptr) {
+    var l = Bos.lines[peer];
+    if (!l) return;
+    l.pc.setRemoteDescription({ type: offer ? 'offer' : 'answer', sdp: UTF8ToString(ptr) }).then(function () {
+      if (l.dead) return;
+      l.heard = true;
+      l.early.forEach(function (c) { l.pc.addIceCandidate(c).catch(function () { }); });
+      l.early = [];
+      if (offer) BosDescribe(peer, l, 'createAnswer');
+    }).catch(function (e) { console.warn('[Boscis] connection: ' + e); BosDie(peer, l); });
+  },
+  BoscisWireCandidate: function (peer, ptr, midPtr, line) {
+    var l = Bos.lines[peer], c = { candidate: UTF8ToString(ptr), sdpMid: UTF8ToString(midPtr), sdpMLineIndex: line };
+    if (!l || l.dead) return;
+    if (l.heard) l.pc.addIceCandidate(c).catch(function () { }); else l.early.push(c);
+  },
+  BoscisWireSend: function (peer, ptr, len, sure) {
+    var l = Bos.lines[peer], c = l && (sure ? l.sure : l.fast);
+    if (!c || c.readyState !== 'open' || (!sure && c.bufferedAmount > 200000)) return;
+    try { c.send(HEAPU8.slice(ptr, ptr + len)); } catch (e) { }
+  },
+  BoscisWireStop: function (peer) { BosStop(peer); },
+  BoscisWireStopAll: function () { BosHangUp(); Bos.events = []; },
+  BoscisWireNext: function (ptr, max) {
+    while (Bos.events.length) {
+      var e = Bos.events.shift(), d = e[2];
+      if (d.length + 5 > max) continue;
+      HEAPU8[ptr] = e[0];
+      HEAPU8[ptr + 1] = e[1] & 255; HEAPU8[ptr + 2] = (e[1] >> 8) & 255; HEAPU8[ptr + 3] = (e[1] >> 16) & 255; HEAPU8[ptr + 4] = (e[1] >> 24) & 255;
+      HEAPU8.set(d, ptr + 5);
+      return d.length + 5;
     }
     return 0;
   },
@@ -87,6 +171,11 @@ var BoscisLib = {
   }
 };
 BoscisLib.$BosCtx__deps = ['$Bos'];
+BoscisLib.$BosPut__deps = ['$Bos'];
+BoscisLib.$BosStop__deps = ['$Bos'];
+BoscisLib.$BosHangUp__deps = ['$Bos', '$BosStop'];
+BoscisLib.$BosDie__deps = ['$BosPut'];
+BoscisLib.$BosDescribe__deps = ['$BosPut', '$BosDie'];
 autoAddDeps(BoscisLib, '$Bos');
-autoAddDeps(BoscisLib, '$BosCtx');
+['$BosCtx', '$BosPut', '$BosStop', '$BosHangUp', '$BosDie', '$BosDescribe'].forEach(function (d) { autoAddDeps(BoscisLib, d); });
 mergeInto(LibraryManager.library, BoscisLib);

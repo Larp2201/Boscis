@@ -93,25 +93,6 @@ namespace Boscis.EditorTools
             QualitySettings.shadows = UnityEngine.ShadowQuality.HardOnly;
             QualitySettings.antiAliasing = 0;
 
-            // Multiplayer: the Unity Cloud project (Lobby + Relay) comes from the repo variable BOSCIS_UNITY_PROJECT_ID.
-            string projectId = Environment.GetEnvironmentVariable("BOSCIS_UNITY_PROJECT_ID");
-            if (string.IsNullOrEmpty(projectId))
-            {
-                string file = Path.Combine(ProjectRoot, "unity-cloud-project-id.txt");
-                if (File.Exists(file)) projectId = File.ReadAllText(file).Trim();
-            }
-            if (!string.IsNullOrEmpty(projectId))
-            {
-                var ps = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset").FirstOrDefault();
-                if (ps != null)
-                {
-                    var so = new SerializedObject(ps);
-                    var p = so.FindProperty("cloudProjectId");
-                    if (p != null) { p.stringValue = projectId; so.ApplyModifiedProperties(); Log("Unity Cloud project id set"); }
-                }
-            }
-            else Log("No Unity Cloud project id: multiplayer will say it isn't set up yet");
-
             // Keep linear fog in builds (fog is only switched on from code).
             // The TextMesh font shader ships with Unity's built-in runtime resources already,
             // and Unity refuses builds that list it as an always-included shader, so make sure it isn't.
@@ -145,6 +126,7 @@ namespace Boscis.EditorTools
             if (int.TryParse(BuildNumber(), out code) && code > 0) PlayerSettings.Android.bundleVersionCode = code;
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.forceInternetPermission = true; // multiplayer
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel32;
             PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.GameActivity;
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);

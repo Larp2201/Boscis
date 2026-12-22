@@ -89,6 +89,7 @@ namespace Boscis
         public static bool Ability => Key(KeyCode.Q) || Pad("ability");
         public static bool Menu => Key(KeyCode.Tab) || Pad("menu");
         public static bool NextTool => Key(KeyCode.R) || Pad("tool");
+        public static bool RipSelf => Key(KeyCode.X) || Pad("rip");
         public static bool Hub => Key(KeyCode.H) || Pad("hub");
         public static int Number => Key(KeyCode.Alpha1) ? 1 : Key(KeyCode.Alpha2) ? 2 : Key(KeyCode.Alpha3) ? 3 : 0;
     }

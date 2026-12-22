@@ -14,7 +14,7 @@ rm -rf "$OUT/src"; mkdir -p "$OUT/src"; cp -r Assets/Boscis/Core Assets/Boscis/R
 # Unity 6 names -> 2021 names
 find "$OUT/src" -name '*.cs' -print0 | xargs -0 sed -i -E 's/\blinearVelocity\b/velocity/g; s/\blinearDamping\b/drag/g; s/\bangularDamping\b/angularDrag/g; s/\bPhysicsMaterial\b/PhysicMaterial/g; s/\bPhysicsMaterialCombine\b/PhysicMaterialCombine/g'
 SRC=$(find "$OUT/src" -name '*.cs')
-for D in "UNITY_ANDROID;ENABLE_LEGACY_INPUT_MANAGER" "UNITY_WEBGL;ENABLE_LEGACY_INPUT_MANAGER"; do
+for D in "UNITY_ANDROID;BOSCIS_WEBRTC;ENABLE_LEGACY_INPUT_MANAGER" "UNITY_WEBGL;ENABLE_LEGACY_INPUT_MANAGER"; do
   echo "== $D"
   mcs -nologo -target:library -langversion:7.2 -nowarn:0649,0067,0169,0414,0436,1591 -d:"$D" $REFS -r:System.Numerics.dll -r:System.Numerics.Vectors.dll -out:"$OUT/game.dll" $SRC 2>&1 | grep -E "error|warning" | sed "s#$OUT/src/##" | sort -u | head -60 || true
 done

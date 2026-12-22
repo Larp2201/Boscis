@@ -17,6 +17,9 @@ namespace Boscis
         readonly List<NetThing> _made = new List<NetThing>();
         readonly Dictionary<Actor, NetThing> _first = new Dictionary<Actor, NetThing>();
 
+        /// <summary>Guns work on everything here, friends too: you're back three seconds later.</summary>
+        protected override bool CanHurt(Actor by, Actor target) => by != target;
+
         protected override void Setup()
         {
             Info.Phase = RoundPhase.None;
@@ -26,7 +29,7 @@ namespace Boscis
         protected override void OnJoin(Actor a)
         {
             a.Teleport(Map.Spawn.position + new Vector3(Random.Range(-1.5f, 1.5f), 0, 0), 0f);
-            a.Hud("SANDBOX\n" + "Menu: Tab (PC), Y (VR). Then point and shoot.", 5f);
+            a.Hud("SANDBOX\n" + "Menu: Tab (PC), Y (VR), ITEMS (phone).\nThings, monsters, tools and guns!", 5f);
         }
 
         public override void Request(Actor who, NetAct a)

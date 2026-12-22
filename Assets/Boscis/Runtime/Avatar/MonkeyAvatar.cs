@@ -228,6 +228,20 @@ namespace Boscis
         public Vector3 PartPosition(BodyPart p)
             => p == BodyPart.Nose ? Body.TransformPoint(new Vector3(0, -0.06f, 0.15f)) : Body.TransformPoint(p == BodyPart.LeftArm ? ShoulderLeft : ShoulderRight);
 
+        /// <summary>Your own part that one of your hands is touching: the other arm, or your nose.</summary>
+        public BodyPart? OwnPartAt(Vector3 palm, bool leftHand)
+        {
+            var other = leftHand ? _right : _left;
+            if (!other.Missing)
+            {
+                Vector3 a = other.Lower.position, b = other.Hand.position, d = b - a;
+                float t = Mathf.Clamp01(Vector3.Dot(palm - a, d) / Mathf.Max(1e-4f, d.sqrMagnitude));
+                if ((a + d * t - palm).sqrMagnitude < 0.13f * 0.13f) return leftHand ? BodyPart.RightArm : BodyPart.LeftArm;
+            }
+            if (Has(BodyPart.Nose) && (PartPosition(BodyPart.Nose) - palm).sqrMagnitude < 0.12f * 0.12f) return BodyPart.Nose;
+            return null;
+        }
+
         /// <summary>Takes a part off this monkey (blood and a stump); it grows back after a while.</summary>
         public void LosePart(BodyPart p, float growBack = 25f)
         {
