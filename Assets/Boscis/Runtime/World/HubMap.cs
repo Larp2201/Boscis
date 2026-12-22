@@ -3,188 +3,371 @@ using UnityEngine;
 namespace Boscis
 {
     /// <summary>
-    /// The Hub where you start: a plaza with the computer (name, colour, room codes), the shop, the mode and
-    /// story boards, settings/about, the lab (keypad door 888213: mod menu + VIP badge) and the mine cave.
+    /// The Hub where you start: a research facility. The big hall with the reactor has the computer (name, colour, room codes) and the
+    /// boards; follow the yellow line to the shop, the blue one to PLAY, the orange one to the mine. Behind a locked door marked
+    /// STAFF ONLY (keypad 888213) is the secret admin room. North (+Z) is the wall with the PLAY boards.
     /// </summary>
     public class HubMap : GameMap
     {
+        const float X = 16f, Z0 = -20f, Z1 = 16f, H = 6.4f;
+        /// <summary>Where the pickaxe hangs: in the tunnel to the mine.</summary>
+        public Pose RackSpot { get; private set; }
+
         protected override void BuildGeometry()
         {
             Id = "hub";
             AllowPickaxe = true;
-            Box("Grass", new Vector3(-80, -0.4f, -90), new Vector3(80, -0.2f, 80), "Grass");
-            Box("Plaza", new Vector3(-20, -0.2f, -20), new Vector3(20, 0f, 20), "HubFloor");
-            Deco("PlazaRing", new Vector3(0, 0.005f, 0), new Vector3(8f, 0.01f, 8f), "Trim");
-            Deco("PlazaInner", new Vector3(0, 0.008f, 0), new Vector3(7.6f, 0.01f, 7.6f), "HubFloor");
-            for (int i = 0; i < 14; i++)
+            Indoors = true;
+            Sky = new Color(0.36f, 0.62f, 0.9f);
+            Ambient = new Color(0.56f, 0.6f, 0.68f);
+            SunColor = new Color(0.9f, 0.96f, 1f);
+            SunIntensity = 0.5f;
+            SunAngles = new Vector3(62f, -28f, 0f);
+
+            Hall();
+            Boards();
+            Reactor();
+            Tanks();
+            ShopRoom();
+            AdminRoom();
+            MineTunnel();
+        }
+
+        // ---------------------------------------------------------------- the big hall
+
+        void Hall()
+        {
+            Box("Floor", new Vector3(-X, -0.2f, Z0), new Vector3(X, 0f, Z1), "HubTile");
+            WallZ("WallW", -X, Z0, Z1, H, "LabWall");
+            WallZ("WallE", X, Z0, Z1, H, "LabWall", new Vector3(-5f, 8.4f, 3.7f), new Vector3(11.5f, 2.2f, 2.5f));
+            WallX("WallN", Z1, -X, X, H, "LabWall");
+            WallX("WallS", Z0, -X, X, H, "LabWall", new Vector3(0f, 4.6f, 3.7f));
+
+            // The roof has a big skylight in the middle.
+            const float s = 5.5f;
+            NoNav(Box("Roof", new Vector3(-X - 0.3f, H, Z0 - 0.3f), new Vector3(X + 0.3f, H + 0.3f, -s), "Ceiling"));
+            NoNav(Box("Roof", new Vector3(-X - 0.3f, H, s), new Vector3(X + 0.3f, H + 0.3f, Z1 + 0.3f), "Ceiling"));
+            NoNav(Box("Roof", new Vector3(-X - 0.3f, H, -s), new Vector3(-s, H + 0.3f, s), "Ceiling"));
+            NoNav(Box("Roof", new Vector3(s, H, -s), new Vector3(X + 0.3f, H + 0.3f, s), "Ceiling"));
+            Barrier(new Vector3(-s, H + 0.1f, -s), new Vector3(s, H + 0.4f, s));
+            Deco("Skylight", new Vector3(0, H + 0.2f, 0), new Vector3(s * 2, 0.04f, s * 2), "Glass");
+            for (int i = -1; i <= 1; i++)
             {
-                float a = i / 14f * Mathf.PI * 2f;
-                var at = new Vector3(Mathf.Cos(a) * 27f, -0.2f, Mathf.Sin(a) * 27f + 3f);
-                if (at.z < -19f) continue; // no trees growing into the hill in front of the mine
-                Prop("Tree", at, i * 47, true);
+                Deco("SkyBeam", new Vector3(i * s, H + 0.05f, 0), new Vector3(0.22f, 0.36f, s * 2 + 0.2f), "HullDark");
+                Deco("SkyBeam", new Vector3(0, H + 0.05f, i * s), new Vector3(s * 2 + 0.2f, 0.36f, 0.22f), "HullDark");
             }
-            Prop("Bench", new Vector3(-5, 0, -12), 0, true);
-            Prop("Bench", new Vector3(5, 0, -12), 0, true);
-            Prop("LampPost", new Vector3(-8, 0, -8), 135, true);
-            Prop("LampPost", new Vector3(8, 0, -8), -135, true);
-            Prop("LampPost", new Vector3(-8, 0, 8), 45, true);
-            Prop("LampPost", new Vector3(8, 0, 8), -45, true);
-            // Climbing toys in the middle (it's a monkey game)
-            Box("ClimbBlockA", new Vector3(-1.5f, 0, -1.5f), new Vector3(1.5f, 1.2f, 1.5f), "Wood");
-            Box("ClimbBlockB", new Vector3(-0.8f, 1.2f, -0.8f), new Vector3(0.8f, 2.6f, 0.8f), "Wood");
-            Box("Bar", new Vector3(-4f, 2.4f, 3.95f), new Vector3(4f, 2.5f, 4.05f), "Metal", false);
-            Box("BarPostL", new Vector3(-4.05f, 0, 3.95f), new Vector3(-3.95f, 2.4f, 4.05f), "Metal", false);
-            Box("BarPostR", new Vector3(3.95f, 0, 3.95f), new Vector3(4.05f, 2.4f, 4.05f), "Metal", false);
+
+            // Dark skirting, a coloured band at eye height for people, ribs up the walls, light strips along the ceiling.
+            foreach (int side in new[] { -1, 1 })
+            {
+                float x = side * (X - 0.17f);
+                foreach (var part in side < 0 ? new[] { new Vector2(Z0, Z1) } : new[] { new Vector2(Z0, -9.3f), new Vector2(-0.7f, 10.3f), new Vector2(12.7f, Z1) })
+                {
+                    float mid = (part.x + part.y) * 0.5f, len = part.y - part.x;
+                    Deco("Skirting", new Vector3(x, 0.14f, mid), new Vector3(0.08f, 0.28f, len), "HullDark");
+                    Deco("Band", new Vector3(x, 4.35f, mid), new Vector3(0.05f, 0.16f, len), side < 0 ? "Glow" : "Yellow");
+                }
+                for (float z = Z0 + 0.4f; z <= Z1; z += 7.1f) if (side < 0 || Mathf.Abs(z + 5f) > 4.6f && Mathf.Abs(z - 11.5f) > 1.7f) Box("Rib", new Vector3(x - 0.16f, 0, z - 0.22f), new Vector3(x + 0.16f, H, z + 0.22f), "Hull", false);
+                for (int i = 0; i < 4; i++) Deco("CeilingLight", new Vector3(side * 10.6f, H - 0.04f, -15.4f + i * 9f), new Vector3(0.5f, 0.07f, 4.6f), "Light");
+                // Pipes along the ceiling: high, but a monkey gets there.
+                for (int i = 0; i < 2; i++) Pipe(new Vector3(side * (13.6f + i * 0.45f), 5.3f - i * 0.25f, Z0 + 0.2f), new Vector3(side * (13.6f + i * 0.45f), 5.3f - i * 0.25f, Z1 - 0.2f), 0.13f, i == 0 ? "Metal" : "Copper");
+            }
+            foreach (float z in new[] { Z0 + 0.17f, Z1 - 0.17f })
+                foreach (var part in z < 0 ? new[] { new Vector2(-X, -2.5f), new Vector2(2.5f, X) } : new[] { new Vector2(-X, X) })
+                    Deco("Skirting", new Vector3((part.x + part.y) * 0.5f, 0.14f, z), new Vector3(part.y - part.x, 0.28f, 0.08f), "HullDark");
+
+            // Lines on the floor show the way.
+            Line(new Vector3(0, 0, 3.1f), new Vector3(0, 0, 14.2f), "NeonBlue");
+            Line(new Vector3(3.1f, 0, -5f), new Vector3(17f, 0, -5f), "Yellow");
+            Line(new Vector3(0, 0, -5f), new Vector3(3.1f, 0, -5f), "Yellow");
+            Line(new Vector3(0, 0, -3.1f), new Vector3(0, 0, -23f), "NeonOrange");
+            Line(new Vector3(-3.1f, 0, 2f), new Vector3(-13.4f, 0, 2f), "NeonGreen");
+
+            Lamp(new Vector3(-9f, 5.4f, -8f), new Color(0.92f, 0.97f, 1f), 17f, 1.1f);
+            Lamp(new Vector3(0f, 5.2f, 11f), new Color(0.92f, 0.97f, 1f), 17f, 1.1f);
+
+            // Lab furniture
+            Table(new Vector3(-9.5f, 0, -14.6f), 3.4f);
+            Table(new Vector3(9.5f, 0, -14.6f), 3.4f);
+            foreach (var p in new[] { new Vector3(-14.6f, 0, -3.6f), new Vector3(14.6f, 0, 2.4f), new Vector3(14.6f, 0, 14.6f) }) Server(p, p.x < 0 ? 90f : -90f);
+            Prop("Crate", new Vector3(13.7f, 0, -17.8f), 12);
+            Prop("Crate", new Vector3(12.9f, 0, -18.7f), 40);
+            Prop("Crate", new Vector3(13.6f, 0.5f, -18.1f), 65);
+            Prop("Barrel", new Vector3(-13.8f, 0, -18.4f), 0);
+            Prop("Barrel", new Vector3(-13f, 0, -18.8f), 0);
+            Prop("Bench", new Vector3(-6.4f, 0, -8.6f), 90, true);
+            Prop("Bench", new Vector3(6.4f, 0, -11f), -90, true);
+
+            // Things to climb: it's a monkey facility.
+            Box("TestBlockA", new Vector3(6.2f, 0, 4.2f), new Vector3(8.6f, 1.1f, 6.6f), "HullDark");
+            Box("TestBlockB", new Vector3(6.9f, 1.1f, 4.9f), new Vector3(8.3f, 2.4f, 6.3f), "Hull");
+            Box("TestBlockC", new Vector3(-8.6f, 0, 5.4f), new Vector3(-6.8f, 1.6f, 7.2f), "HullDark");
+            Pipe(new Vector3(-7.7f, 2.9f, 6.3f), new Vector3(7.6f, 2.9f, 5.6f), 0.09f, "Yellow");
+            foreach (float x in new[] { -7.7f, 7.6f }) Pipe(new Vector3(x, 0, x < 0 ? 6.3f : 5.6f), new Vector3(x, 2.9f, x < 0 ? 6.3f : 5.6f), 0.09f, "HullDark");
 
             Spawn = new Pose(new Vector3(0, 0, -7f), Quaternion.identity);
-            RunnerSpawns.AddRange(new[] { new Vector3(-6, 0, 2), new Vector3(6, 0, 4), new Vector3(-10, 0, -4), new Vector3(9, 0, -6), new Vector3(0, 0, 9), new Vector3(-3, 0, -15) });
+            RunnerSpawns.AddRange(new[] { new Vector3(-5, 0, 2.5f), new Vector3(5.5f, 0, 2), new Vector3(-10, 0, -6), new Vector3(9, 0, -7), new Vector3(0, 0, 9), new Vector3(-4, 0, -15) });
             MonsterSpawns.Add(new Vector3(0, 0, 10));
-
-            // Board spots (front = +Z of the pose)
-            BoardSpots["modes"] = new Pose(new Vector3(-4.6f, 2.2f, 15.5f), Quaternion.Euler(0, 180f, 0));
-            BoardSpots["maps"] = new Pose(new Vector3(-0.6f, 2.2f, 15.5f), Quaternion.Euler(0, 180f, 0));
-            BoardSpots["play"] = new Pose(new Vector3(3.2f, 2.2f, 15.5f), Quaternion.Euler(0, 180f, 0));
-            BoardSpots["story"] = new Pose(new Vector3(7.4f, 2.2f, 15.5f), Quaternion.Euler(0, 180f, 0));
-            BoardSpots["monsters"] = new Pose(new Vector3(-8.9f, 2.2f, 15.5f), Quaternion.Euler(0, 180f, 0));
-            BoardSpots["quests"] = new Pose(new Vector3(-15.5f, 2.1f, 8f), Quaternion.Euler(0, 90f, 0));
-            BoardSpots["abilities"] = new Pose(new Vector3(-15.5f, 2.1f, 12.6f), Quaternion.Euler(0, 90f, 0));
-            BoardSpots["settings"] = new Pose(new Vector3(-15.5f, 2.0f, -10f), Quaternion.Euler(0, 90f, 0));
-            BoardSpots["computer"] = new Pose(new Vector3(-15.2f, 0, 2f), Quaternion.Euler(0, 90f, 0));
-            BoardSpots["shop"] = new Pose(new Vector3(19.8f, 2.1f, -4f), Quaternion.Euler(0, -90f, 0));
-            Box("BoardWall", new Vector3(-11f, 0, 15.6f), new Vector3(9.8f, 4f, 16.0f), "Brick", false);
-            Box("BoardWallTop", new Vector3(-11.2f, 4f, 15.5f), new Vector3(10f, 4.25f, 16.1f), "Trim", false);
-            Box("QuestWall", new Vector3(-16f, 0, 5.6f), new Vector3(-15.6f, 3.8f, 15f), "Brick", false);
-            Box("QuestWallTop", new Vector3(-16.1f, 3.8f, 5.4f), new Vector3(-15.5f, 4.05f, 15.2f), "Trim", false);
-            Box("SettingsWall", new Vector3(-16f, 0, -12.5f), new Vector3(-15.6f, 3.5f, -7.5f), "Brick", false);
-
-            ShopBuilding();
-            LabBuilding();
-            MineCave();
         }
 
-        void ShopBuilding()
+        void Pipe(Vector3 a, Vector3 b, float radius, string mat)
         {
-            // Open-fronted shop on the east side, facing the plaza.
-            float x0 = 14f, x1 = 20f, z0 = -9f, z1 = 1f, h = 4f;
-            Box("ShopFloor", new Vector3(x0, 0f, z0), new Vector3(x1, 0.06f, z1), "Wood");
-            WallZ("ShopBack", x1, z0, z1, h, "HouseB");
-            WallX("ShopSideS", z0, x0, x1, h, "HouseB");
-            WallX("ShopSideN", z1, x0, x1, h, "HouseB");
-            Box("ShopRoof", new Vector3(x0 - 1f, h, z0 - 0.5f), new Vector3(x1 + 0.3f, h + 0.3f, z1 + 0.5f), "Red");
-            for (int i = 0; i < 6; i++)
-                Deco("Awning", new Vector3(x0 - 0.6f, h - 0.15f, z0 + 0.8f + i * 1.7f), new Vector3(1.2f, 0.3f, 0.85f), i % 2 == 0 ? "Red" : "PaintWhite");
-            Box("Counter", new Vector3(x0 + 0.5f, 0, -8f), new Vector3(x0 + 1.3f, 1.05f, 0f), "Wood");
-            Deco("ShopSign", new Vector3(x0 - 0.2f, h + 0.7f, -4f), new Vector3(0.1f, 0.8f, 4f), "Yellow");
-            // A mirror on the inside of the north wall, so you can see your monkey with its hat and glasses on.
-            Mirror.Create(Dynamic, new Vector3(17.6f, 1.6f, z1 - 0.18f), new Vector2(2.4f, 2.6f), 180f);
+            var go = Make.Shape(PrimitiveType.Cylinder, Geo, "Pipe", (a + b) * 0.5f, new Vector3(radius * 2, (b - a).magnitude * 0.5f, radius * 2), mat, true);
+            go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, b - a);
+            NoNav(go);
         }
 
-        void LabBuilding()
+        void Line(Vector3 a, Vector3 b, string mat)
         {
-            // Sealed lab in the north-east; its door (on the west wall, facing the plaza) needs the keypad code.
-            float x0 = 14f, x1 = 26f, z0 = 8f, z1 = 22f, h = 4.2f;
-            Box("LabFloor", new Vector3(x0, 0f, z0), new Vector3(x1, 0.06f, z1), "LabFloor");
-            WallZ("LabWest", x0, z0, z1, h, "LabWall", new Vector3(15f, 1.6f, 2.5f));
-            WallZ("LabEast", x1, z0, z1, h, "LabWall");
-            WallX("LabSouth", z0, x0, x1, h, "LabWall");
-            WallX("LabNorth", z1, x0, x1, h, "LabWall");
-            NoNav(Box("LabRoof", new Vector3(x0 - 0.3f, h, z0 - 0.3f), new Vector3(x1 + 0.3f, h + 0.35f, z1 + 0.3f), "Metal"));
-            Deco("LabStripe", new Vector3(x0 - 0.17f, 3.4f, 15f), new Vector3(0.04f, 0.25f, 14f), "Glow");
-            Deco("LabSign", new Vector3(x0 - 0.18f, 3.0f, 15f), new Vector3(0.05f, 0.5f, 2.6f), "Black");
-            for (int i = 0; i < 3; i++)
-                LightPanel(new Vector3(20f, h - 0.05f, 10f + i * 5f), new Vector3(2f, 0.05f, 0.5f), new Color(0.8f, 0.95f, 1f), i == 1, 10f, 1.1f);
-            // Lab furniture
-            Box("LabBench", new Vector3(22f, 0, 9f), new Vector3(25.5f, 0.95f, 10.2f), "Metal");
-            Box("LabBench2", new Vector3(22f, 0, 19.8f), new Vector3(25.5f, 0.95f, 21f), "Metal");
-            Box("Tank", new Vector3(24.5f, 0, 13.5f), new Vector3(25.7f, 2.6f, 16.5f), "Glass");
-            Deco("TankGlow", new Vector3(25.1f, 1.3f, 15f), new Vector3(0.9f, 2.3f, 2.6f), "Glow");
-            Box("Pedestal", new Vector3(19.4f, 0, 14.4f), new Vector3(20.6f, 1.0f, 15.6f), "Gold");
-            BoardSpots["mods"] = new Pose(new Vector3(25.8f, 2.2f, 11.5f), Quaternion.Euler(0, -90f, 0));
-            BoardSpots["vip"] = new Pose(new Vector3(20f, 1.6f, 21.8f), Quaternion.Euler(0, 180f, 0));
-            BoardSpots["keypad"] = new Pose(new Vector3(x0 - 0.16f, 1.4f, 17.3f), Quaternion.Euler(0, -90f, 0));
-            BoardSpots["labdoor"] = new Pose(new Vector3(x0, 1.25f, 15f), Quaternion.Euler(0, -90f, 0));
+            Vector3 d = b - a;
+            Deco("Line", (a + b) * 0.5f + Vector3.up * 0.006f, new Vector3(Mathf.Abs(d.x) + 0.16f, 0.012f, Mathf.Abs(d.z) + 0.16f), mat);
         }
 
-        /// <summary>Rail points for the mine cart: station -> end of the cave -> into the dark tunnel.</summary>
-        public Vector3[] Track { get; private set; }
-        public readonly System.Collections.Generic.List<Vector3> OreSpots = new System.Collections.Generic.List<Vector3>();
-
-        void MineCave()
+        void Table(Vector3 at, float wide)
         {
-            // Hollow cave dug into a hill south of the plaza.
-            // (Everything here is lit by its lanterns: the hill keeps the sun out.)
-            float cx0 = -16f, cx1 = 16f, cz0 = -62f, cz1 = -28f, ch = 7f;
-            Box("CaveFloor", new Vector3(cx0, -0.2f, cz0), new Vector3(cx1, 0f, -20f), "Dirt");
-            NoNav(Box("CaveCeiling", new Vector3(cx0, ch, cz0), new Vector3(cx1, ch + 0.6f, cz1), "CaveRock"));
-            WallZ("CaveWallW", cx0, cz0, cz1, ch, "CaveRock");
-            WallZ("CaveWallE", cx1, cz0, cz1, ch, "CaveRock");
-            WallX("CaveWallS", cz0, cx0, cx1, ch, "CaveRock", new Vector3(-9f, 2.6f, 2.8f));
-            WallX("CaveWallN", cz1, cx0, cx1, ch, "CaveRock", new Vector3(0f, 4.4f, 3.6f));
-            // Entrance tunnel
-            Box("TunnelW", new Vector3(-2.5f, 0, -28f), new Vector3(-2.2f, 3.6f, -23.5f), "CaveRock", false);
-            Box("TunnelE", new Vector3(2.2f, 0, -28f), new Vector3(2.5f, 3.6f, -23.5f), "CaveRock", false);
-            NoNav(Box("TunnelRoof", new Vector3(-2.5f, 3.6f, -28f), new Vector3(2.5f, 4.0f, -23.5f), "CaveRock"));
-            // The hill: rocky lumps sitting ON TOP of the cave roof (y >= 7.6) so nothing covers the entrance or pokes
-            // into the cave. The front of the hill is two solid blocks either side of the entrance tunnel.
-            float top = ch + 0.6f;
-            Box("HillFrontW", new Vector3(-20.1f, 0f, -27.85f), new Vector3(-2.5f, top, -24.1f), "Rock", false);
-            Box("HillFrontE", new Vector3(2.5f, 0f, -27.85f), new Vector3(20.1f, top, -24.1f), "Rock", false);
-            Box("HillFrontTop", new Vector3(-2.5f, 4.0f, -27.85f), new Vector3(2.5f, top, -24.1f), "Rock", false);
-            Box("HillTop", new Vector3(-20.1f, top, -63f), new Vector3(20.1f, top + 3.4f, -24.1f), "Rock", false);
-            Box("HillB", new Vector3(-17f, top + 3.4f, -58f), new Vector3(-2f, top + 7f, -38f), "Rock", false);
-            Box("HillC", new Vector3(3f, top + 3.4f, -50f), new Vector3(16f, top + 5.5f, -32f), "CaveRock", false);
-            Deco("HillGrass", new Vector3(0, top + 3.42f, -43.5f), new Vector3(39.6f, 0.04f, 38.4f), "Grass");
-            Deco("HillGrassB", new Vector3(-9.5f, top + 7.02f, -48f), new Vector3(14.6f, 0.04f, 19.6f), "Grass");
-            // Boulders break up the straight edges, so it reads as a hill instead of a big box
-            var lumps = new System.Random(8);
-            for (int i = 0; i < 9; i++)
-                foreach (int side in new[] { -1, 1 })
+            Box("LabTable", at + new Vector3(-wide / 2, 0.72f, -0.45f), at + new Vector3(wide / 2, 0.8f, 0.45f), "Hull");
+            foreach (float x in new[] { -wide / 2 + 0.2f, wide / 2 - 0.2f }) Box("LabLeg", at + new Vector3(x - 0.08f, 0, -0.38f), at + new Vector3(x + 0.08f, 0.72f, 0.38f), "HullDark", false);
+            var mats = new[] { "NeonGreen", "NeonPink", "NeonBlue", "Yellow" };
+            for (int i = 0; i < 5; i++)
+            {
+                float x = -wide / 2 + 0.45f + i * 0.34f, h = 0.16f + i % 3 * 0.05f;
+                Make.Shape(PrimitiveType.Cylinder, Geo, "Juice", at + new Vector3(x, 0.8f + h * 0.32f, 0.08f - i % 2 * 0.2f), new Vector3(0.1f, h * 0.32f, 0.1f), mats[i % 4]);
+                Make.Shape(PrimitiveType.Cylinder, Geo, "Beaker", at + new Vector3(x, 0.8f + h * 0.6f, 0.08f - i % 2 * 0.2f), new Vector3(0.13f, h * 0.6f, 0.13f), "Glass");
+            }
+            Deco("Monitor", at + new Vector3(wide / 2 - 0.7f, 1.1f, 0.2f), new Vector3(0.7f, 0.44f, 0.05f), "HullDark");
+            Deco("MonitorGlow", at + new Vector3(wide / 2 - 0.7f, 1.1f, 0.17f), new Vector3(0.62f, 0.36f, 0.02f), "Screen");
+            for (int i = 0; i < 4; i++) Deco("MonitorLine", at + new Vector3(wide / 2 - 0.86f + i % 2 * 0.08f, 1.22f - i * 0.075f, 0.158f), new Vector3(0.24f + i % 3 * 0.08f, 0.02f, 0.006f), "NeonGreen");
+            Deco("MonitorFoot", at + new Vector3(wide / 2 - 0.7f, 0.85f, 0.22f), new Vector3(0.1f, 0.14f, 0.05f), "HullDark");
+        }
+
+        /// <summary>A cabinet full of blinking lights, its front towards +Z of the yaw.</summary>
+        void Server(Vector3 at, float yaw)
+        {
+            var q = Quaternion.Euler(0, yaw, 0);
+            for (int k = -1; k <= 1; k += 2)
+            {
+                BoxAt("Server", at + q * new Vector3(k * 0.62f, 1.15f, 0), new Vector3(1.12f, 2.3f, 0.8f), yaw, "HullDark", false);
+                for (int i = 0; i < 6; i++)
                 {
-                    float x = side * (4.6f + i * 1.9f);
-                    Solid("Boulder", new Vector3(x, -0.2f, -23.9f), lumps.Next(360), 1.7f + (float)lumps.NextDouble() * 1.8f);
-                    Solid("Boulder", new Vector3(x - side * 1.2f, 3.2f + (float)lumps.NextDouble() * 2.5f, -24.6f), lumps.Next(360), 2f + (float)lumps.NextDouble() * 1.4f);
+                    Deco("ServerRow", at + q * new Vector3(k * 0.62f, 0.4f + i * 0.31f, 0.405f), new Vector3(0.92f, 0.2f, 0.02f), "Black", yaw);
+                    for (int j = 0; j < 3; j++) Deco("Led", at + q * new Vector3(k * 0.62f - 0.3f + j * 0.14f + (i * j % 2) * 0.3f, 0.4f + i * 0.31f, 0.42f), new Vector3(0.05f, 0.05f, 0.02f), (i + j + k) % 3 == 0 ? "NeonPink" : "NeonGreen", yaw);
                 }
-            for (int i = 0; i < 12; i++) Solid("Boulder", new Vector3(-19.5f + i * 3.5f, top + 1.6f, -24.8f), lumps.Next(360), 2.6f + (float)lumps.NextDouble() * 1.6f);
-            // Side walls of the hill, so the cave's sides look like hillside rather than thin walls
-            Box("HillSideW", new Vector3(-20.1f, 0f, -63f), new Vector3(-16.15f, top, -27.85f), "Rock", false);
-            Box("HillSideE", new Vector3(16.15f, 0f, -63f), new Vector3(20.1f, top, -27.85f), "Rock", false);
-            // Entrance frame and sign
-            Deco("Beam", new Vector3(-2.2f, 1.8f, -23.4f), new Vector3(0.35f, 3.6f, 0.35f), "Wood");
-            Deco("Beam", new Vector3(2.2f, 1.8f, -23.4f), new Vector3(0.35f, 3.6f, 0.35f), "Wood");
-            Deco("Beam", new Vector3(0, 3.7f, -23.4f), new Vector3(4.8f, 0.35f, 0.35f), "Wood");
-            BoardSpots["minesign"] = new Pose(new Vector3(0, 5.0f, -23.2f), Quaternion.identity);
-            BoardSpots["minestats"] = new Pose(new Vector3(-5f, 2.2f, -28.2f), Quaternion.Euler(0, 180f, 0));
-            // Support beams inside
-            for (float z = -32f; z > -60f; z -= 7f)
-                foreach (float x in new[] { -15.5f, 15.5f })
-                    Deco("CaveBeam", new Vector3(x, ch / 2, z), new Vector3(0.4f, ch, 0.4f), "Wood");
-            // Rails (two steel lines and sleepers) along x = -9 and into the dark tunnel
-            float rx = -9f;
-            Deco("RailL", new Vector3(rx - 0.47f, 0.06f, -50f), new Vector3(0.08f, 0.12f, 42f), "Rail");
-            Deco("RailR", new Vector3(rx + 0.47f, 0.06f, -50f), new Vector3(0.08f, 0.12f, 42f), "Rail");
-            for (float z = -30f; z > -71f; z -= 1.2f)
-                Deco("Sleeper", new Vector3(rx, 0.03f, z), new Vector3(1.5f, 0.06f, 0.25f), "Wood");
-            // The dark tunnel the cart rolls into
-            Box("DarkW", new Vector3(rx - 1.6f, 0, -73f), new Vector3(rx - 1.3f, 3f, -62f), "CaveRock", false);
-            Box("DarkE", new Vector3(rx + 1.3f, 0, -73f), new Vector3(rx + 1.6f, 3f, -62f), "CaveRock", false);
-            NoNav(Box("DarkRoof", new Vector3(rx - 1.6f, 3f, -73f), new Vector3(rx + 1.6f, 3.3f, -62f), "CaveRock"));
-            Box("DarkEnd", new Vector3(rx - 1.6f, 0, -73.3f), new Vector3(rx + 1.6f, 3f, -73f), "CaveRock", false);
-            Deco("Black1", new Vector3(rx, 1.5f, -67.5f), new Vector3(2.5f, 2.9f, 9.8f), "Darkness");
-            Track = new[] { new Vector3(rx, 0f, -31f), new Vector3(rx, 0f, -58f), new Vector3(rx, 0f, -71f) };
-            // Lanterns
-            for (int i = 0; i < 3; i++)
-                LightPanel(new Vector3(-15.3f + i * 15.3f, 4.5f, -45f + (i - 1) * 8f), new Vector3(0.3f, 0.4f, 0.3f), new Color(1f, 0.75f, 0.4f), i != 1, 16f, 1.4f);
-            Deco("Lantern", new Vector3(0, 3.3f, -27.8f), new Vector3(0.3f, 0.4f, 0.3f), "Light");
-            // Where ore rocks grow (avoid the rails at x = -9)
-            float[,] spots = { { -13, -36 }, { -4, -33 }, { 5, -35 }, { 12, -33 }, { -13, -48 }, { -3, -44 }, { 6, -47 }, { 13, -45 },
-                               { -12, -58 }, { -2, -55 }, { 7, -58 }, { 13, -56 } };
-            for (int i = 0; i < spots.GetLength(0); i++) OreSpots.Add(new Vector3(spots[i, 0], 0f, spots[i, 1]));
+            }
         }
 
-        protected override void AfterBuild()
+        void Boards()
         {
-            var mine = Dynamic.gameObject.AddComponent<Mine>();
-            mine.Init(this);
+            // Board spots (front = +Z of the pose)
+            var south = Quaternion.Euler(0, 180f, 0);
+            BoardSpots["monsters"] = new Pose(new Vector3(-9.4f, 1.95f, 15.7f), south);
+            BoardSpots["modes"] = new Pose(new Vector3(-5.1f, 1.95f, 15.7f), south);
+            BoardSpots["maps"] = new Pose(new Vector3(-0.9f, 1.95f, 15.7f), south);
+            BoardSpots["play"] = new Pose(new Vector3(3.2f, 1.95f, 15.7f), south);
+            BoardSpots["story"] = new Pose(new Vector3(7.6f, 1.95f, 15.7f), south);
+            var east = Quaternion.Euler(0, 90f, 0);
+            BoardSpots["abilities"] = new Pose(new Vector3(-15.7f, 1.95f, 12.9f), east);
+            BoardSpots["quests"] = new Pose(new Vector3(-15.7f, 1.95f, 8f), east);
+            BoardSpots["computer"] = new Pose(new Vector3(-15.3f, 0, 2f), east);
+            BoardSpots["settings"] = new Pose(new Vector3(-15.7f, 1.95f, -10f), east);
+            Sign("PLAY", new Vector3(-0.9f, 4.75f, 15.8f), 180f, 1.1f, new Color(0.45f, 0.75f, 1f));
+            Sign("DAILY QUESTS", new Vector3(-15.8f, 3.85f, 8f), 90f, 0.42f, new Color(0.45f, 0.95f, 1f));
+            Sign("FRIENDS + NAME", new Vector3(-15.8f, 3.6f, 2f), 90f, 0.42f, new Color(0.5f, 1f, 0.6f));
         }
+
+        /// <summary>The thing in the middle, humming away. Climb it.</summary>
+        void Reactor()
+        {
+            Round("ReactorBase", new Vector3(0, 0.22f, 0), 1.9f, 0.44f, "HullDark", true, true);
+            Round("ReactorStep", new Vector3(0, 0.55f, 0), 1.45f, 0.24f, "Hull");
+            Round("ReactorGlass", new Vector3(0, 2.2f, 0), 0.95f, 3.1f, "Glass");
+            Round("ReactorCore", new Vector3(0, 2.2f, 0), 0.32f, 3.1f, "Glow", false);
+            for (int i = 0; i < 4; i++) Round("ReactorRing", new Vector3(0, 1.05f + i * 0.78f, 0), 0.5f, 0.09f, "NeonBlue", false);
+            Round("ReactorTop", new Vector3(0, 3.95f, 0), 1.25f, 0.45f, "Hull");
+            Round("ReactorNeck", new Vector3(0, 5.4f, 0), 0.4f, 2.5f, "HullDark");
+            for (int i = 0; i < 4; i++)
+            {
+                float a = (i + 0.5f) * Mathf.PI * 0.5f;
+                var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                Pipe(d * 1.2f + Vector3.up * 0.6f, d * 1.2f + Vector3.up * 3.9f, 0.07f, "Yellow");
+                Deco("Hazard", d * 1.72f + Vector3.up * 0.3f, new Vector3(0.5f, 0.2f, 0.06f), "Yellow", 90f - a * Mathf.Rad2Deg);
+            }
+            Lamp(new Vector3(0, 2.4f, 0), new Color(0.4f, 0.85f, 1f), 8f, 1.2f);
+        }
+
+        /// <summary>What they keep here. Along the south wall, either side of the way to the mine.</summary>
+        void Tanks()
+        {
+            var who = new[] { "Crawler", "BunBun", "Hollow", "Wilt" };
+            var glow = new[] { "NeonGreen", "NeonPink", "NeonBlue", "NeonGreen" };
+            var at = new[] { -9.8f, -5.6f, 5.6f, 9.8f };
+            for (int i = 0; i < 4; i++)
+            {
+                var p = new Vector3(at[i], 0, -18.4f);
+                Round("TankFoot", p + Vector3.up * 0.2f, 1.05f, 0.4f, "HullDark");
+                Round("TankLight", p + Vector3.up * 0.42f, 0.86f, 0.05f, glow[i], false);
+                Round("TankGlass", p + Vector3.up * 1.75f, 0.9f, 2.7f, "Glass");
+                Round("TankCap", p + Vector3.up * 3.25f, 1.05f, 0.4f, "HullDark");
+                Round("TankCapLight", p + Vector3.up * 3.04f, 0.86f, 0.05f, glow[i], false);
+                Pipe(p + Vector3.up * 3.4f, p + Vector3.up * H, 0.16f, "Metal");
+                var h = Prop(who[i], p + Vector3.up * 0.5f, 0f, false);
+                var b = Make.RenderBounds(h.transform);
+                float k = Mathf.Min(2.2f / Mathf.Max(0.1f, b.size.y), 1.25f / Mathf.Max(0.1f, Mathf.Max(b.size.x, b.size.z)));
+                h.transform.localScale = Vector3.one * k;
+                h.transform.localPosition = p + new Vector3(-(b.center.x - p.x) * k, 1.75f - (b.center.y - 0.5f) * k, -(b.center.z - p.z) * k);
+                Sign("SUBJECT 0" + (i + 1), p + new Vector3(0, 0.2f, 1.08f), 0f, 0.15f, Color.white);
+            }
+        }
+
+        // ---------------------------------------------------------------- the shop
+
+        void ShopRoom()
+        {
+            const float x0 = X, x1 = 29f, z0 = -12f, z1 = 2f, h = 4.4f;
+            Box("ShopFloor", new Vector3(x0, -0.2f, z0), new Vector3(x1, 0f, z1), "ShopTile");
+            WallZ("ShopBack", x1, z0, z1, h, "ShopWall");
+            WallX("ShopS", z0, x0, x1, h, "ShopWall");
+            WallX("ShopN", z1, x0, x1, h, "ShopWall");
+            NoNav(Box("ShopRoof", new Vector3(x0, h, z0 - 0.2f), new Vector3(x1 + 0.2f, h + 0.3f, z1 + 0.2f), "Ceiling"));
+            // The front: a yellow frame and a sign you can't miss.
+            Box("ShopFrame", new Vector3(x0 - 0.32f, 3.55f, -9.5f), new Vector3(x0 + 0.2f, 3.85f, -0.5f), "Yellow", false);
+            foreach (float z in new[] { -9.35f, -0.65f }) Box("ShopFrame", new Vector3(x0 - 0.32f, 0, z - 0.15f), new Vector3(x0 + 0.2f, 3.6f, z + 0.15f), "Yellow", false);
+            Deco("ShopSign", new Vector3(x0 - 0.24f, 5.1f, -5f), new Vector3(0.12f, 1.9f, 6.4f), "Black");
+            foreach (float y in new[] { 4.2f, 6f }) Deco("ShopSignEdge", new Vector3(x0 - 0.3f, y, -5f), new Vector3(0.1f, 0.07f, 6.4f), "NeonPink");
+            Sign("SHOP", new Vector3(x0 - 0.34f, 5.2f, -5f), -90f, 1.5f, new Color(1f, 0.85f, 0.3f));
+            Sign("hats - masks - pickaxes - abilities - monsters", new Vector3(x0 - 0.34f, 4.42f, -5f), -90f, 0.24f, Color.white);
+            for (int i = 0; i < 2; i++) LightPanel(new Vector3(20f + i * 5.2f, h - 0.04f, -5f), new Vector3(0.5f, 0.07f, 9f), new Color(1f, 0.95f, 0.85f), i == 0, 13f, 1.1f);
+            Deco("ShopStripe", new Vector3(x1 - 0.18f, 3.4f, -5f), new Vector3(0.05f, 0.12f, 13.6f), "NeonPink");
+
+            var west = Quaternion.Euler(0, -90f, 0);
+            // East wall, as you walk in: hats, then masks.
+            BoardSpots["hats"] = new Pose(new Vector3(28.75f, 1.75f, -2.85f), west);
+            BoardSpots["masks"] = new Pose(new Vector3(28.75f, 1.75f, -8.9f), west);
+            // South wall: monsters and abilities. North wall: pickaxes, bags, and a mirror to see how it looks on you.
+            BoardSpots["monstershop"] = new Pose(new Vector3(24.7f, 1.75f, -11.75f), Quaternion.identity);
+            BoardSpots["abilityshop"] = new Pose(new Vector3(18.5f, 1.75f, -11.75f), Quaternion.identity);
+            BoardSpots["pickaxes"] = new Pose(new Vector3(26.4f, 1.75f, 1.75f), Quaternion.Euler(0, 180f, 0));
+            BoardSpots["bags"] = new Pose(new Vector3(23f, 1.75f, 1.75f), Quaternion.Euler(0, 180f, 0));
+            Mirror.Create(Dynamic, new Vector3(19.2f, 1.55f, 1.8f), new Vector2(3.4f, 2.6f), 180f);
+            // The desk with your coins and levels, right in front of the door.
+            Box("Desk", new Vector3(21.3f, 0, -7.4f), new Vector3(22.3f, 0.75f, -2.6f), "HullDark");
+            Deco("DeskTop", new Vector3(21.8f, 0.77f, -5f), new Vector3(1.15f, 0.06f, 5f), "Yellow");
+            BoardSpots["desk"] = new Pose(new Vector3(21.75f, 1.68f, -5f), west);
+        }
+
+        // ---------------------------------------------------------------- the secret admin room
+
+        void AdminRoom()
+        {
+            const float x0 = X, x1 = 26f, z0 = 5.5f, z1 = Z1 + 1f, h = 4.2f;
+            Box("AdminFloor", new Vector3(x0, -0.2f, z0), new Vector3(x1, 0f, z1), "LabFloor");
+            WallZ("AdminE", x1, z0, z1, h, "HullDark");
+            WallX("AdminS", z0, x0, x1, h, "HullDark");
+            WallX("AdminN", z1, x0, x1, h, "HullDark");
+            WallZ("AdminW", x0, Z1, z1, h, "HullDark");
+            NoNav(Box("AdminRoof", new Vector3(x0, h, z0 - 0.2f), new Vector3(x1 + 0.2f, h + 0.3f, z1 + 0.2f), "HullDark"));
+            Sign("STAFF ONLY", new Vector3(x0 - 0.2f, 2.9f, 11.5f), -90f, 0.3f, new Color(1f, 0.35f, 0.3f));
+            LightPanel(new Vector3(21f, h - 0.05f, 11.2f), new Vector3(4f, 0.06f, 0.4f), new Color(1f, 0.6f, 0.55f), true, 11f, 1.3f);
+            foreach (float z in new[] { z0 + 0.18f, z1 - 0.18f }) Deco("AdminStripe", new Vector3(21f, 3.5f, z), new Vector3(9.6f, 0.08f, 0.05f), "NeonPink");
+            Server(new Vector3(18.6f, 0, 6.2f), 0f);
+            Server(new Vector3(22.6f, 0, 6.2f), 0f);
+            Box("Pedestal", new Vector3(18.5f, 0, 14.3f), new Vector3(19.7f, 0.8f, 15.5f), "Gold");
+            BoardSpots["mods"] = new Pose(new Vector3(25.72f, 1.95f, 11.3f), Quaternion.Euler(0, -90f, 0));
+            BoardSpots["vip"] = new Pose(new Vector3(19.1f, 1.95f, 16.72f), Quaternion.Euler(0, 180f, 0));
+            BoardSpots["keypad"] = new Pose(new Vector3(x0 - 0.18f, 1.25f, 13.4f), Quaternion.Euler(0, -90f, 0));
+            BoardSpots["labdoor"] = new Pose(new Vector3(x0, 1.25f, 11.5f), Quaternion.Euler(0, -90f, 0));
+            BadgeSpot = new Vector3(19.1f, 1.15f, 14.9f);
+        }
+
+        public Vector3 BadgeSpot { get; private set; }
+
+        // ---------------------------------------------------------------- the mine
+
+        void MineTunnel()
+        {
+            const float x = 2.6f, z0 = -23.65f, h = 3.9f;
+            Box("TunnelFloor", new Vector3(-x, -0.2f, z0 - 0.4f), new Vector3(x, 0f, Z0), "Concrete");
+            WallZ("TunnelW", -x, z0, Z0, h, "Concrete");
+            WallZ("TunnelE", x, z0, Z0, h, "Concrete");
+            NoNav(Box("TunnelRoof", new Vector3(-x, h, z0 - 0.2f), new Vector3(x, h + 0.3f, Z0), "Concrete"));
+            WallX("TunnelEnd", z0, -x, x, h, "Concrete", new Vector3(0, 3f, 3.15f));
+            LightPanel(new Vector3(0, h - 0.04f, -21.8f), new Vector3(1.4f, 0.07f, 0.4f), new Color(1f, 0.92f, 0.8f), true, 9f, 1.1f);
+            // Door frame with black and yellow stripes, and the sign.
+            foreach (int s in new[] { -1, 1 })
+            {
+                Box("MineFrame", new Vector3(s * 2.45f - 0.2f, 0, Z0 - 0.25f), new Vector3(s * 2.45f + 0.2f, 3.9f, Z0 + 0.3f), "Yellow", false);
+                for (int i = 0; i < 5; i++) Deco("Stripe", new Vector3(s * 2.45f, 0.4f + i * 0.76f, Z0 + 0.31f), new Vector3(0.41f, 0.32f, 0.02f), "Black");
+            }
+            Box("MineFrameTop", new Vector3(-2.65f, 3.6f, Z0 - 0.25f), new Vector3(2.65f, 4f, Z0 + 0.3f), "Yellow", false);
+            for (int i = 0; i < 6; i++) Deco("Stripe", new Vector3(-2.1f + i * 0.84f, 3.8f, Z0 + 0.31f), new Vector3(0.4f, 0.41f, 0.02f), "Black");
+            Sign("THE MINE", new Vector3(0, 4.85f, Z0 + 0.22f), 0f, 0.9f, new Color(1f, 0.6f, 0.2f));
+            RackSpot = new Pose(new Vector3(-2.35f, 0, -21.9f), Quaternion.Euler(0, 90f, 0));
+            BoardSpots["minestats"] = new Pose(new Vector3(2.4f, 1.6f, -21.9f), Quaternion.Euler(0, -90f, 0));
+
+            var cave = MineCave.Plan();
+            cave.Build(Geo, MineCave.Min, MineCave.Max, MineCave.Cell, "CaveWall", "CaveGround");
+            // Timber where the rock starts, and props every now and then.
+            Timber(new Vector3(0, 0, -24.4f), 0f, 1.75f, 3.1f);
+            Timber(new Vector3(0, 0, -29.4f), 0f, 1.95f, 3.2f);
+            Timber(new Vector3(1.3f, 0, -52.6f), -8f, 1.35f, 2.4f);
+            Timber(new Vector3(10.7f, 0, -47.6f), 38f, 1.35f, 2.4f);
+            Timber(new Vector3(-11.4f, 0, -52.4f), 18f, 1.6f, 2.5f);
+            Timber(new Vector3(-12.5f, 0, -60f), 0f, 1.6f, 2.5f);
+            foreach (var l in MineCave.Lanterns)
+            {
+                float top = cave.Ceiling(l) + 0.1f;
+                Deco("LanternRope", new Vector3(l.x, (top + l.y) * 0.5f, l.z), new Vector3(0.025f, top - l.y, 0.025f), "Rope");
+                Deco("Lantern", l, new Vector3(0.2f, 0.28f, 0.2f), "NightGlow");
+                Deco("LanternCap", l + Vector3.up * 0.17f, new Vector3(0.26f, 0.06f, 0.26f), "Rail");
+                Deco("LanternCap", l + Vector3.down * 0.16f, new Vector3(0.26f, 0.05f, 0.26f), "Rail");
+            }
+            // The rock has its light painted on; these are for everybody walking around in there.
+            var warm = new Color(1f, 0.72f, 0.4f);
+            Lamp(new Vector3(0f, 4.4f, -41f), warm, 14f, 1.4f);
+            Lamp(new Vector3(-3f, 3.6f, -65f), warm, 9f, 1.2f);
+            Lamp(MineCave.Pool + Vector3.up * 2f, new Color(0.45f, 0.85f, 1f), 9f, 1.4f);
+
+            var rng = new System.Random(4);
+            foreach (var c in MineCave.Crystals)
+                for (int i = 0; i < 5; i++)
+                {
+                    float a = i * 1.26f + (float)rng.NextDouble(), size = i == 0 ? 1f : 0.45f + (float)rng.NextDouble() * 0.3f;
+                    var g = Make.Box(Geo, "CrystalSpike", c + new Vector3(Mathf.Cos(a) * (i == 0 ? 0 : 0.26f), size * 0.42f, Mathf.Sin(a) * (i == 0 ? 0 : 0.26f)), new Vector3(0.2f * size + 0.05f, 1.15f * size, 0.2f * size + 0.05f), i % 3 == 1 ? "Glow" : "Crystal", 0f, true, 0.06f);
+                    g.transform.localRotation = Quaternion.Euler(Mathf.Sin(a) * (i == 0 ? 6 : 28), a * 40f, -Mathf.Cos(a) * (i == 0 ? 6 : 28));
+                    NoNav(g);
+                }
+            Make.Shape(PrimitiveType.Cylinder, Geo, "Pool", MineCave.Pool, new Vector3(4.6f, 0.01f, 3.9f), "Water");
+
+            Rails(MineCave.Rail);
+            // Where the cart goes nobody follows.
+            Deco("Black", new Vector3(-12.5f, 1.6f, -71.4f), new Vector3(4.6f, 4.4f, 6.6f), "Darkness");
+            Barrier(new Vector3(-15f, -0.5f, -69.6f), new Vector3(-10f, 4f, -69.2f));
+            Prop("Barrel", new Vector3(4.4f, 0, -34.4f), 0);
+            Prop("Crate", new Vector3(-2.7f, 0, -35.6f), 25);
+            Prop("Crate", new Vector3(-9f, 0, -39.2f), 60);
+        }
+
+        /// <summary>Two posts and a beam across a tunnel.</summary>
+        void Timber(Vector3 at, float yaw, float half, float high)
+        {
+            var q = Quaternion.Euler(0, yaw, 0);
+            foreach (int s in new[] { -1, 1 }) BoxAt("Beam", at + q * new Vector3(s * half, high * 0.5f, 0), new Vector3(0.24f, high, 0.24f), yaw + s * 3f, "Wood", false);
+            BoxAt("Beam", at + q * new Vector3(0, high + 0.02f, 0), new Vector3(half * 2 + 0.7f, 0.24f, 0.28f), yaw + 1.5f, "Wood", false);
+        }
+
+        void Rails(Vector3[] track)
+        {
+            float walked = 0f;
+            for (int i = 0; i + 1 < track.Length; i++)
+            {
+                Vector3 a = track[i], d = track[i + 1] - a;
+                float yaw = Quaternion.LookRotation(d).eulerAngles.y;
+                var side = Vector3.Cross(Vector3.up, d.normalized) * 0.47f;
+                foreach (int s in new[] { -1, 1 }) Deco("Rail", a + d * 0.5f + side * s + Vector3.up * 0.07f, new Vector3(0.08f, 0.12f, d.magnitude + 0.12f), "Rail", yaw);
+                for (; walked < d.magnitude; walked += 0.8f) Deco("Sleeper", a + d.normalized * walked + Vector3.up * 0.03f, new Vector3(1.4f, 0.08f, 0.22f), "Wood", yaw);
+                walked -= d.magnitude;
+            }
+        }
+
+        protected override void AfterBuild() => Dynamic.gameObject.AddComponent<Mine>().Init(this);
     }
 }

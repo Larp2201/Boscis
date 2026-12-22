@@ -37,7 +37,7 @@ namespace Boscis.Core
     {
         public ushort Id;
         public byte Kind;
-        public byte Variant;
+        public ushort Variant;        // which prop, monster or look; for ripped parts: which part and its colour
         public byte Anim;
         public byte Speed;            // metres per second * 20
         public Vector3 Pos;
@@ -193,7 +193,7 @@ namespace Boscis.Core
                 for (int i = 0; i < n; i++)
                     l.Add(new ThingState
                     {
-                        Id = r.ReadUInt16(), Kind = r.ReadByte(), Variant = r.ReadByte(), Anim = r.ReadByte(), Speed = r.ReadByte(),
+                        Id = r.ReadUInt16(), Kind = r.ReadByte(), Variant = r.ReadUInt16(), Anim = r.ReadByte(), Speed = r.ReadByte(),
                         Pos = Read(r), Rot = ReadRot(r),
                     });
                 return l;

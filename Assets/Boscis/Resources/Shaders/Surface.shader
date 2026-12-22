@@ -10,6 +10,7 @@ Shader "Boscis/Surface"
         _Rim ("Rim light", Range(0,1)) = 0.35
         _Water ("Water ripples", Range(0,1)) = 0
         _Emission ("Glow", Range(0,2)) = 0
+        _Baked ("Light is painted into the mesh", Range(0,1)) = 0
         [HideInInspector] _SrcBlend ("", Float) = 1
         [HideInInspector] _DstBlend ("", Float) = 0
         [HideInInspector] _ZWrite ("", Float) = 1
@@ -28,6 +29,7 @@ Shader "Boscis/Surface"
             half _Rim;
             half _Water;
             half _Emission;
+            half _Baked;
         CBUFFER_END
         ENDHLSL
 
@@ -110,6 +112,7 @@ Shader "Boscis/Surface"
                 }
                 half3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb * i.color.rgb;
+                if (_Baked > 0.0) return half4(MixFog(albedo, i.fogFactor), 1);
                 half gloss = _Smoothness * _Smoothness * 0.7;
 
                 half3 ambient = SampleSH(n);

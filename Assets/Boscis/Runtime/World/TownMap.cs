@@ -50,9 +50,9 @@ namespace Boscis
                 for (int j = 0; j < 3; j++)
                 {
                     if (rng.NextDouble() < 0.5)
-                        Prop("Car", new Vector3(k + 3f, -0.2f, -half + Road + j * (Block + Road) + 8f), 0, true, null, "Paint", paints[rng.Next(paints.Length)]);
+                        ParkedCar(new Vector3(k + 3f, -0.2f, -half + Road + j * (Block + Road) + 8f), 0, paints[rng.Next(paints.Length)]);
                     if (rng.NextDouble() < 0.5)
-                        Prop("Car", new Vector3(-half + Road + j * (Block + Road) + 18f, -0.2f, k - 3f), 90, true, null, "Paint", paints[rng.Next(paints.Length)]);
+                        ParkedCar(new Vector3(-half + Road + j * (Block + Road) + 18f, -0.2f, k - 3f), 90, paints[rng.Next(paints.Length)]);
                 }
             }
 

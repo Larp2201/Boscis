@@ -39,6 +39,9 @@ namespace Boscis
         public static AudioClip Win => Get("win", 0.9f, t => Mathf.Sin(t * (t < 0.15f ? 523f : t < 0.3f ? 659f : t < 0.45f ? 784f : 1046f) * 6.283f) * Env(t, 0.9f) * 0.4f);
         public static AudioClip Lose => Get("lose", 0.9f, t => Mathf.Sin(t * (t < 0.25f ? 392f : t < 0.5f ? 330f : 262f) * 6.283f) * Env(t, 0.9f) * 0.4f);
 
+        /// <summary>One second that loops without a click: every wave fits in it exactly.</summary>
+        public static AudioClip Engine => Get("engine", 1f, t => (Mathf.Sin(t * 58f * 6.283185f) * 0.5f + Mathf.Sin(t * 116f * 6.283185f + Mathf.Sin(t * 29f * 6.283185f) * 1.2f) * 0.32f + Mathf.Sin(t * 29f * 6.283185f) * 0.3f) * (0.8f + 0.2f * Mathf.Sin(t * 14f * 6.283185f)) * 0.7f);
+
         /// <summary>Sounds that travel over the network by number.</summary>
         public static AudioClip ByIndex(int i)
         {

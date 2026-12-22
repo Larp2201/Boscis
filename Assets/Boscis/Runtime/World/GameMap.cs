@@ -24,6 +24,8 @@ namespace Boscis
         public readonly List<Vector3[]> ClimbPaths = new List<Vector3[]>();
         /// <summary>Russian Roulette chairs: feet position, facing the table.</summary>
         public readonly List<Pose> Seats = new List<Pose>();
+        /// <summary>Sandbox: where the parked cars are. They're real ones there (Car.cs).</summary>
+        public readonly List<Pose> Parking = new List<Pose>();
         /// <summary>Don't Splash: water height at the start and at the end.</summary>
         public float WaterFrom { get; protected set; } = -0.6f;
         public float WaterTo { get; protected set; } = 9f;
@@ -248,6 +250,13 @@ namespace Boscis
                 box.size = new Vector3(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
             }
             return holder;
+        }
+
+        /// <summary>Scenery in most modes, a car you can drive in the Sandbox.</summary>
+        protected void ParkedCar(Vector3 pos, float yaw, Color paint)
+        {
+            if (Game.Instance != null && Game.Instance.Playing == Core.GameMode.Sandbox) Parking.Add(new Pose(pos, Quaternion.Euler(0, yaw, 0)));
+            else Prop("Car", pos, yaw, true, null, "Paint", paint);
         }
 
         /// <summary>Glowing light panel; with <paramref name="realLight"/> it also lights the area (use sparingly on Quest).</summary>

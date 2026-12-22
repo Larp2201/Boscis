@@ -4,10 +4,11 @@ using Boscis.Core;
 
 namespace Boscis
 {
-    public enum BodyPart { Nose, LeftArm, RightArm }
+    /// <summary>Everything that comes off. Half = from the waist down.</summary>
+    public enum BodyPart { Nose, LeftArm, RightArm, LeftHand, RightHand, Head, Half }
 
     /// <summary>
-    /// A whole proboscis monkey: body, two-part arms with elbows, open hands and fists, hat, glasses, badge, name.
+    /// A whole proboscis monkey: body, two-part arms with elbows, hands with three fingers, hat, glasses, badge, name.
     /// Used for you, for other players and for bots. Everything is placed from one head and two hands (<see cref="Pose"/>).
     /// Models face +Z, stand along +Y; the hand model is a right hand with the palm down and the fingers along +Z.
     /// </summary>
@@ -33,9 +34,9 @@ namespace Boscis
         sealed class Arm
         {
             public bool Left;
-            public Transform Upper, Lower, Hand, Open, Fist;
-            public bool Missing;
-            public float Grow = 1f;
+            public Transform Upper, Lower, Hand;
+            public HandRig Fingers;
+            public GameObject ArmSpot, HandSpot; // where you can take hold of it to rip it off
         }
 
         Arm _left, _right;
@@ -46,7 +47,11 @@ namespace Boscis
         TextMesh _name;
         Color _furColor = Color.white;
         Color? _tint;
-        float _flash, _noseBack = -1f;
+        float _flash;
+        /// <summary>Seconds until each part has grown back; 0 = it's there.</summary>
+        readonly float[] _gone = new float[7];
+        BodySlicer _slicer;
+        GameObject _noseSpot, _headSpot, _halfSpot;
         bool _own, _dead;
         BlobShadow _shadow;
         Vector3 _lastHead;
@@ -70,7 +75,11 @@ namespace Boscis
             Body = new GameObject("Body").transform;
             Body.SetParent(_root, false);
             var model = Make.Model("ProboscisMonkey", Body, paint);
-            if (model != null) Nose = Make.Find(model.transform, "Nose");
+            if (model != null)
+            {
+                Nose = Make.Find(model.transform, "Nose");
+                _slicer = new BodySlicer(Body, model);
+            }
             _hatSlot = Slot("Hat", new Vector3(0, 0.112f, -0.012f));
             _faceSlot = Slot("Face", new Vector3(0, 0.026f, 0.128f));
             _badgeSlot = Slot("Badge", new Vector3(0.075f, -0.30f, 0.135f));
@@ -103,9 +112,9 @@ namespace Boscis
             arm.Lower = Segment(paint);
             arm.Hand = new GameObject(left ? "LeftHand" : "RightHand").transform;
             arm.Hand.SetParent(_root, false);
-            arm.Open = Side(Make.Model("HandOpen", arm.Hand, paint), left);
-            arm.Fist = Side(Make.Model("HandFist", arm.Hand, paint), left);
-            if (arm.Fist != null) arm.Fist.gameObject.SetActive(false);
+            var hand = Make.Model("Hand", arm.Hand, paint);
+            arm.Fingers = HandRig.Build(hand);
+            Side(hand, left);
             return arm;
         }
 
@@ -205,15 +214,20 @@ namespace Boscis
             cap.height = 0.74f;
             cap.radius = 0.19f;
             body.AddComponent<Hitbox>().TargetId = id;
-            if (Nose != null) Part(Nose, new Vector3(0, -0.075f, 0.15f), 0.075f, BodyPart.Nose, id);
-            Part(_left.Lower, new Vector3(0, 0, 0.12f), 0.09f, BodyPart.LeftArm, id);
-            Part(_right.Lower, new Vector3(0, 0, 0.12f), 0.09f, BodyPart.RightArm, id);
+            _noseSpot = Part(Body, new Vector3(0, -0.075f, 0.15f), 0.075f, BodyPart.Nose, id);
+            _headSpot = Part(Body, new Vector3(0, 0.06f, -0.03f), 0.12f, BodyPart.Head, id);
+            _halfSpot = Part(Body, new Vector3(0, -0.45f, 0), 0.17f, BodyPart.Half, id);
+            foreach (var a in new[] { _left, _right })
+            {
+                a.ArmSpot = Part(_root, Vector3.zero, 0.09f, a.Left ? BodyPart.LeftArm : BodyPart.RightArm, id);
+                a.HandSpot = Part(_root, Vector3.zero, 0.08f, a.Left ? BodyPart.LeftHand : BodyPart.RightHand, id);
+            }
         }
 
-        void Part(Transform on, Vector3 at, float radius, BodyPart part, int id)
+        static GameObject Part(Transform on, Vector3 at, float radius, BodyPart part, int id)
         {
             var go = new GameObject("Rip_" + part) { layer = Layers.Actor };
-            go.transform.SetParent(part == BodyPart.Nose ? Body : on, false);
+            go.transform.SetParent(on, false);
             go.transform.localPosition = at;
             var c = go.AddComponent<SphereCollider>();
             c.isTrigger = true;
@@ -221,22 +235,49 @@ namespace Boscis
             var r = go.AddComponent<RipSpot>();
             r.TargetId = id;
             r.Part = part;
+            return go;
         }
 
-        public bool Has(BodyPart p) => p == BodyPart.Nose ? Nose != null && Nose.gameObject.activeSelf : p == BodyPart.LeftArm ? !_left.Missing : !_right.Missing;
+        public bool Has(BodyPart p)
+        {
+            if (_gone[(int)p] > 0f) return false;
+            switch (p)
+            {
+                case BodyPart.Nose: return Nose != null && Has(BodyPart.Head);
+                case BodyPart.LeftHand: return Has(BodyPart.LeftArm);
+                case BodyPart.RightHand: return Has(BodyPart.RightArm);
+                default: return true;
+            }
+        }
 
         public Vector3 PartPosition(BodyPart p)
-            => p == BodyPart.Nose ? Body.TransformPoint(new Vector3(0, -0.06f, 0.15f)) : Body.TransformPoint(p == BodyPart.LeftArm ? ShoulderLeft : ShoulderRight);
+        {
+            switch (p)
+            {
+                case BodyPart.Nose: return Body.TransformPoint(new Vector3(0, -0.06f, 0.15f));
+                case BodyPart.LeftArm: return Body.TransformPoint(ShoulderLeft);
+                case BodyPart.RightArm: return Body.TransformPoint(ShoulderRight);
+                case BodyPart.LeftHand: return LeftHand.position;
+                case BodyPart.RightHand: return RightHand.position;
+                case BodyPart.Head: return Body.TransformPoint(new Vector3(0, BodySlicer.Neck, 0));
+                default: return Body.TransformPoint(new Vector3(0, BodySlicer.Waist, 0));
+            }
+        }
 
-        /// <summary>Your own part that one of your hands is touching: the other arm, or your nose.</summary>
+        /// <summary>Your own part that one of your hands is touching: the other hand, the other arm, or your nose.</summary>
         public BodyPart? OwnPartAt(Vector3 palm, bool leftHand)
         {
             var other = leftHand ? _right : _left;
-            if (!other.Missing)
+            if (Has(leftHand ? BodyPart.RightArm : BodyPart.LeftArm))
             {
                 Vector3 a = other.Lower.position, b = other.Hand.position, d = b - a;
                 float t = Mathf.Clamp01(Vector3.Dot(palm - a, d) / Mathf.Max(1e-4f, d.sqrMagnitude));
-                if ((a + d * t - palm).sqrMagnitude < 0.13f * 0.13f) return leftHand ? BodyPart.RightArm : BodyPart.LeftArm;
+                if ((a + d * t - palm).sqrMagnitude < 0.13f * 0.13f)
+                {
+                    var hand = leftHand ? BodyPart.RightHand : BodyPart.LeftHand;
+                    if (t > 0.8f && Has(hand)) return hand;
+                    return leftHand ? BodyPart.RightArm : BodyPart.LeftArm;
+                }
             }
             if (Has(BodyPart.Nose) && (PartPosition(BodyPart.Nose) - palm).sqrMagnitude < 0.12f * 0.12f) return BodyPart.Nose;
             return null;
@@ -247,35 +288,62 @@ namespace Boscis
         {
             if (!Has(p)) return;
             Vector3 at = PartPosition(p);
-            Vector3 dir = p == BodyPart.Nose ? Body.forward : p == BodyPart.LeftArm ? -Body.right : Body.right;
-            Gore.Wound(Body, at, dir, p == BodyPart.Nose ? 0.035f : 0.05f);
-            Gore.Burst(at, dir, p == BodyPart.Nose ? 45 : 70);
-            Sfx.Play(Sfx.Splat, at);
-            if (p == BodyPart.Nose) { Nose.gameObject.SetActive(false); _noseBack = growBack; }
-            else
+            Vector3 dir; float size; int blood;
+            Transform on = Body;
+            switch (p)
             {
-                var arm = p == BodyPart.LeftArm ? _left : _right;
-                arm.Missing = true;
-                arm.Grow = -growBack;
-                ShowArm(arm, false);
+                case BodyPart.Nose: dir = Body.forward; size = 0.035f; blood = 45; break;
+                case BodyPart.LeftArm: dir = -Body.right; size = 0.05f; blood = 70; break;
+                case BodyPart.RightArm: dir = Body.right; size = 0.05f; blood = 70; break;
+                case BodyPart.LeftHand:
+                case BodyPart.RightHand:
+                    on = p == BodyPart.LeftHand ? LeftHand : RightHand;
+                    dir = on.forward;
+                    at = on.position - dir * WristBack;
+                    size = 0.034f; blood = 50;
+                    break;
+                case BodyPart.Head: dir = Body.up; size = 0.06f; blood = 130; break;
+                default: dir = -Body.up; size = 0.08f; blood = 200; break;
             }
+            Gore.Wound(on, at, dir, size, p);
+            Gore.Burst(at, dir, blood);
+            Sfx.Play(Sfx.Splat, at);
+            _gone[(int)p] = growBack;
+            Refresh();
         }
 
         public void Heal()
         {
-            if (Nose != null) { Nose.gameObject.SetActive(true); Nose.localScale = Vector3.one; }
-            _noseBack = -1f;
-            foreach (var a in new[] { _left, _right }) { a.Missing = false; a.Grow = 1f; ShowArm(a, true); }
-            foreach (var w in GetComponentsInChildren<WoundTag>()) Destroy(w.gameObject);
+            for (int i = 0; i < _gone.Length; i++) _gone[i] = 0f;
+            foreach (var w in GetComponentsInChildren<WoundTag>(true)) Destroy(w.gameObject);
+            Refresh();
         }
 
-        void ShowArm(Arm a, bool on)
+        /// <summary>Shows exactly the parts that are there, for the costume that's on.</summary>
+        void Refresh()
         {
-            on &= !HideMonkey;
-            a.Upper.gameObject.SetActive(on);
-            a.Lower.gameObject.SetActive(on);
-            a.Hand.gameObject.SetActive(on || _own);
-            if (_own) foreach (var r in a.Hand.GetComponentsInChildren<Renderer>(true)) if (r.name.StartsWith("Limb") || r.name.StartsWith("Fur_Cuff") || r.name.StartsWith("Eye_Nails")) r.enabled = on;
+            bool show = !HideMonkey, head = Has(BodyPart.Head);
+            foreach (Transform t in Body)
+                if (t.name != "HitBody" && !t.name.StartsWith("Rip_") && t.GetComponent<TextMesh>() == null && t.GetComponent<BlobShadow>() == null) t.gameObject.SetActive(show);
+            if (_slicer != null) _slicer.Keep(Has(BodyPart.Half) ? -BodySlicer.All : BodySlicer.Waist, head ? BodySlicer.All : BodySlicer.Neck);
+            _hatSlot.gameObject.SetActive(show && head);
+            _faceSlot.gameObject.SetActive(show && head);
+            if (_maw != null) _maw.SetActive(show && head && _mawOpen);
+            if (Nose != null) Nose.gameObject.SetActive(Has(BodyPart.Nose) && !_mawOpen);
+            foreach (var a in new[] { _left, _right })
+            {
+                bool arm = show && Has(a.Left ? BodyPart.LeftArm : BodyPart.RightArm), hand = show && Has(a.Left ? BodyPart.LeftHand : BodyPart.RightHand);
+                a.Upper.gameObject.SetActive(arm);
+                a.Lower.gameObject.SetActive(arm);
+                a.Hand.gameObject.SetActive(arm || _own);
+                if (a.Fingers != null) foreach (var r in a.Fingers.Renderers) if (r != null) r.enabled = hand;
+                if (a.ArmSpot != null) a.ArmSpot.SetActive(arm);
+                if (a.HandSpot != null) a.HandSpot.SetActive(hand);
+            }
+            if (_noseSpot == null) return;
+            _noseSpot.SetActive(show && Has(BodyPart.Nose));
+            _headSpot.SetActive(show && head);
+            _halfSpot.SetActive(show && Has(BodyPart.Half));
         }
 
         public void Flash() { _flash = 0.25f; ApplyFur(); }
@@ -328,11 +396,8 @@ namespace Boscis
                     if (_crown != null) { _crown.transform.localScale = Vector3.one * 0.42f; Relayer(_crown); }
                 }
             }
-            bool show = !HideMonkey;
-            foreach (Transform t in Body) if (t.name != "HitBody" && !t.name.StartsWith("Rip_") && t.GetComponent<TextMesh>() == null && t.GetComponent<BlobShadow>() == null) t.gameObject.SetActive(show);
+            Refresh();
             if (_name != null) _name.gameObject.SetActive(!_dead && (_disguiseKind < 0));
-            ShowArm(_left, show && !_left.Missing);
-            ShowArm(_right, show && !_right.Missing);
             if (_hat != null) _hat.SetActive(_crown == null);
             foreach (var c in GetComponentsInChildren<Collider>(true)) if (c.isTrigger) c.enabled = !_dead;
             if (_shadow != null) _shadow.gameObject.SetActive(!_dead);
@@ -341,6 +406,7 @@ namespace Boscis
         public static readonly string[] Disguises = { "Crate", "Barrel", "Cone", "Boulder" };
 
         /// <summary>The Mimic's real face opens when it's about to bite.</summary>
+        bool _mawOpen;
         public void ShowMaw(bool on)
         {
             if (on && _maw == null)
@@ -349,14 +415,15 @@ namespace Boscis
                 Relayer(_maw);
                 Sfx.Play(Sfx.Growl, Body.position);
             }
-            if (_maw != null) _maw.SetActive(on);
-            if (Nose != null && _noseBack < 0f) Nose.gameObject.SetActive(!on);
+            if (_mawOpen == on) return;
+            _mawOpen = on;
+            Refresh();
         }
 
         // ---------------------------------------------------------------- pose
 
         /// <summary>Put the head and hands here (world space). Rotations of the hands: fingers +Z, back of the hand +Y.</summary>
-        public void Pose(Vector3 head, Quaternion headRot, Vector3 left, Quaternion leftRot, Vector3 right, Quaternion rightRot, bool leftFist, bool rightFist)
+        public void Pose(Vector3 head, Quaternion headRot, Vector3 left, Quaternion leftRot, Vector3 right, Quaternion rightRot, Curl leftFingers, Curl rightFingers)
         {
             // The body hangs under the head: it turns with it and leans a little when you look up or down.
             Vector3 f = headRot * Vector3.forward;
@@ -368,8 +435,8 @@ namespace Boscis
             Vector3 r = headRot * Vector3.right;
             float roll = Mathf.Asin(Mathf.Clamp(r.y, -1f, 1f)) * Mathf.Rad2Deg;
             Body.SetPositionAndRotation(head, yaw * Quaternion.Euler(-pitch * 0.38f, 0, roll * 0.5f));
-            Limb(_left, ShoulderLeft, left, leftRot, leftFist);
-            Limb(_right, ShoulderRight, right, rightRot, rightFist);
+            Limb(_left, ShoulderLeft, left, leftRot, leftFingers);
+            Limb(_right, ShoulderRight, right, rightRot, rightFingers);
 
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
             Vector3 v = (head - _lastHead) / dt;
@@ -385,8 +452,8 @@ namespace Boscis
         public void PoseLimp(Vector3 head, Quaternion body, Vector3 left, Vector3 right)
         {
             Body.SetPositionAndRotation(head, body);
-            Limb(_left, ShoulderLeft, left, Quaternion.LookRotation(Vector3.down, body * Vector3.left), false);
-            Limb(_right, ShoulderRight, right, Quaternion.LookRotation(Vector3.down, body * Vector3.right), false);
+            Limb(_left, ShoulderLeft, left, Quaternion.LookRotation(Vector3.down, body * Vector3.left), new Curl(0.35f, 0.3f, 0.2f));
+            Limb(_right, ShoulderRight, right, Quaternion.LookRotation(Vector3.down, body * Vector3.right), new Curl(0.35f, 0.3f, 0.2f));
         }
 
         /// <summary>Costumes stand on the floor under your head.</summary>
@@ -398,16 +465,13 @@ namespace Boscis
             t.SetPositionAndRotation(feet, yaw);
         }
 
-        void Limb(Arm a, Vector3 shoulderLocal, Vector3 palm, Quaternion rot, bool fist)
+        void Limb(Arm a, Vector3 shoulderLocal, Vector3 palm, Quaternion rot, Curl fingers)
         {
-            if (a.Missing && !_own) return;
+            bool there = Has(a.Left ? BodyPart.LeftArm : BodyPart.RightArm);
+            if (!there && !_own) return;
             a.Hand.SetPositionAndRotation(palm, rot);
-            if (a.Open != null && a.Fist != null && a.Fist.gameObject.activeSelf != fist)
-            {
-                a.Fist.gameObject.SetActive(fist);
-                a.Open.gameObject.SetActive(!fist);
-            }
-            if (a.Missing) return;
+            if (!there) return;
+            if (a.Fingers != null) a.Fingers.Set(fingers);
             Vector3 s = Body.TransformPoint(shoulderLocal);
             Vector3 w = palm - rot * Vector3.forward * WristBack * Mathf.Abs(a.Hand.lossyScale.y);
             Vector3 d = w - s;
@@ -423,6 +487,7 @@ namespace Boscis
             Vector3 elbow = (s + w) * 0.5f + pole * bend;
             Bone(a.Upper, s, elbow, 0.105f);
             Bone(a.Lower, elbow, w, 0.088f);
+            if (a.ArmSpot != null) { a.ArmSpot.transform.position = (s + elbow) * 0.5f; a.HandSpot.transform.position = palm; }
         }
 
         static void Bone(Transform t, Vector3 from, Vector3 to, float thick)
@@ -438,33 +503,33 @@ namespace Boscis
         void Update()
         {
             if (_flash > 0f) { _flash -= Time.deltaTime; ApplyFur(); }
-            if (_noseBack > 0f)
+            bool grew = false;
+            for (int i = 0; i < _gone.Length; i++)
             {
-                _noseBack -= Time.deltaTime;
-                if (_noseBack <= 0f) { _noseBack = -1f; Nose.gameObject.SetActive(!HideMonkey); ClearWounds(); }
+                if (_gone[i] <= 0f) continue;
+                _gone[i] -= Time.deltaTime;
+                if (_gone[i] > 0f) continue;
+                _gone[i] = 0f;
+                grew = true;
+                // A new arm comes with a new hand, a new head with a new nose.
+                if (i == (int)BodyPart.LeftArm) _gone[(int)BodyPart.LeftHand] = 0f;
+                if (i == (int)BodyPart.RightArm) _gone[(int)BodyPart.RightHand] = 0f;
+                if (i == (int)BodyPart.Head) _gone[(int)BodyPart.Nose] = 0f;
             }
-            foreach (var a in new[] { _left, _right })
-            {
-                if (!a.Missing) continue;
-                a.Grow += Time.deltaTime;
-                if (a.Grow < 0f) continue;
-                a.Missing = false;
-                a.Grow = 1f;
-                ShowArm(a, true);
-                ClearWounds();
-            }
+            if (!grew) return;
+            foreach (var w in GetComponentsInChildren<WoundTag>(true)) if (_gone[(int)w.Part] <= 0f) Destroy(w.gameObject);
+            Refresh();
         }
 
-        void ClearWounds() { foreach (var w in GetComponentsInChildren<WoundTag>()) Destroy(w.gameObject); }
         void OnDestroy() { if (Fur != null) Destroy(Fur); }
     }
 
     /// <summary>Marks a collider that bullets and punches can hit.</summary>
     public class Hitbox : MonoBehaviour { public int TargetId = -1; }
 
-    /// <summary>A nose or arm you can grab and tear off.</summary>
+    /// <summary>A nose, limb, head or half a monkey: grab it and tear it off.</summary>
     public class RipSpot : MonoBehaviour { public int TargetId = -1; public BodyPart Part; }
 
     /// <summary>Marks blood/stump pieces so they can be cleaned up when the part grows back.</summary>
-    public class WoundTag : MonoBehaviour { }
+    public class WoundTag : MonoBehaviour { public BodyPart Part; }
 }

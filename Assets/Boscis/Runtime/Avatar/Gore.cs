@@ -65,7 +65,7 @@ namespace Boscis
         }
 
         /// <summary>The stump left where a part was torn off: torn flesh, a bit of bone, wet blood.</summary>
-        public static void Wound(Transform parent, Vector3 pos, Vector3 outward, float size)
+        public static void Wound(Transform parent, Vector3 pos, Vector3 outward, float size, BodyPart part = BodyPart.Nose)
         {
             if (!Save.Gore || parent == null) return;
             var root = new GameObject("Wound").transform;
@@ -73,7 +73,7 @@ namespace Boscis
             root.position = pos;
             root.rotation = Quaternion.LookRotation(outward);
             root.gameObject.layer = parent.gameObject.layer;
-            root.gameObject.AddComponent<WoundTag>();
+            root.gameObject.AddComponent<WoundTag>().Part = part;
             Part(root, PrimitiveType.Sphere, Vector3.zero, new Vector3(1.1f, 1.1f, 0.55f) * size * 2f, "Flesh");
             Part(root, PrimitiveType.Sphere, new Vector3(0, 0, size * 0.25f), new Vector3(0.9f, 0.9f, 0.4f) * size * 2f, "BloodFresh");
             Part(root, PrimitiveType.Cylinder, new Vector3(size * 0.15f, size * 0.1f, size * 0.45f), new Vector3(0.35f, 0.35f, 0.35f) * size, "Bone")

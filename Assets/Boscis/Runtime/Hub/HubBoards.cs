@@ -6,19 +6,19 @@ namespace Boscis
 {
     /// <summary>
     /// Everything you can press in the Hub: pick a mode and a map and START, story, your monster and ability, daily quests,
-    /// settings, shop and the lab. In a public room the map board becomes the vote.
+    /// settings and the secret admin room (the shop is in Shop.cs). In a public room the map board becomes the vote.
     /// </summary>
     public class HubBoards : MonoBehaviour
     {
         static GameMode _mode = GameMode.BotIsMonster; // remembered between rounds
         static string _map = "";                       // "" = surprise me
-        WorldBoard _modes, _maps, _play, _story, _settings, _shop, _mods, _vip, _keypadBoard, _quests, _abilities, _monsters;
-        TextMesh _playStatus, _shopBananas, _keypadDisplay;
+        WorldBoard _modes, _maps, _play, _story, _settings, _mods, _vip, _keypadBoard, _quests, _abilities, _monsters;
+        TextMesh _playStatus, _keypadDisplay;
         Keypad _keypad;
         Transform _labDoor;
         Vector3 _doorClosed;
         static bool _doorOpen;
-        string _vote = "", _voteShown = "", _questsShown = "";
+        string _vote = "", _voteShown = "", _questsShown = "", _picksShown = "";
         bool _wasPublic;
         float _refresh;
         static readonly Color Soft = new Color(0.85f, 0.9f, 1f);
@@ -46,10 +46,10 @@ namespace Boscis
             _abilities = WorldBoard.Create(s["abilities"], new Vector2(4.2f, 2.8f), "YOUR ABILITY", true, transform);
             _quests = WorldBoard.Create(s["quests"], new Vector2(4.2f, 2.8f), "DAILY QUESTS", true, transform);
             _settings = WorldBoard.Create(s["settings"], new Vector2(4.6f, 2.8f), "SETTINGS + ABOUT", true, transform);
-            _shop = WorldBoard.Create(s["shop"], new Vector2(4.6f, 3.4f), "SHOP", true, transform);
-            _mods = WorldBoard.Create(s["mods"], new Vector2(3.6f, 3.0f), "MOD MENU", true, transform);
+            Shop.Build(map, transform);
+            _mods = WorldBoard.Create(s["mods"], new Vector2(3.6f, 3.4f), "ADMIN", true, transform);
             _vip = WorldBoard.Create(s["vip"], new Vector2(2.6f, 1.6f), "VIP", true, transform);
-            _keypadBoard = WorldBoard.Create(s["keypad"], new Vector2(0.9f, 1.35f), "LAB", true, transform);
+            _keypadBoard = WorldBoard.Create(s["keypad"], new Vector2(0.9f, 1.35f), "STAFF", true, transform);
             _keypadBoard.Title.characterSize *= 0.7f;
 
             BuildModes();
@@ -60,8 +60,7 @@ namespace Boscis
             BuildAbilities();
             BuildQuests();
             BuildSettings();
-            BuildShop();
-            BuildLab(s["labdoor"]);
+            BuildLab(s["labdoor"], ((HubMap)map).BadgeSpot);
         }
 
         // ------------------------------------------------------------ modes / maps / play
@@ -161,41 +160,43 @@ namespace Boscis
         void BuildMonsters()
         {
             _monsters.Clear();
+            var p = Save.Profile;
             for (int i = 0; i < Monsters.Pickable.Length; i++)
             {
                 var info = Monsters.Get(Monsters.Pickable[i]);
-                _monsters.AddButton(info.Name, new Vector2(i % 2 == 0 ? -0.86f : 0.86f, 0.86f - (i / 2) * 0.42f), new Vector2(1.62f, 0.34f), () =>
+                bool has = p.Has(info.Kind);
+                _monsters.AddButton(info.Name + (has ? "" : "  (shop)"), new Vector2(i % 2 == 0 ? -0.86f : 0.86f, 0.86f - (i / 2) * 0.42f), new Vector2(1.62f, 0.34f), () =>
                 {
-                    Save.Data.Monster = (int)info.Kind;
-                    Save.Profile.Touch();
+                    if (!p.Has(info.Kind)) { G.ShowHud($"Locked: {ShopCatalog.For(info.Kind).Price} coins in the shop.\nFollow the yellow line!", 2.5f); return; }
+                    p.Data.Monster = (int)info.Kind;
+                    p.Touch();
                     G.SendPicks();
-                    BuildMonsters();
-                }).SetStyle(Save.Data.Monster == (int)info.Kind ? "ButtonOn" : "Button");
+                }).SetStyle(!has ? "ButtonOff" : p.Data.Monster == (int)info.Kind ? "ButtonOn" : "Button");
             }
-            _monsters.ContentLabel(Monsters.Get((MonsterKind)Save.Data.Monster).Tip + "\n(for Be the Monster and Sandbox)", new Vector2(0, -1.05f), 0.075f, Soft);
+            _monsters.ContentLabel(Monsters.Get((MonsterKind)p.Data.Monster).Tip + "\n(for Be the Monster and Sandbox)", new Vector2(0, -1.05f), 0.075f, Soft);
         }
 
         void BuildAbilities()
         {
             _abilities.Clear();
-            int level = Mining.Level(Save.Data.MiningXp);
+            var p = Save.Profile;
             string[] what = { "6 seconds of a gun that shoots bananas", "Sends the next hit straight back", "4 seconds of being way too fast", "4 seconds of punches that send people flying" };
             for (int i = 0; i < Abilities.All.Length; i++)
             {
                 var a = Abilities.All[i];
-                bool has = Abilities.Unlocked(a, level);
+                bool has = p.Has(a);
+                var item = ShopCatalog.For(a);
                 float y = 0.72f - i * 0.46f;
                 _abilities.AddButton(Abilities.Name(a), new Vector2(-1.15f, y), new Vector2(1.6f, 0.36f), () =>
                 {
-                    if (!has) { G.ShowHud($"Reach mining level {Abilities.UnlockLevel(a)} to unlock it", 2f); return; }
-                    Save.Data.Ability = (int)a;
-                    Save.Profile.Touch();
+                    if (!p.Has(a)) { G.ShowHud($"Locked: {item.Price} coins in the shop.\nFollow the yellow line!", 2.5f); return; }
+                    p.Data.Ability = (int)a;
+                    p.Touch();
                     G.SendPicks();
-                    BuildAbilities();
-                }).SetStyle(!has ? "ButtonOff" : Save.Data.Ability == (int)a ? "ButtonOn" : "Button");
-                _abilities.ContentLabel(has ? what[i] : $"Unlocks at mining level {Abilities.UnlockLevel(a)}", new Vector2(0.88f, y), 0.066f, has ? Color.white : new Color(0.6f, 0.62f, 0.68f));
+                }).SetStyle(!has ? "ButtonOff" : p.Data.Ability == (int)a ? "ButtonOn" : "Button");
+                _abilities.ContentLabel(has ? what[i] : $"In the shop: {item.Price} coins", new Vector2(0.88f, y), 0.066f, has ? Color.white : new Color(0.6f, 0.62f, 0.68f));
             }
-            _abilities.ContentLabel($"Your mining level: {level}.  Use it in PvP, Waves and King of the Hill.\nKill with it for a finisher!", new Vector2(0, -1.12f), 0.07f, Gold);
+            _abilities.ContentLabel("Use it in PvP, Waves and King of the Hill.\nKill with it for a finisher!", new Vector2(0, -1.12f), 0.07f, Gold);
         }
 
         void BuildQuests()
@@ -207,20 +208,25 @@ namespace Boscis
                 int index = i, got = Save.Data.QuestProgress[i];
                 var q = list[i];
                 bool done = got >= q.Goal, claimed = Save.Data.QuestClaimed[i];
-                float y = 0.62f - i * 0.6f;
-                _quests.ContentLabel(q.Text, new Vector2(-0.55f, y + 0.1f), 0.095f, Color.white);
-                _quests.ContentLabel($"{got} / {q.Goal}", new Vector2(-0.55f, y - 0.11f), 0.08f, done ? new Color(0.5f, 1f, 0.6f) : Soft);
-                _quests.AddButton(claimed ? "DONE" : done ? $"GET {q.Reward}" : $"{q.Reward}", new Vector2(1.45f, y), new Vector2(1f, 0.38f), () =>
+                float y = 0.7f - i * 0.55f;
+                _quests.ContentLabel(q.Text, new Vector2(-0.6f, y + 0.09f), 0.09f, Color.white);
+                _quests.ContentLabel($"{got} / {q.Goal}     {q.Reward} coins + {Levels.QuestXp} XP", new Vector2(-0.6f, y - 0.11f), 0.07f, done ? new Color(0.5f, 1f, 0.6f) : Soft);
+                _quests.AddButton(claimed ? "DONE" : done ? "CLAIM" : "NOT YET", new Vector2(1.45f, y), new Vector2(1f, 0.36f), () =>
                 {
-                    int n = Save.Profile.ClaimQuest(Game.Today, index);
-                    if (n > 0) { Sfx.Play(Sfx.Coin, transform.position); G.ShowHud($"+{n} bananas!", 2f); BuildShop(); }
-                    BuildQuests();
+                    int before = Save.Profile.Level, n = Save.Profile.ClaimQuest(Game.Today, index);
+                    if (n <= 0) return;
+                    bool up = Save.Profile.Level > before;
+                    Sfx.Play(up ? Sfx.Win : Sfx.Coin, _quests.transform.position);
+                    G.ShowHud($"+{n} coins, +{Levels.QuestXp} XP" + (up ? $"\nLEVEL {Save.Profile.Level}!" : ""), 2.5f);
                 }).SetStyle(claimed ? "ButtonOff" : done ? "Yellow" : "Button");
             }
-            _quests.ContentLabel("New ones every day. Rewards in bananas.", new Vector2(0, -1.18f), 0.055f, Gold);
+            var p = Save.Profile;
+            int from = Levels.XpFor(p.Level), to = Levels.XpFor(p.Level + 1);
+            _quests.ContentLabel(p.Level >= Levels.Max ? $"LEVEL {p.Level}" : $"LEVEL {p.Level}     {p.Data.Xp - from} / {to - from} XP", new Vector2(0, -0.92f), 0.1f, Gold);
+            _quests.ContentLabel("New quests every day. You can buy levels in the shop too.", new Vector2(0, -1.18f), 0.055f, Soft);
         }
 
-        string QuestKey() => string.Join(",", Save.Profile.TodaysQuests(Game.Today).Select((q, i) => Save.Data.QuestProgress[i] + (Save.Data.QuestClaimed[i] ? "x" : "")).ToArray());
+        string QuestKey() => string.Join(",", Save.Profile.TodaysQuests(Game.Today).Select((q, i) => Save.Data.QuestProgress[i] + (Save.Data.QuestClaimed[i] ? "x" : "")).ToArray()) + "|" + Save.Data.Xp;
 
         // ------------------------------------------------------------ settings / about
 
@@ -232,16 +238,15 @@ namespace Boscis
             Option(1, "Shadows", d.Shadows, () => d.Shadows = !d.Shadows);
             Option(2, "Voice chat", d.Voice, () => d.Voice = !d.Voice);
             Option(3, "Snap turning (VR)", d.SnapTurn, () => d.SnapTurn = !d.SnapTurn);
-            Option(4, "Long arms (VR)", d.LongArms, () => d.LongArms = !d.LongArms);
-            Option(5, "Mimic can copy my voice", d.MimicVoice, () => d.MimicVoice = !d.MimicVoice);
-            Option(6, "Rip my own limbs", d.SelfRip, () => d.SelfRip = !d.SelfRip);
+            Option(4, "Mimic can copy my voice", d.MimicVoice, () => d.MimicVoice = !d.MimicVoice);
+            Option(5, "Rip my own limbs", d.SelfRip, () => d.SelfRip = !d.SelfRip);
             if (d.SelfRip)
-                _settings.ContentLabel(G.Player.InVR ? "Grab your other arm (or your nose) and squeeze. It grows back." : Controls.Phone ? "Press RIP. It grows back." : "Press X. It grows back.", new Vector2(0.75f, 0.03f), 0.06f, Soft);
+                _settings.ContentLabel(G.Player.InVR ? "Grab your nose, hand or arm with your other hand and pull. It grows back." : Controls.Phone ? "Press RIP. It grows back." : "Press X. It grows back.", new Vector2(0, 0.08f), 0.06f, Soft);
             _settings.ContentLabel("Boscis v" + Application.version + "   " + Save.Credits, new Vector2(0, -0.3f), 0.07f, Gold);
             _settings.ContentLabel(
-                G.Player.InVR ? "Push the ground with your hands. Squeeze grip to grab, trigger to use.\nB next tool, A ability, Y spawn menu. Hold X to go back to the hub.\nRight stick turns. The mirror in the shop shows your monkey."
-                : Controls.Phone ? "Left thumb walks, right thumb looks. Tap a button to press it.\nUSE hits and shoots, GRAB picks up and throws."
-                : "WASD move, mouse look, Space jump (against a wall: climb), Shift run\nClick or E use, right-click or F grab and throw, Q ability, Tab spawn menu\n1 hands  2 pickaxe or gun  3 spawn gun  R next, H hub, Esc frees the mouse",
+                G.Player.InVR ? "Push the ground with your hands. Grip grabs, trigger uses, A is your ability.\nHip and shoulders: your slots. Squeeze there to take something out, let go to put it back.\nPoint at a button and pull the trigger, or poke it. Y spawn menu, hold X for the hub.\nCars: grab the wheel, right trigger drives, left trigger brakes, B gets out."
+                : Controls.Phone ? "Left thumb walks, right thumb looks. Tap a button to press it.\nUSE hits and shoots, GRAB picks up, throws, rips and gets in cars.\nTOOL switches what's in your hand."
+                : "WASD move, mouse look, Space jump (against a wall: climb), Shift run\nClick or E use, right-click or F grab and throw, Q ability, Tab spawn menu\n1-4 take out or put away  R next, F at a car: get in or out\nF at somebody: rip that bit off. H hub, Esc frees the mouse",
                 new Vector2(0, -0.82f), 0.08f, Soft);
         }
 
@@ -256,49 +261,9 @@ namespace Boscis
             }).SetStyle(on ? "ButtonOn" : "ButtonOff");
         }
 
-        // ------------------------------------------------------------ shop
-
-        void BuildShop()
-        {
-            _shop.Clear();
-            _shopBananas = _shop.ContentLabel("", new Vector2(0, 1.25f - 0.32f), 0.09f, Gold);
-            var items = ShopCatalog.All;
-            for (int i = 0; i < items.Count; i++)
-            {
-                var item = items[i];
-                float y = 0.62f - i * 0.36f;
-                _shop.ContentLabel($"{item.Name}{(item.VipOnly ? " (VIP)" : "")}", new Vector2(-1.3f, y), 0.07f, Color.white);
-                bool owned = Save.Profile.Owns(item.Id);
-                bool equipped = Save.Data.Hat == item.Id || Save.Data.Face == item.Id;
-                string label = owned ? (equipped ? "TAKE OFF" : "WEAR") : $"BUY {item.Price}";
-                var b = _shop.AddButton(label, new Vector2(1.2f, y), new Vector2(1.5f, 0.3f), () => ShopPress(item));
-                b.SetStyle(owned ? (equipped ? "ButtonOn" : "Button") : Save.Data.Bananas >= item.Price ? "Yellow" : "ButtonOff");
-            }
-            _shop.ContentLabel("Earn bananas: win rounds, daily quests, story, the mine", new Vector2(0, -1.5f), 0.06f, Soft);
-            UpdateBananas();
-        }
-
-        void ShopPress(ShopItem item)
-        {
-            if (Save.Profile.Owns(item.Id)) Save.Profile.ToggleEquip(item.Id);
-            else
-            {
-                var r = Save.Profile.Buy(item.Id);
-                switch (r)
-                {
-                    case BuyResult.Bought: Sfx.Play(Sfx.Coin, transform.position); Save.Profile.ToggleEquip(item.Id); Game.Instance.ShowHud("Bought " + item.Name + "!", 2f); break;
-                    case BuyResult.NotEnoughBananas: Game.Instance.ShowHud("Not enough bananas", 1.5f); break;
-                    case BuyResult.VipOnly: Game.Instance.ShowHud("VIP only - find the lab...", 2f); break;
-                }
-            }
-            BuildShop();
-        }
-
-        void UpdateBananas() { if (_shopBananas != null) _shopBananas.text = "Bananas: " + Save.Data.Bananas; }
-
         // ------------------------------------------------------------ lab: keypad door, mods, VIP
 
-        void BuildLab(Pose doorSpot)
+        void BuildLab(Pose doorSpot, Vector3 badgeSpot)
         {
             _keypad = new Keypad(Save.LabCode);
             if (_doorOpen) foreach (char c in Save.LabCode) _keypad.Press(c); // stays open once you've cracked it
@@ -315,7 +280,7 @@ namespace Boscis
             KeypadShow();
 
             // The door: a sliding metal slab that blocks the doorway until the code is right.
-            var door = Make.Box(transform, "LabDoor", doorSpot.position, new Vector3(0.2f, 2.5f, 2.5f), "Metal");
+            var door = Make.Box(transform, "LabDoor", doorSpot.position, new Vector3(0.2f, 2.5f, 2.2f), "HullDark");
             door.transform.rotation = Quaternion.identity;
             _labDoor = door.transform;
             _doorClosed = door.transform.position;
@@ -329,13 +294,12 @@ namespace Boscis
                 Save.Profile.SetVip(true);
                 Sfx.Play(Sfx.Coin, transform.position);
                 Game.Instance.ShowHud("You're VIP now! Gold badge + Gold Crown in the shop", 3f);
-                BuildShop();
             }).SetStyle("Yellow");
             _vip.ContentLabel("Anyone who gets in here can take it", new Vector2(0, -0.45f), 0.06f, Soft);
             var badge = Make.Model("VipBadge", transform);
             if (badge != null)
             {
-                badge.transform.position = new Vector3(20f, 1.3f, 15f);
+                badge.transform.position = badgeSpot;
                 badge.transform.localScale = Vector3.one * 4f;
                 badge.AddComponent<Spinner>().Target = badge.transform;
             }
@@ -347,7 +311,7 @@ namespace Boscis
             {
                 _doorOpen = true;
                 Sfx.Play(Sfx.Door, _doorClosed);
-                Game.Instance.ShowHud("Lab unlocked!", 2f);
+                Game.Instance.ShowHud("You're in the admin room now.\nDon't tell anybody", 3f);
             }
             KeypadShow();
         }
@@ -357,20 +321,27 @@ namespace Boscis
         void BuildMods()
         {
             _mods.Clear();
-            Toggle("FLY", -0.85f, 0.85f, () => Mods.Fly, v => Mods.Fly = v);
-            Toggle("SPEED", 0.85f, 0.85f, () => Mods.Speed, v => Mods.Speed = v);
-            Toggle("LOW GRAVITY", -0.85f, 0.4f, () => Mods.LowGravity, v => Mods.LowGravity = v);
-            Toggle("CAN'T BE CAUGHT", 0.85f, 0.4f, () => Mods.Invincible, v => Mods.Invincible = v);
-            _mods.AddButton("+1000 BANANAS", new Vector2(-0.85f, -0.05f), new Vector2(1.6f, 0.34f), () => { Save.Profile.AddBananas(1000); BuildShop(); Game.Instance.ShowHud("+1000 bananas", 1.5f); }).SetStyle("Yellow");
-            _mods.AddButton("UNLOCK STORY", new Vector2(0.85f, -0.05f), new Vector2(1.6f, 0.34f), () => { Save.Profile.UnlockAllStory(); BuildStory(); Game.Instance.ShowHud("All story levels unlocked", 1.5f); });
-            _mods.AddButton("SPAWN BRUTE", new Vector2(-0.85f, -0.5f), new Vector2(1.6f, 0.34f), () =>
+            _mods.AddButton("UNLOCK EVERYTHING", new Vector2(0, 1.08f), new Vector2(3.3f, 0.42f), () =>
+            {
+                Save.Profile.UnlockAll();
+                BuildStory();
+                Sfx.Play(Sfx.Win, _mods.transform.position);
+                G.ShowHud("Everything is yours: the whole shop,\nevery story level, level 50, VIP", 3.5f);
+            }).SetStyle("Yellow");
+            Toggle("FLY", -0.85f, 0.62f, () => Mods.Fly, v => Mods.Fly = v);
+            Toggle("SPEED", 0.85f, 0.62f, () => Mods.Speed, v => Mods.Speed = v);
+            Toggle("LOW GRAVITY", -0.85f, 0.2f, () => Mods.LowGravity, v => Mods.LowGravity = v);
+            Toggle("CAN'T BE CAUGHT", 0.85f, 0.2f, () => Mods.Invincible, v => Mods.Invincible = v);
+            Toggle("LONG ARMS (VR)", -0.85f, -0.22f, () => Save.Data.LongArms, v => { Save.Data.LongArms = v; Save.Profile.Touch(); });
+            _mods.AddButton("+1000 COINS", new Vector2(0.85f, -0.22f), new Vector2(1.6f, 0.34f), () => { Save.Profile.AddBananas(1000); Sfx.Play(Sfx.Coin, _mods.transform.position); G.ShowHud("+1000 coins", 1.5f); }).SetStyle("Yellow");
+            _mods.AddButton("SPAWN BRUTE", new Vector2(-0.85f, -0.64f), new Vector2(1.6f, 0.34f), () =>
             {
                 if (!G.IsHost) { G.ShowHud("Only the host can do that", 1.5f); return; }
                 G.Do(new NetAct { Kind = ActKind.Spawn, A = (int)MonsterKind.Brute, P = Num.N(new Vector3(0, 0, 8f)) });
-                G.ShowHud("A Brute appeared in the plaza!", 2f);
+                G.ShowHud("A Brute is loose in the hall!", 2f);
             }).SetStyle("ButtonRed");
-            _mods.AddButton("ALL MODS OFF", new Vector2(0.85f, -0.5f), new Vector2(1.6f, 0.34f), () => { Mods.Reset(); BuildMods(); }).SetStyle("ButtonOff");
-            _mods.ContentLabel("Mods stay on until you turn them off", new Vector2(0, -1.05f), 0.06f, Soft);
+            _mods.AddButton("ALL MODS OFF", new Vector2(0.85f, -0.64f), new Vector2(1.6f, 0.34f), () => { Mods.Reset(); Save.Data.LongArms = false; Save.Profile.Touch(); BuildMods(); }).SetStyle("ButtonOff");
+            _mods.ContentLabel("Mods stay on until you turn them off", new Vector2(0, -1.15f), 0.06f, Soft);
         }
 
         void Toggle(string name, float x, float y, System.Func<bool> get, System.Action<bool> set)
@@ -390,9 +361,10 @@ namespace Boscis
             _refresh -= Time.deltaTime;
             if (_refresh > 0f) return;
             _refresh = 0.25f;
-            UpdateBananas();
             string votes = Public ? string.Join("|", G.Round.Options.ToArray()) + _vote : "";
             if (votes != _voteShown || _wasPublic != Public) { _voteShown = votes; BuildMaps(); }
+            string picks = Save.Data.Owned.Count + "|" + Save.Data.Ability + "|" + Save.Data.Monster;
+            if (picks != _picksShown) { _picksShown = picks; BuildMonsters(); BuildAbilities(); }
             string quests = QuestKey();
             if (quests != _questsShown) { _questsShown = quests; BuildQuests(); }
             if (_playStatus == null) return;

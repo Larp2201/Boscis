@@ -31,6 +31,8 @@ namespace Boscis
         public bool Frozen { get; set; }
         public WeaponId Weapon;
         public float SpeedScale = 1f;
+        /// <summary>Its gun, as long as it still has a hand to hold it.</summary>
+        Weapon Armed => Actor.Avatar != null && !Actor.Avatar.Has(BodyPart.RightHand) ? null : Weapons.Get(Weapon);
 
         /// <summary>Run away from here.</summary>
         public Vector3? Threat;
@@ -131,7 +133,7 @@ namespace Boscis
             float dist = d.magnitude;
             d.y = 0;
             bool see = !Physics.Linecast(Actor.Head, Foe.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
-            var w = Weapons.Get(Weapon);
+            var w = Armed;
             float want = w == null ? 0.9f : w.Id == WeaponId.Shotgun ? 4f : w.Id == WeaponId.Sniper ? 14f : 7f;
             if (_repath <= 0f && Ready)
             {
@@ -165,7 +167,7 @@ namespace Boscis
         /// <summary>Shoot at a monster (waves).</summary>
         public void Shoot(MonsterBot at)
         {
-            var w = Weapons.Get(Weapon);
+            var w = Armed;
             if (at == null || w == null || _ragdoll != null || Frozen || _shoot > 0f) return;
             Vector3 c = at.transform.position + Vector3.up * 0.9f, d = c - Actor.Head;
             if (d.magnitude > w.Range || Physics.Linecast(Actor.Head, c, Layers.WorldMask, QueryTriggerInteraction.Ignore)) return;

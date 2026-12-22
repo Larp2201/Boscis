@@ -403,7 +403,8 @@ namespace Boscis
                         if (_t > 2.7f) _v.LosePart(BodyPart.Nose, 99f);
                         if (_t > 2.95f) _v.LosePart(BodyPart.LeftArm, 99f);
                         if (_t > 3.2f) _v.LosePart(BodyPart.RightArm, 99f);
-                        if (_t > 3.45f) Pop(new Vector3(0.9f, 0.5f, 0));
+                        if (_t > 3.45f) _v.LosePart(BodyPart.Half, 99f);
+                        if (_t > 3.8f) Pop(new Vector3(0.9f, 0.5f, 0));
                     }
                     break;
                 default: // super strength: over the head, once round, and into orbit

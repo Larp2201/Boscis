@@ -25,8 +25,9 @@ namespace Boscis
                 case ActKind.Ripped:
                 {
                     var av = g.AvatarOf(a.A);
-                    if (av != null) av.LosePart((BodyPart)a.B);
-                    if (a.A == g.MyId) g.ShowHud(a.B == 0 ? "MY NOSE!!" : "MY ARM!!", 2f);
+                    var part = (BodyPart)Mathf.Clamp(a.B, 0, 6);
+                    if (av != null) av.LosePart(part);
+                    if (a.A == g.MyId) { g.ShowHud(part == BodyPart.Half ? "YOU GOT RIPPED IN TWO!" : part == BodyPart.Head ? "MY HEAD!!" : part == BodyPart.Nose ? "MY NOSE!!" : part == BodyPart.LeftHand || part == BodyPart.RightHand ? "MY HAND!!" : "MY ARM!!", 2f); g.Player.Buzz(1f, 0.3f); }
                     break;
                 }
                 case ActKind.Finisher: FinisherStage.Play(a.A, a.B, (Ability)(int)a.F); break;

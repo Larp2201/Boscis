@@ -12,7 +12,7 @@ fi
 REFS=$(for d in "$OUT"/ue/lib/net45/*.dll; do printf -- '-r:%s ' "$d"; done)
 rm -rf "$OUT/src"; mkdir -p "$OUT/src"; cp -r Assets/Boscis/Core Assets/Boscis/Runtime tools/typecheck/Stubs.cs "$OUT/src/"
 # Unity 6 names -> 2021 names
-find "$OUT/src" -name '*.cs' -print0 | xargs -0 sed -i -E 's/\blinearVelocity\b/velocity/g; s/\blinearDamping\b/drag/g; s/\bangularDamping\b/angularDrag/g; s/\bPhysicsMaterial\b/PhysicMaterial/g; s/\bPhysicsMaterialCombine\b/PhysicMaterialCombine/g'
+find "$OUT/src" -name '*.cs' -print0 | xargs -0 sed -i -E 's/\blinearVelocity\b/velocity/g; s/\S+\.automaticCenterOfMass = \w+;//; s/\blinearDamping\b/drag/g; s/\bangularDamping\b/angularDrag/g; s/\bPhysicsMaterial\b/PhysicMaterial/g; s/\bPhysicsMaterialCombine\b/PhysicMaterialCombine/g'
 SRC=$(find "$OUT/src" -name '*.cs')
 for D in "UNITY_ANDROID;BOSCIS_WEBRTC;ENABLE_LEGACY_INPUT_MANAGER" "UNITY_WEBGL;ENABLE_LEGACY_INPUT_MANAGER"; do
   echo "== $D"

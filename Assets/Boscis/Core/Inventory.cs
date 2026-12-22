@@ -9,14 +9,14 @@ namespace Boscis.Core
     public struct Pocket : IEquatable<Pocket>
     {
         public PocketKind Kind;
-        public byte Variant;      // WeaponId, prop number or body part
-        public Pocket(PocketKind kind, int variant = 0) { Kind = kind; Variant = (byte)variant; }
+        public ushort Variant;    // WeaponId, prop number or body part
+        public Pocket(PocketKind kind, int variant = 0) { Kind = kind; Variant = (ushort)variant; }
         public bool Empty => Kind == PocketKind.Empty;
         /// <summary>Guns and tools belong to their slot: let go and they jump back in. Loose things really leave it.</summary>
         public bool Tool => Kind == PocketKind.Gun || Kind == PocketKind.SpawnGun || Kind == PocketKind.Pickaxe;
         public bool Equals(Pocket o) => Kind == o.Kind && Variant == o.Variant;
         public override bool Equals(object o) => o is Pocket && Equals((Pocket)o);
-        public override int GetHashCode() => (int)Kind * 256 + Variant;
+        public override int GetHashCode() => (int)Kind * 65536 + Variant;
     }
 
     /// <summary>
@@ -108,6 +108,13 @@ namespace Boscis.Core
         {
             for (int i = Out + 1; i < _slots.Length; i++) if (_slots[i].Tool) return i;
             return -1;
+        }
+
+        /// <summary>Only the guns go: your spawn gun and pickaxe stay.</summary>
+        public void ClearGuns()
+        {
+            for (int i = 0; i < _slots.Length; i++)
+                if (_slots[i].Kind == PocketKind.Gun) { _slots[i] = default(Pocket); if (Out == i) Out = -1; }
         }
 
         /// <summary>Everything that isn't a loose thing goes (a new round hands out new guns).</summary>

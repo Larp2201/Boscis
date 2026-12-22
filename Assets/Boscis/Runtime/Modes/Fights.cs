@@ -16,11 +16,18 @@ namespace Boscis
 
         protected override void Setup()
         {
-            Info.Goal = $"First to {Goal}. You get a new gun every life.";
+            Info.Goal = $"First to {Goal}. You get two new guns every life.";
             foreach (var a in Actors) { Arm(a); a.Hud("PVP\nA / Q: your ability. Get a kill with it for a finisher!", 5f); }
         }
 
-        void Arm(Actor a) => a.Give(Guns[Rng.Next(Guns.Length)], true);
+        /// <summary>Two different guns: one in your hand, one on your hip.</summary>
+        void Arm(Actor a)
+        {
+            int first = Rng.Next(Guns.Length);
+            a.Give(WeaponId.None, true);
+            a.Give(Guns[first], true);
+            a.Also(Guns[(first + 1 + Rng.Next(Guns.Length - 1)) % Guns.Length]);
+        }
 
         protected override void Tick(float dt)
         {

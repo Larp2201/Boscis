@@ -41,12 +41,22 @@ namespace Boscis
         public Vector3 HeadPosition => Camera.transform.position;
         public Vector3 BodyPosition => Camera.transform.position + Vector3.down * 0.32f;
         public Vector3 HandVelocity(bool left) => left ? LeftGrab.Velocity : RightGrab.Velocity;
+        /// <summary>The car you're in and your seat; the first seat drives.</summary>
+        public Car Car { get; private set; }
+        public bool Driving => Car != null;
+        int _seat;
+        float _rideYaw, _wheel, _steerSent;
+        Vector3 _rideHead, _steered = Vector3.one * 9f;
+        Vector3? _gripL, _gripR;
+        readonly ButtonEdge _out = new ButtonEdge();
+        public Curl LeftCurl { get; private set; }
+        public Curl RightCurl { get; private set; }
         public bool LeftFist { get; private set; }
         public bool RightFist { get; private set; }
 
         /// <summary>What you're aiming at: from your eyes on PC and phone, along the gun in VR.</summary>
         public Ray AimRay => InVR
-            ? new Ray(RightHandVisual.position + _tracking.rotation * XRInputs.AimRotation(XRNode.RightHand) * new Vector3(0, 0.05f, 0.1f), _tracking.rotation * XRInputs.AimRotation(XRNode.RightHand) * Vector3.forward)
+            ? new Ray((Tools.Left ? LeftHandVisual : RightHandVisual).position + _tracking.rotation * XRInputs.AimRotation(Tools.Node) * new Vector3(0, 0.05f, 0.1f), _tracking.rotation * XRInputs.AimRotation(Tools.Node) * Vector3.forward)
             : new Ray(Camera.transform.position, Camera.transform.forward);
 
         const float DesktopEye = 0.95f;       // monkey-height eyes on PC
@@ -62,7 +72,7 @@ namespace Boscis
         float _pitch, _punch, _jumpCooldown, _punchReady;
         readonly ButtonEdge _abilityButton = new ButtonEdge();
         Quaternion _leftLay = Quaternion.identity, _rightLay = Quaternion.identity;
-        TextMesh _crosshair;
+        TextMesh _crosshair, _hint;
 
         public static PlayerRig Create(Vector3 feet, float yaw)
         {
@@ -123,6 +133,9 @@ namespace Boscis
             _crosshair = Make.Text(_head, "+", new Vector3(0, 0, 0.6f), 0.025f, new Color(1, 1, 1, 0.85f));
             _crosshair.gameObject.layer = Layers.HudOnly;
             Make.AlwaysOnTop(_crosshair);
+            _hint = Make.Text(_head, "", new Vector3(0, -0.045f, 0.6f), 0.013f, new Color(1, 1, 1, 0.9f));
+            _hint.gameObject.layer = Layers.HudOnly;
+            Make.AlwaysOnTop(_hint);
             ApplyLook();
             Save.Profile.Changed += ApplyLook;
             Application.onBeforeRender += JustBeforeDrawing;
@@ -172,12 +185,15 @@ namespace Boscis
                 float boost = (Mods.Speed ? 1.5f : 1f) * (Using(Core.Ability.SuperSpeed) ? 1.7f : 1f) * SpeedScale;
                 Mover.jumpMultiplier = 1.25f * Mathf.Sqrt(boost);
                 Mover.maxJumpSpeed = 6.5f * boost;
-                Turn();
+                if (!Driving) Turn();
             }
             else WalkUpdate();
+            if (!ReferenceEquals(Car, null)) RideUpdate();
 
             PlaceBody();
             _crosshair.gameObject.SetActive(!InVR && !Dead);
+            string hint = InVR || Dead ? "" : RightGrab.Hint();
+            if (_hint.text != hint) _hint.text = hint;
             Abilities();
             if (Game.Instance != null && Game.Instance.Map != null && HeadPosition.y < Game.Instance.Map.FallY) Game.Instance.Fell();
         }
@@ -229,6 +245,7 @@ namespace Boscis
 
         void FixedUpdate()
         {
+            if (Body.isKinematic) return;
             bool fly = Mods.Fly || Dead || Flying;
             Body.useGravity = !fly;
             if (Mods.LowGravity && !fly) Body.AddForce(-Physics.gravity * 0.65f, ForceMode.Acceleration);
@@ -257,6 +274,7 @@ namespace Boscis
 
         void SwitchMode(bool vr)
         {
+            LeaveCar(false);
             Vector3 feet = InVR ? _head.position + Vector3.down * VRBelly : transform.position;
             InVR = vr;
             Mover.enabled = vr;
@@ -290,7 +308,7 @@ namespace Boscis
             if (Keys.Down(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
 
             Vector2 look = Controls.TakeLook();
-            transform.Rotate(0, look.x, 0, Space.World);
+            if (Driving) _rideYaw += look.x; else transform.Rotate(0, look.x, 0, Space.World);
             _pitch = Mathf.Clamp(_pitch - look.y, -86f, 86f);
             _head.localPosition = new Vector3(0, DesktopEye, 0);
             _head.localRotation = Quaternion.Euler(_pitch, 0, 0);
@@ -300,6 +318,7 @@ namespace Boscis
             bool fly = Mods.Fly || Dead || Flying;
             float speed = (Controls.Run ? 6.8f : 4.4f) * (Mods.Speed ? 2f : 1f) * (Using(Core.Ability.SuperSpeed) ? 2.2f : 1f) * SpeedScale;
             Vector3 wish = Frozen ? Vector3.zero : (fly ? _head : transform).TransformDirection(new Vector3(move.x, 0, move.y)) * speed;
+            if (Driving) { RideHands(); return; }
             var v = Body.linearVelocity;
             bool grounded = Grounded();
             float control = grounded || fly ? 12f : 3f;
@@ -342,16 +361,21 @@ namespace Boscis
             else _right.rotation = rest * Quaternion.Euler(0, -14f, 0);
             LeftFist = false;
             RightFist = tool || holding || _punch > 0.05f;
+            LeftCurl = Curl.Open;
+            RightCurl = tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : RightFist ? Curl.Fist : Curl.Open;
         }
 
         /// <summary>PC: throw a punch with the right hand (catching, poking, hitting).</summary>
         public void Punch() => _punch = 1f;
+        /// <summary>PC: tugging at something that won't come off yet.</summary>
+        public void Struggle() => _punch = Mathf.Max(_punch, 0.55f + Mathf.Sin(Time.time * 38f) * 0.25f);
         public void DevPitch(float pitch) => _pitch = Mathf.Clamp(pitch, -86f, 86f);
 
         // ---------------------------------------------------------------- hands
 
         void LateUpdate()
         {
+            if (!ReferenceEquals(Car, null)) FollowCar();
             PlaceHands(true);
             LeftGrab.Tick();
             RightGrab.Tick();
@@ -375,14 +399,20 @@ namespace Boscis
             {
                 if (step)
                 {
-                    LeftFist = XRInputs.Grip(XRNode.LeftHand) > 0.5f;
-                    RightFist = XRInputs.Grip(XRNode.RightHand) > 0.5f || Tools.Current != ToolKind.Hands;
+                    LeftFist = XRInputs.Grip(XRNode.LeftHand) > 0.5f || Tools.HandBusy(XRNode.LeftHand);
+                    RightFist = XRInputs.Grip(XRNode.RightHand) > 0.5f || Tools.HandBusy(XRNode.RightHand);
+                    LeftCurl = Fingers(XRNode.LeftHand);
+                    RightCurl = Fingers(XRNode.RightHand);
                 }
                 l = OnSurface(Mover.LeftTouching, Mover.LeftHand, Mover.LeftNormal, _left, LeftFist, step, ref _leftLay, ref lr);
                 r = OnSurface(Mover.RightTouching, Mover.RightHand, Mover.RightNormal, _right, RightFist, step, ref _rightLay, ref rr);
             }
-            Avatar.Pose(_head.position, _head.rotation, l, lr, r, rr, LeftFist, RightFist);
+            Avatar.Pose(_head.position, _head.rotation, l, lr, r, rr, LeftCurl, RightCurl);
         }
+
+        /// <summary>Three fingers, three buttons: the trigger closes the first, the grip the second, A (or X) the thumb.</summary>
+        Curl Fingers(XRNode node) => Tools.HandBusy(node) ? Curl.OnGun(XRInputs.Trigger(node))
+            : new Curl(Mathf.Lerp(0.06f, 1f, XRInputs.Trigger(node)), Mathf.Lerp(0.08f, 1f, XRInputs.Grip(node)), XRInputs.Primary(node) ? 1f : 0.05f);
 
         /// <summary>In the air a hand is exactly where yours is. On a surface it rests its palm on it.</summary>
         Vector3 OnSurface(bool touching, Vector3 stopped, Vector3 normal, Transform tracked, bool fist, bool step, ref Quaternion lay, ref Quaternion rot)
@@ -416,6 +446,139 @@ namespace Boscis
             hand.localRotation = q;
         }
 
+        // ---------------------------------------------------------------- driving
+
+        /// <summary>The host gave you a seat (or, with -1, says you're out).</summary>
+        public void Ride(Car car, int seat)
+        {
+            if (seat < 0 || car == null) { LeaveCar(true); return; }
+            LeaveCar(false);
+            Car = car;
+            _seat = seat;
+            LeftGrab.Drop();
+            RightGrab.Drop();
+            Solid(false);
+            _rideHead = InVR ? _head.localPosition : new Vector3(0, DesktopEye, 0);
+            _rideYaw = InVR ? -_head.localEulerAngles.y : 0f;
+            _pitch = 0f;
+            _wheel = 0f;
+            _gripL = _gripR = null;
+            FollowCar();
+            Physics.SyncTransforms();
+            Game.Instance.ShowHud(seat > 0 ? "Along for the ride!\n" + (InVR ? "B: get out" : Controls.Phone ? "JUMP: get out" : "F or Space: get out")
+                : InVR ? "Hold the wheel to steer (or use the left stick)\nRight trigger: gas   Left trigger: brake\nB: get out"
+                : Controls.Phone ? "Left thumb drives. JUMP: get out" : "W A S D drives\nF or Space: get out", 4f);
+        }
+
+        /// <summary>Your body doesn't bump into anything while you sit in a car.</summary>
+        void Solid(bool on)
+        {
+            if (!on) Body.linearVelocity = Vector3.zero;
+            Body.isKinematic = !on;
+            _bodyCollider.enabled = _headCollider.enabled = on && !Dead;
+            Mover.enabled = on && InVR;
+            Mover.Snap();
+        }
+
+        /// <summary><paramref name="stand"/>: put your feet down next to the car.</summary>
+        void LeaveCar(bool stand)
+        {
+            if (ReferenceEquals(Car, null)) return;
+            var car = Car;
+            Car = null;
+            Solid(true);
+            if (!stand) return;
+            float yaw = _head.eulerAngles.y;
+            Teleport(car != null ? car.Beside(_seat) : _head.position + Vector3.down * 0.9f, yaw, true);
+        }
+
+        void RideUpdate()
+        {
+            if (Car == null) { LeaveCar(true); return; } // it's gone
+            bool exit = InVR ? _out.Pressed(XRInputs.Secondary(XRNode.RightHand)) : (Controls.Jump || Controls.Grab) && !Tools.MenuOpen;
+            if (exit) { Car.AskOut(); return; }
+            if (_seat != 0) return;
+            float steer, gas, brake;
+            if (InVR)
+            {
+                Vector2 st = XRInputs.Stick(XRNode.LeftHand);
+                float turned = 0f;
+                int hands = Hold(true, ref _gripL, ref turned) + Hold(false, ref _gripR, ref turned);
+                if (hands > 0) _wheel = Mathf.Clamp(_wheel + turned / hands, -115f, 115f);
+                else _wheel = Mathf.MoveTowards(_wheel, Mathf.Abs(st.x) > 0.15f ? st.x * 110f : 0f, 420f * Time.deltaTime);
+                steer = _wheel / 110f;
+                gas = Mathf.Max(Tools.HandBusy(XRNode.RightHand) ? 0f : XRInputs.Trigger(XRNode.RightHand), st.y);
+                brake = Mathf.Max(Tools.HandBusy(XRNode.LeftHand) ? 0f : XRInputs.Trigger(XRNode.LeftHand), -st.y);
+                if (gas < 0.12f) gas = 0f;
+                if (brake < 0.12f) brake = 0f;
+            }
+            else
+            {
+                Vector2 m = Tools.MenuOpen && !Controls.Phone || Computer.Typing ? Vector2.zero : Controls.Move;
+                _wheel = Mathf.MoveTowards(_wheel, m.x * 110f, (Mathf.Abs(m.x) > 0.05f ? 260f : 420f) * Time.deltaTime);
+                steer = _wheel / 110f;
+                gas = Mathf.Clamp01(m.y * 1.2f);
+                brake = Mathf.Clamp01(-m.y * 1.2f);
+            }
+            var now = new Vector3(steer, gas, brake);
+            _steerSent += Time.deltaTime;
+            if (_steerSent < (Game.Instance.IsHost ? 0f : 0.066f) || (now - _steered).sqrMagnitude < 0.0004f && _steerSent < 0.25f) return;
+            _steerSent = 0f;
+            _steered = now;
+            Game.Instance.Do(new NetAct { Kind = ActKind.Steer, A = Car.Thing.Id, P = Num.N(now) });
+        }
+
+        public bool OnWheel(bool left) => Car != null && _seat == 0 && ((left ? LeftHandVisual : RightHandVisual).position - Car.WheelCentre).sqrMagnitude < 0.33f * 0.33f;
+
+        /// <summary>A hand on the steering wheel turns it.</summary>
+        int Hold(bool left, ref Vector3? grip, ref float turned)
+        {
+            var node = left ? XRNode.LeftHand : XRNode.RightHand;
+            bool on = XRInputs.Grip(node) > 0.5f && !Tools.HandBusy(node) && (grip.HasValue || OnWheel(left));
+            if (!on) { grip = null; return 0; }
+            Vector3 n = Car.WheelNormal;
+            // Seen from the car, or the wheel would turn when the car does.
+            Vector3 arm = Vector3.ProjectOnPlane((left ? LeftHandVisual : RightHandVisual).position - Car.WheelCentre, n);
+            Vector3 now = Car.transform.InverseTransformDirection(arm);
+            if (grip.HasValue && now.sqrMagnitude > 0.0009f) turned += Vector3.SignedAngle(grip.Value, now, Car.transform.InverseTransformDirection(n));
+            if (now.sqrMagnitude > 0.0009f) grip = now;
+            return 1;
+        }
+
+        /// <summary>Stay in your seat. In VR you can lean around in it.</summary>
+        void FollowCar()
+        {
+            if (Car == null) return;
+            transform.rotation = Quaternion.Euler(0, Car.Yaw + _rideYaw, 0);
+            transform.position = Car.Eye(_seat) - transform.rotation * _rideHead;
+            if (!InVR) RideHands();
+        }
+
+        /// <summary>PC and phone: hands on the wheel, or on your knees.</summary>
+        void RideHands()
+        {
+            if (Car == null) return;
+            bool tool = Tools.Current != ToolKind.Hands;
+            Vector3 at;
+            Quaternion rot;
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i == 0 ? -1f : 1f;
+                var hand = i == 0 ? _left : _right;
+                if (_seat == 0) Car.Rim(side, out at, out rot);
+                else { at = Car.Eye(_seat) + Car.transform.rotation * new Vector3(side * 0.2f, -0.5f, 0.3f); rot = Car.transform.rotation * Quaternion.Euler(18f, side * -10f, 0); }
+                hand.SetPositionAndRotation(at, rot);
+            }
+            if (tool)
+            {
+                _right.position = _head.TransformPoint(new Vector3(0.2f, -0.2f, 0.4f));
+                _right.rotation = Tools.Current == ToolKind.Pickaxe ? Fist.HandForStick(_head.rotation * Quaternion.Euler(-12f, 0, 0), false) : Fist.HandFor(_head.rotation * Quaternion.Euler(-Tools.Kick * 14f, 0, 0), false);
+            }
+            LeftFist = RightFist = true;
+            LeftCurl = _seat == 0 ? new Curl(0.8f, 0.8f, 0.7f) : Curl.Open;
+            RightCurl = tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : LeftCurl;
+        }
+
         // ---------------------------------------------------------------- orders
 
         Vector3 _lastFeet;
@@ -432,6 +595,8 @@ namespace Boscis
         /// <summary>Move so you stand (or sit on your belly, in VR) at <paramref name="feet"/>, looking along <paramref name="yaw"/>.</summary>
         public void Teleport(Vector3 feet, float yaw, bool keepHolding = false)
         {
+            if (Car != null) Car.AskOut();
+            LeaveCar(false);
             if (!keepHolding) { LeftGrab.Drop(); RightGrab.Drop(); }
             float headYaw = InVR ? _head.localEulerAngles.y : 0f;
             transform.rotation = Quaternion.Euler(0, yaw - headYaw, 0);
@@ -452,7 +617,8 @@ namespace Boscis
             Dead = dead;
             LeftGrab.Drop();
             RightGrab.Drop();
-            Tools.Equip(ToolKind.Hands);
+            LeaveCar(false);
+            Tools.Holster();
             _bodyCollider.enabled = _headCollider.enabled = !dead;
             if (!dead) Avatar.Heal();
             Mover.Snap();
@@ -460,6 +626,7 @@ namespace Boscis
 
         public void Push(Vector3 velocity)
         {
+            if (Body.isKinematic) return;
             Body.linearVelocity += velocity;
             Mover.Snap();
         }

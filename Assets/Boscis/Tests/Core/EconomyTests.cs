@@ -181,6 +181,14 @@ namespace Boscis.Tests
             Assert.AreEqual(2, i.NextTool());
             i.Draw(2);
             Assert.AreEqual(-1, i.NextTool());
+            var guns = new Inventory();
+            guns.Reset(3);
+            guns.Put(new Pocket(PocketKind.SpawnGun));
+            guns.Draw(guns.Put(new Pocket(PocketKind.Gun, 2)));
+            guns.ClearGuns();
+            Assert.AreEqual(-1, guns.Out);
+            Assert.AreEqual(PocketKind.SpawnGun, guns[0].Kind);
+            Assert.IsTrue(guns[1].Empty);
             i.ClearTools();
             Assert.AreEqual(PocketKind.Prop, i[1].Kind);
             Assert.IsTrue(i[0].Empty);

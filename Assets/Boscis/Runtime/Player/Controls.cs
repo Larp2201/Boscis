@@ -86,12 +86,13 @@ namespace Boscis
         public static bool Use => (MouseIn && Keys.MouseDown(0)) || Key(KeyCode.E) || Pad("use");
         public static bool UseHeld => (MouseIn && Keys.MouseHeld(0)) || KeyHeld(KeyCode.E) || Held.Contains("use");
         public static bool Grab => (MouseIn && Keys.MouseDown(1)) || Key(KeyCode.F) || Pad("grab");
+        public static bool GrabHeld => (MouseIn && Keys.MouseHeld(1)) || KeyHeld(KeyCode.F) || Held.Contains("grab");
         public static bool Ability => Key(KeyCode.Q) || Pad("ability");
         public static bool Menu => Key(KeyCode.Tab) || Pad("menu");
         public static bool NextTool => Key(KeyCode.R) || Pad("tool");
         public static bool RipSelf => Key(KeyCode.X) || Pad("rip");
         public static bool Hub => Key(KeyCode.H) || Pad("hub");
-        public static int Number => Key(KeyCode.Alpha1) ? 1 : Key(KeyCode.Alpha2) ? 2 : Key(KeyCode.Alpha3) ? 3 : 0;
+        public static int Number => Key(KeyCode.Alpha1) ? 1 : Key(KeyCode.Alpha2) ? 2 : Key(KeyCode.Alpha3) ? 3 : Key(KeyCode.Alpha4) ? 4 : 0;
     }
 
     /// <summary>

@@ -10,7 +10,7 @@ namespace Boscis
     /// </summary>
     public static class Palette
     {
-        public enum Kind { Lit, Unlit, Clear, Water }
+        public enum Kind { Lit, Unlit, Clear, Water, Baked }
 
         public struct Entry
         {
@@ -149,6 +149,12 @@ namespace Boscis
             // Hub / lab / mine
             { "HubFloor", new Entry("#CFC7B5", texture: "tiles", tile: 2f, smooth: 0.4f) },
             { "LabWall", new Entry("#DCE4EA", texture: "metal", tile: 2f, smooth: 0.5f) },
+            { "HubTile", new Entry("#C3CBD3", texture: "tiles", tile: 2f, smooth: 0.55f) },
+            { "ShopTile", new Entry("#5A4B6E", texture: "tiles", tile: 1.5f, smooth: 0.55f) },
+            { "ShopWall", new Entry("#E9D9C4", texture: "concrete", tile: 3f) },
+            { "NeonOrange", new Entry("#FF8A2B", Kind.Unlit) },
+            { "CaveWall", new Entry("#C9B6A4", Kind.Baked, texture: "rock", tile: 2.2f) },
+            { "CaveGround", new Entry("#B08A66", Kind.Baked, texture: "rock", tile: 1.6f) },
             { "LabFloor", new Entry("#59636E", texture: "tiles", tile: 1f, smooth: 0.6f) },
             { "CaveRock", new Entry("#7A6E64", texture: "rock", tile: 2.5f, smooth: 0.1f) },
             { "Dirt", new Entry("#6B5139", texture: "dirt", tile: 2f, smooth: 0.02f) },
@@ -190,6 +196,7 @@ namespace Boscis
             m.SetColor("_BaseColor", e.Color);
             if (e.Kind == Kind.Unlit) return;
             bool clear = e.Kind == Kind.Clear || e.Kind == Kind.Water;
+            m.SetFloat("_Baked", e.Kind == Kind.Baked ? 1f : 0f);
             m.SetFloat("_Smoothness", e.Smooth);
             m.SetFloat("_Rim", clear ? 0f : 0.35f);
             m.SetFloat("_Water", e.Kind == Kind.Water ? 1f : 0f);

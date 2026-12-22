@@ -51,7 +51,7 @@ namespace Boscis
                     float x = -34f + i * 3.2f;
                     Deco("BayLine", new Vector3(x - 1.6f, 0.01f, z), new Vector3(0.1f, 0.01f, 5f), "LineWhite");
                     if (rng.NextDouble() < 0.6)
-                        Prop("Car", new Vector3(x, 0, z), rng.NextDouble() < 0.5 ? 0 : 180, true, null, "Paint", paints[rng.Next(paints.Length)]);
+                        ParkedCar(new Vector3(x, 0, z), rng.NextDouble() < 0.5 ? 0 : 180, paints[rng.Next(paints.Length)]);
                 }
                 Deco("BayLine", new Vector3(-34f + 12 * 3.2f - 1.6f, 0.01f, z), new Vector3(0.1f, 0.01f, 5f), "LineWhite");
                 Box("Curb", new Vector3(-36f, 0, z + 3.2f), new Vector3(4f, 0.15f, z + 3.5f), "Concrete");
@@ -88,7 +88,7 @@ namespace Boscis
             Box("Parapet", new Vector3(gx0, deck + 0.3f, gz1 - 0.3f), new Vector3(gx1 - 7f, deck + 1.2f, gz1), "Concrete", false);
             Box("Parapet", new Vector3(gx0, deck + 0.3f, gz0), new Vector3(gx0 + 0.3f, deck + 1.2f, gz1), "Concrete", false);
             for (int i = 0; i < 4; i++)
-                Prop("Car", new Vector3(gx0 + 4 + i * 4.5f, deck + 0.3f, gz1 - 4f), 180, true, null, "Paint", paints[(i + 2) % paints.Length]);
+                ParkedCar(new Vector3(gx0 + 4 + i * 4.5f, deck + 0.3f, gz1 - 4f), 180, paints[(i + 2) % paints.Length]);
             for (int i = 0; i < 3; i++)
                 LightPanel(new Vector3(gx0 + 6 + i * 8f, deck - 0.05f, (gz0 + gz1) / 2), new Vector3(1.2f, 0.05f, 0.3f), Color.white, i == 1, 12f, 1f);
 

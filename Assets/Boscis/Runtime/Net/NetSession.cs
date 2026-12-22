@@ -391,6 +391,7 @@ namespace Boscis
                 Left = Num.N(p.LeftHandVisual.position), LeftRot = Num.N(p.LeftHandVisual.rotation),
                 Right = Num.N(p.RightHandVisual.position), RightRot = Num.N(p.RightHandVisual.rotation),
                 Flags = (byte)LocalActor.FlagsOf(p),
+                Fingers = (byte)(Curl.Bits(p.LeftCurl, p.RightCurl) | (p.Tools.Left && p.Tools.Current != ToolKind.Hands ? (byte)Fingers.ToolInLeft : (byte)0)),
                 Weapon = p.Tools.Current == ToolKind.Weapon ? (byte)p.Tools.Shooting : p.Tools.Current == ToolKind.Hands ? (byte)0 : (byte)(100 + (int)p.Tools.Current),
                 R = (byte)d.R, G = (byte)d.G, B = (byte)d.B,
                 Vip = d.Vip, Name = d.Name, Hat = d.Hat, Face = d.Face,
@@ -456,21 +457,23 @@ namespace Boscis
             Profile.ColorFromCode(s.R, s.G, s.B, out r, out g, out b);
             Avatar.SetLook(new Color(Mathf.Lerp(0.08f, 1f, r), Mathf.Lerp(0.08f, 1f, g), Mathf.Lerp(0.08f, 1f, b)), s.Hat, s.Face, s.Vip);
             Avatar.SetName(PlayerName, s.Vip ? new Color(1f, 0.85f, 0.3f) : Color.white);
-            ShowTool(s.Weapon);
+            ShowTool(s.Weapon, (s.Fingers & (byte)Fingers.ToolInLeft) != 0);
         }
 
-        void ShowTool(int tool)
+        bool _toolLeft;
+        void ShowTool(int tool, bool left)
         {
-            if (tool == _tool) return;
+            if (tool == _tool && left == _toolLeft) return;
             _tool = tool;
+            _toolLeft = left;
             if (_held != null) Destroy(_held);
             _held = null;
             var w = tool < 100 ? Weapons.Get((WeaponId)tool) : null;
             string model = w != null ? w.Model : tool == 100 + (int)ToolKind.Pickaxe ? "Pickaxe" : tool == 100 + (int)ToolKind.SpawnGun ? "SpawnGun" : null;
             if (model == null) return;
-            _held = Make.Model(model, Avatar.RightHand);
+            _held = Make.Model(model, left ? Avatar.LeftHand : Avatar.RightHand);
             if (_held == null) return;
-            _held.transform.localRotation = (model == "Pickaxe" ? Fist.Stick(Quaternion.identity, false) : Fist.Gun(Quaternion.identity, false)) * _held.transform.localRotation;
+            _held.transform.localRotation = (model == "Pickaxe" ? Fist.Stick(Quaternion.identity, left) : Fist.Gun(Quaternion.identity, left)) * _held.transform.localRotation;
             Layers.SetRecursive(_held, Layers.Actor);
         }
 
@@ -489,7 +492,7 @@ namespace Boscis
             var f = (PlayerFlags)State.Flags;
             bool lf = (f & PlayerFlags.LeftFist) != 0, rf = (f & PlayerFlags.RightFist) != 0;
             if ((f & PlayerFlags.InVR) == 0) { WalkOnKnuckles(lf, rf); return; }
-            Avatar.Pose(_head, _headRot, _l, _lRot, _r, _rRot, lf, rf);
+            Avatar.Pose(_head, _headRot, _l, _lRot, _r, _rRot, Curl.From(State.Fingers, true), Curl.From(State.Fingers, false));
         }
 
         float _phase, _onGround;

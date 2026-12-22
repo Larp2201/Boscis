@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.XR;
 using Boscis.Core;
@@ -7,47 +8,226 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>
-    /// The mine: break ore rocks with the pickaxe, put the chunks in the cart, push the cart. It rolls into the
-    /// dark tunnel, comes back empty and pays you bananas. Mining gives XP; levels make rocks break faster.
+    /// The mine: take the pickaxe (and the bag) off the rack at the entrance, break ore rocks, put the chunks in your bag, empty it
+    /// into the cart and push. The cart rolls into the dark, comes back empty and pays you coins.
     /// </summary>
     public class Mine : MonoBehaviour
     {
-        HubMap _map;
         TextMesh _stats;
-        readonly System.Random _rng = new System.Random();
 
         public void Init(HubMap map)
         {
-            _map = map;
-            for (int i = 0; i < map.OreSpots.Count; i++)
-            {
-                float depth = Mathf.InverseLerp(-30f, -60f, map.OreSpots[i].z);
-                OreRock.Spawn(transform, map.OreSpots[i], Mining.Roll(_rng, depth), depth);
-            }
-            MineCart.Spawn(transform, map.Track);
+            var rng = new System.Random();
+            foreach (var o in MineCave.Ore) OreRock.Spawn(transform, new Vector3(o.x, o.y, o.z), Mining.Roll(rng, o.w), o.w);
+            MineCart.Spawn(transform, MineCave.Rail);
+            PickRack.Spawn(transform, map.RackSpot);
 
-            if (map.BoardSpots.TryGetValue("minesign", out var sign))
-            {
-                var b = WorldBoard.Create(sign, new Vector2(4.2f, 0.8f), "THE MINE", true, transform);
-                b.ContentLabel("Press 2 (PC) or B (VR) for your pickaxe", new Vector2(0, -0.17f), 0.07f, Color.white);
-            }
-            if (map.BoardSpots.TryGetValue("minestats", out var st))
-            {
-                var b = WorldBoard.Create(st, new Vector2(2.6f, 1.3f), "MINING", true, transform);
-                _stats = b.ContentLabel("", new Vector2(0, -0.1f), 0.075f, Color.white);
-                b.ContentLabel("Rocks -> chunks -> cart -> push it!", new Vector2(0, -0.5f), 0.06f, new Color(1f, 0.85f, 0.3f));
-            }
+            var b = WorldBoard.Create(map.BoardSpots["minestats"], new Vector2(2.7f, 1.7f), "THE MINE", true, transform);
+            b.ContentLabel("1. Take the pickaxe\n2. Break the rocks\n3. Chunks go in your bag\n4. Empty it at the cart, push!", new Vector2(0, 0.2f), 0.075f, Color.white);
+            _stats = b.ContentLabel("", new Vector2(0, -0.55f), 0.07f, new Color(1f, 0.85f, 0.3f));
+        }
+
+        float _wait;
+        void Update()
+        {
+            _wait -= Time.deltaTime;
+            if (_stats == null || _wait > 0f) return;
+            _wait = 0.3f;
+            var p = Save.Profile;
+            _stats.text = $"Coins: {p.Data.Bananas}\n{ShopCatalog.Get(p.Data.Pickaxe).Name}, {ShopCatalog.Get(p.Data.Bag).Name}";
+        }
+    }
+
+    /// <summary>The rack at the entrance: your pickaxe hangs on it, with the bag next to it.</summary>
+    public class PickRack : MonoBehaviour
+    {
+        GameObject _pick, _bag;
+        TextMesh _text;
+        string _shown = "?";
+        float _wait;
+
+        public static PickRack Spawn(Transform parent, Pose spot)
+        {
+            var go = new GameObject("PickRack");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = spot.position;
+            go.transform.localRotation = spot.rotation;
+            go.layer = Layers.Actor;
+            var r = go.AddComponent<PickRack>();
+            Make.Box(go.transform, "Back", new Vector3(0, 0.75f, 0.04f), new Vector3(1.7f, 1.3f, 0.07f), "Plank");
+            Make.Box(go.transform, "Foot", new Vector3(0, 0.05f, 0.12f), new Vector3(1.8f, 0.1f, 0.3f), "Wood");
+            foreach (float x in new[] { -0.85f, 0.85f }) Make.Box(go.transform, "Post", new Vector3(x, 0.75f, 0.05f), new Vector3(0.12f, 1.5f, 0.12f), "Wood");
+            foreach (float x in new[] { 0.32f, 0.46f }) Make.Box(go.transform, "Peg", new Vector3(x, 0.98f, 0.13f), new Vector3(0.035f, 0.035f, 0.16f), "Metal", 0f, false);
+            Make.Box(go.transform, "Glow", new Vector3(0, 1.46f, 0.08f), new Vector3(1.5f, 0.05f, 0.05f), "Yellow", 0f, false);
+            r._text = Make.Text(go.transform, "", new Vector3(0, 1.72f, 0.1f), 0.11f, new Color(1f, 0.85f, 0.3f));
+            r._text.transform.localRotation = Quaternion.Euler(0, 180f, 0);
+            var c = go.AddComponent<BoxCollider>();
+            c.isTrigger = true;
+            c.center = new Vector3(0, 0.75f, 0.22f);
+            c.size = new Vector3(1.6f, 1.4f, 0.44f);
+            return r;
+        }
+
+        /// <summary>You grabbed it: pickaxe in that hand, bag on your side.</summary>
+        public void Take(bool left)
+        {
+            var tools = Game.Instance.Player.Tools;
+            if (!tools.HasPickaxe) tools.TakePickaxe(left);
+            if (!tools.HasPickaxe) return;
+            OreSack.Wear();
+            _wait = 0f;
+            Sfx.Play(Sfx.Click, transform.position, 0.8f);
+            Game.Instance.ShowHud(Game.Instance.Player.InVR ? "Swing it at the rocks!\nDrop chunks in the bag on your left side" : Controls.Phone ? "Hold USE on a rock to break it.\nGRAB chunks: they go in your bag" : "Hold click (or E) on a rock to break it.\nF or right-click on a chunk: into your bag", 4.5f);
         }
 
         void Update()
         {
-            if (_stats == null) return;
-            int xp = Save.Data.MiningXp;
-            int level = Mining.Level(xp);
-            int need = 0, left = xp, step = 100;
-            while (left >= step) { left -= step; step += 100; }
-            need = step - left;
-            _stats.text = $"Level {level}   ({need} XP to next)\nBananas: {Save.Data.Bananas}";
+            _wait -= Time.deltaTime;
+            if (_wait > 0f || Game.Instance == null || Game.Instance.Player == null) return;
+            _wait = 0.25f;
+            bool has = Game.Instance.Player.Tools.HasPickaxe, worn = OreSack.Mine != null;
+            string want = has + "" + worn + Save.Data.Pickaxe + Save.Data.Bag;
+            if (want == _shown) return;
+            _shown = want;
+            if (_pick != null) Destroy(_pick);
+            if (_bag != null) Destroy(_bag);
+            _text.text = has ? "GOOD LUCK DOWN THERE" : "GRAB YOUR PICKAXE";
+            if (!has)
+            {
+                _pick = ToolBelt.BuildTool(ToolKind.Pickaxe, WeaponId.None, ShopCatalog.Get(Save.Data.Pickaxe));
+                if (_pick != null)
+                {
+                    _pick.transform.SetParent(transform, false);
+                    var b = Make.RenderBounds(_pick.transform);
+                    _pick.transform.localPosition = new Vector3(0.39f, 1.0f - (b.max.y - _pick.transform.position.y) + 0.14f, 0.16f);
+                }
+            }
+            if (!worn)
+            {
+                _bag = new GameObject("Bag");
+                _bag.transform.SetParent(transform, false);
+                _bag.transform.localPosition = new Vector3(-0.4f, 0.1f, 0.3f);
+                _bag.transform.localScale = Vector3.one * OreSack.Scale * 1.15f;
+                Make.Model("OreBag", _bag.transform);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The bag on your left side. Drop a chunk in (PC and phone: grabbing one puts it in). Next to the cart it empties itself.
+    /// What's in it stays yours when you walk off to another map.
+    /// </summary>
+    public class OreSack : MonoBehaviour
+    {
+        /// <summary>The one you're wearing, or null.</summary>
+        public static OreSack Mine { get; private set; }
+        static readonly OreBag Kept = new OreBag(10);
+        public OreBag Bag => Kept;
+        /// <summary>A bigger bag looks bigger too.</summary>
+        public static float Scale => Save.Profile.BagSize > 10 ? 0.98f : 0.78f;
+
+        readonly List<GameObject> _heap = new List<GameObject>();
+        TextMesh _label;
+        Transform _look;
+        float _pour, _told;
+        static readonly Vector3 Side = new Vector3(-0.27f, -0.55f, 0.05f);
+
+        public static void Wear()
+        {
+            if (Mine != null && Mine.transform.parent == GameMap.Loose) return;
+            var go = new GameObject("OreSack");
+            go.transform.SetParent(GameMap.Loose, false); // gone with the map; what's in it is kept
+            Mine = go.AddComponent<OreSack>();
+            Mine.Build();
+        }
+
+        void Build()
+        {
+            var rig = Game.Instance.Player;
+            _look = new GameObject("Look").transform;
+            _look.SetParent(transform, false);
+            Make.Model("OreBag", _look);
+            _label = Make.Text(rig.InVR ? transform : rig.Camera.transform, "", Vector3.zero, rig.InVR ? 0.05f : 0.024f, new Color(1f, 0.85f, 0.3f));
+            if (rig.InVR) { _label.transform.localPosition = new Vector3(0, 0.36f, 0); _label.gameObject.AddComponent<FaceCamera>(); }
+            else { _label.gameObject.layer = Layers.HudOnly; Make.AlwaysOnTop(_label); }
+            Refresh();
+            Place();
+        }
+
+        void OnDestroy()
+        {
+            if (Mine == this) Mine = null;
+            if (_label != null) Destroy(_label.gameObject);
+        }
+
+        Vector3 Mouth => transform.position + transform.up * 0.27f * Scale;
+
+        /// <summary>After you moved: the bag stays at your side.</summary>
+        public void Place()
+        {
+            var rig = Game.Instance.Player;
+            var body = rig.Avatar.Body;
+            transform.SetPositionAndRotation(body.TransformPoint(Side), body.rotation * Quaternion.Euler(0, 90f, 0));
+            bool show = !rig.Dead;
+            if (_look.gameObject.activeSelf != show) _look.gameObject.SetActive(show);
+            if (rig.InVR) return;
+            const float z = 0.9f;
+            float h = Mathf.Tan(rig.Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * z;
+            _label.transform.localPosition = new Vector3(0, -h + 0.085f, z);
+        }
+
+        /// <summary>Into the bag. False: it's full (or that's no ore).</summary>
+        public bool Put(OreChunk c)
+        {
+            if (Kept.Full)
+            {
+                if (Time.time > _told) { _told = Time.time + 4f; Game.Instance.ShowHud("Your bag is full!\nEmpty it at the cart", 2f); }
+                return false;
+            }
+            if (!Kept.Add(c.Ore)) return false;
+            Sfx.Play(Sfx.Click, Mouth, 0.6f);
+            Destroy(c.gameObject);
+            Refresh();
+            if (Kept.Full) Game.Instance.ShowHud("Your bag is full!\nEmpty it at the cart", 2.5f);
+            return true;
+        }
+
+        void Refresh()
+        {
+            Kept.Size = Mathf.Max(Save.Profile.BagSize, Kept.Count);
+            _look.localScale = Vector3.one * Scale;
+            foreach (var g in _heap) Destroy(g);
+            _heap.Clear();
+            // The last few on top of the pile; the pile rises as the bag fills up.
+            int show = Mathf.Min(5, Kept.Count);
+            float level = Mathf.Lerp(0.08f, 0.27f, Kept.Count / (float)Mathf.Max(1, Kept.Size));
+            for (int i = 0; i < show; i++)
+            {
+                string ore = Kept.Ore[Kept.Count - 1 - i];
+                float a = i * 1.57f;
+                var at = i == 0 ? new Vector3(0, level + 0.03f, 0) : new Vector3(Mathf.Cos(a) * 0.065f, level, Mathf.Sin(a) * 0.065f);
+                var g = Make.Shape(PrimitiveType.Sphere, _look, "Heap", at, new Vector3(0.12f, 0.1f, 0.11f), ore);
+                _heap.Add(g);
+            }
+            Layers.SetRecursive(gameObject, Game.Instance.Player.InVR ? Layers.Player : Layers.MirrorOnly);
+            _label.text = $"BAG {Kept.Count}/{Kept.Size}" + (Kept.Count > 0 ? $"   {Kept.Worth} coins" : "");
+        }
+
+        void Update()
+        {
+            var rig = Game.Instance.Player;
+            if (rig.Dead) return;
+            if (Kept.Size != Mathf.Max(Save.Profile.BagSize, Kept.Count)) Refresh();
+            foreach (var c in OreChunk.All)
+                if (c != null && c.Free && (c.transform.position - Mouth).sqrMagnitude < 0.045f) { Put(c); break; }
+            _pour -= Time.deltaTime;
+            if (Kept.Count == 0 || _pour > 0f) return;
+            var cart = MineCart.Near(rig.BodyPosition, 1.9f);
+            if (cart == null) return;
+            _pour = 0.09f;
+            foreach (var ore in Kept.Take(1)) cart.Load(ore, Mouth);
+            Refresh();
+            if (Kept.Count == 0) Game.Instance.ShowHud(rig.InVR ? "Bag's empty. Push the cart!" : Controls.Phone ? "Bag's empty. USE the cart to push it!" : "Bag's empty. Click the cart to push it!", 3f);
         }
     }
 
@@ -55,11 +235,9 @@ namespace Boscis
     {
         public string Ore { get; private set; }
         int _hits;
-        float _shake;
-        Transform _model;
+        float _shake, _depth;
+        Transform _model, _parent;
         Vector3 _home;
-        float _depth;
-        Transform _parent;
 
         public static OreRock Spawn(Transform parent, Vector3 at, string ore, float depth)
         {
@@ -72,7 +250,7 @@ namespace Boscis
             rock._home = at;
             rock._depth = depth;
             rock._parent = parent;
-            var ov = new Dictionary<string, Material> { { "Glow", Palette.Mat(ore == "Crystal" ? "Crystal" : ore) }, { "Rock", Palette.Mat("CaveRock") } };
+            var ov = new Dictionary<string, Material> { { "Glow", Palette.Mat(ore) }, { "Rock", Palette.Mat("CaveRock") } };
             var m = Make.Model("OreRock", go.transform, ov);
             if (m == null) m = Make.Shape(PrimitiveType.Sphere, go.transform, "Rock", Vector3.up * 0.35f, new Vector3(1.1f, 0.8f, 0.9f), "CaveRock");
             rock._model = m.transform;
@@ -92,27 +270,15 @@ namespace Boscis
             Sfx.Play(Sfx.Hit, point, 0.8f);
             Gore.Dust(point, normal, 14);
             Game.Instance.Do(new NetAct { Kind = ActKind.MinedNear, P = Num.N(point) }); // golems hear this
-            int level = Mining.Level(Save.Data.MiningXp);
-            if (_hits < Mining.HitsToBreak(Ore, level)) return;
+            if (_hits < Mining.HitsToBreak(Ore, Save.Profile.PickPower)) return;
 
             // Break: drop chunks, come back later.
             int chunks = Ore == "Copper" ? 3 : 2;
             for (int i = 0; i < chunks; i++) OreChunk.Spawn(Ore, transform.position + Vector3.up * 0.7f + Random.insideUnitSphere * 0.25f);
-            Save.Profile.AddMiningXp(Mining.Xp(Ore));
-            Game.Instance.ShowHud($"{Ore}! " + (Game.Instance.Player.InVR ? "Grab it" : Controls.Phone ? "GRAB it" : "Right-click to pick it up") + " and put it in the cart", 3f);
+            if (OreSack.Mine == null) Game.Instance.ShowHud($"{Ore}! Put the chunks in the cart", 2.5f);
+            else Game.Instance.ShowHud($"{Ore}! " + (Game.Instance.Player.InVR ? "Grab the chunks and drop them in your bag" : Controls.Phone ? "GRAB the chunks" : "Right-click or F on the chunks"), 2.5f);
             Game.Instance.Quest(QuestKind.MineOre);
-            int now = Mining.Level(Save.Data.MiningXp);
-            if (now > level)
-            {
-                string news = $"MINING LEVEL {now}!";
-                foreach (var a in Abilities.All) if (Abilities.UnlockLevel(a) == now) news += $"\nNew ability: {Abilities.Name(a)}. Pick it in the hub!";
-                Game.Instance.ShowHud(news, 4f);
-                Sfx.Play(Sfx.Win, point);
-            }
-            var parent = _parent;
-            var home = _home;
-            var depth = _depth;
-            Game.Instance.StartCoroutine(Respawn(parent, home, depth));
+            Game.Instance.StartCoroutine(Respawn(_parent, _home, _depth));
             Destroy(gameObject);
         }
 
@@ -130,14 +296,22 @@ namespace Boscis
         }
     }
 
-    /// <summary>A chunk of ore you carry to the cart.</summary>
+    /// <summary>A chunk of ore for your bag.</summary>
     public class OreChunk : MonoBehaviour
     {
+        public static readonly List<OreChunk> All = new List<OreChunk>();
         public string Ore { get; private set; }
+        Grabbable _grab;
+        float _born;
+        /// <summary>Lying around: nobody holds it, and it isn't just flying out of the rock.</summary>
+        public bool Free => _grab != null && _grab.HeldBy == null && Time.time > _born + 0.4f;
+
+        void OnEnable() { All.Add(this); _born = Time.time; }
+        void OnDisable() => All.Remove(this);
 
         public static OreChunk Spawn(string ore, Vector3 at)
         {
-            var go = Make.Shape(PrimitiveType.Sphere, null, "Chunk_" + ore, at, new Vector3(0.22f, 0.17f, 0.2f), ore == "Crystal" ? "Crystal" : ore, collider: true);
+            var go = Make.Shape(PrimitiveType.Sphere, null, "Chunk_" + ore, at, new Vector3(0.22f, 0.17f, 0.2f), ore, collider: true);
             go.transform.rotation = Random.rotation;
             go.layer = Layers.World;
             go.transform.SetParent(GameMap.Loose, true); // cleaned up when you leave the hub
@@ -145,9 +319,10 @@ namespace Boscis
             g.despawnAfter = 240f;
             g.Body.angularDamping = 6f; // round things would roll to the other end of the mine
             g.Body.linearDamping = 0.5f;
-            g.Body.linearVelocity = Random.insideUnitSphere * 2f + Vector3.up * 2f;
+            g.Body.linearVelocity = Random.insideUnitSphere * 1.6f + Vector3.up * 1.6f;
             var c = go.AddComponent<OreChunk>();
             c.Ore = ore;
+            c._grab = g;
             return c;
         }
     }
@@ -156,123 +331,153 @@ namespace Boscis
     {
         enum State { Waiting, Going, InDark, Returning }
 
+        static readonly List<MineCart> All = new List<MineCart>();
         Vector3[] _track;
         State _state = State.Waiting;
         int _seg;
         float _t, _wait;
-        readonly List<OreChunk> _load = new List<OreChunk>();
+        sealed class Lump { public string Ore; public Transform Look; public Vector3 At; }
+        readonly List<Lump> _load = new List<Lump>();
         TextMesh _label;
         Vector3 _lastL, _lastR;
+
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
+
+        /// <summary>The cart you can load from here, or null.</summary>
+        public static MineCart Near(Vector3 at, float reach)
+            => All.Where(c => c._state == State.Waiting && Vector3.Scale(c.transform.position - at, new Vector3(1, 0.4f, 1)).magnitude < reach).OrderBy(c => (c.transform.position - at).sqrMagnitude).FirstOrDefault();
 
         public static MineCart Spawn(Transform parent, Vector3[] track)
         {
             var go = new GameObject("MineCart");
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = track[0];
-            go.transform.localRotation = Quaternion.LookRotation(track[1] - track[0]);
             var cart = go.AddComponent<MineCart>();
             cart._track = track;
+            cart.Roll();
             var m = Make.Model("MineCart", go.transform);
             if (m == null) Make.Box(go.transform, "Tub", new Vector3(0, 0.55f, 0), new Vector3(0.9f, 0.6f, 1.3f), "Metal");
-            // Solid sides (so chunks stay in) and a floor; the inside is a "load zone".
-            var floor = go.AddComponent<BoxCollider>();
-            floor.center = new Vector3(0, 0.3f, 0);
-            floor.size = new Vector3(0.9f, 0.1f, 1.3f);
-            var wallCenters = new[] { new Vector3(0.45f, 0.6f, 0), new Vector3(-0.45f, 0.6f, 0), new Vector3(0, 0.6f, 0.65f), new Vector3(0, 0.6f, -0.65f) };
-            var wallSizes = new[] { new Vector3(0.05f, 0.6f, 1.3f), new Vector3(0.05f, 0.6f, 1.3f), new Vector3(0.9f, 0.6f, 0.05f), new Vector3(0.9f, 0.6f, 0.05f) };
-            for (int i = 0; i < 4; i++)
+            // Solid sides and a floor; what lands inside counts as loaded.
+            var centers = new[] { new Vector3(0, 0.3f, 0), new Vector3(0.45f, 0.6f, 0), new Vector3(-0.45f, 0.6f, 0), new Vector3(0, 0.6f, 0.65f), new Vector3(0, 0.6f, -0.65f) };
+            var sizes = new[] { new Vector3(0.9f, 0.1f, 1.3f), new Vector3(0.05f, 0.6f, 1.3f), new Vector3(0.05f, 0.6f, 1.3f), new Vector3(0.9f, 0.6f, 0.05f), new Vector3(0.9f, 0.6f, 0.05f) };
+            for (int i = 0; i < 5; i++)
             {
                 var w = go.AddComponent<BoxCollider>();
-                w.center = wallCenters[i];
-                w.size = wallSizes[i];
+                w.center = centers[i];
+                w.size = sizes[i];
             }
             var body = go.AddComponent<Rigidbody>();
             body.isKinematic = true;
             go.layer = Layers.World;
-            cart._label = Make.Text(go.transform, "PUSH ME", new Vector3(0, 1.5f, 0), 0.18f, new Color(1f, 0.85f, 0.3f));
+            cart._label = Make.Text(go.transform, "", new Vector3(0, 1.45f, 0), 0.16f, new Color(1f, 0.85f, 0.3f));
             cart._label.gameObject.AddComponent<FaceCamera>();
             return cart;
         }
 
-        /// <summary>Drops a chunk in from above.</summary>
-        public bool Load(Grabbable chunk)
+        /// <summary>One piece drops in from there.</summary>
+        public void Load(string ore, Vector3 from)
         {
-            if (_state != State.Waiting) return false;
-            Vector3 at = transform.position + new Vector3(Random.Range(-0.15f, 0.15f), 0.75f, 0) + transform.forward * Random.Range(-0.35f, 0.35f);
-            chunk.transform.position = at;
-            chunk.Body.position = at;
-            chunk.Body.linearVelocity = Vector3.down * 0.5f;
-            Game.Instance.ShowHud("In the cart! Put in more, or push it", 2f);
+            int i = _load.Count;
+            Transform look = null;
+            Vector3 at = Vector3.zero;
+            if (i < 48)
+            {
+                int layer = i / 12, k = i % 12;
+                at = new Vector3(-0.26f + k % 3 * 0.26f + (layer % 2) * 0.05f, 0.42f + layer * 0.14f, -0.4f + k / 3 * 0.265f);
+                look = Make.Shape(PrimitiveType.Sphere, transform, "Load", transform.InverseTransformPoint(from), new Vector3(0.25f, 0.19f, 0.23f), ore).transform;
+                look.localRotation = Quaternion.Euler(i * 40, i * 97, 0);
+            }
+            _load.Add(new Lump { Ore = ore, Look = look, At = at });
+            Sfx.Play(Sfx.Step, transform.position + Vector3.up * 0.6f, 0.45f);
+        }
+
+        /// <summary>A chunk thrown or dropped at the cart.</summary>
+        public bool Load(Grabbable g)
+        {
+            var c = g.GetComponent<OreChunk>();
+            if (_state != State.Waiting || c == null) return false;
+            Load(c.Ore, g.transform.position);
+            Destroy(g.gameObject);
             return true;
         }
 
         public void Push()
         {
             if (_state != State.Waiting) return;
-            _load.Clear();
-            var hits = Physics.OverlapBox(transform.position + transform.up * 0.6f, new Vector3(0.42f, 0.35f, 0.62f), transform.rotation, Layers.AllButPlayer, QueryTriggerInteraction.Ignore);
-            foreach (var h in hits)
-            {
-                var chunk = h.GetComponent<OreChunk>();
-                if (chunk == null || _load.Contains(chunk)) continue;
-                var g = chunk.GetComponent<Grabbable>();
-                if (g != null && g.HeldBy != null) g.HeldBy.Drop();
-                if (g != null) { g.Body.isKinematic = true; g.despawnAfter = 0f; }
-                chunk.transform.SetParent(transform, true);
-                _load.Add(chunk);
-            }
-            if (_load.Count == 0) { Game.Instance?.ShowHud("The cart is empty - put ore chunks in it first", 2f); return; }
+            if (_load.Count == 0) { Game.Instance.ShowHud("The cart is empty: bring it some ore first", 2f); return; }
             _state = State.Going;
             _seg = 0;
             _t = 0f;
             Sfx.Play(Sfx.Rumble, transform.position, 0.8f);
-            _label.text = "";
         }
 
         void Update()
         {
+            foreach (var l in _load) if (l.Look != null) l.Look.localPosition = Vector3.MoveTowards(l.Look.localPosition, l.At, Time.deltaTime * 3.2f);
+            string want = _state != State.Waiting ? "" : _load.Count == 0 ? "BRING ME ORE" : $"{_load.Sum(l => Mining.Value(l.Ore))} COINS\nPUSH ME!";
+            if (_label.text != want) _label.text = want;
             if (_state == State.Waiting)
             {
-                _label.text = "PUSH ME";
+                foreach (var c in OreChunk.All)
+                {
+                    if (c == null || !c.Free) continue;
+                    Vector3 p = transform.InverseTransformPoint(c.transform.position);
+                    if (Mathf.Abs(p.x) < 0.44f && Mathf.Abs(p.z) < 0.64f && p.y > 0.25f && p.y < 0.95f) { Load(c.GetComponent<Grabbable>()); break; }
+                }
                 VRPushCheck();
                 return;
             }
-            const float speed = 3.2f;
+            const float speed = 3.4f;
             if (_state == State.InDark)
             {
                 _wait -= Time.deltaTime;
                 if (_wait <= 0f) { Sell(); _state = State.Returning; _seg = _track.Length - 2; _t = 1f; }
                 return;
             }
-            Vector3 a = _track[_seg], b = _track[_seg + 1];
-            float len = Mathf.Max(0.01f, (b - a).magnitude);
+            float len = Mathf.Max(0.01f, (_track[_seg + 1] - _track[_seg]).magnitude);
             _t += (_state == State.Going ? 1f : -1f) * speed * Time.deltaTime / len;
             if (_state == State.Going && _t >= 1f)
             {
                 if (_seg + 2 < _track.Length) { _seg++; _t = 0f; }
-                else { _t = 1f; _state = State.InDark; _wait = 2f; }
+                else { _t = 1f; _state = State.InDark; _wait = 1.5f; }
             }
             else if (_state == State.Returning && _t <= 0f)
             {
                 if (_seg > 0) { _seg--; _t = 1f; }
                 else { _t = 0f; _state = State.Waiting; }
             }
-            transform.localPosition = Vector3.Lerp(a, b, Mathf.Clamp01(_t));
+            Roll();
+        }
+
+        Vector3 Way(int seg)
+        {
+            seg = Mathf.Clamp(seg, 0, _track.Length - 2);
+            return (_track[seg + 1] - _track[seg]).normalized;
+        }
+
+        /// <summary>To where it is on the rails, turning smoothly through the bends.</summary>
+        void Roll()
+        {
+            float t = Mathf.Clamp01(_t);
+            transform.localPosition = Vector3.Lerp(_track[_seg], _track[_seg + 1], t);
+            Vector3 here = Way(_seg), way = t < 0.5f ? Vector3.Lerp(Way(_seg - 1) + here, here * 2f, t * 2f) : Vector3.Lerp(here * 2f, here + Way(_seg + 1), t * 2f - 1f);
+            transform.localRotation = Quaternion.LookRotation(way);
         }
 
         void VRPushCheck()
         {
             var p = Game.Instance != null ? Game.Instance.Player : null;
-            if (p == null || !p.InVR) return;
-            Vector3 dir = transform.forward;
-            foreach (var hand in new[] { p.LeftHandVisual, p.RightHandVisual })
+            if (p == null || !p.InVR || _load.Count == 0) return;
+            for (int i = 0; i < 2; i++)
             {
-                Vector3 prev = hand == p.LeftHandVisual ? _lastL : _lastR;
-                Vector3 v = (hand.position - prev) / Mathf.Max(Time.deltaTime, 1e-4f);
-                if (hand == p.LeftHandVisual) _lastL = hand.position; else _lastR = hand.position;
-                if ((hand.position - (transform.position + Vector3.up * 0.6f)).magnitude < 0.9f && Vector3.Dot(v, dir) > 1.2f)
+                var hand = i == 0 ? p.LeftHandVisual : p.RightHandVisual;
+                Vector3 v = (hand.position - (i == 0 ? _lastL : _lastR)) / Mathf.Max(Time.deltaTime, 1e-4f);
+                if (i == 0) _lastL = hand.position; else _lastR = hand.position;
+                Vector3 q = transform.InverseTransformPoint(hand.position);
+                // A shove against the outside, from any side.
+                if (Mathf.Abs(q.x) < 0.75f && Mathf.Abs(q.z) < 0.95f && q.y > 0.15f && q.y < 1.1f && v.magnitude > 1.1f && v.magnitude < 15f && Vector3.Dot(v, transform.position + Vector3.up * 0.5f - hand.position) > 0f)
                 {
-                    XRInputs.Buzz(hand == p.LeftHandVisual ? XRNode.LeftHand : XRNode.RightHand, 0.6f, 0.1f);
+                    XRInputs.Buzz(i == 0 ? XRNode.LeftHand : XRNode.RightHand, 0.6f, 0.1f);
                     Push();
                     return;
                 }
@@ -281,19 +486,18 @@ namespace Boscis
 
         void Sell()
         {
-            int bananas = 0;
-            foreach (var c in _load)
+            int coins = 0;
+            foreach (var l in _load)
             {
-                if (c == null) continue;
-                bananas += Mining.Value(c.Ore);
-                Destroy(c.gameObject);
+                coins += Mining.Value(l.Ore);
+                if (l.Look != null) Destroy(l.Look.gameObject);
             }
             _load.Clear();
-            if (bananas <= 0) return;
-            Save.Profile.AddBananas(bananas);
+            if (coins <= 0) return;
+            Save.Profile.AddBananas(coins);
             Game.Instance.Quest(QuestKind.SellCart);
             Sfx.Play(Sfx.Coin, Game.Instance.Player.HeadPosition, 1f);
-            Game.Instance?.ShowHud($"The cart came back: +{bananas} bananas!", 3f);
+            Game.Instance.ShowHud($"The cart paid out: +{coins} coins!\nSpend them in the shop", 3f);
         }
     }
 }

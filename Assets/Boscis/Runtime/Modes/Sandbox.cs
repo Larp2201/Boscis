@@ -20,10 +20,19 @@ namespace Boscis
         /// <summary>Guns work on everything here, friends too: you're back three seconds later.</summary>
         protected override bool CanHurt(Actor by, Actor target) => by != target;
 
+        protected override bool Mortal => true;
+
         protected override void Setup()
         {
             Info.Phase = RoundPhase.None;
             foreach (var a in People.ToList()) OnJoin(a);
+            // The parked cars are real ones here: get in and drive.
+            foreach (var spot in Map.Parking.OrderBy(p => (p.position - Map.Spawn.position).sqrMagnitude).Take(9))
+            {
+                var go = Props.Build(SpawnItem.Car, spot.position + Vector3.up * 0.05f, spot.rotation.eulerAngles.y);
+                go.transform.SetParent(GameMap.Loose, true);
+                NetThing.Host(go, NetThing.Prop, (byte)SpawnItem.Car).Body = go.GetComponent<Rigidbody>();
+            }
         }
 
         protected override void OnJoin(Actor a)
@@ -35,6 +44,7 @@ namespace Boscis
         public override void Request(Actor who, NetAct a)
         {
             if (a.Kind == ActKind.Spawn) Spawn(who, (SpawnItem)a.A, Num.U(a.P), a.F);
+            else if (a.Kind == ActKind.Tool && a.A == (int)SandTool.BeMonster) Become(who, (MonsterKind)Mathf.Clamp(a.B, 0, (int)MonsterKind.BunBun));
             else if (a.Kind == ActKind.Tool) Tool(who, (SandTool)a.A, NetThing.Get(a.B), Num.U(a.P));
             else if (a.Kind == ActKind.Vine && who.Look == 1 + (int)MonsterKind.Wilt)
             {
@@ -87,18 +97,20 @@ namespace Boscis
 
         static void Wake(Rigidbody b) { b.isKinematic = false; b.WakeUp(); }
 
+        void Become(Actor who, MonsterKind kind)
+        {
+            who.Look = (byte)(1 + (int)kind);
+            who.Speed(Mathf.Clamp(Core.Monsters.Get(kind).Speed / 3.6f, 0.75f, 1.8f));
+            who.Fly(kind == MonsterKind.Swarm);
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 5, P = Num.N(who.Body) });
+            who.Hud("You're the " + Core.Monsters.Get(kind).Name + "!", 2f);
+            Dirty();
+        }
+
         void Tool(Actor who, SandTool tool, NetThing t, Vector3 at)
         {
             switch (tool)
             {
-                case SandTool.BeMonster:
-                    who.Look = (byte)(1 + (int)who.Monster);
-                    who.Speed(Mathf.Clamp(Core.Monsters.Get(who.Monster).Speed / 3.6f, 0.75f, 1.8f));
-                    who.Fly(who.Monster == MonsterKind.Swarm);
-                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 5, P = Num.N(who.Body) });
-                    who.Hud("You're the " + Core.Monsters.Get(who.Monster).Name + "!", 2f);
-                    Dirty();
-                    return;
                 case SandTool.BeMonkey:
                     who.Look = 0;
                     who.Speed(1f);

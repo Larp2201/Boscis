@@ -21,7 +21,7 @@ namespace Boscis
 
         public ushort Id { get; private set; }
         public byte Kind { get; private set; }
-        public byte Variant { get; private set; }
+        public ushort Variant { get; private set; }
         public Mood Anim;
         public float Speed;
         public bool Puppet { get; private set; }
@@ -46,7 +46,7 @@ namespace Boscis
         GameObject _gun;
         int _gunId = -1;
 
-        public bool CanGrab => (Kind == Prop || Kind == Part) && Body != null || (Kind == Runner && (Anim & Mood.Limp) != 0) || (Kind == Monster && Variant == (byte)MonsterKind.BunBun);
+        public bool CanGrab => (Kind == Prop && Variant != (ushort)SpawnItem.Car || Kind == Part) && Body != null || (Kind == Runner && (Anim & Mood.Limp) != 0) || (Kind == Monster && Variant == (byte)MonsterKind.BunBun);
         public Vector3 Centre => Kind == Runner && Avatar != null ? Avatar.Body.position + Vector3.down * 0.25f : Kind == Monster ? transform.position + Vector3.up : transform.position;
 
         public static NetThing Get(int id)
@@ -56,7 +56,7 @@ namespace Boscis
         }
 
         /// <summary>Register something the host made.</summary>
-        public static NetThing Host(GameObject go, byte kind, byte variant)
+        public static NetThing Host(GameObject go, byte kind, ushort variant)
         {
             if (++_next > 65000) _next = 1000;
             while (All.ContainsKey(_next)) _next++;
@@ -65,7 +65,7 @@ namespace Boscis
             return t;
         }
 
-        void Init(int id, byte kind, byte variant, bool puppet)
+        void Init(int id, byte kind, ushort variant, bool puppet)
         {
             Id = (ushort)id;
             Kind = kind;
@@ -151,7 +151,7 @@ namespace Boscis
                     MonsterBot.AddHitbox(go, (MonsterKind)s.Variant, s.Id);
                     break;
                 case Prop: go = Props.Build((SpawnItem)s.Variant, Vector3.zero, 0f); break;
-                case Item: go = StoryItem.Model(s.Variant); break;
+                case Item: go = StoryItem.Model((byte)s.Variant); break;
                 case Part: go = Props.BuildPart(s.Variant); break;
                 default: return null;
             }
@@ -194,7 +194,7 @@ namespace Boscis
         {
             if ((Anim & Mood.Limp) != 0) { Floppy(); return; }
             _phase += Time.deltaTime * (1.2f + Speed * 2.4f);
-            bool armed = (Anim & Mood.Armed) != 0;
+            bool armed = (Anim & Mood.Armed) != 0 && Avatar.Has(BodyPart.RightHand);
             ShowGun(armed ? ((int)(Anim & (Mood.Weapon1 | Mood.Weapon2 | Mood.Weapon4)) >> 4) : 0);
             MonsterVisual.PoseWalker(Avatar, transform, _phase, Speed, (Anim & Mood.Angry) != 0, armed);
         }
@@ -299,7 +299,9 @@ namespace Boscis
 
     /// <summary>
     /// One hand's grabbing. VR: squeeze grip near something. PC: right-click (or F) on what you aim at.
-    /// Noses and arms come off; everything loose gets picked up and thrown when you let go.
+    /// Everything loose gets picked up and thrown when you let go.
+    /// Monkeys come apart: take hold of a nose, hand, arm or head and pull until it tears off. Take hold of their belly with one
+    /// hand and any other bit with the other and pull them in two. PC: small parts come off at once, big ones while you hold F.
     /// </summary>
     public class Grabber : MonoBehaviour
     {
@@ -316,9 +318,27 @@ namespace Boscis
         bool _wasGripping;
         Vector3 _lastPos, _at;
         Quaternion _turn = Quaternion.identity;
-        float _ripWait;
+        float _expect;                  // something the host is about to put in this hand...
+        byte _expectKind;               // ...is one of these
+        float _stowUntil;
+        Tug _tug;
         readonly Queue<Vector3> _vels = new Queue<Vector3>();
         static readonly Collider[] Hits = new Collider[32];
+
+        /// <summary>Holding on to somebody, pulling.</summary>
+        sealed class Tug
+        {
+            public int Id;              // whose
+            public BodyPart? Part;      // null: just their fur
+            public Transform On;
+            public Vector3 Off;         // where the hand was, seen from the part
+            public float Time;          // PC: how long you've been at it
+            public bool Hinted;
+        }
+
+        Grabber Other => Left ? _rig.RightGrab : _rig.LeftGrab;
+        /// <summary>The host is about to give us one of these (something you ripped off, or out of a slot).</summary>
+        public void Expect(byte kind) { _expect = 1.2f; _expectKind = kind; }
 
         public void Init(XRNode node, PlayerRig rig) { Node = node; _rig = rig; _lastPos = transform.position; }
 
@@ -331,17 +351,18 @@ namespace Boscis
             foreach (var v in _vels) sum += v;
             Velocity = sum / _vels.Count;
             _lastPos = transform.position;
-            _ripWait -= dt;
+            _expect -= dt;
             if (HeldThing == null && !ReferenceEquals(HeldThing, null)) HeldThing = null;
 
             // A part you just ripped off arrives in your hand from the host.
-            if (_ripWait > 0f && !Holding)
+            if (_expect > 0f && !Holding)
                 foreach (var t in NetThing.All.Values)
-                    if (t != null && t.Kind == NetThing.Part && t.HeldBy < 0 && (t.transform.position - transform.position).sqrMagnitude < 0.6f && t.Mine == null) { Hold(t); _ripWait = 0f; break; }
+                    if (t != null && t.Kind == _expectKind && t.HeldBy < 0 && t.CanGrab && (t.transform.position - transform.position).sqrMagnitude < 0.8f && t.Mine == null) { Hold(t); _expect = 0f; break; }
 
-            // No arm, no holding.
-            bool armless = !_rig.Avatar.Has(Left ? BodyPart.LeftArm : BodyPart.RightArm);
-            if (Holding && armless) Drop();
+            // No hand, no holding.
+            bool handless = !_rig.Avatar.Has(Left ? BodyPart.LeftHand : BodyPart.RightHand);
+            if (Holding && handless) Drop();
+            if (handless || _rig.Dead) _tug = null;
 
             if (!_rig.Dead)
             {
@@ -349,23 +370,25 @@ namespace Boscis
                 if (_rig.InVR)
                 {
                     bool gripping = XRInputs.Grip(Node) > 0.6f;
-                    if (gripping && !_wasGripping && !armless && !_rig.Tools.HandBusy(Node)) TryGrabNear();
-                    if (!gripping && _wasGripping) { Drop(); _ripWait = 0f; }
+                    if (gripping && !_wasGripping && !handless && !_rig.Tools.GripPressed(Left)) TryGrabNear();
+                    if (!gripping && _wasGripping)
+                    {
+                        _expect = 0f;
+                        _tug = null;
+                        if (_rig.Tools.GripReleased(Left, this)) _stowUntil = Time.time + 1f;
+                    }
+                    if (!gripping && Holding && Time.time > _stowUntil) Drop();
+                    if (gripping && _tug != null) Pull();
                     _wasGripping = gripping;
                 }
-                else if (!Left && !_rig.Tools.MenuOpen)
+                else if (!Left && !_rig.Tools.MenuOpen && !_rig.Driving)
                 {
                     if (Controls.Grab)
                     {
-                        if (Holding) Drop();
-                        else
-                        {
-                            // Picking up ore with the pickaxe out: put it away by itself.
-                            if (_rig.Tools.Current == ToolKind.Pickaxe) _rig.Tools.Equip(ToolKind.Hands);
-                            if (_rig.Tools.Current == ToolKind.Hands) TryGrabAimed();
-                        }
+                        if (Holding) Drop(); else if (!handless) TryGrabAimed();
                     }
                     else if (Holding && Controls.Use) Drop();
+                    if (_tug != null) PullAimed();
                 }
             }
 
@@ -422,26 +445,86 @@ namespace Boscis
 
         void OnDisable() => Solid();
 
-        /// <summary>PC and phone: left arm first, then the right one, then the nose.</summary>
+        /// <summary>PC and phone: left hand, left arm, right hand, right arm, then the nose.</summary>
         void RipSelf()
         {
             if (!Save.Data.SelfRip) { Game.Instance.ShowHud("Want to rip your own arms off?\nSwitch it on at the settings board in the hub", 3f); return; }
             var me = _rig.Avatar;
-            var part = me.Has(BodyPart.LeftArm) ? BodyPart.LeftArm : me.Has(BodyPart.RightArm) ? BodyPart.RightArm : BodyPart.Nose;
-            if (!me.Has(part)) { Game.Instance.ShowHud("Nothing left to rip off. It'll grow back.", 2f); return; }
-            RipOwn(part, part == BodyPart.LeftArm ? transform.position : _rig.HeadPosition + _rig.Camera.transform.forward * 0.4f);
+            foreach (var part in new[] { BodyPart.LeftHand, BodyPart.LeftArm, BodyPart.RightHand, BodyPart.RightArm, BodyPart.Nose })
+            {
+                if (!me.Has(part)) continue;
+                bool left = part == BodyPart.LeftHand || part == BodyPart.LeftArm;
+                Rip(Game.Instance.MyId, part, left ? _rig.LeftHandVisual.position : _rig.HeadPosition + _rig.Camera.transform.forward * 0.4f);
+                return;
+            }
+            Game.Instance.ShowHud("Nothing left to rip off. It'll grow back.", 2f);
         }
 
-        void RipOwn(BodyPart part, Vector3 at)
+        void Rip(int id, BodyPart part, Vector3 at)
         {
-            Game.Instance.Do(new NetAct { Kind = ActKind.Rip, A = Game.Instance.MyId, B = (int)part, F = Left ? 1 : 0, P = Num.N(at) });
-            if (part != BodyPart.RightArm || Left) if (_rig.InVR || _rig.Tools.Current == ToolKind.Hands) _ripWait = 1.2f;
+            Game.Instance.Do(new NetAct { Kind = ActKind.Rip, A = id, B = (int)part, F = Left ? 1 : 0, P = Num.N(at) });
+            bool mine = id == Game.Instance.MyId && (part == (Left ? BodyPart.LeftArm : BodyPart.RightArm) || part == (Left ? BodyPart.LeftHand : BodyPart.RightHand));
+            if (!mine && !Holding && !_rig.Tools.HandBusy(Node)) Expect(NetThing.Part);
             XRInputs.Buzz(Node, 1f, 0.25f);
+        }
+
+        /// <summary>How far you have to pull before it gives.</summary>
+        static float Need(BodyPart p)
+        {
+            switch (p)
+            {
+                case BodyPart.Nose: return 0.13f;
+                case BodyPart.LeftHand:
+                case BodyPart.RightHand: return 0.18f;
+                case BodyPart.Head: return 0.28f;
+                case BodyPart.Half: return 0.3f;
+                default: return 0.22f;
+            }
+        }
+
+        bool PullsOn(int id) => _tug != null && _tug.Id == id || HeldThing != null && HeldThing.Id == id;
+
+        /// <summary>VR: you've got hold of a bit of somebody. The further you pull, the more it buzzes; then it tears.</summary>
+        void Pull()
+        {
+            var t = _tug;
+            if (t.On == null || !t.On.gameObject.activeInHierarchy) { _tug = null; return; }
+            if (t.Part == null) return;
+            Vector3 hand = transform.position, spot = t.On.TransformPoint(t.Off);
+            float pulled = (hand - spot).magnitude, need = Need(t.Part.Value);
+            var mate = Other;
+            // Tearing somebody in two: the other hand only has to hold on.
+            if (t.Part != BodyPart.Half && mate._tug != null && mate._tug.Id == t.Id && mate._tug.Part == BodyPart.Half) return;
+            if (pulled > 0.03f) XRInputs.Buzz(Node, Mathf.Clamp01(pulled / need) * 0.6f, 0.03f);
+            if (pulled < need) return;
+            if (t.Part == BodyPart.Half && !mate.PullsOn(t.Id))
+            {
+                if (!t.Hinted) Game.Instance.ShowHud("Hold on to them with your other hand too,\nthen pull them in two", 2f);
+                t.Hinted = true;
+                if (pulled > 0.7f) _tug = null;
+                return;
+            }
+            _tug = null;
+            Rip(t.Id, t.Part.Value, hand);
+        }
+
+        /// <summary>PC and phone: big parts come off after half a second of holding the button.</summary>
+        void PullAimed()
+        {
+            var t = _tug;
+            if (!Controls.GrabHeld || t.On == null || !t.On.gameObject.activeInHierarchy || (t.On.position - _rig.HeadPosition).sqrMagnitude > 9f) { _tug = null; return; }
+            t.Time += Time.deltaTime;
+            _rig.Struggle();
+            if (t.Time < 0.55f) return;
+            _tug = null;
+            Rip(t.Id, t.Part.Value, t.On.position);
         }
 
         void TryGrabNear()
         {
             Vector3 palm = transform.position;
+            // On the steering wheel you're steering, not grabbing.
+            if (_rig.Driving && _rig.OnWheel(Left)) return;
             int n = Physics.OverlapSphereNonAlloc(palm, 0.13f, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
             Grab(n, palm);
         }
@@ -449,10 +532,78 @@ namespace Boscis
         void TryGrabAimed()
         {
             RaycastHit hit;
-            if (!Physics.Raycast(_rig.AimRay, out hit, 3.2f, Layers.AllButPlayer, QueryTriggerInteraction.Collide)) return;
-            _rig.Punch();
+            if (!Aimed(out hit)) return;
+            var car = hit.collider.GetComponentInParent<Car>();
+            if (car != null) { car.Ask(hit.point); return; }
             int n = Physics.OverlapSphereNonAlloc(hit.point, 0.2f, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
+            // With the pickaxe out you can still pick up what you mined.
+            var ore = hit.collider.GetComponentInParent<OreChunk>();
+            if (ore != null && OreSack.Mine != null && OreSack.Mine.Put(ore)) { _rig.Punch(); return; }
+            // Hands full of gun: put it away first, but only for something you can really take.
+            if (_rig.Tools.Current != ToolKind.Hands)
+            {
+                bool any = false;
+                for (int i = 0; i < n && !any; i++) any = Hits[i].GetComponent<RipSpot>() != null || Hits[i].GetComponentInParent<Grabbable>() != null || Hits[i].GetComponentInParent<NetThing>() != null && Hits[i].GetComponentInParent<NetThing>().CanGrab;
+                if (!any || _rig.Using(Ability.BananaGun)) return;
+                _rig.Tools.Holster();
+            }
+            _rig.Punch();
             Grab(n, hit.point);
+        }
+
+        bool Aimed(out RaycastHit hit)
+        {
+            var ray = _rig.AimRay;
+            float left = 3.2f;
+            for (int i = 0; i < 3; i++)
+            {
+                if (!Physics.Raycast(ray, out hit, left, Layers.AllButPlayer, QueryTriggerInteraction.Collide)) return false;
+                if (ToolBelt.TargetOf(hit.collider) != Game.Instance.MyId) return true;
+                left -= hit.distance;
+                ray.origin = hit.point + ray.direction * 0.03f;
+            }
+            hit = default(RaycastHit);
+            return false;
+        }
+
+        float _hintAt;
+        string _hint = "";
+        /// <summary>PC and phone: what the grab button would do right now.</summary>
+        public string Hint()
+        {
+            if (Time.time < _hintAt) return _hint;
+            _hintAt = Time.time + 0.12f;
+            _hint = "";
+            if (_rig.Dead || _rig.Driving || _rig.Tools.MenuOpen || Holding || _tug != null) return _hint;
+            RaycastHit hit;
+            if (!Aimed(out hit)) return _hint;
+            string key = Controls.Phone ? "GRAB: " : "F: ";
+            if (hit.collider.GetComponentInParent<Car>() != null) return _hint = key + "get in";
+            if (hit.collider.GetComponentInParent<PickRack>() != null) return _hint = key + "take the pickaxe";
+            if (OreSack.Mine != null && hit.collider.GetComponentInParent<OreChunk>() != null) return _hint = key + "in the bag";
+            if (_rig.Tools.Current != ToolKind.Hands) return _hint;
+            if (hit.collider.GetComponentInParent<Grabbable>() != null) return _hint = key + "pick up";
+            var thing = hit.collider.GetComponentInParent<NetThing>();
+            if (thing != null && thing.CanGrab) return _hint = key + "pick up";
+            RipSpot rip = null;
+            float best = float.MaxValue;
+            int n = Physics.OverlapSphereNonAlloc(hit.point, 0.2f, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
+            {
+                var r = Hits[i].GetComponent<RipSpot>();
+                float d = (Hits[i].bounds.center - hit.point).sqrMagnitude;
+                if (r != null && r.TargetId != Game.Instance.MyId && d < best) { best = d; rip = r; }
+            }
+            if (rip == null) return _hint;
+            switch (rip.Part)
+            {
+                case BodyPart.Nose: return _hint = key + "rip nose off";
+                case BodyPart.Head: return _hint = Controls.Phone ? "Hold GRAB: rip head off" : "Hold F: rip head off";
+                case BodyPart.Half: return _hint = Controls.Phone ? "Hold GRAB: rip in two" : "Hold F: rip in two";
+                case BodyPart.LeftHand:
+                case BodyPart.RightHand: return _hint = key + "rip hand off";
+                default: return _hint = key + "rip arm off";
+            }
         }
 
         void Grab(int n, Vector3 at)
@@ -461,39 +612,59 @@ namespace Boscis
             RipSpot rip = null;
             NetThing thing = null;
             Grabbable local = null;
+            Hitbox fur = null;
+            Car car = null;
+            PickRack rack = null;
             float bestRip = float.MaxValue, best = float.MaxValue;
+            var other = Other;
             for (int i = 0; i < n; i++)
             {
                 float d = (Hits[i].bounds.center - at).sqrMagnitude;
                 var r = Hits[i].GetComponent<RipSpot>();
                 if (r != null && r.TargetId != me && d < bestRip) { rip = r; bestRip = d; }
+                var h = Hits[i].GetComponent<Hitbox>();
+                if (h != null && h.TargetId != me && Game.Instance.AvatarOf(h.TargetId) != null) fur = h;
                 var t = Hits[i].GetComponentInParent<NetThing>();
-                if (t != null && t.CanGrab && t.Mine == null && d < best) { thing = t; local = null; best = d; }
+                if (t != null && t.CanGrab && t.Mine == null && t != other.HeldThing && d < best) { thing = t; local = null; best = d; }
                 var g = Hits[i].GetComponentInParent<Grabbable>();
                 if (g != null && g.HeldBy == null && d < best) { local = g; thing = null; best = d; }
+                if (car == null) car = Hits[i].GetComponentInParent<Car>();
+                if (rack == null) rack = Hits[i].GetComponentInParent<PickRack>();
             }
-            if (thing == null && local == null && rip != null)
+            // A floppy monkey: the first hand picks it up, but take it by the head, nose, hand or belly and you can still tear that off.
+            if (thing != null) { Hold(thing); return; }
+            if (local != null)
             {
-                Game.Instance.Do(new NetAct { Kind = ActKind.Rip, A = rip.TargetId, B = (int)rip.Part, F = Left ? 1 : 0, P = Num.N(transform.position) });
-                _ripWait = 1.2f;
-                XRInputs.Buzz(Node, 0.9f, 0.15f);
-                return;
-            }
-            if (thing != null) Hold(thing);
-            else if (local != null)
-            {
+                // PC and phone: straight into the bag.
+                var chunk = _rig.InVR || OreSack.Mine == null ? null : local.GetComponent<OreChunk>();
+                if (chunk != null && OreSack.Mine.Put(chunk)) return;
                 Held = local;
                 local.HeldBy = this;
                 local.Body.isKinematic = true;
                 _at = Vector3.forward * 0.02f + Vector3.down * 0.08f;
                 _turn = Quaternion.Inverse(transform.rotation) * local.transform.rotation;
                 XRInputs.Buzz(Node, 0.4f, 0.05f);
+                return;
             }
-            else if (_rig.InVR && Save.Data.SelfRip)
+            if (rack != null) { rack.Take(Left); return; }
+            if (rip != null)
             {
-                var mine = _rig.Avatar.OwnPartAt(at, Left);
-                if (mine.HasValue) RipOwn(mine.Value, at);
+                bool big = rip.Part == BodyPart.Head || rip.Part == BodyPart.Half;
+                if (!_rig.InVR && !big) { Rip(rip.TargetId, rip.Part, transform.position); return; }
+                Tie(rip.TargetId, rip.Part, rip.transform, at);
+                return;
             }
+            if (fur != null && _rig.InVR) { Tie(fur.TargetId, null, fur.transform, at); return; }
+            if (car != null) { if (!_rig.Driving) car.Ask(at); return; }
+            if (!_rig.InVR || !Save.Data.SelfRip) return;
+            var mine = _rig.Avatar.OwnPartAt(at, Left);
+            if (mine.HasValue) Tie(me, mine, mine == BodyPart.Nose ? _rig.Avatar.Body : other.transform, at);
+        }
+
+        void Tie(int id, BodyPart? part, Transform on, Vector3 at)
+        {
+            _tug = new Tug { Id = id, Part = part, On = on, Off = on.InverseTransformPoint(_rig.InVR ? transform.position : at) };
+            XRInputs.Buzz(Node, 0.5f, 0.06f);
         }
 
         void Hold(NetThing t)

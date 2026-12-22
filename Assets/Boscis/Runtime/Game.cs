@@ -154,8 +154,10 @@ namespace Boscis
             Player.Avatar.SetCostume(0, false);
             Player.Avatar.SetTint(null);
             Player.Avatar.Heal();
-            Player.Tools.Give(WeaponId.None);
-            Player.Tools.SetAllowed(Map.AllowPickaxe, Playing == GameMode.Sandbox);
+            bool playing = info.Mode >= 0;
+            // In the hub the pickaxe is on the rack at the mine; other maps with ore hand you yours.
+            Player.Tools.NewWorld(Inventory.SlotsFor(Playing), Playing == GameMode.Sandbox, Map.AllowPickaxe && info.Map != "hub" && (!playing || Playing == GameMode.Sandbox));
+            if (Player.Tools.HasPickaxe) OreSack.Wear();
             Player.Teleport(Map.Spawn.position, Map.Spawn.rotation.eulerAngles.y);
             Net.WorldChanged();
             View = ModeView.Create(info);
@@ -294,7 +296,25 @@ namespace Boscis
                     t.LetGo(Num.U(a.P));
                     return;
                 }
-                case ActKind.Rip: Mode.Rip(who, a.A, (BodyPart)Mathf.Clamp(a.B, 0, 2), Num.U(a.P)); return;
+                case ActKind.Stow:
+                {
+                    var t = NetThing.Get(a.A);
+                    if (t == null || t.HeldBy != who.Id || !Props.Fits(t) || t.GetComponent<Joint>() != null) return;
+                    var kind = t.Kind == NetThing.Part ? PocketKind.Part : PocketKind.Prop;
+                    int variant = t.Variant;
+                    Destroy(t.gameObject);
+                    who.Command(new NetAct { Kind = ActKind.Stowed, A = a.B, B = (int)kind, F = variant });
+                    return;
+                }
+                case ActKind.Unstow: Mode.Unstow(who, (PocketKind)a.A, (ushort)Mathf.Clamp(a.B, 0, 65535), Num.U(a.P)); return;
+                case ActKind.Sit:
+                {
+                    var car = Car.Of(NetThing.Get(a.A));
+                    if (car != null) car.Sit(who, a.B >= 0, Num.U(a.P)); else who.Command(new NetAct { Kind = ActKind.Seat, B = -1 });
+                    return;
+                }
+                case ActKind.Steer: { var car = Car.Of(NetThing.Get(a.A)); if (car != null) car.Control(who, a.P.X, a.P.Y, a.P.Z); return; }
+                case ActKind.Rip: Mode.Rip(who, a.A, (BodyPart)Mathf.Clamp(a.B, 0, 6), Num.U(a.P)); return;
                 case ActKind.Hit:
                 {
                     var w = Weapons.Get((WeaponId)(int)a.F);
@@ -319,8 +339,10 @@ namespace Boscis
                 case ActKind.Hud: ShowHud(a.S, a.F); break;
                 case ActKind.Weapon:
                     Player.AbilitiesOn = a.B != 0;
-                    Player.Tools.Give((WeaponId)a.A);
+                    Player.Tools.Give((WeaponId)a.A, (a.B & 2) != 0);
                     break;
+                case ActKind.Stowed: Player.Tools.Stowed(a.A, new Pocket((PocketKind)a.B, (int)a.F)); break;
+                case ActKind.Seat: Player.Ride(Car.Of(NetThing.Get(a.A)), a.B); break;
                 case ActKind.Die: Player.SetDead(true); Player.Buzz(1f, 0.4f); break;
                 case ActKind.Revive: Player.SetDead(false); break;
                 case ActKind.Push: Player.Push(Num.U(a.P)); break;
@@ -332,7 +354,7 @@ namespace Boscis
                 case ActKind.Reward:
                     Save.Profile.AddBananas(a.A);
                     Sfx.Play(Sfx.Coin, Player.HeadPosition, 0.8f);
-                    ShowHud((string.IsNullOrEmpty(a.S) ? "" : a.S + "\n") + $"+{a.A} bananas", 5f);
+                    ShowHud((string.IsNullOrEmpty(a.S) ? "" : a.S + "\n") + $"+{a.A} coins", 5f);
                     break;
                 case ActKind.QuestTick:
                     if (a.A >= 100) Save.Profile.CompleteStory(a.A - 100);
@@ -347,7 +369,7 @@ namespace Boscis
         public void Quest(QuestKind kind, int amount = 1)
         {
             foreach (var q in Save.Profile.QuestEvent(Today, kind, amount))
-                ShowHud($"Daily quest done: {q.Text}!\nPick up {q.Reward} bananas at the quest board", 4f);
+                ShowHud($"Daily quest done: {q.Text}!\nPick up {q.Reward} coins and {Levels.QuestXp} XP at the quest board", 4f);
         }
 
         public void SendPicks() => Do(new NetAct { Kind = ActKind.UseAbility, A = Save.Data.Ability, B = Save.Data.Monster });
@@ -385,9 +407,10 @@ namespace Boscis
             }
             _leaveAsk -= Time.deltaTime;
 
-            // Back to the hub: H on PC, the button on phones, hold X for a second and a half in VR.
+            // Back to the hub: H on PC, the button on phones, hold X for a second and a half in VR
+            // (with the rest of that hand open: X also closes a finger, and a fist shouldn't send you home).
             bool hub = !Player.InVR && Controls.Hub;
-            if (Player.InVR && XRInputs.Primary(XRNode.LeftHand))
+            if (Player.InVR && XRInputs.Primary(XRNode.LeftHand) && XRInputs.Grip(XRNode.LeftHand) < 0.3f && XRInputs.Trigger(XRNode.LeftHand) < 0.3f)
             {
                 _hubHold += Time.deltaTime;
                 if (_hubHold > 1.5f) { _hubHold = -5f; hub = true; }
@@ -447,6 +470,9 @@ namespace Boscis
         public void DevJoin(string code) => Net.Join(code);
         public void DevPublic(string _) => Net.JoinPublic();
         public void DevGun(string id) => Player.Tools.Give((WeaponId)(int)Floats(id)[0]);
+        public void DevItem(string item) => Player.Tools.DevSpawn((int)Floats(item)[0]);
+        public void DevCoins(string n) => Save.Profile.AddBananas((int)Floats(n)[0]);
+        static string F(Curl c) => string.Format(CultureInfo.InvariantCulture, "[{0:0.00},{1:0.00},{2:0.00}]", c.Index, c.Middle, c.Thumb);
         public void DevSelfRip(string on) { Save.Data.SelfRip = on == "1"; Save.Profile.Touch(); }
         public void DevMenu(string page) => Player.Tools.DevMenu((int)Floats(page)[0]);
         public void DevSkip(string _) { if (Mode != null) Mode.SkipCountdown(); }
@@ -459,7 +485,7 @@ namespace Boscis
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)
                 + ",\"leftFingers\":" + v(p.LeftHandVisual.forward) + ",\"rightFingers\":" + v(p.RightHandVisual.forward) + ",\"leftBack\":" + v(p.LeftHandVisual.up) + ",\"rightBack\":" + v(p.RightHandVisual.up)
-                + ",\"aim\":" + v(p.AimRay.direction) + ",\"xp\":" + Save.Data.MiningXp + ",\"bananas\":" + Save.Data.Bananas + ",\"holding\":" + (p.RightGrab.Holding ? "true" : "false") + ",\"chunks\":[" + string.Join(",", FindObjectsByType<OreChunk>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"arms\":" + ((p.Avatar.Has(BodyPart.LeftArm) ? 1 : 0) + (p.Avatar.Has(BodyPart.RightArm) ? 1 : 0)) + ",\"tool\":\"" + p.Tools.Current + "\",\"gun\":\"" + p.Tools.Gun + "\",\"status\":\"" + Net.Status.Replace("\n", " ").Replace("\"", "'") + "\",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
+                + ",\"aim\":" + v(p.AimRay.direction) + ",\"xp\":" + Save.Data.Xp + ",\"level\":" + Save.Profile.Level + ",\"bananas\":" + Save.Data.Bananas + ",\"holding\":" + (p.RightGrab.Holding ? "true" : "false") + ",\"chunks\":[" + string.Join(",", FindObjectsByType<OreChunk>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"arms\":" + ((p.Avatar.Has(BodyPart.LeftArm) ? 1 : 0) + (p.Avatar.Has(BodyPart.RightArm) ? 1 : 0)) + ",\"gone\":\"" + string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !p.Avatar.Has(x)).Select(x => x.ToString()).ToArray()) + "\",\"fingers\":[" + F(p.LeftCurl) + "," + F(p.RightCurl) + "],\"slots\":\"" + string.Join("|", Enumerable.Range(0, p.Tools.Slots.Count).Select(i => (i == p.Tools.Slots.Out ? "*" : "") + Pockets.Label(p.Tools.Slots[i])).ToArray()) + "\",\"driving\":" + (p.Driving ? "true" : "false") + ",\"cars\":[" + string.Join(",", FindObjectsByType<Car>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"look\":" + (p.AsMonster.HasValue ? (int)p.AsMonster.Value : -1) + ",\"bag\":\"" + (OreSack.Mine != null ? OreSack.Mine.Bag.Count + "/" + OreSack.Mine.Bag.Size + "/" + OreSack.Mine.Bag.Worth : "") + "\",\"tool\":\"" + p.Tools.Current + "\",\"gun\":\"" + p.Tools.Gun + "\",\"status\":\"" + Net.Status.Replace("\n", " ").Replace("\"", "'") + "\",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
         }
 
         void OnApplicationPause(bool paused) { if (paused) Save.Flush(); }
