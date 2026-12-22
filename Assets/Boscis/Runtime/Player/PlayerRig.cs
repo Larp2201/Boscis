@@ -7,8 +7,8 @@ namespace Boscis
     /// <summary>Cheats from the lab's mod menu.</summary>
     public static class Mods
     {
-        public static bool Fly, Speed, LowGravity, Invincible;
-        public static void Reset() { Fly = Speed = LowGravity = Invincible = false; }
+        public static bool Fly, Speed, LowGravity, Invincible, Platforms;
+        public static void Reset() { Fly = Speed = LowGravity = Invincible = Platforms = false; }
     }
 
     /// <summary>
@@ -32,7 +32,35 @@ namespace Boscis
         public bool InVR { get; private set; }
         public bool Dead { get; private set; }
         /// <summary>Can't walk (countdowns, waiting for your turn).</summary>
-        public bool Frozen { get => Mover.Frozen; set => Mover.Frozen = value; }
+        public bool Frozen { get => _held || _stun > 0f; set => _held = value; }
+        bool _held;
+        float _stun, _boost = 1f, _boostLeft;
+        public bool Stunned => _stun > 0f;
+        /// <summary>Your head torch.</summary>
+        /// <summary>For taking pictures: no hands, no words on the screen.</summary>
+        public bool Photo
+        {
+            set
+            {
+                int hide = (1 << Layers.HudOnly) | (1 << Layers.Player);
+                Camera.cullingMask = value ? Camera.cullingMask & ~hide : Camera.cullingMask | hide;
+            }
+        }
+        /// <summary>Pretend the ability button was pressed (playtest).</summary>
+        public void DevUse() { Ability.Reset(); Ability.Use(); if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) }); }
+        public readonly TorchBattery Torch = new TorchBattery();
+        /// <summary>1, or flickering when something awful is close.</summary>
+        public float TorchShake { get; private set; } = 1f;
+        /// <summary>What everybody should see you doing.</summary>
+        public Doing Doing => (Torch.On && !Dead ? Doing.Torch : 0) | (Using(Core.Ability.Jet) ? Doing.Jet : 0) | (Using(Core.Ability.IronBoscis) ? Doing.Iron : 0)
+                            | (Using(Core.Ability.Ghost) ? Doing.Ghost : 0) | (_beam > 0f ? Doing.Laser : 0);
+        /// <summary>No arms, no walking: monkeys have no legs.</summary>
+        public bool Armless => !Dead && !AsMonster.HasValue && Avatar.Arms == 0;
+        /// <summary>Being a monster changes how big you are, and how high your eyes.</summary>
+        MonsterBody _monster;
+        float Size => _monster != null ? _monster.Size : 1f;
+        float Belly => VRBelly * Size;
+        float Eye => _monster != null ? _monster.Eye : DesktopEye;
         public MonsterKind? AsMonster => Avatar.AsMonster;
         /// <summary>1 = normal. The mode sets it for monsters.</summary>
         public float SpeedScale { get; set; } = 1f;
@@ -122,6 +150,8 @@ namespace Boscis
             _right = Child("RightTracked", _tracking, new Vector3(0.25f, 0.6f, 0.3f));
             Mover = gameObject.AddComponent<GorillaMover>();
             Mover.belly = VRBelly;
+            gameObject.AddComponent<Torches>();
+            gameObject.AddComponent<Platforms>().Init(this);
             Mover.Init(Body, _headCollider, _left, _right);
 
             Avatar = MonkeyAvatar.Create(transform, true, Layers.Player);
@@ -129,7 +159,7 @@ namespace Boscis
             LeftGrab.Init(XRNode.LeftHand, this);
             RightGrab = RightHandVisual.gameObject.AddComponent<Grabber>();
             RightGrab.Init(XRNode.RightHand, this);
-            Ability = new AbilityClock((Ability)Mathf.Clamp(Save.Data.Ability, 0, 3));
+            Ability = new AbilityClock(Core.Abilities.Clamp(Save.Data.Ability));
             Tools = gameObject.AddComponent<ToolBelt>();
             Tools.Init(this);
 
@@ -167,7 +197,7 @@ namespace Boscis
             Page.PadButton("rip", d.SelfRip);
             Avatar.SetLook(Save.PlayerColor, d.Hat, d.Face, d.Vip);
             Avatar.OwnLayers(Layers.MirrorOnly, Layers.Player);
-            if (!Ability.Active) Ability.Ability = (Ability)Mathf.Clamp(d.Ability, 0, 3);
+            if (!Ability.Active) Ability.Ability = Core.Abilities.Clamp(d.Ability);
         }
 
         // ---------------------------------------------------------------- update
@@ -177,6 +207,7 @@ namespace Boscis
             Controls.NewFrame(InVR ? null : Camera);
             bool vr = XRInputs.VRActive;
             if (vr != InVR) SwitchMode(vr);
+            Condition();
 
             if (InVR)
             {
@@ -185,7 +216,7 @@ namespace Boscis
                 bool tracking = XRInputs.HasEverTracked(XRNode.CenterEye);
                 if (tracking && !_hadTracking) Settle();
                 _hadTracking = tracking;
-                float boost = (Mods.Speed ? 1.5f : 1f) * (Using(Core.Ability.SuperSpeed) ? 1.7f : 1f) * SpeedScale;
+                float boost = (Mods.Speed ? 1.5f : 1f) * (Using(Core.Ability.SuperSpeed) ? 1.7f : 1f) * SpeedScale * Pace;
                 Mover.jumpMultiplier = 1.25f * Mathf.Sqrt(boost);
                 Mover.maxJumpSpeed = 6.5f * boost;
                 if (!Driving) Turn();
@@ -204,7 +235,7 @@ namespace Boscis
         void PlaceBody()
         {
             Vector3 head = transform.InverseTransformPoint(_head.position);
-            _bodyCollider.transform.localPosition = InVR ? head + Vector3.down * (VRBelly - 0.24f) : new Vector3(0, 0.42f, 0);
+            _bodyCollider.transform.localPosition = InVR ? head + Vector3.down * (Belly - 0.24f) : new Vector3(0, _bodyCollider.height * 0.5f, 0);
         }
 
         void Turn()
@@ -227,8 +258,18 @@ namespace Boscis
         void Abilities()
         {
             Ability.Tick(Time.deltaTime);
+            if (_wasIron && !Using(Core.Ability.IronBoscis)) { Game.Instance.ShowHud("Suit out of power", 1.5f); Sfx.Play(Sfx.ClickEmpty, HeadPosition); }
+            _wasIron = Using(Core.Ability.IronBoscis);
+            Avatar.Effects.Show(Doing);
+            Suit();
             bool press = InVR ? _abilityButton.Pressed(XRInputs.Primary(XRNode.RightHand)) : Controls.Ability && !Tools.MenuOpen;
             if (!press || Dead) return;
+            if (AsMonster.HasValue && Game.Instance.Playing.HasValue)
+            {
+                // Monsters don't have monkey abilities. They have something better.
+                if (!Stunned) Game.Instance.Do(new NetAct { Kind = ActKind.Perk, Q = Num.N(AimRay.direction) });
+                return;
+            }
             if (!AbilitiesOn)
             {
                 if (Game.Instance.Playing == GameMode.HideAndSeek) Game.Instance.Do(new NetAct { Kind = ActKind.Disguise });
@@ -242,6 +283,148 @@ namespace Boscis
             Game.Instance.ShowHud(Core.Abilities.Name(Ability.Ability).ToUpperInvariant() + "!", 1f);
             Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 8, P = Num.N(HeadPosition) });
             Buzz(0.7f, 0.15f);
+            if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) });
+            if (Using(Core.Ability.IronBoscis)) Game.Instance.ShowHud("IRON BOSCIS\n" + (InVR ? "Left trigger: fly where you look   Right trigger: laser" : Controls.Phone ? "Fly where you look. USE: laser" : "Fly where you look. Click: laser"), 3.5f);
+            if (Using(Core.Ability.Jet)) _jetFor = 0f;
+        }
+
+        bool _wasIron;
+        float _jetFor, _beam, _beamWait;
+
+        /// <summary>Everything that's going on with your body: stunned, sped up, missing arms, torch.</summary>
+        void Condition()
+        {
+            float dt = Time.deltaTime;
+            _stun -= dt;
+            _boostLeft -= dt;
+            _beam -= dt;
+            _beamWait -= dt;
+            bool monster = AsMonster.HasValue, floats = Dead || monster || Mods.Fly || Flying;
+            Mover.Frozen = Frozen;
+            Mover.LeftGone = !floats && !Avatar.Has(BodyPart.LeftArm);
+            Mover.RightGone = !floats && !Avatar.Has(BodyPart.RightArm);
+            Embody(AsMonster);
+
+            // Torch: T on PC, the button on phones, press the left stick in VR.
+            bool press = InVR ? _torchButton.Pressed(XRInputs.StickClick(XRNode.LeftHand)) : Controls.Torch;
+            bool inRound = Game.Instance != null && Game.Instance.Playing.HasValue && Game.Instance.Playing != GameMode.Sandbox;
+            if (press && !Dead)
+            {
+                if (!TorchAllowed) Game.Instance.ShowHud("No flashlights this round", 1.5f);
+                else if (!Torch.Toggle() && Torch.Left < 0.05f) Game.Instance.ShowHud("Your flashlight is empty. Leave it off for a bit", 1.5f);
+                else Sfx.Play(Sfx.Torch, HeadPosition, 0.7f);
+            }
+            if (Torch.On && (!TorchAllowed || Dead)) Torch.Off();
+            bool was = Torch.On;
+            Torch.Tick(dt, inRound ? 1f : 0f);
+            if (was && !Torch.On && !Dead && TorchAllowed) { Sfx.Play(Sfx.ClickEmpty, HeadPosition); Game.Instance.ShowHud("Your flashlight died...", 2f); }
+            float near = Dread.Near;
+            if (near < 1f && Random.value < (1f - near) * 0.35f) TorchShake = Random.Range(0.1f, 0.8f); else TorchShake = Mathf.MoveTowards(TorchShake, 1f, dt * 9f);
+        }
+        readonly ButtonEdge _torchButton = new ButtonEdge();
+        public bool TorchAllowed => Game.Instance == null || !Game.Instance.Playing.HasValue || (Game.Instance.World.Rules & (byte)LobbyRules.Torches) != 0;
+
+        /// <summary>One arm: half as fast. None: you're not going anywhere.</summary>
+        float Pace => (_boostLeft > 0f ? _boost : 1f) * (Dead || AsMonster.HasValue || Mods.Fly || Flying ? 1f : Avatar.Arms == 2 ? 1f : Avatar.Arms == 1 ? 0.5f : 0f);
+
+        public void Stun(float seconds)
+        {
+            _stun = Mathf.Max(_stun, seconds);
+            Buzz(1f, 0.5f);
+            Game.Instance.ShowHud("STUNNED!", Mathf.Min(seconds, 2f));
+        }
+        public void Boost(float scale, float seconds) { _boost = Mathf.Max(0f, scale); _boostLeft = seconds; }
+        /// <summary>A new map: nothing carries over.</summary>
+        public void FreshStart() { _held = false; _stun = _boostLeft = _beam = 0f; _boost = 1f; Torch.Refill(); }
+
+        /// <summary>Turn into (or back from) a monster: its height, its reach.</summary>
+        void Embody(MonsterKind? kind)
+        {
+            var body = kind.HasValue ? MonsterBody.Of(kind.Value) : null;
+            if (body == _monster) return;
+            float was = InVR ? Belly : 0f;
+            _monster = body;
+            Resize();
+            // Stay standing where you were.
+            if (InVR) transform.position += Vector3.up * (Belly - was + 0.03f);
+            Physics.SyncTransforms();
+            Mover.Snap();
+        }
+
+        void Resize()
+        {
+            _tracking.localScale = Vector3.one * (InVR ? Size : 1f);
+            _headCollider.radius = InVR ? 0.13f / Mathf.Max(1f, Size) : Mathf.Min(0.13f, Eye * 0.3f);
+            Mover.belly = Belly;
+            Mover.maxArmLength = 1.5f * Mathf.Max(1f, Size);
+            _bodyCollider.height = InVR ? 0.48f : Mathf.Min(0.84f, Eye);
+            _bodyCollider.radius = InVR ? 0.15f : Mathf.Min(0.2f, Eye * 0.42f);
+        }
+
+        // ---------------------------------------------------------------- jet and suit
+
+        /// <summary>Flying on your own power: which way and how fast. The missile only goes forward.</summary>
+        bool Thrust(out Vector3 v)
+        {
+            v = Vector3.zero;
+            if (Dead || Frozen) return false;
+            if (Using(Core.Ability.Jet)) { v = _head.forward * 15f; return true; }
+            if (!Using(Core.Ability.IronBoscis)) return false;
+            if (InVR)
+            {
+                Vector2 st = XRInputs.Stick(XRNode.LeftHand);
+                v = _head.forward * (XRInputs.Trigger(XRNode.LeftHand) * 11f) + _head.rotation * new Vector3(st.x, 0, st.y) * 7f;
+            }
+            else
+            {
+                Vector2 m = Controls.Move;
+                v = _head.rotation * new Vector3(m.x, 0, m.y) * 11f + Vector3.up * (((Controls.JumpHeld ? 1 : 0) - (Controls.Down ? 1 : 0)) * 6f);
+            }
+            return true;
+        }
+
+        /// <summary>The missile hits something: BOOM, and you bounce off.</summary>
+        void JetHits(Vector3 v)
+        {
+            _jetFor += Time.fixedDeltaTime;
+            if (_jetFor < 0.12f) return;
+            RaycastHit hit;
+            Vector3 dir = v.normalized, at = Vector3.zero;
+            bool boom = Physics.SphereCast(HeadPosition - dir * 0.2f, 0.16f, dir, out hit, 0.65f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            if (boom) at = hit.point;
+            else foreach (var c in Physics.OverlapSphere(HeadPosition + dir * 0.4f, 0.4f, Layers.ActorMask, QueryTriggerInteraction.Collide))
+            {
+                int id = ToolBelt.TargetOf(c);
+                if (id < 0 || id == Game.Instance.MyId) continue;
+                boom = true;
+                at = c.bounds.center;
+                break;
+            }
+            if (!boom) return;
+            Ability.Stop();
+            Body.linearVelocity = -dir * 3f + Vector3.up * 2.5f;
+            Mover.Snap();
+            Buzz(1f, 0.3f);
+            Game.Instance.Do(new NetAct { Kind = ActKind.Slam, A = 1, P = Num.N(at) });
+        }
+
+        /// <summary>Iron Boscis: a laser out of your palm.</summary>
+        void Suit()
+        {
+            if (!Using(Core.Ability.IronBoscis) || Dead || Stunned) return;
+            bool fire = InVR ? XRInputs.Trigger(XRNode.RightHand) > 0.5f : Controls.UseHeld;
+            if (!fire || _beamWait > 0f) return;
+            _beamWait = 0.13f;
+            _beam = 0.25f;
+            Vector3 from = RightHandVisual.position + RightHandVisual.forward * 0.08f;
+            Ray ray = AimRay;
+            RaycastHit hit;
+            int id = -1;
+            Vector3 to = ray.GetPoint(60f);
+            if (ToolBelt.Trace(ray.origin, ray.direction, 60f, out hit)) { to = hit.point; id = ToolBelt.TargetOf(hit.collider); }
+            Game.Instance.Emit(new NetAct { Kind = ActKind.LaserShow, P = Num.N(from), Q = Num.N(to) });
+            Buzz(0.3f, 0.05f);
+            if (id >= 0) Game.Instance.Do(new NetAct { Kind = ActKind.Laser, A = id, P = Num.N(to) });
         }
 
         public bool Using(Ability a) => Ability.Active && Ability.Ability == a;
@@ -249,6 +432,15 @@ namespace Boscis
         void FixedUpdate()
         {
             if (Body.isKinematic) return;
+            Vector3 thrust;
+            if (Thrust(out thrust))
+            {
+                Body.useGravity = false;
+                bool jet = Using(Core.Ability.Jet);
+                Body.linearVelocity = Vector3.MoveTowards(Body.linearVelocity, thrust, (jet ? 90f : 34f) * Time.fixedDeltaTime);
+                if (jet) JetHits(thrust);
+                return;
+            }
             bool fly = Mods.Fly || Dead || Flying;
             Body.useGravity = !fly;
             if (Mods.LowGravity && !fly) Body.AddForce(-Physics.gravity * 0.65f, ForceMode.Acceleration);
@@ -258,7 +450,14 @@ namespace Boscis
             {
                 // Point your left stick where you want to float.
                 Vector2 st = XRInputs.Stick(XRNode.LeftHand);
-                Body.linearVelocity = Vector3.MoveTowards(Body.linearVelocity, _head.rotation * new Vector3(st.x, 0, st.y) * 5f, 20f * Time.fixedDeltaTime);
+                Vector3 go = _head.rotation * new Vector3(st.x, 0, st.y) * 5f * SpeedScale;
+                // The fly mod: hold a trigger and you go where you look.
+                if (Mods.Fly && !Dead && !Tools.MenuOpen && !WristMenu.IsOpen)
+                {
+                    float pull = Mathf.Max(Tools.HandBusy(XRNode.RightHand) ? 0f : XRInputs.Trigger(XRNode.RightHand), Tools.HandBusy(XRNode.LeftHand) ? 0f : XRInputs.Trigger(XRNode.LeftHand));
+                    if (pull > 0.1f) go = _head.forward * pull * Save.Data.FlySpeed;
+                }
+                Body.linearVelocity = Frozen ? Vector3.zero : Vector3.MoveTowards(Body.linearVelocity, go, Mathf.Max(20f, Save.Data.FlySpeed * 4f) * Time.fixedDeltaTime);
             }
             // Stop sliding: on the ground with no hands pushing, bleed off sideways speed quickly.
             else if (InVR && Grounded() && !Mover.LeftTouching && !Mover.RightTouching)
@@ -278,11 +477,10 @@ namespace Boscis
         void SwitchMode(bool vr)
         {
             LeaveCar(false);
-            Vector3 feet = InVR ? _head.position + Vector3.down * VRBelly : transform.position;
+            Vector3 feet = InVR ? _head.position + Vector3.down * Belly : transform.position;
             InVR = vr;
             Mover.enabled = vr;
-            _bodyCollider.radius = vr ? 0.15f : 0.2f;
-            _bodyCollider.height = vr ? 0.48f : 0.84f;
+            Resize();
             _hadTracking = false;
             if (vr)
             {
@@ -295,7 +493,7 @@ namespace Boscis
             {
                 float yaw = _head.eulerAngles.y;
                 transform.SetPositionAndRotation(feet + Vector3.up * 0.05f, Quaternion.Euler(0, yaw, 0));
-                _head.localPosition = new Vector3(0, DesktopEye, 0);
+                _head.localPosition = new Vector3(0, Eye, 0);
                 _head.localRotation = Quaternion.identity;
                 _pitch = 0f;
             }
@@ -305,7 +503,7 @@ namespace Boscis
 
         void WalkUpdate()
         {
-            bool busy = Tools.MenuOpen || Computer.Typing;
+            bool busy = Tools.MenuOpen || Computer.Typing || WristMenu.IsOpen;
             // Click the game to grab the mouse; Esc lets go.
             if (!Controls.Phone && Keys.MouseDown(0) && Cursor.lockState != CursorLockMode.Locked) Cursor.lockState = CursorLockMode.Locked;
             if (Keys.Down(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
@@ -313,17 +511,22 @@ namespace Boscis
             Vector2 look = Controls.TakeLook();
             if (Driving) _rideYaw += look.x; else transform.Rotate(0, look.x, 0, Space.World);
             _pitch = Mathf.Clamp(_pitch - look.y, -86f, 86f);
-            _head.localPosition = new Vector3(0, DesktopEye, 0);
+            // Eyes glide to the right height when you turn into something.
+            _head.localPosition = new Vector3(0, Mathf.MoveTowards(_head.localPosition.y, Eye, Time.deltaTime * 4f), 0);
             _head.localRotation = Quaternion.Euler(_pitch, 0, 0);
 
             Vector2 move = Controls.Move;
             if (busy && !Controls.Phone) move = Vector2.zero;
             bool fly = Mods.Fly || Dead || Flying;
-            float speed = (Controls.Run ? 6.8f : 4.4f) * (Mods.Speed ? 2f : 1f) * (Using(Core.Ability.SuperSpeed) ? 2.2f : 1f) * SpeedScale;
+            float speed = (Controls.Run ? 6.8f : 4.4f) * (Mods.Speed ? 2f : 1f) * (Using(Core.Ability.SuperSpeed) ? 2.2f : 1f) * SpeedScale * Pace;
+            if (Mods.Fly && !Dead) speed = Save.Data.FlySpeed * (Controls.Run ? 1.6f : 1f);
             Vector3 wish = Frozen ? Vector3.zero : (fly ? _head : transform).TransformDirection(new Vector3(move.x, 0, move.y)) * speed;
             if (Driving) { RideHands(); return; }
             var v = Body.linearVelocity;
             bool grounded = Grounded();
+            Vector3 power;
+            if (Thrust(out power)) { Hands(false, v); return; } // the engine does it (FixedUpdate)
+            if (Armless && !fly && move.sqrMagnitude > 0.05f && _tellArms < Time.time) { _tellArms = Time.time + 4f; Game.Instance.ShowHud("You can't move without arms!\nThey grow back in a bit", 2f); }
             float control = grounded || fly ? 12f : 3f;
             v.x = Mathf.MoveTowards(v.x, wish.x, control * speed * Time.deltaTime);
             v.z = Mathf.MoveTowards(v.z, wish.z, control * speed * Time.deltaTime);
@@ -331,7 +534,7 @@ namespace Boscis
             else
             {
                 _jumpCooldown -= Time.deltaTime;
-                if (Controls.Jump && !Frozen && _jumpCooldown <= 0f)
+                if (Controls.Jump && !Frozen && !Armless && _jumpCooldown <= 0f)
                 {
                     // Monkeys climb: jump against a wall to hop up it.
                     RaycastHit wall;
@@ -345,7 +548,12 @@ namespace Boscis
                 }
             }
             Body.linearVelocity = v;
+            Hands(grounded, v);
+        }
+        float _tellArms;
 
+        void Hands(bool grounded, Vector3 v)
+        {
             // Hands: swinging while you walk, out in front when you hold something.
             _punch = Mathf.MoveTowards(_punch, 0f, Time.deltaTime * 4.5f);
             float swing = grounded ? Mathf.Sin(Time.time * 9f) * Mathf.Min(1f, new Vector2(v.x, v.z).magnitude * 0.2f) : 0f;
@@ -355,6 +563,15 @@ namespace Boscis
             Vector3 r = holding ? new Vector3(0.14f, -0.2f, 0.62f) : tool ? new Vector3(0.2f, -0.2f, 0.4f) : new Vector3(0.24f, -0.27f + Mathf.Abs(swing) * 0.02f, 0.4f - swing * 0.06f);
             if (Tools.Current == ToolKind.Pickaxe) { r = new Vector3(0.24f, -0.24f + jab * 0.4f, 0.42f + jab * 0.4f); }
             else r += new Vector3(-jab * 0.35f, jab * 0.25f, jab);
+            if (_monster != null)
+            {
+                // Big arms need more room in front of your face, small ones less. They reach for things: monsters don't put their hands away.
+                float k = Mathf.Lerp(1f, _monster.HandSize, 0.72f);
+                l = new Vector3(l.x * k, l.y * Mathf.Lerp(1f, k, 0.75f), l.z * k);
+                r = new Vector3(r.x * k, r.y * Mathf.Lerp(1f, k, 0.75f), r.z * k);
+            }
+            if (Using(Core.Ability.Jet)) { l = new Vector3(-0.3f, -0.42f, 0.06f); r = new Vector3(0.3f, -0.42f, 0.06f); }
+            else if (Using(Core.Ability.IronBoscis)) { l = new Vector3(-0.26f, -0.3f, 0.3f); r = new Vector3(0.2f, -0.14f - Mathf.Clamp01(_beam * 4f) * -0.03f, 0.48f); }
             _left.position = _head.TransformPoint(l);
             _right.position = _head.TransformPoint(r);
             Quaternion rest = _head.rotation * Quaternion.Euler(12f, 0, 0);
@@ -362,6 +579,7 @@ namespace Boscis
             if (Tools.Current == ToolKind.Pickaxe) _right.rotation = Fist.HandForStick(_head.rotation * Quaternion.Euler(-12f + Mathf.Sin(_punch * Mathf.PI) * 75f, 0, 0), false);
             else if (tool) _right.rotation = Fist.HandFor(_head.rotation * Quaternion.Euler(-Tools.Kick * 14f, 0, 0), false);
             else _right.rotation = rest * Quaternion.Euler(0, -14f, 0);
+            if (Using(Core.Ability.IronBoscis)) _right.rotation = _head.rotation * Quaternion.Euler(-68f, -8f, 0); // palm out
             LeftFist = false;
             RightFist = tool || holding || _punch > 0.05f;
             LeftCurl = Curl.Open;
@@ -461,7 +679,7 @@ namespace Boscis
             LeftGrab.Drop();
             RightGrab.Drop();
             Solid(false);
-            _rideHead = InVR ? _head.localPosition : new Vector3(0, DesktopEye, 0);
+            _rideHead = InVR ? _head.localPosition * Size : new Vector3(0, Eye, 0);
             _rideYaw = InVR ? -_head.localEulerAngles.y : 0f;
             _pitch = 0f;
             _wheel = 0f;
@@ -591,7 +809,7 @@ namespace Boscis
         void Settle()
         {
             Vector3 p = _head.position;
-            transform.position += Vector3.up * (_lastFeet.y + VRBelly + 0.08f - p.y);
+            transform.position += Vector3.up * (_lastFeet.y + Belly + 0.08f - p.y);
             Physics.SyncTransforms();
             Mover.Snap();
         }
@@ -606,7 +824,7 @@ namespace Boscis
             transform.rotation = Quaternion.Euler(0, yaw - headYaw, 0);
             _pitch = 0f;
             Vector3 headOffset = _head.position - transform.position;
-            transform.position = InVR ? feet + Vector3.up * (VRBelly + 0.08f) - headOffset : feet + Vector3.up * 0.06f;
+            transform.position = InVR ? feet + Vector3.up * (Belly + 0.08f) - headOffset : feet + Vector3.up * 0.06f;
             _lastFeet = feet;
             Body.position = transform.position;
             Body.linearVelocity = Vector3.zero;

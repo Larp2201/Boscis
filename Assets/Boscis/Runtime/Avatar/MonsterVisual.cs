@@ -15,6 +15,9 @@ namespace Boscis
         readonly Dictionary<Transform, Quaternion> _rest = new Dictionary<Transform, Quaternion>();
         readonly List<Transform> _bugs = new List<Transform>();
         MonkeyAvatar _monkey;
+        FogBody _fog;
+        /// <summary>The Mimic's monkey.</summary>
+        public MonkeyAvatar Monkey => _monkey;
         LineRenderer _vine;
         Vector3 _vineTo;
         float _phase, _vineLeft, _wake = 1f;
@@ -41,6 +44,9 @@ namespace Boscis
                     string[] hats = { "", "HatParty", "HatBeanie", "HatCowboy" };
                     _monkey.SetLook(Color.HSVToRGB((float)rng.NextDouble(), 0.6f, 0.75f), hats[rng.Next(hats.Length)], "", false);
                     _monkey.SetName(BotNames.Pick(rng.Next(100)), Color.white);
+                    break;
+                case MonsterKind.Umbra:
+                    _fog = FogBody.Create(transform, seed);
                     break;
                 case MonsterKind.Swarm:
                     for (int i = 0; i < 12; i++)
@@ -89,8 +95,13 @@ namespace Boscis
                     break;
             }
             Layers.SetRecursive(gameObject, Layers.Actor);
-            if (kind != MonsterKind.Mimic) Make.Shadow(transform, kind == MonsterKind.BunBun ? 0.22f : kind == MonsterKind.Crawler ? 0.8f : 0.6f);
+            if (kind != MonsterKind.Mimic && kind != MonsterKind.Umbra) Make.Shadow(transform, kind == MonsterKind.BunBun ? 0.22f : kind == MonsterKind.Crawler ? 0.8f : 0.6f);
         }
+
+        float _stun, _spark;
+        /// <summary>It's a player's costume, so somebody else decides which way it stands every frame.</summary>
+        public bool Worn;
+        public void Stun(float seconds) => _stun = Mathf.Max(_stun, seconds);
 
         /// <summary>0 = curled up asleep, 1 = awake (Ore Golem looks like a rock pile while it sleeps).</summary>
         public void SetAwake(bool awake) => _wake = Mathf.MoveTowards(_wake, awake ? 1f : 0f, Time.deltaTime * 1.4f);
@@ -119,6 +130,17 @@ namespace Boscis
             var info = Monsters.Get(Kind);
             float amp = Mathf.Clamp01(speed / Mathf.Max(0.5f, info.Speed));
             _phase += dt * (1.5f + speed * (Kind == MonsterKind.Crawler ? 3.2f : 2.1f));
+            if (_stun > 0f)
+            {
+                // Hit by a laser: stuck, shaking.
+                _stun -= dt;
+                var shake = _stun > 0f ? Quaternion.Euler(Random.Range(-4f, 4f), Random.Range(-5f, 5f), Random.Range(-4f, 4f)) : Quaternion.identity;
+                if (Worn) transform.rotation *= shake; else transform.localRotation = shake;
+                speed = 0f;
+                chasing = false;
+                _spark -= dt;
+                if (_spark <= 0f) { _spark = 0.35f; Gore.Dust(transform.position + Vector3.up * Random.Range(0.4f, 1.6f), Random.onUnitSphere, 3); }
+            }
 
             if (_vine != null)
             {
@@ -138,6 +160,7 @@ namespace Boscis
                     PoseWalker(_monkey, transform, _phase, speed, chasing);
                     _monkey.ShowMaw(chasing);
                     return;
+                case MonsterKind.Umbra: _fog.Animate(speed, chasing); return;
                 case MonsterKind.Swarm:
                     for (int i = 0; i < _bugs.Count; i++)
                     {
@@ -183,7 +206,7 @@ namespace Boscis
             {
                 bool left = _arms[i].name.EndsWith("L");
                 float s = Mathf.Sin(_phase + (left ? Mathf.PI : 0));
-                float reach = chasing ? (Kind == MonsterKind.Hollow ? -62f : -38f) : 0f;
+                float reach = chasing ? (Kind == MonsterKind.Hollow ? -62f : Kind == MonsterKind.Gnash ? -52f : -38f) : 0f;
                 float sway = Kind == MonsterKind.Wilt ? Mathf.Sin(_phase * 1.3f + i * 2f) * 12f : 0f;
                 _arms[i].localRotation = Turn(_arms[i], new Vector3(s * 24f * Mathf.Max(amp, 0.12f) + reach, 0, sway));
             }
@@ -227,6 +250,12 @@ namespace Boscis
                 look = Quaternion.LookRotation(to);
                 hands[1] = head + look * new Vector3(0.17f, -0.16f, 0.36f);
                 rots[1] = look * Quaternion.Euler(0, 0, -80f);
+            }
+            if (m.Arms == 0)
+            {
+                // Nothing left to walk on: down on its belly, wriggling.
+                head = feet.TransformPoint(new Vector3(Mathf.Sin(phase * 1.7f) * 0.05f, 0.5f + Mathf.Abs(Mathf.Sin(phase * 2.3f)) * 0.05f, 0.18f));
+                look = feet.rotation * Quaternion.Euler(28f + Mathf.Sin(phase * 2.1f) * 16f, Mathf.Sin(phase * 1.3f) * 22f, Mathf.Sin(phase * 1.9f) * 12f);
             }
             m.Pose(head, look, hands[0], rots[0], hands[1], rots[1], !reach && amp < 0.05f, holding);
         }

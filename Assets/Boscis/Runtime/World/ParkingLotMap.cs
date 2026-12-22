@@ -65,13 +65,7 @@ namespace Boscis
                 Prop("LampPost", p, 90, true);
                 if (i % 2 == 0)
                 {
-                    var l = new GameObject("LampLight").AddComponent<Light>();
-                    l.transform.SetParent(transform, false);
-                    l.transform.localPosition = p + new Vector3(-0.7f, 3.6f, 0);
-                    l.type = LightType.Point;
-                    l.range = 14f;
-                    l.intensity = 1.6f;
-                    l.color = new Color(1f, 0.85f, 0.55f);
+                    Lamp(p + new Vector3(-0.7f, 3.6f, 0), new Color(1f, 0.85f, 0.55f), 14f, 1.6f);
                 }
             }
 
@@ -187,14 +181,7 @@ namespace Boscis
                 if (rng.NextDouble() < 0.08) Deco("Stain", new Vector3(x + (float)rng.NextDouble() * Cell, 0.012f, z + (float)rng.NextDouble() * Cell), new Vector3(1.2f, 0.01f, 0.8f), "Dirt");
             }
             // A couple of real lights for mood near the start
-            var l = new GameObject("BuzzLight").AddComponent<Light>();
-            l.transform.SetParent(transform, false);
-            l.transform.localPosition = new Vector3(-half + Cell / 2, H - 0.4f, -half + Cell / 2);
-            l.type = LightType.Point;
-            l.range = 10f;
-            l.intensity = 0.8f;
-            l.color = new Color(1f, 0.95f, 0.7f);
-            l.gameObject.AddComponent<Flicker>();
+            Lamp(new Vector3(-half + Cell / 2, H - 0.4f, -half + Cell / 2), new Color(1f, 0.95f, 0.7f), 10f, 0.8f);
 
             // The exit door in the far corner
             float ex = half - Cell / 2, ez = half - 0.17f;

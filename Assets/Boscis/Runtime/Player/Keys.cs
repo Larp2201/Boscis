@@ -123,6 +123,9 @@ namespace Boscis
                 case KeyCode.Alpha3: return kb.digit3Key;
                 case KeyCode.Return: return kb.enterKey;
                 case KeyCode.Backspace: return kb.backspaceKey;
+                case KeyCode.T: return kb.tKey;
+                case KeyCode.X: return kb.xKey;
+                case KeyCode.Alpha4: return kb.digit4Key;
                 case KeyCode.M: return kb.mKey;
                 case KeyCode.H: return kb.hKey;
                 case KeyCode.UpArrow: return kb.upArrowKey;

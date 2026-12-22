@@ -20,6 +20,9 @@ namespace Boscis
                     else if (a.A == 2) { Gore.Burst(p, Vector3.up, 80); Gore.Dust(p, Vector3.up, 25); Sfx.Play(Sfx.Splat, p); }
                     else if (a.A == 3) { Gore.Burst(p, Vector3.up, 140); Sfx.Play(Sfx.Splat, p); Shake(p, 8f); }
                     else if (a.A == 4) { Gore.Splash(p); Sfx.Play(Sfx.Splash, p); }
+                    else if (a.A == 6) { Shock.Show(p, Mathf.Clamp(a.F, 1f, 8f)); Sfx.Play(Sfx.Slam, p); Shake(p, a.F * 2f); }
+                    else if (a.A == 7) { Sfx.Play(Sfx.Growl, p); Boulder.Throw(p, q, Mathf.Clamp(a.F, 0.05f, 4f)); }
+                    else if (a.A == 8) { Gore.Dust(p, Vector3.up, 30); Sfx.Play(Sfx.RockBreak, p); Shake(p, 6f); }
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }
                     break;
                 case ActKind.Ripped:
@@ -48,6 +51,34 @@ namespace Boscis
                     Sfx.Play(Sfx.Splat, at);
                     break;
                 }
+                case ActKind.LaserShow:
+                    Sfx.Play(Sfx.Laser, p, 0.5f);
+                    Tracer.Show(p, q, 0.055f, "Laser");
+                    Tracer.Show(p, q, 0.02f, "Light");
+                    Flash.Show(q, 0.16f);
+                    Gore.Dust(q, (p - q).normalized, 2);
+                    break;
+                case ActKind.LightsOut:
+                    if (g.Map != null && (g.Player.HeadPosition - p).magnitude < a.F) { g.Map.Lights.Flicker(0.5f); g.Map.Lights.Dim(Mathf.Clamp(a.A, 1, 12)); Sfx.Play(Sfx.Bang, g.Player.HeadPosition, 0.5f); }
+                    break;
+                case ActKind.Copy:
+                {
+                    var from = g.AvatarOf(a.B);
+                    var t = NetThing.Get(a.A);
+                    var on = t != null && t.Look != null ? t.Look.Monkey : g.AvatarOf(a.A);
+                    if (from != null && on != null && from != on) on.Copy(from);
+                    break;
+                }
+                case ActKind.Scare:
+                    if (a.A == 1)
+                    {
+                        var t = NetThing.Get(a.B);
+                        var look = t != null && t.Look != null ? t.Look : g.AvatarOf(a.B) != null ? g.AvatarOf(a.B).Monster : null;
+                        if (look != null) look.Stun(a.F);
+                        Sfx.Play(Sfx.Laser, look != null ? look.transform.position : p, 0.8f);
+                    }
+                    else if (a.B == g.MyId) g.Dread.Jump(Monsters.Clamp((int)a.F));
+                    break;
                 case ActKind.MimicSpeak: Voice.Mimic(a.A, p); break;
             }
         }
@@ -79,6 +110,87 @@ namespace Boscis
             }
             Flash.Show(from, 0.22f);
             Gore.Dust(to, (from - to).normalized, 4);
+        }
+    }
+
+    /// <summary>A ring racing out over the floor.</summary>
+    public class Shock : MonoBehaviour
+    {
+        float _t, _reach;
+        public static void Show(Vector3 at, float reach)
+        {
+            var go = Make.Shape(PrimitiveType.Cylinder, GameMap.Loose, "Shock", Vector3.zero, new Vector3(0.1f, 0.03f, 0.1f), "Zone");
+            go.transform.position = at + Vector3.up * 0.06f;
+            go.layer = Layers.Actor;
+            go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.AddComponent<Shock>()._reach = reach;
+            for (int i = 0; i < 14; i++) { Vector3 d = Quaternion.Euler(0, i * 360f / 14f, 0) * Vector3.forward; Gore.Dust(at + d * reach * 0.35f + Vector3.up * 0.1f, d + Vector3.up * 0.3f, 3); }
+        }
+        void Update()
+        {
+            _t += Time.deltaTime / 0.35f;
+            if (_t >= 1f) { Destroy(gameObject); return; }
+            float r = Mathf.Sqrt(_t) * _reach * 2f;
+            transform.localScale = new Vector3(r, 0.09f * (1f - _t), r);
+        }
+    }
+
+    /// <summary>The Ore Golem's rock on its way over. The host decides who it hits.</summary>
+    public class Boulder : MonoBehaviour
+    {
+        Vector3 _a, _b;
+        float _t, _time;
+        public static void Throw(Vector3 a, Vector3 b, float time)
+        {
+            var go = new GameObject("Boulder");
+            go.transform.SetParent(GameMap.Loose, false);
+            go.transform.position = a;
+            for (int i = 0; i < 4; i++)
+                Make.Shape(PrimitiveType.Sphere, go.transform, "Rock", Quaternion.Euler(i * 70f, i * 120f, 0) * Vector3.forward * (i == 0 ? 0f : 0.2f), new Vector3(0.62f, 0.5f, 0.56f) * (i == 0 ? 1f : 0.75f), i == 3 ? "Gold" : "Rock").transform.localRotation = Quaternion.Euler(i * 41f, i * 77f, i * 13f);
+            Layers.SetRecursive(go, Layers.Actor);
+            var r = go.AddComponent<Boulder>();
+            r._a = a; r._b = b; r._time = time;
+        }
+        void Update()
+        {
+            _t += Time.deltaTime / _time;
+            if (_t >= 1f) { Destroy(gameObject); return; }
+            transform.position = Vector3.Lerp(_a, _b, _t) + Vector3.up * Mathf.Sin(_t * Mathf.PI) * Mathf.Min(2f, _time * 1.4f);
+            transform.Rotate(420f * Time.deltaTime, 130f * Time.deltaTime, 0, Space.Self);
+        }
+    }
+
+    /// <summary>Gnash's perk: where everybody is, right through the walls. Only the one who screamed sees it.</summary>
+    public class EchoMark : MonoBehaviour
+    {
+        int _id;
+        float _left;
+        TextMesh _t;
+        public static void Show(float seconds)
+        {
+            var g = Game.Instance;
+            foreach (var a in g.Round.Actors)
+            {
+                if (a.Id == g.MyId || (a.Flags & ActorFlags.Dead) != 0) continue;
+                var go = new GameObject("Echo");
+                go.transform.SetParent(GameMap.Loose, false);
+                var e = go.AddComponent<EchoMark>();
+                e._id = a.Id;
+                e._left = seconds;
+                e._t = Make.Text(go.transform, "( o )", Vector3.zero, 0.3f, new Color(1f, 0.35f, 0.3f));
+                Make.AlwaysOnTop(e._t);
+                go.AddComponent<FaceCamera>();
+                e.LateUpdate();
+            }
+        }
+        void LateUpdate()
+        {
+            _left -= Time.deltaTime;
+            var av = Game.Instance.AvatarOf(_id);
+            if (_left <= 0f || av == null) { Destroy(gameObject); return; }
+            transform.position = av.Body.position + Vector3.down * 0.2f;
+            float d = (transform.position - Game.Instance.Player.HeadPosition).magnitude;
+            transform.localScale = Vector3.one * Mathf.Max(0.7f, d * 0.12f) * (1f + 0.15f * Mathf.Sin(_left * 14f));
         }
     }
 

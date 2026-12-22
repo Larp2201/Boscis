@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Boscis.Core;
+
+namespace Boscis
+{
+    /// <summary>
+    /// The map's daylight and lamps, turned up and down together: dusk in scary rounds, nothing at all in a blackout,
+    /// flickering when something is near.
+    /// </summary>
+    public class MapLights : MonoBehaviour
+    {
+        sealed class Lamp { public Light Light; public float Full, Next, Wobble = 1f; public bool Broken; }
+        readonly List<Lamp> _lamps = new List<Lamp>();
+        GameMap _map;
+        float _day = 1f, _lamp = 1f;            // where we're going
+        float _dimLeft, _dimTo, _flicker, _flickNow = 1f, _flickNext;
+        float _shownDay = 1f, _shownLamp = 1f;
+
+        /// <summary>0..1: how much daylight is showing now.</summary>
+        public float Day { get; private set; } = 1f;
+        public bool Mist { get; private set; }
+        /// <summary>Lamps misbehave now and then.</summary>
+        public bool Haunted { get; private set; }
+
+        public void Init(GameMap map) { _map = map; Palette.Dim(1f, 1f); }
+        public void Add(Light l) => _lamps.Add(new Lamp { Light = l, Full = l.intensity, Broken = _lamps.Count % 4 == 2 });
+
+        /// <summary>What a mode looks like. Everything's bright unless it's meant to be scary.</summary>
+        public void ForMode(GameMode? mode, string map)
+        {
+            if (map == "hub") return;
+            switch (mode)
+            {
+                case GameMode.Story: Set(Until(map == "backrooms" ? 0.26f : 0.12f), 0.8f, true, true, true); break;
+                case GameMode.BotIsMonster: Set(Until(0.17f), 0.85f, true, true, true); break;
+                case GameMode.BeTheMonster: Set(Until(0.22f), 0.9f, true, true, true); break;
+                case GameMode.Blackout: Set(Until(0.03f), 0f, true, false, true); break;
+            }
+        }
+
+        /// <summary>How far to turn this map's daylight down until it's this dark (night maps are nearly there already).</summary>
+        float Until(float ambient) => Mathf.Min(1f, ambient / Mathf.Max(0.02f, _map.Brightness));
+
+        public void Set(float day, float lamps, bool mist, bool haunted, bool now = false)
+        {
+            _day = day;
+            _lamp = lamps;
+            Mist = mist;
+            Haunted = haunted;
+            if (!now) return;
+            Day = _day;
+            Show(_day, _lamp, true);
+        }
+
+        /// <summary>Everything drops to almost nothing for a while.</summary>
+        public void Dim(float seconds, float to = 0.08f) { _dimLeft = Mathf.Max(_dimLeft, seconds); _dimTo = to; }
+        public void Flicker(float seconds) => _flicker = Mathf.Max(_flicker, seconds);
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            _dimLeft -= dt;
+            _flicker -= dt;
+            _flickNext -= dt;
+            if (_flicker <= 0f) _flickNow = 1f;
+            else if (_flickNext <= 0f) { _flickNext = Random.Range(0.03f, 0.16f); _flickNow = Random.value < 0.5f ? Random.Range(0.05f, 0.35f) : 1f; }
+            float k = _dimLeft > 0f ? _dimTo : 1f;
+            // Monsters see fine in the dark.
+            var g = Game.Instance;
+            bool eyes = g != null && g.Player != null && g.Player.AsMonster.HasValue && Mist;
+            Day = Mathf.MoveTowards(Day, Mathf.Max(_day * (eyes ? 1f : k), eyes ? Until(0.34f) : 0f), dt * (k < 1f ? 2.5f : 0.7f));
+            float lamp = Mathf.MoveTowards(_shownLamp, _lamp * k, dt * (k < 1f ? 4f : 1.2f));
+            Show(Day * Mathf.Lerp(1f, _flickNow, 0.35f), lamp, false);
+        }
+
+        void Show(float day, float lamp, bool force)
+        {
+            _shownLamp = lamp;
+            foreach (var l in _lamps)
+            {
+                if (l.Light == null) continue;
+                if (Haunted && l.Broken)
+                {
+                    // One in four has a bad contact.
+                    l.Next -= Time.deltaTime;
+                    if (l.Next <= 0f) { bool low = l.Wobble > 0.6f; l.Wobble = low ? Random.Range(0.05f, 0.4f) : 1f; l.Next = low ? Random.Range(0.04f, 0.2f) : Random.Range(0.08f, 1f) * (Random.value < 0.2f ? 5f : 1f); }
+                }
+                else l.Wobble = 1f;
+                float want = l.Full * lamp * _flickNow * l.Wobble;
+                if (Mathf.Abs(l.Light.intensity - want) > 0.004f) { l.Light.intensity = want; l.Light.enabled = want > 0.01f; }
+            }
+            if (!force && Mathf.Abs(day - _shownDay) < 0.004f && Mathf.Abs(_glow - lamp * _flickNow) < 0.01f) return;
+            _shownDay = day;
+            _glow = lamp * _flickNow;
+            Palette.Dim(Mathf.Max(0.02f, Mathf.Lerp(day, 1f, 0.35f) * _glow), Mathf.Max(0.03f, day));
+            float real = Day;
+            Day = day;
+            if (Game.Instance != null) Game.Instance.ApplyMood();
+            Day = real;
+        }
+        float _glow = 1f;
+    }
+}

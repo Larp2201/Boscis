@@ -31,6 +31,36 @@ Shader "Boscis/Surface"
             half _Emission;
             half _Baked;
         CBUFFER_END
+        // Set for the whole game by Torches.cs: up to four head torches, and one ball of darkness (Umbra).
+        float4 _BoscisTorchPos[4];      // where, reach
+        float4 _BoscisTorchDir[4];      // which way, cosine of the edge of the beam
+        half4 _BoscisTorchColor[4];
+        float _BoscisTorches;
+        float4 _BoscisGloom;            // where, how big
+
+        half3 TorchLight(float3 p, half3 n)
+        {
+            half3 sum = 0;
+            int count = (int)_BoscisTorches;
+            for (int k = 0; k < 4; k++)
+            {
+                if (k >= count) break;
+                float3 d = _BoscisTorchPos[k].xyz - p;
+                float dist = max(length(d), 0.001);
+                half3 l = d / dist;
+                half beam = smoothstep(_BoscisTorchDir[k].w, _BoscisTorchDir[k].w + 0.16, dot(-l, _BoscisTorchDir[k].xyz));
+                half far = saturate(1.0 - dist / _BoscisTorchPos[k].w);
+                sum += _BoscisTorchColor[k].rgb * (beam * far * far * (saturate(dot(n, l)) * 0.85 + 0.15));
+            }
+            return sum;
+        }
+
+        half Gloom(float3 p)
+        {
+            if (_BoscisGloom.w <= 0.0) return 1.0;
+            half k = smoothstep(_BoscisGloom.w * 0.35, _BoscisGloom.w, distance(p, _BoscisGloom.xyz));
+            return 0.06 + 0.94 * k;
+        }
         ENDHLSL
 
         Pass
@@ -111,8 +141,11 @@ Shader "Boscis/Surface"
                     n = normalize(n);
                 }
                 half3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
-                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb * i.color.rgb;
-                if (_Baked > 0.0) return half4(MixFog(albedo, i.fogFactor), 1);
+                half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
+                half3 albedo = paint * i.color.rgb;
+                half3 torch = TorchLight(i.positionWS, n);
+                half gloom = Gloom(i.positionWS);
+                if (_Baked > 0.0) return half4(MixFog((albedo + paint * torch * 0.75) * gloom, i.fogFactor), 1);
                 half gloss = _Smoothness * _Smoothness * 0.7;
 
                 half3 ambient = SampleSH(n);
@@ -131,9 +164,11 @@ Shader "Boscis/Surface"
                         col += Lit(GetAdditionalLight(k, i.positionWS), n, v, albedo, gloss);
                 #endif
 
+                col += albedo * torch;
                 half edge = 1.0 - saturate(dot(n, v));
                 half fres = edge * edge * edge;
                 col += SampleSH(half3(0, 1, 0)) * fres * (_Rim * (0.25 + albedo) + _Smoothness * _Smoothness * 0.5);
+                col *= gloom;
                 col += albedo * _Emission;
 
                 half alpha = saturate(_BaseColor.a + fres * _Smoothness * (1.0 - _BaseColor.a)) * i.color.a;

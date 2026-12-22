@@ -25,6 +25,9 @@ namespace Boscis
 
         /// <summary>Bots join until there are this many monkeys.</summary>
         protected virtual int Fill => 6;
+        /// <summary>With bots switched off there still have to be this many to play at all.</summary>
+        protected virtual int Needs => 1;
+        public bool WithBots => World.Mode < 0 || (World.Rules & (byte)LobbyRules.Bots) != 0;
         protected virtual float CountdownTime => 6f;
         protected virtual float Length => 120f;
         /// <summary>Can somebody who joins halfway play along, or do they watch until the next round?</summary>
@@ -54,6 +57,7 @@ namespace Boscis
                 case GameMode.RussianRoulette: m = go.AddComponent<RouletteMode>(); break;
                 case GameMode.Story: m = go.AddComponent<StoryMode>(); break;
                 case GameMode.Sandbox: m = go.AddComponent<SandboxMode>(); break;
+                case GameMode.Blackout: m = go.AddComponent<BlackoutMode>(); break;
                 default: m = go.AddComponent<FreeRoam>(); break;
             }
             m.World = w;
@@ -69,7 +73,8 @@ namespace Boscis
             foreach (var p in G.People) { p.Reset(); Actors.Add(p); }
             var spots = Shuffled(Map.RunnerSpawns);
             for (int i = 0; i < Actors.Count; i++) if (spots.Count > 0 && World.Mode >= 0) Put(Actors[i], spots[i % spots.Count]);
-            for (int i = Actors.Count; i < Fill; i++) SpawnBot(spots.Count > 0 ? spots[i % spots.Count] : Map.Spawn.position);
+            int fill = WithBots ? Fill : Mathf.Min(Fill, Needs);
+            for (int i = Actors.Count; i < fill; i++) SpawnBot(spots.Count > 0 ? spots[i % spots.Count] : Map.Spawn.position);
             Info.Phase = RoundPhase.Countdown;
             Info.Time = CountdownTime;
             Setup();
@@ -193,7 +198,16 @@ namespace Boscis
                 return;
             }
             var target = G.FindActor(targetId);
-            if (target == null || !target.Alive || (by != null && !CanHurt(by, target))) return;
+            if (target == null || !target.Alive) return;
+            if (!Combat && Playing && by != null && by != target && Perks.IsMonster(target))
+            {
+                // You can't kill the monster you're running from, but enough hits stop it for a moment.
+                Blood(at, at - by.Head);
+                target.Pain += damage;
+                if (target.Pain >= 60f) { target.Pain = 0f; Perks.StunActor(target, 3f); by.Hud("You stopped it! RUN!", 1.2f); }
+                return;
+            }
+            if (by != null && !CanHurt(by, target)) return;
             if (target.Is(PlayerFlags.Parry))
             {
                 // Parry: whatever it was goes straight back.
@@ -206,6 +220,50 @@ namespace Boscis
             Ability? style = with == WeaponId.BananaGun ? Ability.BananaGun : by != null && by.Is(PlayerFlags.Strength) ? Ability.SuperStrength : by != null && by.Is(PlayerFlags.Speed) ? Ability.SuperSpeed : (Ability?)null;
             Hurt(by, target, damage, style);
         }
+
+        /// <summary>Iron Boscis' laser touched somebody. Monsters stand there twitching for five seconds.</summary>
+        public void Laser(Actor by, int targetId, Vector3 at)
+        {
+            if (!by.Alive || !(by is LocalActor) && (by.Does & Doing.Iron) == 0) return;
+            var thing = NetThing.Get(targetId);
+            var monster = thing != null ? thing.GetComponent<MonsterBot>() : null;
+            if (monster != null) { monster.Stun(Abilities.LaserStun); if (Combat) monster.Hurt(7, by); return; }
+            var target = G.FindActor(targetId);
+            if (target == null || !target.Alive || target == by) return;
+            if (Perks.IsMonster(target)) Perks.StunActor(target, Abilities.LaserStun);
+            else if (CanHurt(by, target)) Hurt(by, target, 5, Ability.IronBoscis);
+        }
+
+        /// <summary>The Shockwave ability, or a missile that found its target.</summary>
+        public void Slam(Actor by, Vector3 at, bool missile)
+        {
+            if (!by.Alive || Time.time < by.PerkAt || (at - by.Body).sqrMagnitude > 25f) return;
+            by.PerkAt = Time.time + 1f;
+            if (missile) G.Emit(new NetAct { Kind = ActKind.Explosion, P = Num.N(at), F = 2.2f });
+            Perks.Slam(this, Perks.User.Of(by), at, missile ? 3.2f : 5.5f, missile ? 9f : 11f, !Combat ? 0 : missile ? 55 : 15, missile ? 3f : 2f);
+        }
+
+        /// <summary>The ability button of somebody who's a monster.</summary>
+        protected void UsePerk(Actor who, MonsterKind kind, Vector3 aim)
+        {
+            if (!who.Alive) return;
+            var info = Core.Monsters.Get(kind);
+            if (kind == MonsterKind.Statue) { who.Hud("You're faster while nobody looks at you", 1.5f); return; }
+            if (Time.time < who.PerkAt) { who.Hud($"{info.Perk} ready in {Mathf.CeilToInt(who.PerkAt - Time.time)}s", 1f); return; }
+            if (kind == MonsterKind.BunBun) { Hatch(who); return; }
+            if (Perks.Use(this, Perks.User.Of(who), kind, aim)) who.PerkAt = Time.time + info.PerkWait;
+        }
+
+        /// <summary>Bun-Bun's perk: something else comes out.</summary>
+        protected virtual void Hatch(Actor who) { }
+        protected void Burst(Actor who)
+        {
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 3, P = Num.N(who.Body) });
+            G.Emit(new NetAct { Kind = ActKind.Sound, A = 12, P = Num.N(who.Body) });
+        }
+
+        /// <summary>A monster got you: it's the last thing you see.</summary>
+        protected void Scare(Actor victim, MonsterKind kind) => G.Emit(new NetAct { Kind = ActKind.Scare, A = 0, B = victim.Id, F = (int)kind });
 
         void Blood(Vector3 at, Vector3 dir) => G.Emit(new NetAct { Kind = ActKind.Fx, A = 1, P = Num.N(at), Q = Num.N(dir.normalized) });
 
@@ -452,7 +510,9 @@ namespace Boscis
         protected static bool Touches(Actor hunter, Actor prey, float reach = 0.45f)
         {
             Vector3 p = prey.Body;
-            if ((hunter.Body - p).sqrMagnitude < 0.6f * 0.6f * (hunter.IsBot ? 2.2f : 1f)) return true;
+            Vector3 apart = hunter.Body - p;
+            if (Perks.IsMonster(hunter) && Mathf.Abs(apart.y) < 1.7f) apart.y = 0f; // tall ones look down on you, low ones up
+            if (apart.sqrMagnitude < 0.6f * 0.6f * (hunter.IsBot ? 2.2f : 1f)) return true;
             return (hunter.LeftHand - p).sqrMagnitude < reach * reach || (hunter.RightHand - p).sqrMagnitude < reach * reach
                 || (hunter.LeftHand - prey.Head).sqrMagnitude < reach * reach * 0.7f || (hunter.RightHand - prey.Head).sqrMagnitude < reach * reach * 0.7f;
         }
@@ -460,16 +520,21 @@ namespace Boscis
         protected IEnumerator Later(float seconds, System.Action what) { yield return new WaitForSeconds(seconds); what(); }
         protected static string Clock(float t) => $"{Mathf.CeilToInt(t) / 60}:{Mathf.CeilToInt(t) % 60:00}";
         protected int AliveCount => Actors.Count(a => a.Alive);
+
+        /// <summary>How fast a player is as this monster, compared to a monkey.</summary>
+        public static float PaceOf(MonsterKind k) => Mathf.Clamp(Core.Monsters.Get(k).Speed / 3.6f, 0.75f, 1.8f);
     }
 
     /// <summary>
-    /// Walking around: the hub, or any map with nothing going on. In a public room this also runs the vote:
-    /// every so often a mode comes up with three random maps that suit it, 10 seconds, most hits wins.
+    /// Walking around: the hub, or any map with nothing going on. In a public room this also runs the votes: twenty seconds to pick
+    /// one of four maps, twenty for one of four modes, and all the while the settings board (bots, flashlights): most votes win.
     /// </summary>
     public class FreeRoam : ModeController
     {
-        MapVote _vote;
-        GameMode _next;
+        const float Before = 12f; // time to look around first
+        LobbyVote _vote;
+        readonly RuleVote _rules = new RuleVote();
+        float _wait = -1f;
 
         protected override int Fill => World.Map == "hub" ? G.People.Count + 3 : 0; // a few locals hanging around the hub
         protected override float CountdownTime => 0f;
@@ -477,40 +542,73 @@ namespace Boscis
         protected override void Setup()
         {
             Info.Phase = RoundPhase.None;
-            if (G.Net.Public) { Info.Phase = RoundPhase.Vote; Info.Time = 25f; }
+            Info.Rules = (byte)G.Rules;
+        }
+
+        protected override void OnLeave(Actor a) { _rules.Forget(a.Id.ToString()); if (G.Net.Public) Rules(); }
+
+        void Rules()
+        {
+            if (G.Net.Public) G.Rules = _rules.Result;
+            Info.Rules = (byte)G.Rules;
+            Info.Votes = G.Net.Public ? _rules.Text : "";
+            Dirty();
         }
 
         protected override void Tick(float dt)
         {
-            if (!G.Net.Public || World.Map != "hub") return;
+            if (World.Map != "hub") return;
+            if (!G.Net.Public)
+            {
+                if (_wait < 0f) return;
+                // Not a public room any more.
+                _wait = -1f;
+                _vote = null;
+                Info.Phase = RoundPhase.None;
+                Info.Stage = 0;
+                Info.Options.Clear();
+                Info.Goal = "";
+                Rules();
+                return;
+            }
             if (_vote == null)
             {
-                Info.Goal = $"Public room: the vote starts in {Mathf.CeilToInt(Info.Time)}";
-                if (Info.Time > 0f) return;
-                var modes = ModeCatalog.All.Where(m => m.Playable && m.AllowedInPublic && m.Mode != GameMode.Story).ToList();
-                _next = modes[Rng.Next(modes.Count)].Mode;
-                _vote = new MapVote(MapCatalog.CandidatesFor(_next, Rng).Select(m => m.Id).ToList(), Rng);
-                Info.Extra = (int)_next;
-                Info.Time = 10f;
+                if (_wait < 0f) { _wait = Before; Info.Phase = RoundPhase.Vote; Rules(); }
+                _wait = Mathf.Max(0f, _wait - dt);
+                Info.Time = _wait;
+                Info.Goal = $"Public room: the vote starts in {Mathf.CeilToInt(_wait)}";
+                if (_wait > 0f) return;
+                _vote = new LobbyVote(Rng);
                 Count();
                 return;
             }
-            Info.Goal = $"VOTE: {ModeCatalog.Get(_next).Name}! Hit a map on the board ({Mathf.CeilToInt(Info.Time)})";
-            if (Info.Time <= 0f) G.StartMode(_next, _vote.Winner());
+            bool next = _vote.Tick(dt);
+            if (_vote.Stage == 3) { G.StartMode(_vote.Mode, _vote.Map); return; }
+            Info.Time = _vote.Left;
+            Info.Goal = $"VOTE for a {(_vote.Stage == 1 ? "map" : "mode")} on the big screen! {Mathf.CeilToInt(_vote.Left)}";
+            if (next) Count();
         }
 
         void Count()
         {
+            Info.Stage = (byte)_vote.Stage;
             Info.Options.Clear();
-            foreach (var c in _vote.Candidates) Info.Options.Add(c + "=" + _vote.Count(c));
+            foreach (var c in _vote.Vote.Candidates) Info.Options.Add(c + "=" + _vote.Vote.Count(c));
             Dirty();
         }
 
         public override void Request(Actor who, NetAct a)
         {
             if (a.Kind == ActKind.Vote && _vote != null && _vote.Cast(who.Id.ToString(), a.S)) Count();
-            if (a.Kind == ActKind.Spawn && who is LocalActor && World.Map == "hub") // the lab's mod menu
-                SpawnMonster((MonsterKind)Mathf.Clamp(a.A, 0, 8), Num.U(a.P), (m, t) => { t.Push((t.Body - m.transform.position).normalized * 6f + Vector3.up * 3f); t.Ouch(); });
+            if (a.Kind == ActKind.Rule)
+            {
+                if (G.Net.Public) _rules.Cast(who.Id.ToString(), a.A, a.B == 1);
+                else if (who is LocalActor && a.A >= 0 && a.A < RuleVote.Rules.Length) G.Rules = a.B == 1 ? G.Rules | RuleVote.Rules[a.A] : G.Rules & ~RuleVote.Rules[a.A];
+                else who.Hud("The host decides this in their own room", 1.5f);
+                Rules();
+            }
+            if (a.Kind == ActKind.Spawn && who is LocalActor && World.Map == "hub") // the secret room's button
+                SpawnMonster(Core.Monsters.Clamp(a.A), Num.U(a.P), (m, t) => { t.Push((t.Body - m.transform.position).normalized * 6f + Vector3.up * 3f); t.Ouch(); });
         }
     }
 }

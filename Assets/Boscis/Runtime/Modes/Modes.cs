@@ -16,12 +16,14 @@ namespace Boscis
             var kind = Core.Monsters.DefaultFor(World.Map, Rng);
             _monster = SpawnMonster(kind, Map.MonsterSpawns[Rng.Next(Map.MonsterSpawns.Count)], (m, a) => Caught(m, a));
             _monster.Frozen = true;
+            _monster.Undying = true;
+            foreach (var a in People) a.Give(WeaponId.None, true);
             var info = Core.Monsters.Get(kind);
             Info.Goal = $"{info.Name.ToUpperInvariant()}: {info.Tip}";
             foreach (var a in People) a.Hud($"Something is waking up...\n{info.Name}: {info.Tip}", 5f);
         }
 
-        void Caught(MonsterBot m, Actor a) { if (Playing) Kill(null, a); }
+        void Caught(MonsterBot m, Actor a) { if (!Playing) return; Scare(a, m.Kind); Kill(null, a); }
 
         protected override void OnStart()
         {
@@ -61,12 +63,13 @@ namespace Boscis
     {
         protected override bool JoinMidRound => false;
         protected override int Fill => 8;
+        protected override int Needs => 2;
         protected override float Length => 150f;
         Actor _hunter;
         MonsterKind _kind;
         BunBunTimer _bun;
         bool _held;
-        float _vine;
+        float _unseen, _pace;
         int _caught;
 
         protected override void Setup()
@@ -78,10 +81,10 @@ namespace Boscis
             Put(_hunter, Map.MonsterSpawns[0]);
             _hunter.Freeze(true);
             Become(_kind);
-            if (_kind == MonsterKind.BunBun) _bun = new BunBunTimer(Rng, 12f, 40f);
+            if (_kind == MonsterKind.BunBun) _bun = new BunBunTimer(Rng, 40f, 60f);
             Info.Goal = $"Catch every monkey before time runs out";
-            string tip = _kind == MonsterKind.Wilt ? "\nUse button: throw your vine" : _kind == MonsterKind.Statue ? "\nYou can't move while a monkey looks at you" : _kind == MonsterKind.Swarm ? "\nYou can fly!"
-                : _kind == MonsterKind.BunBun ? "\nBe cute... something is about to come out" : _kind == MonsterKind.Mimic ? "\nThey think you're one of them" : "";
+            foreach (var a in People) if (a != _hunter) a.Give(WeaponId.None, true);
+            string tip = $"\n{Core.Monsters.Get(_kind).Perk}: {Core.Monsters.Get(_kind).PerkTip}";
             foreach (var a in People) a.Hud(a == _hunter ? $"You are THE MONSTER: {Core.Monsters.Get(_kind).Name}!{tip}" : $"{_hunter.Name} is a monster. RUN AND HIDE!", 5.5f);
         }
 
@@ -89,7 +92,8 @@ namespace Boscis
         {
             _kind = k;
             _hunter.Look = (byte)(1 + (int)k);
-            _hunter.Speed(Mathf.Clamp(Core.Monsters.Get(k).Speed / 3.6f, 0.75f, 1.8f));
+            _hunter.PerkAt = Time.time + 1f;
+            _hunter.Speed(PaceOf(k));
             _hunter.Fly(k == MonsterKind.Swarm);
             Dirty();
         }
@@ -110,30 +114,38 @@ namespace Boscis
         protected override void Tick(float dt)
         {
             if (_hunter == null || _hunter.Gone) { Finish("The monster ran away!", a => true, 15); return; }
-            _vine -= dt;
-            if (_bun != null && _bun.Tick(dt))
-            {
-                _bun = null;
-                G.Emit(new NetAct { Kind = ActKind.Fx, A = 3, P = Num.N(_hunter.Body) });
-                G.Emit(new NetAct { Kind = ActKind.Sound, A = 12, P = Num.N(_hunter.Body) });
-                Become(MonsterKind.Hollow);
-                _hunter.Hud("THE HOLLOW IS OUT!", 2f);
-            }
+            if (_bun != null && _bun.Tick(dt)) Hatch(_hunter);
             if (_kind == MonsterKind.Statue)
             {
                 bool seen = Actors.Any(a => a != _hunter && a.Alive && Sees(a, _hunter));
                 if (seen != _held) { _held = seen; _hunter.Freeze(seen); if (seen) _hunter.Hud("They can see you...", 0.7f); }
+                // The longer nobody looks, the faster it comes.
+                _unseen = seen ? 0f : _unseen + dt;
+                float pace = PaceOf(MonsterKind.Statue) * 0.62f * StatueRules.Speed(_unseen);
+                if (Mathf.Abs(pace - _pace) > 0.08f) { _pace = pace; _hunter.Speed(pace); }
                 if (seen) return;
             }
+            if (Time.time < _hunter.StunAt - 2.5f) return; // twitching: can't grab anybody
             float reach = Core.Monsters.Get(_kind).Reach;
             if (reach <= 0f) return;
             foreach (var a in Actors.ToList())
             {
-                if (a == _hunter || !a.Alive || !Touches(_hunter, a, Mathf.Clamp(reach * 0.42f, 0.4f, 0.8f))) continue;
+                if (a == _hunter || !a.Alive || a.Unseen || !Touches(_hunter, a, Mathf.Clamp(reach * 0.42f, 0.4f, 0.8f))) continue;
                 _caught++;
+                Scare(a, _kind);
                 Kill(_hunter, a);
                 _hunter.Quest(QuestKind.CatchMonkeys);
             }
+        }
+
+        protected override void Hatch(Actor who)
+        {
+            if (_kind != MonsterKind.BunBun) return;
+            if (Playing && Info.Time > Length - 8f) { who.Hud("Not yet. Hide somewhere good first!", 1.5f); return; }
+            _bun = null;
+            Burst(_hunter);
+            Become(MonsterKind.Hollow);
+            _hunter.Hud("THE HOLLOW IS OUT!", 2f);
         }
 
         static bool Sees(Actor a, Actor b)
@@ -144,12 +156,7 @@ namespace Boscis
 
         public override void Request(Actor who, NetAct a)
         {
-            if (a.Kind != ActKind.Vine || who != _hunter || _kind != MonsterKind.Wilt || _vine > 0f || !Playing) return;
-            var victim = Nearest(who.Body, x => x != who && (x.Body - who.Body).magnitude < 12f && Vector3.Dot(Num.U(a.Q).normalized, (x.Body - who.Head).normalized) > 0.85f
-                                                && !Physics.Linecast(who.Head, x.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore));
-            if (victim == null) { who.Hud("Aim your vine at a monkey", 1f); return; }
-            _vine = 5f;
-            MonsterBot.Vine(who.Id, who.Feet, victim);
+            if (a.Kind == ActKind.Perk && who == _hunter && Playing) UsePerk(who, _kind, Num.U(a.Q));
         }
 
         protected override void OnKill(Actor by, Actor target)
@@ -169,6 +176,7 @@ namespace Boscis
     /// <summary>Infection: touch spreads it. The last clean monkey wins, or everyone still clean when time runs out.</summary>
     public class InfectionMode : ModeController
     {
+        protected override int Needs => 2;
         protected override int Fill => 8;
         protected override bool JoinMidRound => false;
         InfectionRound _round;
@@ -223,6 +231,7 @@ namespace Boscis
     /// <summary>Hide & Seek: hiders get half a minute, and can turn into a prop. Seekers catch by touching or hitting.</summary>
     public class HideMode : ModeController
     {
+        protected override int Needs => 2;
         protected override int Fill => 7;
         protected override bool JoinMidRound => false;
         protected override float CountdownTime => 25f;
@@ -345,6 +354,7 @@ namespace Boscis
     /// <summary>King of the Hill: whoever is closest to the middle of the glowing hill scores. It moves. Punch people off it.</summary>
     public class HillMode : ModeController
     {
+        protected override int Needs => 2;
         protected override float Length => 180f;
         const int Goal = 60;
         public const float Radius = 3f;

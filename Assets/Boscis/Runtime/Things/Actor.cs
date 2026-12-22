@@ -19,6 +19,8 @@ namespace Boscis
         public Piece Piece;
         public Square Square;
         public float Timer;
+        /// <summary>When their monster's perk is ready again, and when a laser can stun them again.</summary>
+        public float PerkAt, StunAt, Pain;
         public WeaponId Weapon;
         public Actor LastHitBy;
         /// <summary>The PvP ability and the monster they picked in the hub.</summary>
@@ -35,6 +37,10 @@ namespace Boscis
         public abstract Quaternion LeftRot { get; }
         public abstract Quaternion RightRot { get; }
         public abstract PlayerFlags State { get; }
+        /// <summary>Head torch, jet, suit...</summary>
+        public virtual Doing Does => Doing.None;
+        /// <summary>Ghosts: monsters and bots look straight through them.</summary>
+        public bool Unseen => (Does & Doing.Ghost) != 0;
         public abstract MonkeyAvatar Avatar { get; }
         public Vector3 Forward => HeadRot * Vector3.forward;
         public Vector3 Body => Head + Vector3.down * 0.32f;
@@ -67,6 +73,11 @@ namespace Boscis
         public void Push(Vector3 velocity) => Command(new NetAct { Kind = ActKind.Push, P = Num.N(velocity) });
         public void Speed(float scale) => Command(new NetAct { Kind = ActKind.Buzz, A = 1, F = scale });
         public void Fly(bool on) => Command(new NetAct { Kind = ActKind.Buzz, A = 2, F = on ? 1f : 0f });
+        /// <summary>Gnash: see everybody through the walls for a moment.</summary>
+        public void Echo(float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 3, F = seconds });
+        /// <summary>Faster (or slower) for a while.</summary>
+        public void Boost(float scale, float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 4, F = scale, P = new System.Numerics.Vector3(seconds, 0, 0) });
+        public void Stun(float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 5, F = seconds });
         /// <summary>Ouch: a flash of red and a buzz in the hands.</summary>
         public void Ouch() => Command(new NetAct { Kind = ActKind.Buzz });
         public void Quest(QuestKind k, int n = 1) => Command(new NetAct { Kind = ActKind.QuestTick, A = (int)k, B = n });
@@ -78,11 +89,12 @@ namespace Boscis
         /// <summary>Back to an ordinary monkey for the next mode.</summary>
         public void Reset()
         {
-            Team = 0; Flags &= ActorFlags.Bot | ActorFlags.Dead; Score = 0; Look = 0; Timer = 0; MaxHp = Hp = 100; LastHitBy = null;
+            Team = 0; Flags &= ActorFlags.Bot | ActorFlags.Dead; Score = 0; Look = 0; Timer = PerkAt = StunAt = Pain = 0; MaxHp = Hp = 100; LastHitBy = null;
             if (!Alive) Revive();
             Give(WeaponId.None);
             Freeze(false);
             Speed(1f);
+            Fly(false);
         }
 
         public ActorInfo Info() => new ActorInfo
@@ -105,6 +117,7 @@ namespace Boscis
         public override Quaternion LeftRot => _rig.LeftHandVisual.rotation;
         public override Quaternion RightRot => _rig.RightHandVisual.rotation;
         public override PlayerFlags State => FlagsOf(_rig);
+        public override Doing Does => _rig.Doing;
         public override MonkeyAvatar Avatar => _rig.Avatar;
         public override void Command(NetAct a) => Game.Instance.Obey(a);
 
@@ -138,6 +151,7 @@ namespace Boscis
         public override Quaternion LeftRot => Num.U(_p.State.LeftRot);
         public override Quaternion RightRot => Num.U(_p.State.RightRot);
         public override PlayerFlags State => (PlayerFlags)_p.State.Flags;
+        public override Doing Does => (Doing)_p.State.Doing;
         public override MonkeyAvatar Avatar => _p != null ? _p.Avatar : null;
         public override void Arrive(Pose spawn) => _p.PutAt(spawn.position + Vector3.up * 0.9f);
         public override void Command(NetAct a)
@@ -171,7 +185,11 @@ namespace Boscis
                 case ActKind.Teleport: Bot.Warp(Num.U(a.P), a.F); break;
                 case ActKind.Freeze: Bot.Frozen = a.A != 0; break;
                 case ActKind.Weapon: Bot.Weapon = (WeaponId)a.A; break;
-                case ActKind.Buzz: if (a.A == 1) Bot.SpeedScale = a.F; break;
+                case ActKind.Buzz:
+                    if (a.A == 1) Bot.SpeedScale = a.F;
+                    else if (a.A == 4) Bot.Boost(a.F, a.P.X);
+                    else if (a.A == 5) Bot.Boost(0f, a.F);
+                    break;
                 case ActKind.Push: Bot.Knock(Num.U(a.P)); break;
                 case ActKind.Die: Bot.Fall(LastHitBy != null ? LastHitBy.Body : Bot.transform.position); break;
                 case ActKind.Revive: Bot.GetUp(); break;

@@ -1,0 +1,62 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Boscis.Core;
+
+namespace Boscis
+{
+    /// <summary>
+    /// Everybody's head torch. There's no lamp to see on anyone's head, only the light it throws. The light is worked out in our own
+    /// shader (Surface.shader), so it also shows in the mine, whose lamps are painted into the rock.
+    /// Umbra swallows light: near it (and its trail) torches hardly reach anywhere.
+    /// </summary>
+    public class Torches : MonoBehaviour
+    {
+        struct Beam { public Vector3 At, Dir; public float Power, D; }
+        readonly List<Beam> _beams = new List<Beam>();
+        readonly Vector4[] _pos = new Vector4[4], _dir = new Vector4[4], _col = new Vector4[4];
+        static readonly int Pos = Shader.PropertyToID("_BoscisTorchPos"), Dir = Shader.PropertyToID("_BoscisTorchDir"), Col = Shader.PropertyToID("_BoscisTorchColor"),
+            Count = Shader.PropertyToID("_BoscisTorches"), GloomId = Shader.PropertyToID("_BoscisGloom");
+        public const float Reach = 24f;
+        static readonly Color Warm = new Color(1f, 0.95f, 0.82f);
+        /// <summary>The light of the jump scare: 0..1.</summary>
+        public static float Fright;
+        /// <summary>How many beams are on, for the automatic playtest.</summary>
+        public static int Lit { get; private set; }
+
+        void LateUpdate()
+        {
+            var g = Game.Instance;
+            if (g == null || g.Player == null) return;
+            var cam = g.Player.Camera.transform;
+            _beams.Clear();
+            if (g.Player.Torch.On && !g.Player.Dead) Add(cam.position, cam.forward, cam.up, g.Player.Torch.Brightness * g.Player.TorchShake, cam.position);
+            foreach (var r in g.Net.Remotes)
+                if (r != null && r.Here && (r.State.Doing & (byte)Doing.Torch) != 0)
+                {
+                    var b = r.Avatar.Body;
+                    var q = Num.U(r.State.HeadRot);
+                    Add(b.position, q * Vector3.forward, q * Vector3.up, 1f, cam.position);
+                }
+            if (Fright > 0f) _beams.Add(new Beam { At = cam.position - cam.forward * 0.4f - cam.up * 0.5f, Dir = (cam.forward + cam.up * 0.35f).normalized, Power = 0.9f * Fright, D = -1f });
+            _beams.Sort((a, b) => a.D.CompareTo(b.D));
+            int n = Mathf.Min(4, _beams.Count);
+            for (int i = 0; i < n; i++)
+            {
+                var b = _beams[i];
+                float k = b.Power * FogBody.LightLeft(b.At);
+                _pos[i] = new Vector4(b.At.x, b.At.y, b.At.z, Reach * Mathf.Lerp(0.18f, 1f, FogBody.LightLeft(b.At)));
+                _dir[i] = new Vector4(b.Dir.x, b.Dir.y, b.Dir.z, 0.8f);
+                _col[i] = new Vector4(Warm.r, Warm.g, Warm.b, 0) * 2.1f * k;
+            }
+            Shader.SetGlobalVectorArray(Pos, _pos);
+            Shader.SetGlobalVectorArray(Dir, _dir);
+            Shader.SetGlobalVectorArray(Col, _col);
+            Shader.SetGlobalFloat(Count, n);
+            Shader.SetGlobalVector(GloomId, FogBody.Gloom(cam.position));
+            Lit = n;
+        }
+
+        void Add(Vector3 at, Vector3 dir, Vector3 up, float power, Vector3 eye)
+            => _beams.Add(new Beam { At = at + up * 0.12f, Dir = (dir - up * 0.05f).normalized, Power = power, D = (at - eye).sqrMagnitude });
+    }
+}

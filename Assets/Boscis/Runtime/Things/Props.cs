@@ -7,7 +7,7 @@ namespace Boscis
     public enum SpawnItem : byte
     {
         Crate, Barrel, Cone, Ball, Car, Bench, Tree, Lamp, Boulder, Table, Banana, Plank, Bomb, Cannon, Fern, Balloon,
-        Monkey = 40, Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow,
+        Monkey = 40, Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra,
     }
 
     /// <summary>What each spawnable thing looks like and weighs.</summary>
@@ -148,7 +148,7 @@ namespace Boscis
                     var face = Palette.ModelMat("Nose");
                     Make.Shape(PrimitiveType.Capsule, go.transform, "Nose", Vector3.zero, new Vector3(0.075f, 0.085f, 0.07f), "Nose").GetComponent<Renderer>().sharedMaterial = face;
                     Make.Shape(PrimitiveType.Sphere, go.transform, "Tip", new Vector3(0, -0.075f, 0.012f), new Vector3(0.1f, 0.09f, 0.095f), "Nose").GetComponent<Renderer>().sharedMaterial = face;
-                    Make.Shape(PrimitiveType.Sphere, go.transform, "Stump", new Vector3(0, 0.075f, -0.01f), new Vector3(0.06f, 0.03f, 0.06f), "Blood");
+                    Torn(go, new Vector3(0, 0.07f, -0.01f), Vector3.up, 0.028f);
                     go.AddComponent<SphereCollider>().radius = 0.075f;
                     mass = 0.3f;
                     break;
@@ -157,8 +157,7 @@ namespace Boscis
                 {
                     var rig = HandRig.Build(Make.Model("Hand", go.transform, paint));
                     if (rig != null) rig.Set(new Curl(0.3f, 0.45f, 0.2f), true);
-                    Make.Shape(PrimitiveType.Sphere, go.transform, "Stump", new Vector3(0, 0, -0.098f), new Vector3(0.055f, 0.055f, 0.03f), "Blood");
-                    Make.Shape(PrimitiveType.Sphere, go.transform, "Bone", new Vector3(0, 0, -0.112f), new Vector3(0.02f, 0.02f, 0.03f), "Bone");
+                    Torn(go, new Vector3(0, 0, -0.092f), Vector3.back, 0.028f);
                     var c = go.AddComponent<BoxCollider>();
                     c.center = new Vector3(0, -0.005f, 0);
                     c.size = new Vector3(0.1f, 0.05f, 0.2f);
@@ -201,9 +200,8 @@ namespace Boscis
                         hand.localPosition = new Vector3(0, 0.48f, 0);
                         hand.localRotation = Quaternion.Euler(-90f, 0, 0);
                     }
-                    else Make.Shape(PrimitiveType.Sphere, go.transform, "Stump2", new Vector3(0, 0.4f, 0), new Vector3(0.06f, 0.04f, 0.06f), "Blood");
-                    Make.Shape(PrimitiveType.Sphere, go.transform, "Stump", new Vector3(0, -0.02f, 0), new Vector3(0.07f, 0.04f, 0.07f), "Blood");
-                    Make.Shape(PrimitiveType.Cylinder, go.transform, "Bone", new Vector3(0, -0.045f, 0), new Vector3(0.022f, 0.03f, 0.022f), "Bone");
+                    else Torn(go, new Vector3(0, 0.395f, 0), Vector3.up, 0.03f);
+                    Torn(go, new Vector3(0, -0.015f, 0), Vector3.down, 0.036f);
                     var c = go.AddComponent<CapsuleCollider>();
                     bool whole = kind == Piece.Arm;
                     c.center = new Vector3(0, whole ? 0.27f : 0.19f, 0);
@@ -215,8 +213,14 @@ namespace Boscis
             Layers.SetRecursive(go, Layers.World);
             go.transform.SetPositionAndRotation(at, turn);
             Grabbable.Physical(go, mass);
-            if (Save.Gore && kind != Piece.Head && kind < Piece.Bottom || kind == Piece.Stump && Save.Gore) go.AddComponent<Dripper>();
             return go;
+        }
+
+        /// <summary>Where it was torn off (just a plain dark end with gore switched off).</summary>
+        static void Torn(GameObject go, Vector3 at, Vector3 outward, float size)
+        {
+            if (Save.Gore) Gore.Wound(go.transform, go.transform.position + at, outward, size);
+            else Make.Shape(PrimitiveType.Sphere, go.transform, "Stump", at, Vector3.one * size * 1.8f, "Leather");
         }
 
         /// <summary>A slice of a whole monkey, from one height to another, with <paramref name="mid"/> in the middle.</summary>

@@ -37,6 +37,7 @@ namespace Boscis
 
         protected override void OnJoin(Actor a)
         {
+            a.Give(WeaponId.None, true); // abilities work here too
             a.Teleport(Map.Spawn.position + new Vector3(Random.Range(-1.5f, 1.5f), 0, 0), 0f);
             a.Hud("SANDBOX\n" + "Menu: Tab (PC), Y (VR), ITEMS (phone).\nThings, monsters, tools and guns!", 5f);
         }
@@ -44,13 +45,9 @@ namespace Boscis
         public override void Request(Actor who, NetAct a)
         {
             if (a.Kind == ActKind.Spawn) Spawn(who, (SpawnItem)a.A, Num.U(a.P), a.F);
-            else if (a.Kind == ActKind.Tool && a.A == (int)SandTool.BeMonster) Become(who, (MonsterKind)Mathf.Clamp(a.B, 0, (int)MonsterKind.BunBun));
+            else if (a.Kind == ActKind.Tool && a.A == (int)SandTool.BeMonster) Become(who, Core.Monsters.Clamp(a.B));
             else if (a.Kind == ActKind.Tool) Tool(who, (SandTool)a.A, NetThing.Get(a.B), Num.U(a.P));
-            else if (a.Kind == ActKind.Vine && who.Look == 1 + (int)MonsterKind.Wilt)
-            {
-                var v = Nearest(who.Body, x => x != who && (x.Body - who.Body).magnitude < 12f && Vector3.Dot(Num.U(a.Q).normalized, (x.Body - who.Head).normalized) > 0.85f);
-                if (v != null) MonsterBot.Vine(who.Id, who.Feet, v);
-            }
+            else if (a.Kind == ActKind.Perk && Perks.IsMonster(who)) UsePerk(who, (MonsterKind)(who.Look - 1), Num.U(a.Q));
         }
 
         void Spawn(Actor who, SpawnItem item, Vector3 at, float yaw)
@@ -73,6 +70,8 @@ namespace Boscis
             who.Quest(QuestKind.SpawnThings);
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 0, P = Num.N(at) });
         }
+
+        protected override void Hatch(Actor who) { Burst(who); Become(who, MonsterKind.Hollow); }
 
         void Touched(MonsterBot m, Actor a)
         {
@@ -105,7 +104,7 @@ namespace Boscis
                 if (m.Look == 0 || !m.Alive) continue;
                 foreach (var a in Actors.ToList())
                 {
-                    if (a == m || !a.Alive || a.Look != 0) continue;
+                    if (a == m || !a.Alive || a.Look != 0 || a.Unseen) continue;
                     if (a.IsBot && m.Look != 1 + (int)MonsterKind.BunBun && (a.Body - m.Body).sqrMagnitude < 81f) ((BotActor)a).Bot.Threat = m.Body;
                     if (!Touches(m, a)) continue;
                     Kill(m, a);
@@ -117,10 +116,11 @@ namespace Boscis
         void Become(Actor who, MonsterKind kind)
         {
             who.Look = (byte)(1 + (int)kind);
-            who.Speed(Mathf.Clamp(Core.Monsters.Get(kind).Speed / 3.6f, 0.75f, 1.8f));
+            who.PerkAt = 0f;
+            who.Speed(PaceOf(kind));
             who.Fly(kind == MonsterKind.Swarm);
             G.Emit(new NetAct { Kind = ActKind.Fx, A = 5, P = Num.N(who.Body) });
-            who.Hud("You're the " + Core.Monsters.Get(kind).Name + "!", 2f);
+            who.Hud($"You're the {Core.Monsters.Get(kind).Name}!\n{Core.Monsters.Get(kind).Perk} (ability button): {Core.Monsters.Get(kind).PerkTip}", 4f);
             Dirty();
         }
 

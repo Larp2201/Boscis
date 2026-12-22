@@ -68,6 +68,8 @@ namespace Boscis
 
         // ---------------------------------------------------------------- what's in the slots
 
+        public void CloseMenu() => _spawner.CloseMenu();
+
         /// <summary>A new map: empty slots, as many as this mode gives you.</summary>
         public void NewWorld(int slots, bool spawnGun, bool pickaxe)
         {
@@ -313,23 +315,19 @@ namespace Boscis
 
             Ray tap;
             if (!vr && Controls.Tap(out tap) && PressButton(tap, 6f)) return;
-            if (_rig.Driving && Current == ToolKind.Hands) return;
+            if (_rig.Driving && Current == ToolKind.Hands || _rig.Stunned) return;
             bool held = vr ? XRInputs.Trigger(Node) > 0.55f : Controls.UseHeld;
             bool use = vr ? _use.Pressed(held) : Controls.Use;
             if (!vr && use && _rig.RightGrab.Holding) return; // that click throws what you hold
             // VR: point at a button and pull the trigger, or poke it.
             if (vr) Dot();
             if (use && PressButton(_rig.AimRay, vr ? 7f : 4.5f)) return;
+            if (_rig.Using(Ability.IronBoscis) || _rig.Using(Ability.Jet)) { _spawner.Hologram(false); return; } // that trigger fires the laser
             _spawner.Hologram(Current == ToolKind.SpawnGun);
 
             switch (Current)
             {
                 case ToolKind.Hands:
-                    if (use && _rig.AsMonster == MonsterKind.Wilt)
-                    {
-                        Game.Instance.Do(new NetAct { Kind = ActKind.Vine, Q = Num.N(_rig.AimRay.direction) });
-                        break;
-                    }
                     if (vr) { PunchVR(true, _punchL); PunchVR(false, _punchR); }
                     else if (use) { _rig.Punch(); PunchAimed(); }
                     break;
@@ -386,7 +384,7 @@ namespace Boscis
         }
 
         /// <summary>First thing a bullet meets that isn't yourself.</summary>
-        static bool Trace(Vector3 from, Vector3 dir, float range, out RaycastHit hit)
+        public static bool Trace(Vector3 from, Vector3 dir, float range, out RaycastHit hit)
         {
             int me = Game.Instance.MyId;
             for (int i = 0; i < 4; i++)

@@ -38,6 +38,7 @@ namespace Boscis
             public HandRig Fingers;
             public CapsuleCollider ArmCap;
             public GameObject ArmSpot, HandSpot; // where you can take hold of it to rip it off
+            public readonly Dictionary<Renderer, Material[]> Paint = new Dictionary<Renderer, Material[]>(); // its monkey colours, while it's a monster's arm
         }
 
         Arm _left, _right;
@@ -57,6 +58,19 @@ namespace Boscis
         BlobShadow _shadow;
         Vector3 _lastHead;
         float _monsterSpeed;
+        /// <summary>You, playing a monster: these arms are its arms.</summary>
+        MonsterBody _body;
+        AvatarEffects _effects;
+        public AvatarEffects Effects
+        {
+            get
+            {
+                if (_effects == null) { _effects = gameObject.AddComponent<AvatarEffects>(); _effects.Init(this); }
+                return _effects;
+            }
+        }
+        /// <summary>How many arms are still on.</summary>
+        public int Arms => (Has(BodyPart.LeftArm) ? 1 : 0) + (Has(BodyPart.RightArm) ? 1 : 0);
 
         public static MonkeyAvatar Create(Transform parent, bool own, int layer)
         {
@@ -145,17 +159,40 @@ namespace Boscis
 
         public void SetLook(Color fur, string hat, string face, bool vip)
         {
+            _mine = new Clothes { Fur = fur, Hat = hat, Face = face, Vip = vip, On = true };
+            if (!_copy.On) Dress(_mine);
+        }
+
+        struct Clothes { public Color Fur; public string Hat, Face, Name; public bool Vip, On; }
+        Clothes _mine, _copy;
+
+        /// <summary>The Mimic: look exactly like this one from now on (null = like yourself again).</summary>
+        public void Copy(MonkeyAvatar other)
+        {
+            if (other == null && !_copy.On) return;
+            _copy = other == null ? default(Clothes) : new Clothes { Fur = other._furColor, Hat = other._hatId, Face = other._faceId, Vip = other._badge != null, Name = other._name != null ? other._name.text : Save.Data.Name, On = true };
+            if (_copy.On || _mine.On) Dress(_copy.On ? _copy : _mine);
+            if (_name != null && _copy.On) _name.text = _copy.Name;
+        }
+
+        void Dress(Clothes c) => Dress(c.Fur, c.Hat, c.Face, c.Vip);
+
+        void Dress(Color fur, string hat, string face, bool vip)
+        {
             _furColor = fur;
             ApplyFur();
             Wear(ref _hat, ref _hatId, hat ?? "", _hatSlot);
             Wear(ref _face, ref _faceId, face ?? "", _faceSlot);
             if (vip && _badge == null) { _badge = Make.Model("VipBadge", _badgeSlot); Relayer(_badge); }
             else if (!vip && _badge != null) { Destroy(_badge); _badge = null; }
+            if (_effects != null && _changedClothes) _effects.Repaint();
+            _changedClothes = false;
         }
 
         public void SetName(string text, Color color)
         {
             if (_name == null) return;
+            if (_copy.On) text = _copy.Name;
             if (_name.text != text) _name.text = text;
             _name.color = color;
         }
@@ -177,10 +214,12 @@ namespace Boscis
             Fur.SetColor("_BaseColor", c);
         }
 
+        bool _changedClothes;
         void Wear(ref GameObject current, ref string id, string want, Transform slot)
         {
             if (id == want) return;
             id = want;
+            _changedClothes = true;
             if (current != null) Destroy(current);
             current = string.IsNullOrEmpty(want) || ShopCatalog.Get(want) == null ? null : Make.Model(want, slot);
             Relayer(current);
@@ -299,8 +338,8 @@ namespace Boscis
             switch (p)
             {
                 case BodyPart.Nose: dir = Body.forward; size = 0.035f; blood = 45; break;
-                case BodyPart.LeftArm: dir = -Body.right; size = 0.05f; blood = 70; break;
-                case BodyPart.RightArm: dir = Body.right; size = 0.05f; blood = 70; break;
+                case BodyPart.LeftArm: dir = -Body.right; size = 0.05f; blood = 110; break;
+                case BodyPart.RightArm: dir = Body.right; size = 0.05f; blood = 110; break;
                 case BodyPart.LeftHand:
                 case BodyPart.RightHand:
                     on = p == BodyPart.LeftHand ? LeftHand : RightHand;
@@ -338,7 +377,8 @@ namespace Boscis
             if (Nose != null) Nose.gameObject.SetActive(Has(BodyPart.Nose) && !_mawOpen);
             foreach (var a in new[] { _left, _right })
             {
-                bool arm = show && Has(a.Left ? BodyPart.LeftArm : BodyPart.RightArm), hand = show && Has(a.Left ? BodyPart.LeftHand : BodyPart.RightHand);
+                bool arms = show || _body != null && !_dead;
+                bool arm = arms && Has(a.Left ? BodyPart.LeftArm : BodyPart.RightArm), hand = arms && Has(a.Left ? BodyPart.LeftHand : BodyPart.RightHand);
                 a.Upper.gameObject.SetActive(arm);
                 a.Lower.gameObject.SetActive(arm);
                 a.Hand.gameObject.SetActive(arm || _own);
@@ -371,9 +411,12 @@ namespace Boscis
                 AsMonster = monster;
                 if (Monster != null) Destroy(Monster.gameObject);
                 Monster = null;
+                if (monster != MonsterKind.Mimic) Copy(null);
+                BecomeBody(_own && monster.HasValue ? MonsterBody.Of(monster.Value) : null);
                 if (monster.HasValue && monster.Value != MonsterKind.Mimic)
                 {
                     Monster = MonsterVisual.Create(_root, monster.Value);
+                    Monster.Worn = true;
                     Layers.SetRecursive(Monster.gameObject, _own ? Layers.MirrorOnly : Layers.Actor);
                 }
             }
@@ -409,6 +452,36 @@ namespace Boscis
             if (_shadow != null) _shadow.gameObject.SetActive(!_dead);
         }
 
+        /// <summary>Your own arms take the monster's colour and size; every finger still does what your button does.</summary>
+        void BecomeBody(MonsterBody b)
+        {
+            // Mirrors show the whole monster, so these arms are only for your own eyes.
+            if (_own)
+                foreach (var a in new[] { _left, _right })
+                    foreach (var part in new[] { a.Upper, a.Lower, a.Hand })
+                        foreach (var r in part.GetComponentsInChildren<MeshRenderer>(true)) r.gameObject.layer = b != null && b.Arm != "Fur" ? Layers.HudOnly : Layers.Player;
+            if (_effects != null) _effects.Show(Doing.None);
+            _body = b;
+            foreach (var a in new[] { _left, _right })
+            {
+                foreach (var kv in a.Paint) if (kv.Key != null) kv.Key.sharedMaterials = kv.Value;
+                a.Paint.Clear();
+                a.Hand.localScale = Vector3.one * (b != null ? b.HandSize : 1f);
+                if (b == null || b.Arm == "Fur") continue;
+                foreach (var part in new[] { a.Upper, a.Lower, a.Hand })
+                    foreach (var r in part.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (r.GetComponentInParent<WoundTag>(true) != null) continue;
+                        a.Paint[r] = r.sharedMaterials;
+                        var mats = r.sharedMaterials;
+                        string n = r.gameObject.name;
+                        var m = Palette.ModelMat(part != a.Hand ? b.Arm : n.StartsWith("Eye") ? b.Nail : n.StartsWith("Fur") ? b.Arm : b.Hand);
+                        for (int i = 0; i < mats.Length; i++) mats[i] = m;
+                        r.sharedMaterials = mats;
+                    }
+            }
+        }
+
         public static readonly string[] Disguises = { "Crate", "Barrel", "Cone", "Boulder" };
 
         /// <summary>The Mimic's real face opens when it's about to bite.</summary>
@@ -441,6 +514,18 @@ namespace Boscis
             Vector3 r = headRot * Vector3.right;
             float roll = Mathf.Asin(Mathf.Clamp(r.y, -1f, 1f)) * Mathf.Rad2Deg;
             Body.SetPositionAndRotation(head, yaw * Quaternion.Euler(-pitch * 0.38f, 0, roll * 0.5f));
+            if (_effects != null && _effects.Missile)
+            {
+                // A missile: nose first, belly behind, arms flat along the sides.
+                Body.rotation = Quaternion.LookRotation(headRot * Vector3.down, headRot * Vector3.forward);
+                if (!_own)
+                {
+                    left = Body.TransformPoint(new Vector3(-0.21f, -0.62f, 0.02f));
+                    right = Body.TransformPoint(new Vector3(0.21f, -0.62f, 0.02f));
+                    leftRot = rightRot = Quaternion.LookRotation(-Body.up, Body.forward);
+                    leftFingers = rightFingers = Curl.Open;
+                }
+            }
             Limb(_left, ShoulderLeft, left, leftRot, leftFingers);
             Limb(_right, ShoulderRight, right, rightRot, rightFingers);
 
@@ -467,7 +552,7 @@ namespace Boscis
         {
             RaycastHit hit;
             Vector3 feet = head + Vector3.down * 0.95f;
-            if (Physics.Raycast(head, Vector3.down, out hit, 2.2f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) feet = hit.point;
+            if (Physics.Raycast(head, Vector3.down, out hit, 4f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) feet = hit.point;
             t.SetPositionAndRotation(feet, yaw);
         }
 
@@ -478,21 +563,23 @@ namespace Boscis
             a.Hand.SetPositionAndRotation(palm, rot);
             if (!there) return;
             if (a.Fingers != null) a.Fingers.Set(fingers);
-            Vector3 s = Body.TransformPoint(shoulderLocal);
+            // A monster's arms start where its own shoulders are, and are as thick as they should be.
+            float size = _body != null ? Mathf.Max(1f, _body.Size) : 1f, thick = _body != null ? _body.Thick : 1f;
+            Vector3 s = Body.TransformPoint(shoulderLocal * size);
             Vector3 w = palm - rot * Vector3.forward * WristBack * Mathf.Abs(a.Hand.lossyScale.y);
             Vector3 d = w - s;
             float dist = Mathf.Max(0.02f, d.magnitude);
             // Long monkey arms: they bend at the elbow when the hand is close and stretch when it's far.
             // Only part of the spare length goes into the bend, or the elbows would stick out like chicken wings.
-            float half = Mathf.Max(Mathf.Lerp(dist, ArmLength, 0.55f), dist * 1.015f) * 0.5f;
+            float half = Mathf.Max(Mathf.Lerp(dist, ArmLength * size, 0.55f), dist * 1.015f) * 0.5f;
             float bend = Mathf.Sqrt(Mathf.Max(0f, half * half - dist * dist * 0.25f));
             Vector3 dir = d / dist;
             Vector3 pole = Body.TransformDirection(new Vector3(a.Left ? -0.45f : 0.45f, -0.8f, -0.4f));
             pole = Vector3.ProjectOnPlane(pole, dir);
             pole = pole.sqrMagnitude > 1e-5f ? pole.normalized : Vector3.down;
             Vector3 elbow = (s + w) * 0.5f + pole * bend;
-            Bone(a.Upper, s, elbow, 0.105f);
-            Bone(a.Lower, elbow, w, 0.088f);
+            Bone(a.Upper, s, elbow, 0.105f * thick);
+            Bone(a.Lower, elbow, w, 0.088f * thick);
             if (a.ArmSpot != null) { a.ArmSpot.transform.SetPositionAndRotation((s + w) * 0.25f + elbow * 0.5f, Quaternion.LookRotation(dir)); a.ArmCap.height = dist * 0.9f; a.HandSpot.transform.position = palm; }
         }
 

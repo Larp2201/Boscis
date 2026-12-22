@@ -266,8 +266,8 @@ namespace Boscis
         }
 
         /// <summary>Players may show their own shots and noises; what happens to people is up to the host.</summary>
-        static bool ClientMayShow(ActKind k) => k == ActKind.Shot || k == ActKind.Sound || k == ActKind.Fx;
-        static bool Sure(ActKind k) => !(k == ActKind.Shot || k == ActKind.Sound || k == ActKind.Fx);
+        static bool ClientMayShow(ActKind k) => k == ActKind.Shot || k == ActKind.Sound || k == ActKind.Fx || k == ActKind.LaserShow;
+        static bool Sure(ActKind k) => !ClientMayShow(k);
 
         void Others(int not, byte[] data, bool reliable) { foreach (var p in _idOf.Keys) if (p != not) _link.Send(p, data, reliable); }
         void Everyone(byte[] data, bool reliable) { if (InRoom && IsHost) foreach (var p in _idOf.Keys) _link.Send(p, data, reliable); }
@@ -390,7 +390,7 @@ namespace Boscis
                 Head = Num.N(p.HeadPosition), HeadRot = Num.N(p.Camera.transform.rotation),
                 Left = Num.N(p.LeftHandVisual.position), LeftRot = Num.N(p.LeftHandVisual.rotation),
                 Right = Num.N(p.RightHandVisual.position), RightRot = Num.N(p.RightHandVisual.rotation),
-                Flags = (byte)LocalActor.FlagsOf(p),
+                Flags = (byte)LocalActor.FlagsOf(p), Doing = (byte)p.Doing,
                 Fingers = (byte)(Curl.Bits(p.LeftCurl, p.RightCurl) | (p.Tools.Left && p.Tools.Current != ToolKind.Hands ? (byte)Fingers.ToolInLeft : (byte)0)),
                 Weapon = p.Tools.Current == ToolKind.Weapon ? (byte)p.Tools.Shooting : p.Tools.Current == ToolKind.Hands ? (byte)0 : (byte)(100 + (int)p.Tools.Current),
                 R = (byte)d.R, G = (byte)d.G, B = (byte)d.B,
@@ -490,6 +490,9 @@ namespace Boscis
             _lRot = Quaternion.Slerp(_lRot, Num.U(State.LeftRot), k);
             _rRot = Quaternion.Slerp(_rRot, Num.U(State.RightRot), k);
             var f = (PlayerFlags)State.Flags;
+            var doing = (Doing)State.Doing;
+            Avatar.Effects.Show(doing);
+            if ((doing & (Doing.Jet | Doing.Iron)) != 0) f |= PlayerFlags.InVR; // in the air: nobody's walking on their knuckles
             bool lf = (f & PlayerFlags.LeftFist) != 0, rf = (f & PlayerFlags.RightFist) != 0;
             if ((f & PlayerFlags.InVR) == 0) { WalkOnKnuckles(lf, rf); return; }
             Avatar.Pose(_head, _headRot, _l, _lRot, _r, _rRot, Curl.From(State.Fingers, true), Curl.From(State.Fingers, false));

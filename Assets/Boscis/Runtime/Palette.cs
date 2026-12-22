@@ -53,6 +53,12 @@ namespace Boscis
             { "Petal", new Entry("#8C1F48", smooth: 0.3f) },
             { "Hollow", new Entry("#B9B3AC", smooth: 0.35f) },
             { "Pink", new Entry("#F2A7BC", smooth: 0.2f) },
+            { "Gnash", new Entry("#C9BDB4", smooth: 0.45f) },
+            { "GnashMouth", new Entry("#7A1720", smooth: 0.75f) },
+            { "Shadow", new Entry("#050507", smooth: 0.25f) },
+            { "Fog", new Entry("#000000FF", Kind.Clear, smooth: 0f) },
+            { "FogEye", new Entry("#E9F4FF", Kind.Unlit) },
+            { "Claw", new Entry("#1B1716", smooth: 0.6f) },
 
             // Generic colours used by models (prefix of the part name)
             { "Purple", new Entry("#6B2FA0", smooth: 0.2f) },
@@ -178,6 +184,19 @@ namespace Boscis
             { "BloodFresh", new Entry("#9B0B10", smooth: 0.9f) },
             { "Flesh", new Entry("#B4474A", smooth: 0.5f) },
             { "Bone", new Entry("#EDE6D0", smooth: 0.3f) },
+            { "Marrow", new Entry("#7E2422", smooth: 0.6f) },
+            { "Nerve", new Entry("#E9C9A6", smooth: 0.75f) },
+            { "Vein", new Entry("#5A1230", smooth: 0.85f) },
+
+            // Iron Boscis and the liquid tank
+            { "SuitRed", new Entry("#B0141B", smooth: 0.85f) },
+            { "SuitGold", new Entry("#E2A93A", smooth: 0.88f) },
+            { "Reactor", new Entry("#BFF3FF", Kind.Unlit) },
+            { "Laser", new Entry("#FF5A3C", Kind.Unlit) },
+            { "Flame", new Entry("#FFB13B", Kind.Unlit) },
+            { "FlameCore", new Entry("#E8F6FF", Kind.Unlit) },
+            { "VatGlass", new Entry("#BFF6E630", Kind.Clear, smooth: 0.95f) },
+            { "VatLiquid", new Entry("#3BFFB23C", Kind.Clear, smooth: 0.4f) },
             { "Dust", new Entry("#D8CFC0", smooth: 0.05f) },
         };
 
@@ -229,7 +248,30 @@ namespace Boscis
                 }
             }
             Cache[name] = m;
+            Tint(name, m);
             return m;
+        }
+
+        // ---- lights out: things that glow by themselves have to go dark along with the lamps
+
+        static float _glow = 1f, _paint = 1f;
+        static readonly HashSet<string> Glowing = new HashSet<string> { "Light", "Window", "NightGlow", "NeonPink", "NeonBlue", "NeonGreen", "NeonOrange" };
+        static readonly HashSet<string> Painted = new HashSet<string> { "LineWhite", "LineYellow" };
+
+        /// <summary><paramref name="glow"/>: lamps, windows and neon. <paramref name="paint"/>: bright paint that's really lit by its surroundings.</summary>
+        public static void Dim(float glow, float paint)
+        {
+            _glow = glow;
+            _paint = paint;
+            foreach (var kv in Cache) if (kv.Value != null) Tint(kv.Key, kv.Value);
+        }
+
+        static void Tint(string name, Material m)
+        {
+            float k = Glowing.Contains(name) ? _glow : Painted.Contains(name) ? _paint : -1f;
+            if (k < 0f) return;
+            Color c = Entries[name].Color;
+            m.SetColor("_BaseColor", new Color(c.r * k, c.g * k, c.b * k, c.a));
         }
 
         static Material Load(string name, Entry e)

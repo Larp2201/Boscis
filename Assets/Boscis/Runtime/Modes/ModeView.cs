@@ -18,6 +18,7 @@ namespace Boscis
         RoundInfo _info = new RoundInfo();
         float _time, _hazard, _text, _hurt, _turnTime;
         int _count = 99;
+        bool _lit;
         Transform _water, _hill, _beam;
         Renderer _red;
         WorldBoard _picker, _roulette;
@@ -50,6 +51,7 @@ namespace Boscis
                     : _mode == GameMode.ChessBattle ? (a.Team == 1 ? new Color(0.95f, 0.91f, 0.82f) : new Color(0.13f, 0.11f, 0.13f))
                     : (Color?)null);
             }
+            if (_mode == GameMode.Blackout && r.Phase == RoundPhase.Over && r.Extra == 1 && !_lit) { _lit = true; G.Map.Lights.Flicker(0.6f); G.Map.Lights.Set(1f, 1f, false, false); Sfx.Play(Sfx.Power, G.Player.HeadPosition); }
             Marks();
             if (turn) _text = 0f;
         }

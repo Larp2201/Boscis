@@ -24,7 +24,7 @@ namespace Boscis
         float _flash;
         static readonly string[] Pages = { "THINGS", "ALIVE", "TOOLS", "GUNS", "BECOME" };
         static readonly SpawnItem[] Things = { SpawnItem.Crate, SpawnItem.Barrel, SpawnItem.Cone, SpawnItem.Ball, SpawnItem.Car, SpawnItem.Bench, SpawnItem.Tree, SpawnItem.Lamp, SpawnItem.Boulder, SpawnItem.Table, SpawnItem.Banana, SpawnItem.Plank, SpawnItem.Bomb, SpawnItem.Cannon, SpawnItem.Fern, SpawnItem.Balloon };
-        static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Hollow };
+        static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Gnash, SpawnItem.Umbra, SpawnItem.Hollow };
         static readonly SandTool[] ToolList = { SandTool.Weld, SandTool.Spin, SandTool.Freeze, SandTool.Lift, SandTool.Explode, SandTool.Remove, SandTool.Clear };
 
         public void Init(PlayerRig rig) { _rig = rig; }
@@ -48,7 +48,9 @@ namespace Boscis
             var rot = _rig.InVR ? Quaternion.LookRotation(-f) : Quaternion.LookRotation(-cam.forward, cam.up);
             Game.Instance.ShowHud("", 0.01f); // no hint across the buttons
             _menu = WorldBoard.Create(new Pose(pos, rot), new Vector2(2.9f, 2.2f), "SPAWN GUN", solid: false);
-            _menu.transform.localScale = Vector3.one * (_rig.InVR ? 0.24f : 0.42f);
+            _menu.transform.localScale = Vector3.one * (_rig.InVR ? 0.24f : 0.4f);
+            _menu.transform.position += _menu.transform.rotation * new Vector3(0.86f * _menu.transform.localScale.x, 0, 0); // room for the panel beside it
+            _look = _selected;
             Fill();
         }
 
@@ -58,57 +60,109 @@ namespace Boscis
             for (int i = 0; i < Pages.Length; i++)
             {
                 int p = i;
-                _menu.AddButton(Pages[i], new Vector2(-1.12f + i * 0.56f, 0.66f), new Vector2(0.53f, 0.26f), () => { _page = p; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
+                _menu.AddButton(Pages[i], new Vector2(-1.12f + i * 0.56f, 0.8f), new Vector2(0.53f, 0.26f), () => { _page = p; _look = -1; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
             }
-            if (_page == 3) { FillGuns(); return; }
-            if (_page == 4) { FillMonsters(); return; }
+            if (_page == 3) FillGuns(); else if (_page == 4) FillMonsters(); else FillThings();
+            Layers.SetRecursive(_menu.gameObject, Layers.Actor);
+            Looks.Lit(_menu.gameObject);
+        }
+
+        SidePanel _side;
+        int _look = -1; // what the panel beside the menu shows
+
+        void FillThings()
+        {
             int n = _page == 0 ? Things.Length : _page == 1 ? Alive.Length : ToolList.Length;
             for (int i = 0; i < n; i++)
             {
                 byte id = _page == 0 ? (byte)Things[i] : _page == 1 ? (byte)Alive[i] : (byte)ToolList[i];
-                var b = _menu.AddButton(Label(id), At(i), new Vector2(0.84f, 0.22f), () => Select(id));
-                b.SetStyle(id == _selected ? "ButtonOn" : id == (byte)SandTool.Remove || id == (byte)SandTool.Clear ? "ButtonRed" : "Button");
+                var b = _menu.AddButton(Label(id), At(i), new Vector2(0.84f, 0.22f), () => { _look = id; Fill(); });
+                b.SetStyle(id == _look ? "Yellow" : id == _selected ? "ButtonOn" : id == (byte)SandTool.Remove || id == (byte)SandTool.Clear ? "ButtonRed" : "Button");
             }
+            if (_look < 0) _look = _page == 0 ? (int)Things[0] : _page == 1 ? (int)Alive[0] : (int)ToolList[0];
+            byte show = (byte)_look;
+            bool tool = show >= 100;
+            _side = SidePanel.Open(_menu, _side, Label(show).ToUpperInvariant(), Tell(show), tool ? Props.Picture(PocketKind.SpawnGun, 0, 0.45f) : Looks.Thing((SpawnItem)show, 0.95f),
+                show == (byte)SandTool.Clear ? "CLEAR ALL" : show == _selected ? "LOADED" : "SELECT", show == _selected ? "ButtonOn" : "Yellow", () => Select(show));
         }
 
-        static Vector2 At(int i, float row = 0.25f) => new Vector2(-0.92f + (i % 3) * 0.92f, 0.36f - (i / 3) * row);
+        static string Tell(byte id)
+        {
+            switch ((SandTool)id)
+            {
+                case SandTool.Weld: return "Shoot two things to stick them together.";
+                case SandTool.Spin: return "Whatever you shoot starts spinning.";
+                case SandTool.Freeze: return "Stops it dead in the air. Again to let go.";
+                case SandTool.Lift: return "Ties balloons to it. Up it goes.";
+                case SandTool.Explode: return "BOOM. Yes, also with monkeys.";
+                case SandTool.Remove: return "Makes it disappear.";
+                case SandTool.Clear: return "Everything anybody spawned is gone.";
+            }
+            var i = (SpawnItem)id;
+            if (i == SpawnItem.Monkey) return "A friend. Or something to test guns on.";
+            if (Props.IsAlive(i)) { var m = Monsters.Get((MonsterKind)(i - SpawnItem.Brute)); return m.Tip + "\n" + m.Perk + ": " + m.PerkTip; }
+            switch (i)
+            {
+                case SpawnItem.Car: return "Drive it! Grab the wheel to get in.";
+                case SpawnItem.Bomb: return "Drop it, or throw it. Then run.";
+                case SpawnItem.Cannon: return "Loud, heavy, and it shoots.";
+                case SpawnItem.Banana: return "Slippery and delicious.";
+                case SpawnItem.Balloon: return "Weld it to something and it floats away.";
+            }
+            return "Grab it, throw it, weld it to something.";
+        }
+
+        static Vector2 At(int i, float row = 0.25f) => new Vector2(-0.92f + (i % 3) * 0.92f, 0.48f - (i / 3) * row);
 
         /// <summary>Take any gun you like: it goes in a free slot and into your hand.</summary>
         void FillGuns()
         {
+            if (_look < 0 || _look > Weapons.All.Count) _look = 0;
             for (int i = 0; i <= Weapons.All.Count; i++)
             {
-                var w = i < Weapons.All.Count ? Weapons.All[i] : null;
-                var id = w != null ? w.Id : WeaponId.None;
-                _menu.AddButton(w != null ? w.Name : "No guns", At(i, 0.36f), new Vector2(0.84f, 0.3f), () =>
+                int index = i;
+                var g = i < Weapons.All.Count ? Weapons.All[i] : null;
+                _menu.AddButton(g != null ? g.Name : "No guns", At(i, 0.36f), new Vector2(0.84f, 0.3f), () => { _look = index; Fill(); })
+                    .SetStyle(i == _look ? "Yellow" : g == null ? "ButtonRed" : _rig.Tools.Slots.Find(new Pocket(PocketKind.Gun, (int)g.Id)) >= 0 ? "ButtonOn" : "Button");
+            }
+            var w = _look < Weapons.All.Count ? Weapons.All[_look] : null;
+            var id = w != null ? w.Id : WeaponId.None;
+            _side = SidePanel.Open(_menu, _side, w != null ? w.Name.ToUpperInvariant() : "NO GUNS", w == null ? "Empties your slots." : (w.Auto ? "Hold to keep shooting." : "One shot at a time.") + "\nDamage " + w.Damage, w != null ? Looks.Gun(id, 0.95f) : null,
+                w != null ? "TAKE IT" : "PUT THEM AWAY", "Yellow", () =>
                 {
                     CloseMenu();
                     _rig.Tools.Give(id);
                     if (w == null) return;
                     Sfx.Play(Sfx.Step, _rig.HeadPosition, 0.5f);
                     Game.Instance.ShowHud(w.Name + (w.Auto ? "\nHold to keep shooting" : ""), 1.5f);
-                }).SetStyle(w == null ? "ButtonRed" : _rig.Tools.Slots.Find(new Pocket(PocketKind.Gun, (int)id)) >= 0 ? "ButtonOn" : "Button");
-            }
+                });
         }
 
         /// <summary>Turn into a monster you own, or back into a monkey.</summary>
         void FillMonsters()
         {
-            for (int i = 0; i <= Monsters.Pickable.Length; i++)
+            var kinds = new List<MonsterKind>();
+            foreach (var k in Monsters.Pickable) if (k != MonsterKind.Umbra || Save.Profile.Has(k)) kinds.Add(k);
+            if (_look < 0 || _look > kinds.Count) _look = _rig.AsMonster.HasValue ? kinds.Count : Mathf.Max(0, kinds.IndexOf((MonsterKind)Save.Data.Monster));
+            for (int i = 0; i <= kinds.Count; i++)
             {
-                bool monkey = i == Monsters.Pickable.Length;
-                var kind = monkey ? MonsterKind.Brute : Monsters.Pickable[i];
-                bool have = monkey || Save.Profile.Has(kind);
-                var item = monkey ? null : ShopCatalog.For(kind);
-                string name = monkey ? "MONKEY AGAIN" : Monsters.Get(kind).Name + (have || item == null ? "" : "\n" + item.Price + " coins");
-                _menu.AddButton(name, At(i, 0.36f), new Vector2(0.84f, 0.3f), () =>
-                {
-                    if (!have) { Game.Instance.ShowHud(Monsters.Get(kind).Name + " is locked.\nBuy it in the shop at the hub!", 2.5f); return; }
-                    CloseMenu();
-                    Game.Instance.Do(new NetAct { Kind = ActKind.Tool, A = monkey ? (int)SandTool.BeMonkey : (int)SandTool.BeMonster, B = (int)kind });
-                }).SetStyle(monkey ? "Yellow" : !have ? "ButtonOff" : _rig.AsMonster == kind ? "ButtonOn" : "Button");
+                int index = i;
+                bool back = i == kinds.Count;
+                _menu.AddButton(back ? "MONKEY AGAIN" : Monsters.Get(kinds[i]).Name, At(i, 0.36f), new Vector2(0.84f, 0.3f), () => { _look = index; Fill(); })
+                    .SetStyle(i == _look ? "Yellow" : back ? "ButtonOn" : !Save.Profile.Has(kinds[i]) ? "ButtonOff" : _rig.AsMonster == kinds[i] ? "ButtonOn" : "Button");
             }
             _menu.ContentLabel("Touch a monkey while you're a monster and it's dinner", new Vector2(0, -0.98f), 0.075f, new Color(0.85f, 0.9f, 1f));
+            bool monkey = _look == kinds.Count;
+            var kind = monkey ? MonsterKind.Brute : kinds[_look];
+            var info = Monsters.Get(kind);
+            bool have = monkey || Save.Profile.Has(kind);
+            _side = SidePanel.Open(_menu, _side, monkey ? "MONKEY" : info.Name.ToUpperInvariant(), monkey ? "Back to being yourself." : info.Perk + ": " + info.PerkTip, monkey ? Looks.Monkey(Save.PlayerColor, 0.9f, Save.Data.Hat, Save.Data.Face) : Looks.Monster(kind, 0.95f),
+                have ? "BECOME IT" : ShopCatalog.For(kind).Price + " COINS IN THE SHOP", have ? "Yellow" : "ButtonOff", () =>
+                {
+                    if (!have) { Game.Instance.ShowHud(info.Name + " is locked.\nBuy it in the shop at the hub!", 2.5f); return; }
+                    CloseMenu();
+                    Game.Instance.Do(new NetAct { Kind = ActKind.Tool, A = monkey ? (int)SandTool.BeMonkey : (int)SandTool.BeMonster, B = (int)kind });
+                });
         }
 
         static string Label(byte id)

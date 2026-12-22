@@ -70,8 +70,9 @@ namespace Boscis
 
         void Hunt(MonsterKind kind, int spawn)
         {
-            var m = SpawnMonster(kind, Map.MonsterSpawns[spawn % Map.MonsterSpawns.Count], (x, a) => { if (Playing) Kill(null, a); }, knowsAll: false);
+            var m = SpawnMonster(kind, Map.MonsterSpawns[spawn % Map.MonsterSpawns.Count], (x, a) => { if (!Playing) return; Scare(a, x.Kind); Kill(null, a); }, knowsAll: false);
             m.Frozen = true;
+            m.Undying = true;
         }
 
         protected override void OnStart() { foreach (var m in Monsters) m.Frozen = false; }
@@ -137,7 +138,7 @@ namespace Boscis
     /// <summary>A glowing story item. You collect it by touching it or walking into it.</summary>
     public class StoryItem : MonoBehaviour
     {
-        public const byte Page = 0, Key = 1, GasCan = 2, Battery = 3, Bottle = 4;
+        public const byte Page = 0, Key = 1, GasCan = 2, Battery = 3, Bottle = 4, Fuse = 5;
         Transform _look;
 
         public static GameObject Model(byte kind)
@@ -166,6 +167,11 @@ namespace Boscis
                     Make.Box(look, "Handle", new Vector3(-0.04f, 0.2f, 0), new Vector3(0.14f, 0.03f, 0.04f), "Red", 0, false);
                     Make.Box(look, "Post", new Vector3(-0.1f, 0.17f, 0), new Vector3(0.03f, 0.07f, 0.04f), "Red", 0, false);
                     Make.Shape(PrimitiveType.Cylinder, look, "Spout", new Vector3(0.1f, 0.2f, 0), new Vector3(0.05f, 0.06f, 0.05f), "Yellow").transform.localRotation = Quaternion.Euler(0, 0, -35f);
+                    break;
+                case Fuse:
+                    Make.Shape(PrimitiveType.Cylinder, look, "Glass", Vector3.zero, new Vector3(0.09f, 0.1f, 0.09f), "Glass");
+                    Make.Shape(PrimitiveType.Cylinder, look, "Wire", Vector3.zero, new Vector3(0.018f, 0.1f, 0.018f), "Glow");
+                    foreach (float y in new[] { -0.12f, 0.12f }) Make.Shape(PrimitiveType.Cylinder, look, "Cap", new Vector3(0, y, 0), new Vector3(0.1f, 0.035f, 0.1f), "Gold");
                     break;
                 case Battery:
                     Make.Box(look, "Battery", Vector3.zero, new Vector3(0.3f, 0.19f, 0.18f), "Black", 0, false, 0.015f);

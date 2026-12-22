@@ -1,0 +1,337 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.XR;
+using Boscis.Core;
+
+namespace Boscis
+{
+    /// <summary>
+    /// Everything about you, on your left wrist: look at the watch and press it (VR), press M (PC) or MENU (phone). A menu floats in
+    /// front of you with your monster, your ability, quests, the story, settings, and the mods if you switched those on in the secret
+    /// room. Pick something and a panel opens beside it with a spinning model and SELECT. Works in every map.
+    /// </summary>
+    public class WristMenu : MonoBehaviour
+    {
+        public static bool IsOpen { get; private set; }
+        public static readonly string[] Pages = { "MONSTER", "ABILITY", "QUESTS", "STORY", "SETTINGS", "MODS" };
+        static readonly Color Soft = new Color(0.85f, 0.9f, 1f), Gold = new Color(1f, 0.85f, 0.3f);
+        static Game G => Game.Instance;
+
+        WorldBoard _menu, _watch;
+        SidePanel _side;
+        PokeButton _face;
+        Transform _strap;
+        TextMesh _time;
+        int _page;
+        string _picked = "", _shown = "";
+        Pose _at;
+        float _refresh;
+
+        // ---------------------------------------------------------------- the watch
+
+        void BuildWatch()
+        {
+            var hand = G.Player.LeftHandVisual;
+            _strap = new GameObject("Watch").transform;
+            _strap.SetParent(hand, false);
+            // Fingers +Z, back of the hand +Y: the face looks out of the back of your wrist, readable with your arm across your chest.
+            _strap.localPosition = new Vector3(0, 0.006f, -0.045f);
+            _strap.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.left);
+            Make.Shape(PrimitiveType.Cylinder, _strap, "Band", new Vector3(0, 0, -0.012f), new Vector3(0.086f, 0.012f, 0.078f), "Rubber").transform.localRotation = Quaternion.Euler(0, 0, 90f);
+            Make.Box(_strap, "Case", new Vector3(0, 0, 0.034f), new Vector3(0.07f, 0.056f, 0.014f), "HullDark", 0f, false, 0.006f);
+            _watch = WorldBoard.Create(new Pose(_strap.position + _strap.forward * 0.041f, _strap.rotation), new Vector2(0.6f, 0.46f), "", false, _strap);
+            _watch.transform.localScale = Vector3.one * 0.105f;
+            foreach (var c in _watch.GetComponentsInChildren<Collider>()) Destroy(c);
+            _face = _watch.AddButton("MENU", new Vector2(0, -0.05f), new Vector2(0.52f, 0.28f), Toggle);
+            _face.SetStyle("ButtonOn");
+            _time = _watch.ContentLabel("", new Vector2(0, 0.17f), 0.07f, new Color(0.5f, 1f, 0.9f));
+            Layers.SetRecursive(_strap.gameObject, Layers.Player);
+            _face.gameObject.layer = Layers.Actor; // so a finger or the pointer finds it
+            Looks.Lit(_strap.gameObject);
+        }
+
+        void Watch()
+        {
+            var p = G.Player;
+            if (p == null || p.LeftHandVisual == null) return;
+            if (_strap == null) BuildWatch();
+            bool arm = p.Avatar.Has(BodyPart.LeftArm) && !p.Dead && !p.AsMonster.HasValue;
+            if (_strap.gameObject.activeSelf != arm) _strap.gameObject.SetActive(arm);
+            if (!arm) return;
+            // It wakes up when you look at it.
+            Vector3 d = p.HeadPosition - _strap.position;
+            bool looked = p.InVR ? Vector3.Dot(_strap.forward, d.normalized) > 0.45f && Vector3.Dot(p.Camera.transform.forward, -d.normalized) > 0.8f && d.magnitude < 0.75f : true;
+            _face.Interactable = looked;
+            if (_face.gameObject.activeSelf != looked)
+            {
+                _face.gameObject.SetActive(looked);
+                _face.Text.gameObject.SetActive(looked);
+                if (looked) p.Buzz(0.2f, 0.03f);
+            }
+            _time.text = System.DateTime.Now.ToString("HH:mm");
+        }
+
+        // ---------------------------------------------------------------- open and close
+
+        void Update()
+        {
+            if (G == null || G.Player == null) return;
+            Watch();
+            if (!G.Player.InVR && Controls.Wrist) Toggle();
+            if (_menu == null) return;
+            var head = G.Player.HeadPosition;
+            if ((head - _menu.transform.position).magnitude > 2.6f || G.Player.Tools.MenuOpen) { Close(); return; }
+            _refresh -= Time.deltaTime;
+            if (_refresh > 0f) return;
+            _refresh = 0.25f;
+            var s = Save.Data;
+            string now = s.Owned.Count + "|" + s.Ability + "|" + s.Monster + "|" + s.Xp + string.Join(",", s.QuestProgress.Select(q => q.ToString()).ToArray()) + s.ModMenu + s.StoryUnlocked;
+            if (now != _shown) { _shown = now; Fill(); }
+        }
+
+        public void Toggle() { if (IsOpen) Close(); else Open(_page); }
+
+        public void Close()
+        {
+            if (_menu != null) Destroy(_menu.gameObject);
+            _menu = null;
+            _side = null;
+            IsOpen = false;
+        }
+
+        public void Open(int page)
+        {
+            Close();
+            if (G.Player.Tools.MenuOpen) G.Player.Tools.CloseMenu();
+            IsOpen = true;
+            _page = Mathf.Clamp(page, 0, Pages.Length - (Save.Data.ModMenu ? 1 : 2));
+            _picked = "";
+            var cam = G.Player.Camera.transform;
+            bool vr = G.Player.InVR;
+            Vector3 f = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
+            if (f.sqrMagnitude < 0.1f) f = G.Player.transform.forward;
+            _at = vr ? new Pose(cam.position + f * 0.55f + Vector3.down * 0.12f, Quaternion.LookRotation(-f)) : new Pose(cam.TransformPoint(new Vector3(0, 0, 1.15f)), Quaternion.LookRotation(-cam.forward, cam.up));
+            G.ShowHud("", 0.01f);
+            _menu = WorldBoard.Create(_at, new Vector2(3.5f, 2.4f), "", false);
+            _menu.transform.localScale = Vector3.one * (vr ? 0.23f : Controls.Phone ? 0.4f : 0.36f);
+            Fill();
+        }
+
+        void Fill()
+        {
+            if (_menu == null) return;
+            _menu.Clear();
+            int n = Pages.Length - (Save.Data.ModMenu ? 0 : 1);
+            if (_page >= n) _page = 0;
+            float w = 3.36f / n;
+            for (int i = 0; i < n; i++)
+            {
+                int p = i;
+                _menu.AddButton(Pages[i], new Vector2(-1.68f + w * (i + 0.5f), 1.02f), new Vector2(w - 0.04f, 0.24f), () => { _page = p; _picked = ""; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
+            }
+            _menu.AddButton("X", new Vector2(1.6f, -1.05f), new Vector2(0.24f, 0.2f), Close).SetStyle("ButtonRed");
+            bool side = _page < 2;
+            if (!side && _side != null) { Destroy(_side.gameObject); _side = null; }
+            switch (_page)
+            {
+                case 0: MonsterPage(); break;
+                case 1: AbilityPage(); break;
+                case 2: QuestPage(); break;
+                case 3: StoryPage(); break;
+                case 4: SettingsPage(); break;
+                default: ModPage(); break;
+            }
+            // Both halves together in front of you.
+            _menu.transform.position = _at.position + _at.rotation * new Vector3(side ? 0.86f * _menu.transform.localScale.x : 0f, 0, 0);
+            Layers.SetRecursive(_menu.gameObject, Layers.Actor);
+            Looks.Lit(_menu.gameObject);
+        }
+
+        // ---------------------------------------------------------------- monster, ability
+
+        static string Dots(float v, float most) { int n = Mathf.Clamp(Mathf.RoundToInt(v / most * 8f), 1, 8); return new string('|', n) + new string('.', 8 - n); }
+
+        void MonsterPage()
+        {
+            var p = Save.Profile;
+            var mine = (MonsterKind)p.Data.Monster;
+            var kinds = Monsters.Pickable.Where(k => k != MonsterKind.Umbra || p.Has(k)).ToList();
+            if (_picked == "") _picked = mine.ToString();
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                var info = Monsters.Get(kinds[i]);
+                bool has = p.Has(info.Kind), on = _picked == info.Kind.ToString();
+                _menu.AddButton(info.Name + (info.Kind == mine ? "  *" : has ? "" : "  (shop)"), new Vector2(i % 2 == 0 ? -0.85f : 0.85f, 0.7f - (i / 2) * 0.31f), new Vector2(1.62f, 0.27f), () => { _picked = info.Kind.ToString(); Fill(); })
+                    .SetStyle(on ? "Yellow" : info.Kind == mine ? "ButtonOn" : has ? "Button" : "ButtonOff");
+            }
+            _menu.ContentLabel("Who you are in Be the Monster and Sandbox.", new Vector2(0, -1.05f), 0.066f, Soft);
+            var pick = kinds.FirstOrDefault(k => k.ToString() == _picked);
+            var it = Monsters.Get(pick);
+            bool own = p.Has(pick);
+            var item = ShopCatalog.For(pick);
+            _side = SidePanel.Open(_menu, _side, it.Name, $"{it.Perk}: {it.PerkTip}\nSpeed {Dots(it.Speed, 6f)}  Health {Dots(it.Hp, 480f)}", Looks.Monster(pick, 0.95f),
+                !own ? item.Price + " COINS IN THE SHOP" : pick == mine ? "THIS IS YOU" : "SELECT", !own ? "ButtonOff" : pick == mine ? "ButtonOn" : "Yellow", () =>
+                {
+                    if (!own) { G.ShowHud($"{it.Name}: {item.Price} coins, level {item.Level}.\nIt's in the shop at the hub", 2.5f); return; }
+                    p.Data.Monster = (int)pick;
+                    p.Touch();
+                    G.SendPicks();
+                    Sfx.Play(Sfx.Growl, G.Player.HeadPosition, 0.6f);
+                    G.ShowHud("You'll be the " + it.Name, 1.5f);
+                    Fill();
+                });
+        }
+
+        void AbilityPage()
+        {
+            var p = Save.Profile;
+            var mine = Abilities.Clamp(p.Data.Ability);
+            var all = Abilities.All.Where(a => a != Ability.IronBoscis || p.Has(a)).ToList();
+            if (_picked == "") _picked = mine.ToString();
+            for (int i = 0; i < all.Count; i++)
+            {
+                var a = all[i];
+                bool has = p.Has(a);
+                _menu.AddButton(Abilities.Name(a) + (a == mine ? "  *" : has ? "" : "  (shop)"), new Vector2(i % 2 == 0 ? -0.85f : 0.85f, 0.66f - (i / 2) * 0.37f), new Vector2(1.62f, 0.31f), () => { _picked = a.ToString(); Fill(); })
+                    .SetStyle(_picked == a.ToString() ? "Yellow" : a == mine ? "ButtonOn" : has ? "Button" : "ButtonOff");
+            }
+            _menu.ContentLabel((G.Player.InVR ? "A button" : Controls.Phone ? "POWER" : "Q") + " uses it. Kill with it in PvP for a finisher!", new Vector2(0, -1.05f), 0.066f, Soft);
+            var pick = all.FirstOrDefault(a => a.ToString() == _picked);
+            bool own = p.Has(pick);
+            var item = ShopCatalog.For(pick);
+            _side = SidePanel.Open(_menu, _side, Abilities.Name(pick), $"{item.Tip}.\nReady again after {Abilities.Cooldown(pick):0} s", Looks.Skill(pick, 0.85f),
+                !own ? item.Price + " COINS IN THE SHOP" : pick == mine ? "USING IT" : "SELECT", !own ? "ButtonOff" : pick == mine ? "ButtonOn" : "Yellow", () =>
+                {
+                    if (!own) { G.ShowHud($"{item.Name}: {item.Price} coins, level {item.Level}.\nIt's in the shop at the hub", 2.5f); return; }
+                    p.Data.Ability = (int)pick;
+                    p.Touch();
+                    G.SendPicks();
+                    Sfx.Play(Sfx.Power, G.Player.HeadPosition, 0.6f);
+                    Fill();
+                });
+        }
+
+        // ---------------------------------------------------------------- quests, story
+
+        void QuestPage()
+        {
+            var list = Save.Profile.TodaysQuests(Game.Today);
+            for (int i = 0; i < list.Count; i++)
+            {
+                int index = i, got = Save.Data.QuestProgress[i];
+                var q = list[i];
+                bool done = got >= q.Goal, claimed = Save.Data.QuestClaimed[i];
+                float y = 0.62f - i * 0.46f;
+                _menu.ContentLabel(q.Text, new Vector2(-0.45f, y + 0.08f), 0.085f, Color.white);
+                _menu.ContentLabel($"{got} / {q.Goal}     {q.Reward} coins + {Levels.QuestXp} XP", new Vector2(-0.45f, y - 0.1f), 0.066f, done ? new Color(0.5f, 1f, 0.6f) : Soft);
+                _menu.AddButton(claimed ? "DONE" : done ? "CLAIM" : "NOT YET", new Vector2(1.22f, y), new Vector2(0.85f, 0.32f), () =>
+                {
+                    int before = Save.Profile.Level, n = Save.Profile.ClaimQuest(Game.Today, index);
+                    if (n <= 0) return;
+                    bool up = Save.Profile.Level > before;
+                    Sfx.Play(up ? Sfx.Win : Sfx.Coin, G.Player.HeadPosition);
+                    G.ShowHud($"+{n} coins, +{Levels.QuestXp} XP" + (up ? $"\nLEVEL {Save.Profile.Level}!" : ""), 2.5f);
+                    Fill();
+                }).SetStyle(claimed ? "ButtonOff" : done ? "Yellow" : "Button");
+            }
+            var p = Save.Profile;
+            int from = Levels.XpFor(p.Level), to = Levels.XpFor(p.Level + 1);
+            _menu.ContentLabel(p.Level >= Levels.Max ? $"LEVEL {p.Level}" : $"LEVEL {p.Level}     {p.Data.Xp - from} / {to - from} XP     {p.Data.Bananas} COINS", new Vector2(0, -0.78f), 0.09f, Gold);
+            _menu.ContentLabel("New quests every day. You can buy levels in the shop too.", new Vector2(0, -1.05f), 0.062f, Soft);
+        }
+
+        void StoryPage()
+        {
+            string[] names = { "1  THE SCHOOL", "2  THE PARKING LOT", "3  THE BACKROOMS" };
+            for (int i = 0; i < 3; i++)
+            {
+                int level = i + 1;
+                bool unlocked = Save.Data.StoryUnlocked >= level, done = Save.Data.StoryCompleted >= level;
+                _menu.AddButton(names[i] + (done ? "  (done)" : unlocked ? "" : "  (locked)"), new Vector2(0, 0.6f - i * 0.42f), new Vector2(2.6f, 0.35f), () =>
+                {
+                    if (Save.Data.StoryUnlocked < level) { G.ShowHud("Finish the level before it first!", 2f); return; }
+                    if (G.Net.InRoom && G.Net.Public) { G.ShowHud("Story is for private rooms and playing alone", 2f); return; }
+                    if (!G.IsHost) { G.ShowHud("Only the host can start it", 2f); return; }
+                    G.Do(new NetAct { Kind = ActKind.StartGame, A = (int)GameMode.Story, B = level });
+                }).SetStyle(!unlocked ? "ButtonOff" : done ? "ButtonOn" : "Button");
+            }
+            _menu.ContentLabel("It's dark in there and you're not alone.\nFind everything, then escape. Alone or with friends.", new Vector2(0, -0.78f), 0.08f, Soft);
+        }
+
+        // ---------------------------------------------------------------- settings
+
+        void SettingsPage()
+        {
+            var d = Save.Data;
+            Option(0, "Gore", d.Gore, () => d.Gore = !d.Gore);
+            Option(1, "Shadows", d.Shadows, () => d.Shadows = !d.Shadows);
+            Option(2, "Voice chat", d.Voice, () => d.Voice = !d.Voice);
+            Option(3, "Snap turning (VR)", d.SnapTurn, () => d.SnapTurn = !d.SnapTurn);
+            Option(4, "Mimic copies my voice", d.MimicVoice, () => d.MimicVoice = !d.MimicVoice);
+            Option(5, "Rip my own limbs", d.SelfRip, () => d.SelfRip = !d.SelfRip);
+            _menu.ContentLabel($"Sound  {Mathf.RoundToInt(d.Volume * 10)}", new Vector2(-1.02f, 0.02f), 0.075f, Color.white);
+            _menu.AddButton("-", new Vector2(-1.5f, 0.02f), new Vector2(0.26f, 0.22f), () => Volume(-0.1f));
+            _menu.AddButton("+", new Vector2(-0.52f, 0.02f), new Vector2(0.26f, 0.22f), () => Volume(0.1f));
+            _menu.AddButton("BACK TO THE HUB", new Vector2(0.78f, 0.02f), new Vector2(1.6f, 0.24f), () => { Close(); G.LeaveToHub(); }).SetStyle("Yellow");
+            _menu.ContentLabel(
+                G.Player.InVR ? "Push the ground with your hands. Grip grabs, trigger uses, A is your ability.\nPress the left stick: flashlight. Hip and shoulders: your slots (squeeze to take, let go to put back).\nPoint at a button and pull the trigger, or poke it. Y spawn menu, hold X for the hub.\nCars: grab the wheel, right trigger drives, left trigger brakes, B gets out."
+                : Controls.Phone ? "Left thumb walks, right thumb looks. Tap a button to press it.\nUSE hits and shoots, GRAB picks up, throws, rips and gets in cars.\nTOOL switches what's in your hand. LIGHT is your flashlight."
+                : "WASD move, mouse look, Space jump (against a wall: climb), Shift run, T flashlight\nClick or E use, right-click or F grab and throw, Q ability, Tab spawn menu, M this menu\n1-4 take out or put away, R next, F at a car: get in or out\nF at somebody: rip that bit off. H hub, Esc frees the mouse",
+                new Vector2(0, -0.48f), 0.066f, Soft);
+            _menu.ContentLabel("Boscis v" + Application.version + "   " + Save.Credits, new Vector2(-0.15f, -1.05f), 0.056f, Gold);
+        }
+
+        void Volume(float by) { Save.Data.Volume = Mathf.Clamp01(Save.Data.Volume + by); Save.Profile.Touch(); Fill(); }
+
+        void Option(int i, string name, bool on, System.Action flip)
+        {
+            _menu.AddButton(name + (on ? ": ON" : ": OFF"), new Vector2(-1.13f + (i % 3) * 1.13f, 0.66f - (i / 3) * 0.32f), new Vector2(1.08f, 0.27f), () =>
+            {
+                flip();
+                Save.Profile.Touch();
+                G.ApplyMood();
+                Fill();
+            }).SetStyle(on ? "ButtonOn" : "ButtonOff");
+        }
+
+        // ---------------------------------------------------------------- mods
+
+        void ModPage()
+        {
+            var d = Save.Data;
+            Mod(0, "FLY", Mods.Fly, () => Mods.Fly = !Mods.Fly);
+            Mod(1, "SPEED", Mods.Speed, () => Mods.Speed = !Mods.Speed);
+            Mod(2, "LOW GRAVITY", Mods.LowGravity, () => Mods.LowGravity = !Mods.LowGravity);
+            Mod(3, "PLATFORMS", Mods.Platforms, () => Mods.Platforms = !Mods.Platforms);
+            Mod(4, "LONG ARMS (VR)", d.LongArms, () => d.LongArms = !d.LongArms);
+            Mod(5, "CAN'T BE CAUGHT", Mods.Invincible, () => Mods.Invincible = !Mods.Invincible);
+            _menu.ContentLabel($"Fly speed  {d.FlySpeed}", new Vector2(-0.95f, -0.32f), 0.08f, Color.white);
+            _menu.AddButton("-", new Vector2(-1.52f, -0.32f), new Vector2(0.26f, 0.24f), () => Fly(-2));
+            _menu.AddButton("+", new Vector2(-0.38f, -0.32f), new Vector2(0.26f, 0.24f), () => Fly(2));
+            _menu.AddButton("UNLOCK ALL", new Vector2(0.32f, -0.32f), new Vector2(0.86f, 0.27f), UnlockAll).SetStyle("Yellow");
+            _menu.AddButton("ALL OFF", new Vector2(1.24f, -0.32f), new Vector2(0.8f, 0.27f), () => { Mods.Reset(); d.LongArms = false; Save.Profile.Touch(); Fill(); }).SetStyle("ButtonRed");
+            _menu.ContentLabel(G.Player.InVR ? "Fly: hold a trigger and you go where you look.\nPlatforms: squeeze a grip in the air and hold on." : "Fly: WASD, up with Space, down with Ctrl.\nPlatforms: hold Space in the air and you stand on one.", new Vector2(0, -0.72f), 0.07f, Soft);
+        }
+
+        void Fly(int by) { Save.Data.FlySpeed = Mathf.Clamp(Save.Data.FlySpeed + by, 2, 30); Save.Profile.Touch(); Fill(); }
+
+        void Mod(int i, string name, bool on, System.Action flip)
+        {
+            _menu.AddButton(name + (on ? ": ON" : ": OFF"), new Vector2(i % 2 == 0 ? -0.85f : 0.85f, 0.66f - (i / 2) * 0.33f), new Vector2(1.62f, 0.28f), () => { flip(); Save.Profile.Touch(); Fill(); }).SetStyle(on ? "ButtonOn" : "ButtonOff");
+        }
+
+        public static void UnlockAll()
+        {
+            Save.Profile.UnlockAll();
+            Sfx.Play(Sfx.Win, G.Player.HeadPosition);
+            G.ShowHud("Everything is yours: the whole shop,\nevery story level, level 50, VIP", 3.5f);
+        }
+
+        void OnDestroy() => IsOpen = false;
+
+        // for the automatic playtest
+        public void DevOpen(int page) { if (page < 0) Close(); else Open(page); }
+        public void DevPick(string what) { _picked = what; Fill(); }
+    }
+}

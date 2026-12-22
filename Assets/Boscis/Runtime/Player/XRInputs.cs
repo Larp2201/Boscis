@@ -48,7 +48,7 @@ namespace Boscis
         }
 
 #if UNITY_WEBGL
-        struct WebHand { public Pose Grip, Aim; public float Squeeze, Trigger; public bool A, B; public Vector2 Stick; }
+        struct WebHand { public Pose Grip, Aim; public float Squeeze, Trigger; public bool A, B, Click; public Vector2 Stick; }
         static WebHand _webLeft, _webRight;
         static bool _subscribed;
 
@@ -65,7 +65,7 @@ namespace Boscis
                     Grip = new Pose { Pos = noGrip ? data.position : data.gripPosition, Rot = noGrip ? data.rotation * Quaternion.Euler(-60f, 0, 0) : data.gripRotation, Ever = true },
                     Aim = new Pose { Pos = data.position, Rot = data.rotation, Ever = true },
                     Squeeze = data.squeeze, Trigger = data.trigger,
-                    A = data.buttonA > 0.5f, B = data.buttonB > 0.5f, Stick = new Vector2(data.thumbstickX, data.thumbstickY),
+                    A = data.buttonA > 0.5f, B = data.buttonB > 0.5f, Stick = new Vector2(data.thumbstickX, data.thumbstickY), Click = data.thumbstick > 0.5f,
                 };
                 if (data.hand == (int)WebXRControllerHand.LEFT) _webLeft = h;
                 else if (data.hand == (int)WebXRControllerHand.RIGHT) _webRight = h;
@@ -177,6 +177,16 @@ namespace Boscis
 #endif
             bool b;
             return InputDevices.GetDeviceAtXRNode(hand).TryGetFeatureValue(CommonUsages.secondaryButton, out b) && b;
+        }
+
+        /// <summary>Pressing the stick in.</summary>
+        public static bool StickClick(XRNode hand)
+        {
+#if UNITY_WEBGL
+            WebHand h; if (WebHandFor(hand, out h)) return h.Click;
+#endif
+            bool b;
+            return InputDevices.GetDeviceAtXRNode(hand).TryGetFeatureValue(CommonUsages.primary2DAxisClick, out b) && b;
         }
 
         public static Vector2 Stick(XRNode hand)

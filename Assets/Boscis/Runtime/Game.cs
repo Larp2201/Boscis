@@ -19,6 +19,8 @@ namespace Boscis
     /// </summary>
     public class Game : MonoBehaviour
     {
+        /// <summary>Heartbeats, whispers, jump scares, and the sound of the place you're in.</summary>
+        public Dread Dread { get; private set; }
         public static Game Instance { get; private set; }
         public GameMap Map { get; private set; }
         public PlayerRig Player { get; private set; }
@@ -32,6 +34,11 @@ namespace Boscis
         /// <summary>Real players, you first. Only right on the host.</summary>
         public readonly List<Actor> People = new List<Actor>();
         public LocalActor Me { get; private set; }
+
+        /// <summary>The menu on your wrist.</summary>
+        public WristMenu Wrist { get; private set; }
+        /// <summary>What the room (or you, in your own) decided about the next round: bots, flashlights.</summary>
+        public LobbyRules Rules = LobbyRules.All;
 
         public bool IsHost => Net == null || !Net.InRoom || Net.IsHost;
         public int MyId => Net != null && Net.InRoom ? Net.MyId : 0;
@@ -71,6 +78,8 @@ namespace Boscis
             Player.transform.SetParent(transform, true);
             Net = gameObject.AddComponent<NetSession>();
             gameObject.AddComponent<Voice>();
+            Dread = gameObject.AddComponent<Dread>();
+            Wrist = gameObject.AddComponent<WristMenu>();
             Me = new LocalActor(Player, 0);
             People.Add(Me);
             _hud = Make.Text(Player.Camera.transform, "", new Vector3(0, -0.12f, 0.9f), 0.032f, Color.white);
@@ -115,7 +124,7 @@ namespace Boscis
             if (!IsHost) { ShowHud("Only the host can start a game in this room", 2f); return; }
             _serial++;
             if (_serial == 0) _serial = 1;
-            var info = new WorldInfo { Serial = _serial, Map = map, Mode = mode, Level = level, Seed = UnityEngine.Random.Range(1, 1 << 30) };
+            var info = new WorldInfo { Serial = _serial, Map = map, Mode = mode, Level = level, Rules = (byte)(mode < 0 ? LobbyRules.All : Rules), Seed = UnityEngine.Random.Range(1, 1 << 30) };
             Net.SendWorld(info);
             LoadWorld(info);
             foreach (var a in People) a.Arrive(Map.Spawn);
@@ -144,9 +153,12 @@ namespace Boscis
             _serial = info.Serial;
             Round = new RoundInfo();
             Map = GameMap.Create(info.Map);
+            Map.Lights.ForMode(info.Mode < 0 ? (GameMode?)null : (GameMode)info.Mode, info.Map);
             ApplyMood();
+            Dread.NewWorld();
+            Wrist.Close();
             Player.SetDead(false);
-            Player.Frozen = false;
+            Player.FreshStart();
             Player.SpeedScale = 1f;
             Player.Flying = false;
             Player.AbilitiesOn = false;
@@ -273,8 +285,8 @@ namespace Boscis
             switch (a.Kind)
             {
                 case ActKind.UseAbility: // not using it, just saying which one (and which monster) they picked
-                    who.Skill = (Ability)Mathf.Clamp(a.A, 0, 3);
-                    who.Monster = (MonsterKind)Mathf.Clamp(a.B, 0, (int)MonsterKind.BunBun);
+                    who.Skill = Abilities.Clamp(a.A);
+                    who.Monster = Monsters.Clamp(a.B);
                     return;
                 case ActKind.StartGame:
                     if (who == Me) { if (a.A == (int)GameMode.Story) StartStory(a.B); else StartMode((GameMode)a.A, a.S); }
@@ -324,7 +336,9 @@ namespace Boscis
                 }
                 case ActKind.Punch: if (who.Alive) Mode.Punch(who, a.A, Mathf.Clamp(a.F, 0f, 9f)); return;
                 case ActKind.Explode: if (who.Alive) Mode.Explode(who, Num.U(a.P), Weapons.Get((WeaponId)a.A), Mathf.Clamp(a.F, 0f, 3f)); return;
-                case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && m.Kind == MonsterKind.OreGolem) m.Wake(Num.U(a.P)); return;
+                case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && (m.Kind == MonsterKind.OreGolem || m.Blind)) m.Wake(Num.U(a.P)); return;
+                case ActKind.Laser: Mode.Laser(who, a.A, Num.U(a.P)); return;
+                case ActKind.Slam: Mode.Slam(who, Num.U(a.P), a.A == 1); return;
                 default: Mode.Request(who, a); return;
             }
         }
@@ -349,6 +363,9 @@ namespace Boscis
                 case ActKind.Buzz:
                     if (a.A == 1) Player.SpeedScale = a.F;
                     else if (a.A == 2) Player.Flying = a.F > 0f;
+                    else if (a.A == 3) EchoMark.Show(a.F);
+                    else if (a.A == 4) Player.Boost(a.F, a.P.X);
+                    else if (a.A == 5) Player.Stun(a.F);
                     else { Player.Buzz(0.8f, 0.12f); Player.Avatar.Flash(); if (View != null) View.Hurt(); }
                     break;
                 case ActKind.Reward:
@@ -431,7 +448,12 @@ namespace Boscis
                 if (_hubHold > 1.5f) { _hubHold = -5f; hub = true; }
             }
             else _hubHold = 0f;
-            if (!hub) return;
+            if (hub) LeaveToHub();
+        }
+
+        /// <summary>H, the button in the menu: back to the hub. In somebody else's room: twice, and you leave.</summary>
+        public void LeaveToHub()
+        {
             if (!IsHost)
             {
                 if (_leaveAsk > 0f) { _leaveAsk = 0f; Net.Leave(); }
@@ -502,6 +524,16 @@ namespace Boscis
         static string F(Curl c) => string.Format(CultureInfo.InvariantCulture, "[{0:0.00},{1:0.00},{2:0.00}]", c.Index, c.Middle, c.Thumb);
         public void DevSelfRip(string on) { Save.Data.SelfRip = on == "1"; Save.Profile.Touch(); }
         public void DevMenu(string page) => Player.Tools.DevMenu((int)Floats(page)[0]);
+        public void DevWrist(string page) => Wrist.DevOpen((int)Floats(page)[0]);
+        public void DevPick(string what) => Wrist.DevPick(what);
+        public void DevTorch(string on) { if (Player.Torch.On != (on == "1")) Player.Torch.Toggle(); }
+        public void DevMonster(string kind) { Save.Data.Monster = (int)Floats(kind)[0]; SendPicks(); }
+        public void DevAbility(string a) { Save.Data.Ability = (int)Floats(a)[0]; SendPicks(); Player.DevUse(); }
+        public void DevUnlock(string _) { Save.Profile.UnlockAll(); }
+        public void DevMods(string on) { Save.Data.ModMenu = on == "1"; Save.Profile.Touch(); }
+        public void DevRule(string s) { var f = Floats(s); Do(new NetAct { Kind = ActKind.Rule, A = (int)f[0], B = (int)f[1] }); }
+        /// <summary>A photo for the lobby screen: hands and texts away.</summary>
+        public void DevPhoto(string on) { Player.Photo = on == "1"; }
         public void DevSkip(string _) { if (Mode != null) Mode.SkipCountdown(); }
         /// <summary>One line about everything, for the automatic playtest.</summary>
         public void DevReport(string tag)

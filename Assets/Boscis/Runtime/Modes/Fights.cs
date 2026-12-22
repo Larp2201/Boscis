@@ -8,6 +8,7 @@ namespace Boscis
     /// <summary>PvP: guns, one ability each, finishers. First to ten, or the most when time runs out.</summary>
     public class PvPMode : ModeController
     {
+        protected override int Needs => 2;
         public const int Goal = 10;
         protected override float Length => 300f;
         protected override bool Combat => true;
@@ -161,6 +162,7 @@ namespace Boscis
     /// </summary>
     public class ChessMode : ModeController
     {
+        protected override int Needs => 10;
         protected override int Fill => 10;
         protected override float CountdownTime => 14f;
         protected override float Length => 420f;
@@ -353,6 +355,7 @@ namespace Boscis
     /// </summary>
     public class RouletteMode : ModeController
     {
+        protected override int Needs => 2;
         protected override int Fill => 6;
         protected override bool JoinMidRound => false;
         protected override float Length => 900f;

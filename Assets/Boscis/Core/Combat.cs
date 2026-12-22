@@ -102,6 +102,8 @@ namespace Boscis.Core
             ActiveLeft = Math.Max(0f, ActiveLeft - dt);
             CooldownLeft = Math.Max(0f, CooldownLeft - dt);
         }
+        /// <summary>It's over early (the Jet hit something); you still have to wait for the next one.</summary>
+        public void Stop() { CooldownLeft = Math.Max(0f, CooldownLeft - ActiveLeft); ActiveLeft = 0f; }
         public void Reset() { ActiveLeft = CooldownLeft = 0f; }
     }
 

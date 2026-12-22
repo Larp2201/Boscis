@@ -60,6 +60,26 @@ namespace Boscis
             return btn;
         }
 
+        /// <summary>A picture on the board. No texture: a dark spot until there is one.</summary>
+        public GameObject AddPicture(Texture pic, Vector2 pos, Vector2 size)
+        {
+            var q = Make.Shape(PrimitiveType.Quad, _content, "Picture", new Vector3(-pos.x, pos.y, 0.113f), new Vector3(size.x, size.y, 1f), "Screen");
+            q.transform.localRotation = TextFacing;
+            q.layer = Layers.Actor;
+            if (pic == null) return q;
+            Material m;
+            if (!_pictures.TryGetValue(pic, out m) || m == null)
+            {
+                m = new Material(Palette.Mat("Screen"));
+                m.SetTexture("_BaseMap", pic);
+                m.SetColor("_BaseColor", Color.white);
+                _pictures[pic] = m;
+            }
+            q.GetComponent<Renderer>().sharedMaterial = m;
+            return q;
+        }
+        static readonly Dictionary<Texture, Material> _pictures = new Dictionary<Texture, Material>();
+
         /// <summary>Remove all buttons and content text (title and frame stay).</summary>
         public void Clear()
         {

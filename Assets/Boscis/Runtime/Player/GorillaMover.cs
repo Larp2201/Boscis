@@ -28,6 +28,9 @@ namespace Boscis
         public Transform LeftTracked { get; private set; }
         public Transform RightTracked { get; private set; }
         public bool Frozen { get; set; }
+        /// <summary>That arm is off: there's nothing to push with on that side.</summary>
+        public bool LeftGone { get; set; }
+        public bool RightGone { get; set; }
 
         /// <summary>Where the hands really are (stopped at surfaces). Visual hands go here.</summary>
         public Vector3 LeftHand => _lastLeft;
@@ -88,14 +91,14 @@ namespace Boscis
 
             // Hands that hit something this frame want to push the body.
             Vector3 left = CurrentHand(LeftTracked);
-            if (Cast(_lastLeft, handRadius, left - _lastLeft + gravityNudge, out end, true))
+            if (!LeftGone && Cast(_lastLeft, handRadius, left - _lastLeft + gravityNudge, out end, true))
             {
                 leftMove = (_wasLeft ? _lastLeft : end) - left;
                 Body.linearVelocity = Vector3.zero;
                 leftHit = true;
             }
             Vector3 right = CurrentHand(RightTracked);
-            if (Cast(_lastRight, handRadius, right - _lastRight + gravityNudge, out end, true))
+            if (!RightGone && Cast(_lastRight, handRadius, right - _lastRight + gravityNudge, out end, true))
             {
                 rightMove = (_wasRight ? _lastRight : end) - right;
                 Body.linearVelocity = Vector3.zero;
@@ -123,10 +126,10 @@ namespace Boscis
 
             // Settle the hands where they end up after the body moved.
             left = CurrentHand(LeftTracked);
-            if (Cast(_lastLeft, handRadius, left - _lastLeft, out end, !both)) { _lastLeft = end; leftHit = true; LeftNormal = _normal; }
+            if (!LeftGone && Cast(_lastLeft, handRadius, left - _lastLeft, out end, !both)) { _lastLeft = end; leftHit = true; LeftNormal = _normal; }
             else _lastLeft = left;
             right = CurrentHand(RightTracked);
-            if (Cast(_lastRight, handRadius, right - _lastRight, out end, !both)) { _lastRight = end; rightHit = true; RightNormal = _normal; }
+            if (!RightGone && Cast(_lastRight, handRadius, right - _lastRight, out end, !both)) { _lastRight = end; rightHit = true; RightNormal = _normal; }
             else _lastRight = right;
 
             // Velocity history and jump on release.
@@ -155,7 +158,7 @@ namespace Boscis
         }
 
         bool FloorUnder(Vector3 head, out RaycastHit hit)
-            => Physics.SphereCast(head, BellyRadius * 0.7f, Vector3.down, out hit, belly - BellyRadius * 0.7f + 0.005f, _mask, QueryTriggerInteraction.Ignore);
+            => Physics.SphereCast(head, BellyRadius * 0.7f, Vector3.down, out hit, Mathf.Max(0.02f, belly - BellyRadius * 0.7f + 0.005f), _mask, QueryTriggerInteraction.Ignore);
 
         /// <summary>The physics engine can drop you through the floor in a slow frame. This looks at the way you came and puts you back on top.</summary>
         void StayAboveFloor(float dt)

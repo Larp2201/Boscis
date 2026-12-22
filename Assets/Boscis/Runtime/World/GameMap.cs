@@ -43,19 +43,23 @@ namespace Boscis
         protected Color SunColor = new Color(1f, 0.96f, 0.88f);
         protected Vector3 SunAngles = new Vector3(55f, -35f, 0f);
         protected bool Fog;
-        protected Color FogColor = Color.gray;
+        protected Color FogColor = new Color(0.55f, 0.58f, 0.64f);
         protected float FogStart = 10f, FogEnd = 60f;
         protected Color? Horizon, Below;
         protected float Clouds = 0.55f, Stars, SunSize = 0.9985f;
         /// <summary>Under a roof the sun would only make everything dark, so no sun shadows there.</summary>
-        protected bool Indoors;
+        public bool Indoors { get; protected set; }
 
         protected Transform Geo;
         public Transform Dynamic { get; private set; }   // things that move or get interacted with (not static-batched)
         NavMeshSurface _surface;
+        /// <summary>Turns the lights down, makes them flicker, brings them back.</summary>
+        public MapLights Lights { get; private set; }
 
         public void Build()
         {
+            Lights = gameObject.AddComponent<MapLights>();
+            Lights.Init(this);
             Geo = new GameObject("Geometry").transform;
             Geo.SetParent(transform, false);
             Dynamic = new GameObject("Dynamic").transform;
@@ -75,7 +79,11 @@ namespace Boscis
 
         public void ApplyMood(Camera cam, Light sun)
         {
-            if (cam != null) cam.backgroundColor = Sky;
+            // How much of the daylight is left (scary rounds, blackouts).
+            float day = Lights != null ? Lights.Day : 1f;
+            System.Func<Color, float, Color> dark = (c, k) => new Color(c.r * k * Mathf.Lerp(0.8f, 1f, k), c.g * k * Mathf.Lerp(0.88f, 1f, k), c.b * k, c.a);
+            Color sky = dark(Sky, day), fog = dark(FogColor, day), amb0 = dark(Ambient, day);
+            if (cam != null) cam.backgroundColor = sky;
             if (_sky == null)
             {
                 var shader = Resources.Load<Shader>("Shaders/Sky");
@@ -83,36 +91,38 @@ namespace Boscis
             }
             if (_sky != null)
             {
-                Color horizon = Horizon ?? (Fog ? FogColor : Color.Lerp(Sky, Color.white, 0.55f));
-                _sky.SetColor("_Top", Sky);
+                Color horizon = dark(Horizon ?? (Fog ? FogColor : Color.Lerp(Sky, Color.white, 0.55f)), day);
+                _sky.SetColor("_Top", sky);
                 _sky.SetColor("_Horizon", horizon);
-                _sky.SetColor("_Bottom", Below ?? Color.Lerp(horizon, Color.black, 0.25f));
-                _sky.SetColor("_SunColor", SunColor);
+                _sky.SetColor("_Bottom", Below.HasValue ? dark(Below.Value, day) : Color.Lerp(horizon, Color.black, 0.25f));
+                _sky.SetColor("_SunColor", Color.Lerp(new Color(0.75f, 0.8f, 0.95f) * Mathf.Clamp01(day * 2f), SunColor, day));
                 _sky.SetVector("_SunDir", Quaternion.Euler(SunAngles) * Vector3.back);
                 _sky.SetFloat("_SunSize", SunSize);
-                _sky.SetFloat("_Clouds", Clouds);
-                _sky.SetFloat("_Stars", Stars);
+                _sky.SetFloat("_Clouds", Clouds * Mathf.Clamp01(day * 1.2f));
+                _sky.SetFloat("_Stars", Mathf.Max(Stars, Mathf.Clamp01(1f - day * 2.2f)));
                 RenderSettings.skybox = _sky;
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = Ambient;
+            RenderSettings.ambientLight = amb0;
             // Changing ambientLight from code doesn't refresh the lighting probe URP reads, which left every face
             // that's away from the sun pitch black. Set the probe directly: soft light from the sky, a bit less from below.
             var sh = new UnityEngine.Rendering.SphericalHarmonicsL2();
-            Color amb = Ambient.linear;
+            Color amb = amb0.linear;
             sh.AddAmbientLight(amb * 1.5f);
             sh.AddDirectionalLight(Vector3.down, amb * 0.6f, 1f);    // light coming down from the sky (lights tops)
             RenderSettings.ambientProbe = sh;
             RenderSettings.ambientIntensity = 1f;
-            RenderSettings.fog = Fog;
+            // Scary rounds always have some mist to hide things in.
+            bool mist = Lights != null && Lights.Mist;
+            RenderSettings.fog = Fog || mist;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = FogColor;
-            RenderSettings.fogStartDistance = FogStart;
-            RenderSettings.fogEndDistance = FogEnd;
+            RenderSettings.fogColor = fog;
+            RenderSettings.fogStartDistance = mist ? Mathf.Min(FogStart, 4f) : FogStart;
+            RenderSettings.fogEndDistance = mist ? Mathf.Min(FogEnd, 34f) : FogEnd;
             if (sun != null)
             {
-                sun.intensity = SunIntensity;
-                sun.color = SunColor;
+                sun.intensity = SunIntensity * day;
+                sun.color = Color.Lerp(new Color(0.62f, 0.72f, 1f), SunColor, day);
                 sun.transform.rotation = Quaternion.Euler(SunAngles);
                 sun.shadows = Save.Data.Shadows && !Indoors && StrongEnough ? LightShadows.Hard : LightShadows.None;
                 sun.shadowStrength = 0.75f;
@@ -121,6 +131,9 @@ namespace Boscis
             }
         }
 
+        /// <summary>Underground?</summary>
+        public virtual bool InCave(Vector3 at) => false;
+        public float Brightness => Ambient.grayscale;
         Material _sky;
 
         /// <summary>Real sun shadows cost too much on a Quest 2, on phones and in a headset's web browser; those keep the soft spots under everyone.</summary>
@@ -203,6 +216,7 @@ namespace Boscis
             l.intensity = intensity;
             l.color = color;
             l.shadows = LightShadows.None;
+            Lights.Add(l);
         }
 
         protected void Sign(string text, Vector3 pos, float yaw, float size, Color color)
@@ -272,6 +286,7 @@ namespace Boscis
             l.intensity = intensity;
             l.color = color;
             l.shadows = LightShadows.None;
+            Lights.Add(l);
         }
 
         protected static void NoNav(GameObject go)

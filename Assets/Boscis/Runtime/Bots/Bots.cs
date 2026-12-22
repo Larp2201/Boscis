@@ -31,6 +31,11 @@ namespace Boscis
         public bool Frozen { get; set; }
         public WeaponId Weapon;
         public float SpeedScale = 1f;
+        float _boost = 1f, _boostLeft;
+        /// <summary>Faster, slower or (0) stuck for a while.</summary>
+        public void Boost(float scale, float seconds) { _boost = scale; _boostLeft = seconds; }
+        /// <summary>One arm: half as fast. No arms: going nowhere.</summary>
+        float ArmSpeed => Actor.Avatar == null ? 1f : Actor.Avatar.Arms == 2 ? 1f : Actor.Avatar.Arms == 1 ? 0.5f : 0f;
         /// <summary>Its gun, as long as it still has a hand to hold it.</summary>
         Weapon Armed => Actor.Avatar != null && !Actor.Avatar.Has(BodyPart.RightHand) ? null : Weapons.Get(Weapon);
 
@@ -101,11 +106,14 @@ namespace Boscis
             }
             if (_hop >= 0f) { Hop(); if (_hop >= 1f && !Frozen && Foe != null && Foe.Alive) Fight(); return; }
             if (!Ready) { Thing.Speed = 0; return; }
-            _agent.isStopped = Frozen;
-            if (Frozen) { Thing.Speed = 0; return; }
+            _boostLeft -= Time.deltaTime;
+            float pace = ArmSpeed * (_boostLeft > 0f ? _boost : 1f);
+            bool stuck = Frozen || pace <= 0.01f;
+            _agent.isStopped = stuck;
+            if (stuck) { Thing.Speed = 0; return; }
 
             bool scared = Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 12f * 12f;
-            _agent.speed = (_panic > 0 ? 4.8f : Prey != null ? 4.0f : 3.5f) * SpeedScale;
+            _agent.speed = (_panic > 0 ? 4.8f : Prey != null ? 4.0f : 3.5f) * SpeedScale * pace;
             if (Foe != null && Foe.Alive) Fight();
             else _agent.updateRotation = true;
             if (Foe != null && Foe.Alive) { }
@@ -132,7 +140,7 @@ namespace Boscis
             Vector3 d = Foe.Body - transform.position;
             float dist = d.magnitude;
             d.y = 0;
-            bool see = !Physics.Linecast(Actor.Head, Foe.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            bool see = !Foe.Unseen && !Physics.Linecast(Actor.Head, Foe.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
             var w = Armed;
             float want = w == null ? 0.9f : w.Id == WeaponId.Shotgun ? 4f : w.Id == WeaponId.Sniper ? 14f : 7f;
             if (_repath <= 0f && Ready)
@@ -216,7 +224,7 @@ namespace Boscis
         /// <summary>Jump in an arc to a spot that isn't on the walking grid (climbing, chess squares).</summary>
         public void HopTo(Vector3 to, float seconds = 0.8f)
         {
-            if (_ragdoll != null) return;
+            if (_ragdoll != null || ArmSpeed <= 0f) return;
             _agent.enabled = false;
             _hopFrom = transform.position;
             _hopTo = to;
@@ -306,6 +314,28 @@ namespace Boscis
         public System.Action<MonsterBot, Actor> OnDeath;
         public Vector3 ReachPoint => transform.position + Vector3.up * _reachHeight + transform.forward * 0.3f;
         public Actor Prey { get; private set; }
+        /// <summary>Can't be killed in this round, only knocked out for a while.</summary>
+        public bool Undying;
+        /// <summary>Blind: it only goes by what it hears (Gnash).</summary>
+        public bool Blind => Kind == MonsterKind.Gnash;
+        /// <summary>How well it sees your head torch in the dark (Blackout).</summary>
+        public bool SeesTorches;
+        float _stun, _immune, _boost = 1f, _boostLeft, _unseen, _leap;
+        Vector3 _leapV;
+
+        /// <summary>Stuck and twitching. For a moment afterwards it can't be stunned again.</summary>
+        public void Stun(float seconds)
+        {
+            if (Dead || _immune > 0f || Kind == MonsterKind.BunBun) return;
+            _stun = seconds;
+            _immune = seconds + 2.5f;
+            Perks.Shaking(Thing.Id, seconds);
+        }
+        public bool Stunned => _stun > 0f;
+        public void Boost(float scale, float seconds) { _boost = scale; _boostLeft = seconds; }
+
+        /// <summary>The Crawler jumps at you.</summary>
+        public void Leap(Vector3 v) { if (_agent.enabled && _agent.isOnNavMesh) { _leapV = new Vector3(v.x, 0, v.z); _leap = 0.55f; } }
 
         NavMeshAgent _agent;
         MonsterInfo _info;
@@ -375,6 +405,8 @@ namespace Boscis
                 case MonsterKind.Mimic: radius = 0.25f; height = 1.1f; reach = 0.6f; break;
                 case MonsterKind.Swarm: radius = 0.5f; height = 1.5f; reach = 1.0f; break;
                 case MonsterKind.Wilt: radius = 0.45f; height = 2.0f; reach = 1.1f; break;
+                case MonsterKind.Gnash: radius = 0.45f; height = 1.9f; reach = 1.0f; break;
+                case MonsterKind.Umbra: radius = 0.7f; height = 2.1f; reach = 1.0f; break;
                 default: radius = 0.35f; height = 2.1f; reach = 1.1f; break;
             }
         }
@@ -396,7 +428,7 @@ namespace Boscis
         /// <summary>The Ore Golem hears you mining.</summary>
         public void Wake(Vector3 noise)
         {
-            if ((noise - transform.position).sqrMagnitude > 18f * 18f) return;
+            if ((noise - transform.position).sqrMagnitude > (Blind ? 45f * 45f : 18f * 18f)) return;
             if (_asleep) { _asleep = false; Growl(); }
             _lastSeen = noise;
             Mind = State.Search;
@@ -417,7 +449,7 @@ namespace Boscis
         {
             if (_growl > 0f) return;
             _growl = 7f;
-            Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = Kind == MonsterKind.Hollow ? 12 : Kind == MonsterKind.Swarm ? 11 : 3, P = Num.N(transform.position) });
+            Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = Kind == MonsterKind.Hollow ? 12 : Kind == MonsterKind.Swarm ? 11 : Kind == MonsterKind.Umbra ? 20 : Kind == MonsterKind.Gnash ? 18 : 3, P = Num.N(transform.position) });
         }
 
         public void Hurt(int damage, Actor by)
@@ -427,6 +459,16 @@ namespace Boscis
             Hp -= damage;
             if (by != null) { _lastSeen = by.Body; if (Mind == State.Patrol) { Mind = State.Search; _searchLeft = 6f; } }
             if (Hp > 0) return;
+            if (Undying)
+            {
+                // Knocked out. It'll be back.
+                Hp = _info.Hp;
+                _immune = 0f;
+                Stun(8f);
+                Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 2, P = Num.N(transform.position + Vector3.up) });
+                if (by != null) by.Hud("You knocked it out!\nRUN before it gets up", 2f);
+                return;
+            }
             Dead = true;
             Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 2, P = Num.N(transform.position + Vector3.up) });
             OnDeath?.Invoke(this, by);
@@ -452,12 +494,13 @@ namespace Boscis
             Vector3 eye = transform.position + Vector3.up * Mathf.Max(0.6f, _reachHeight + 0.4f);
             foreach (var t in Targets)
             {
-                if (t == null || !t.Alive || (Mods.Invincible && t is LocalActor)) continue;
+                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor)) continue;
                 float d = (t.Body - transform.position).magnitude;
                 if (!KnowsAll)
                 {
-                    bool hear = d < 4.5f;
-                    bool see = d < 24f && Vector3.Dot(transform.forward, (t.Body - eye).normalized) > -0.15f && !Physics.Linecast(eye, t.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+                    bool hear = d < (Blind ? 7f : 4.5f), lit = SeesTorches && (t.Does & Doing.Torch) != 0;
+                    float far = Blind ? 0f : !SeesTorches ? 24f : lit ? 30f : 7f;
+                    bool see = d < far && Vector3.Dot(transform.forward, (t.Body - eye).normalized) > -0.15f && !Physics.Linecast(eye, t.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
                     if (!hear && !see) continue;
                 }
                 if (d < bestD) { bestD = d; best = t; }
@@ -487,7 +530,17 @@ namespace Boscis
             Thing.Speed = 0f;
             Thing.Anim = _asleep ? NetThing.Mood.Asleep : NetThing.Mood.None;
             if (_bun != null && BunUpdate(dt)) return;
-            bool stopped = Frozen || _asleep || (Kind == MonsterKind.Statue && SeenByAnyone());
+            _stun -= dt;
+            _immune -= dt;
+            _boostLeft -= dt;
+            bool watched = Kind == MonsterKind.Statue && SeenByAnyone();
+            _unseen = watched ? 0f : _unseen + dt;
+            bool stopped = Frozen || _asleep || _stun > 0f || watched;
+            if (_leap > 0f)
+            {
+                _leap -= dt;
+                if (_agent.enabled && _agent.isOnNavMesh && !stopped) _agent.Move(_leapV * dt);
+            }
             if (_asleep && !Frozen)
                 foreach (var t in Targets) if (t != null && t.Alive && (t.Body - transform.position).sqrMagnitude < 3.5f * 3.5f) { _asleep = false; Growl(); }
             if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = stopped;
@@ -496,7 +549,8 @@ namespace Boscis
             _repath -= dt;
             if (_repath <= 0f) { _repath = 0.2f; Look(); Steer(); }
             float dist = Prey != null ? (Prey.Body - transform.position).magnitude : 99f;
-            float speed = _info.Speed * (Mind == State.Chase ? (dist < 3f ? 1.5f : 1.2f) : 0.6f);
+            float speed = _info.Speed * (Mind == State.Chase ? (dist < 3f ? 1.5f : 1.2f) : 0.6f) * (_boostLeft > 0f ? _boost : 1f);
+            if (Kind == MonsterKind.Statue) speed = _info.Speed * 0.72f * StatueRules.Speed(_unseen); // the longer nobody looks...
             Vector3 v;
             if (Kind == MonsterKind.Swarm && Fly(speed, dt, out v)) { }
             else if (_agent.enabled && _agent.isOnNavMesh) { _agent.speed = speed; v = _agent.velocity; }
@@ -563,6 +617,10 @@ namespace Boscis
                 if (_pull <= 0f || !_pulled.Alive) _pulled = null;
             }
             if (_trick > 0f || Prey == null) return;
+            var mode = Game.Instance.Mode;
+            var me = Perks.User.Of(this);
+            Vector3 aim = (Prey.Body - me.Eye).normalized;
+            bool clear = !Physics.Linecast(me.Eye, Prey.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
             switch (Kind)
             {
                 case MonsterKind.Wilt:
@@ -574,11 +632,21 @@ namespace Boscis
                     break;
                 case MonsterKind.Mimic:
                     _trick = Random.Range(7f, 14f);
+                    if (dist > 6f && Random.value < 0.6f) Perks.Use(mode, me, Kind, aim); // now it looks like you
                     Game.Instance.Emit(new NetAct { Kind = ActKind.MimicSpeak, A = Random.Range(0, 1000), P = Num.N(transform.position + Vector3.up) });
                     break;
+                case MonsterKind.Brute: Trick(mode, me, aim, dist > 2.2f && dist < 5f, 9f); break;
+                case MonsterKind.Crawler: Trick(mode, me, aim, clear && dist > 3f && dist < 8f, 6f); break;
+                case MonsterKind.OreGolem: Trick(mode, me, aim, clear && dist > 5f && dist < 20f, 6f); break;
+                case MonsterKind.Swarm: Trick(mode, me, aim, clear && dist > 4f && dist < 14f, 10f); break;
+                case MonsterKind.Hollow: Trick(mode, me, aim, dist < 13f, 14f); break;
+                case MonsterKind.Gnash: Trick(mode, me, aim, dist < 20f, 9f); break;
+                case MonsterKind.Umbra: Trick(mode, me, aim, dist < 18f, 16f); break;
                 default: _trick = 5f; break;
             }
         }
+
+        void Trick(ModeController mode, Perks.User me, Vector3 aim, bool now, float wait) { _trick = now && Perks.Use(mode, me, Kind, aim) ? wait * Random.Range(0.9f, 1.3f) : 0.5f; }
 
         /// <summary>Lash a vine at somebody and yank them closer.</summary>
         public static void Vine(int from, Vector3 at, Actor victim)
@@ -595,7 +663,7 @@ namespace Boscis
             float r2 = _info.Reach * _info.Reach;
             foreach (var t in Targets)
             {
-                if (t == null || !t.Alive || (Mods.Invincible && t is LocalActor)) continue;
+                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor)) continue;
                 if ((t.Body - ReachPoint).sqrMagnitude > r2 && (t.Head - ReachPoint).sqrMagnitude > r2 * 0.8f) continue;
                 _touchWait = 0.8f;
                 OnTouch(this, t);
@@ -616,6 +684,7 @@ namespace Boscis
                 h.OnTouch = OnTouch;
                 h.OnDeath = OnDeath;
                 h.KnowsAll = true;
+                h.Undying = Undying;
                 h.Prey = Prey;
                 Hatched?.Invoke(h);
                 Destroy(gameObject);

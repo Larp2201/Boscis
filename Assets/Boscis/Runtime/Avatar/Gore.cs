@@ -57,6 +57,7 @@ namespace Boscis
             r.sharedMaterial = Palette.Mat(Random.value < 0.6f ? "Blood" : "BloodFresh");
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Splats.Enqueue(go);
+            _lastSplat = go.transform;
             while (Splats.Count > MaxSplats)
             {
                 var old = Splats.Dequeue();
@@ -74,10 +75,20 @@ namespace Boscis
             root.rotation = Quaternion.LookRotation(outward);
             root.gameObject.layer = parent.gameObject.layer;
             root.gameObject.AddComponent<WoundTag>().Part = part;
-            Part(root, PrimitiveType.Sphere, Vector3.zero, new Vector3(1.1f, 1.1f, 0.55f) * size * 2f, "Flesh");
-            Part(root, PrimitiveType.Sphere, new Vector3(0, 0, size * 0.25f), new Vector3(0.9f, 0.9f, 0.4f) * size * 2f, "BloodFresh");
-            Part(root, PrimitiveType.Cylinder, new Vector3(size * 0.15f, size * 0.1f, size * 0.45f), new Vector3(0.35f, 0.35f, 0.35f) * size, "Bone")
-                .transform.localRotation = Quaternion.Euler(90, 0, 0);
+            // Torn muscle with a ragged edge, the bone sticking out of the middle, and loose nerves and veins hanging from it.
+            Part(root, PrimitiveType.Sphere, Vector3.zero, new Vector3(1f, 1f, 0.5f) * size * 2f, "Flesh");
+            Part(root, PrimitiveType.Sphere, new Vector3(0, 0, size * 0.22f), new Vector3(0.82f, 0.82f, 0.36f) * size * 2f, "BloodFresh");
+            var bone = Part(root, PrimitiveType.Cylinder, new Vector3(size * 0.1f, size * 0.08f, size * 0.5f), new Vector3(0.42f, 0.42f, 0.42f) * size, "Bone");
+            bone.transform.localRotation = Quaternion.Euler(84, 12, 0);
+            var marrow = Part(root, PrimitiveType.Cylinder, new Vector3(size * 0.13f, size * 0.12f, size * 0.93f), new Vector3(0.26f, 0.02f, 0.26f) * size, "Marrow");
+            marrow.transform.localRotation = bone.transform.localRotation;
+            Strands(root, "Flesh", size, 13, 0.55f, 0.16f, 0.95f, 3 + (int)part);
+            var hang = new GameObject("Nerves").transform;
+            hang.SetParent(root, false);
+            hang.gameObject.layer = root.gameObject.layer;
+            Strands(hang, "Nerve", size, 7, 1.9f, 0.045f, 0.55f, 11 + (int)part);
+            Strands(hang, "Vein", size, 4, 1.5f, 0.07f, 0.5f, 23 + (int)part);
+            hang.gameObject.AddComponent<Dangler>();
             root.gameObject.AddComponent<Dripper>();
         }
 
@@ -91,6 +102,75 @@ namespace Boscis
             p.transform.localScale = new Vector3(scale.x / Mathf.Max(ls.x, 1e-4f), scale.y / Mathf.Max(ls.y, 1e-4f), scale.z / Mathf.Max(ls.z, 1e-4f));
             return p;
         }
+
+        /// <summary>Tapering, wavy strings growing out of a wound along +Z: shreds of muscle, nerves, veins. Sizes are in wound sizes.</summary>
+        static void Strands(Transform on, string mat, float size, int count, float length, float thick, float spread, int seed)
+        {
+            var rng = new System.Random(seed);
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var t = new List<int>();
+            System.Func<float> R = () => (float)rng.NextDouble();
+            const int rings = 7, sides = 4;
+            for (int k = 0; k < count; k++)
+            {
+                float a = (k + R() * 0.7f) * Mathf.PI * 2f / count, d = spread * (0.35f + 0.65f * Mathf.Sqrt(R())), len = length * (0.55f + R() * 0.75f), w = thick * (0.7f + R() * 0.6f);
+                Vector3 p = new Vector3(Mathf.Cos(a) * d, Mathf.Sin(a) * d, 0.12f), dir = (new Vector3(Mathf.Cos(a) * 0.45f, Mathf.Sin(a) * 0.45f, 1f)).normalized;
+                float wob = 0.35f + R() * 0.5f, ph = R() * 6f;
+                int start = v.Count;
+                for (int i = 0; i < rings; i++)
+                {
+                    float f = i / (rings - 1f), r = w * (1f - f * 0.75f) * (i == rings - 1 ? 0.35f : 1f);
+                    for (int s2 = 0; s2 < sides; s2++)
+                    {
+                        float b = s2 * Mathf.PI * 2f / sides;
+                        Vector3 o = new Vector3(Mathf.Cos(b), Mathf.Sin(b), 0);
+                        v.Add((p + o * r) * size);
+                        n.Add(o);
+                    }
+                    dir = (dir + new Vector3(Mathf.Sin(ph + f * 7f), Mathf.Cos(ph * 1.3f + f * 6f), 0) * wob * 0.35f).normalized;
+                    p += dir * len / (rings - 1f);
+                }
+                for (int i = 0; i < rings - 1; i++)
+                    for (int s2 = 0; s2 < sides; s2++)
+                    {
+                        int x = start + i * sides + s2, y = start + i * sides + (s2 + 1) % sides;
+                        t.Add(x); t.Add(x + sides); t.Add(y); t.Add(y); t.Add(x + sides); t.Add(y + sides);
+                        t.Add(x); t.Add(y); t.Add(x + sides); t.Add(y); t.Add(y + sides); t.Add(x + sides); // both sides, they're thin
+                    }
+            }
+            var m = new Mesh { name = "Strands" };
+            m.SetVertices(v);
+            m.SetNormals(n);
+            var white = new Color32[v.Count];
+            for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);
+            m.colors32 = white;
+            m.SetTriangles(t, 0);
+            m.RecalculateBounds();
+            var go = new GameObject("Strands") { layer = on.gameObject.layer };
+            go.transform.SetParent(on, false);
+            Vector3 ls = on.lossyScale;
+            go.transform.localScale = new Vector3(1f / Mathf.Max(ls.x, 1e-4f), 1f / Mathf.Max(ls.y, 1e-4f), 1f / Mathf.Max(ls.z, 1e-4f));
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = Palette.ModelMat(mat);
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.AddComponent<OwnMesh>();
+        }
+
+        /// <summary>One drop falls from here. Where it lands it leaves a spot, and drops on the same place grow into a puddle.</summary>
+        public static void Drop(Vector3 from, ref Transform puddle)
+        {
+            if (!Save.Gore) return;
+            var e = new ParticleSystem.EmitParams { position = from, velocity = Vector3.down * 0.2f, startSize = Random.Range(0.014f, 0.03f), startLifetime = 1.2f };
+            Blood().Emit(e, 1);
+            RaycastHit hit;
+            if (!Physics.Raycast(from, Vector3.down, out hit, 5f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) return;
+            if (puddle != null && (puddle.position - hit.point).sqrMagnitude < 0.05f && puddle.localScale.x < 0.75f) { puddle.localScale *= 1.06f; return; }
+            Splat(hit.point, hit.normal, Random.Range(0.05f, 0.1f));
+            puddle = _lastSplat;
+        }
+        static Transform _lastSplat;
 
         /// <summary>A blob with a wobbly outline and a few droplets around it (unit size, lies in XZ).</summary>
         static Mesh BuildSplatMesh(int seed)
@@ -196,22 +276,42 @@ namespace Boscis
         }
     }
 
-    /// <summary>Drips blood for a while (under stumps and ripped-off parts).</summary>
+    /// <summary>Drips blood for as long as the wound is open: a lot at first, then slower. Under stumps and ripped-off parts.</summary>
     public class Dripper : MonoBehaviour
     {
-        float _left = 6f, _next;
+        float _age, _next;
+        Transform _puddle;
         void Update()
         {
             if (!Save.Gore) { Destroy(this); return; }
-            _left -= Time.deltaTime;
-            if (_left <= 0f) { Destroy(this); return; }
+            _age += Time.deltaTime;
+            if (_age > 40f) { Destroy(this); return; }
             _next -= Time.deltaTime;
             if (_next > 0f) return;
-            _next = Random.Range(0.35f, 0.8f);
-            RaycastHit hit;
-            if (Physics.Raycast(transform.position, Vector3.down, out hit, 4f, Layers.WorldMask, QueryTriggerInteraction.Ignore))
-                Gore.Splat(hit.point, hit.normal, Random.Range(0.04f, 0.09f));
+            _next = Random.Range(0.05f, 0.14f) + Mathf.Min(0.6f, _age * 0.03f);
+            Gore.Drop(transform.position + Random.insideUnitSphere * 0.02f, ref _puddle);
         }
+    }
+
+    /// <summary>Nerves and veins hang down from the wound and swing when it moves.</summary>
+    public class Dangler : MonoBehaviour
+    {
+        Vector3 _dir, _vel;
+        void Start() => _dir = transform.parent.forward;
+        void LateUpdate()
+        {
+            Vector3 want = (transform.parent.forward * 0.55f + Vector3.down * 0.9f + new Vector3(Mathf.Sin(Time.time * 2.1f), 0, Mathf.Cos(Time.time * 1.7f)) * 0.06f).normalized;
+            float dt = Mathf.Min(0.05f, Time.deltaTime);
+            _vel = (_vel + (want - _dir) * 90f * dt) * Mathf.Exp(-5f * dt);
+            _dir = (_dir + _vel * dt).normalized;
+            transform.rotation = Quaternion.LookRotation(_dir, Mathf.Abs(_dir.y) > 0.97f ? transform.parent.up : Vector3.up);
+        }
+    }
+
+    /// <summary>This mesh belongs to only this object: throw it away with it.</summary>
+    public class OwnMesh : MonoBehaviour
+    {
+        void OnDestroy() { var f = GetComponent<MeshFilter>(); if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh); }
     }
 
     /// <summary>A ball of light that pops and fades (explosions).</summary>

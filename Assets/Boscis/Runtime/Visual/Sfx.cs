@@ -1,46 +1,66 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Boscis
 {
-    /// <summary>Sound effects made in code (no audio files needed).</summary>
+    /// <summary>
+    /// Every sound in the game by name. If there are recordings for it in Resources/Sfx/(name)/ one of those plays (a different one
+    /// each time); otherwise it's made in code here.
+    /// </summary>
     public static class Sfx
     {
-        static AudioClip _click, _hit, _splat, _growl, _coin, _door, _rumble, _step;
         const int Rate = 22050;
 
-        public static AudioClip Click => _click != null ? _click : (_click = Tone("click", 0.05f, t => Mathf.Sin(t * 2400f * 6.283f) * Env(t, 0.05f)));
-        public static AudioClip Hit => _hit != null ? _hit : (_hit = Tone("hit", 0.18f, t => (Noise() * 0.7f + Mathf.Sin(t * 900f * 6.283f) * 0.4f) * Env(t, 0.18f)));
-        public static AudioClip Splat => _splat != null ? _splat : (_splat = Tone("splat", 0.35f, t => Noise() * Mathf.Sin(t * 60f) * Env(t, 0.35f)));
-        public static AudioClip Growl => _growl != null ? _growl : (_growl = Tone("growl", 1.2f, t => (Mathf.Sin(t * 70f * 6.283f + Mathf.Sin(t * 9f) * 4f) * 0.6f + Noise() * 0.25f) * Env(t, 1.2f)));
-        public static AudioClip Coin => _coin != null ? _coin : (_coin = Tone("coin", 0.3f, t => Mathf.Sin(t * (t < 0.08f ? 1320f : 1760f) * 6.283f) * Env(t, 0.3f) * 0.6f));
-        public static AudioClip Door => _door != null ? _door : (_door = Tone("door", 0.6f, t => (Mathf.Sin(t * 180f * 6.283f) * 0.4f + Noise() * 0.2f) * Env(t, 0.6f)));
-        public static AudioClip Rumble => _rumble != null ? _rumble : (_rumble = Tone("rumble", 2f, t => (Noise() * 0.5f + Mathf.Sin(t * 45f * 6.283f) * 0.5f) * Mathf.Sin(t / 2f * Mathf.PI)));
-        public static AudioClip Step => _step != null ? _step : (_step = Tone("step", 0.12f, t => Noise() * Env(t, 0.12f) * 0.6f));
-
-        static readonly System.Collections.Generic.Dictionary<string, AudioClip> More = new System.Collections.Generic.Dictionary<string, AudioClip>();
-        static AudioClip Get(string name, float len, Wave f)
-        {
-            AudioClip c;
-            if (More.TryGetValue(name, out c) && c != null) return c;
-            return More[name] = Tone(name, len, f);
-        }
-        static float Sweep(float t, float from, float to, float len) => Mathf.Sin(6.283f * (from * t + (to - from) * t * t / (2f * len)));
-
-        public static AudioClip Shot => Get("shot", 0.22f, t => (Noise() * Mathf.Exp(-t * 28f) + Sweep(t, 320f, 60f, 0.22f) * Mathf.Exp(-t * 18f)) * 0.8f);
-        public static AudioClip BigShot => Get("bigshot", 0.5f, t => (Noise() * Mathf.Exp(-t * 12f) + Sweep(t, 200f, 35f, 0.5f) * Mathf.Exp(-t * 8f)) * 0.9f);
-        public static AudioClip Pew => Get("pew", 0.16f, t => Sweep(t, 1300f, 240f, 0.16f) * Env(t, 0.16f) * 0.5f);
-        public static AudioClip Boom => Get("boom", 1.1f, t => (Noise() * Mathf.Exp(-t * 5f) * 0.8f + Sweep(t, 110f, 25f, 1.1f) * Mathf.Exp(-t * 3.5f)));
-        public static AudioClip Splash => Get("splash", 0.7f, t => Noise() * Mathf.Exp(-t * 5f) * (0.5f + 0.5f * Mathf.Sin(t * 60f)) * 0.7f);
+        // ---- everyday
+        public static AudioClip Click => Get("click", 0.05f, t => Mathf.Sin(t * 2400f * 6.283f) * Env(t, 0.05f));
+        public static AudioClip Hit => Get("hit", 0.18f, t => (Noise() * 0.7f + Mathf.Sin(t * 900f * 6.283f) * 0.4f) * Env(t, 0.18f));
+        public static AudioClip Splat => Get("splat", 0.45f, t => (Low(0.35f) * 1.6f * Mathf.Exp(-t * 7f) + Mathf.Sin(6.283f * (150f * t - 120f * t * t)) * 0.4f * Mathf.Exp(-t * 12f)) * (0.6f + 0.4f * Mathf.Sin(t * 74f)));
+        public static AudioClip Rip => Get("rip", 0.7f, t => (Noise() * (Mathf.Repeat(t * 46f, 1f) < 0.45f ? 1f : 0.2f) * 0.5f + Low(0.2f) * 1.3f) * Mathf.Exp(-Mathf.Abs(t - 0.22f) * 6f));
+        public static AudioClip Coin => Get("coin", 0.3f, t => Mathf.Sin(t * (t < 0.08f ? 1320f : 1760f) * 6.283f) * Env(t, 0.3f) * 0.6f);
+        public static AudioClip Door => Get("door", 0.9f, t => (Mathf.Sin(t * 95f * 6.283f + Mathf.Sin(t * 31f) * 5f) * 0.35f + Low(0.3f) * 0.7f) * Mathf.Sin(Mathf.Clamp01(t / 0.9f) * 3.1416f));
+        public static AudioClip Rumble => Get("rumble", 2f, t => (Low(0.06f) * 2.2f + Mathf.Sin(t * 45f * 6.283f) * 0.4f) * Mathf.Sin(t / 2f * Mathf.PI));
+        public static AudioClip Step => Get("step", 0.14f, t => Low(0.4f) * Env(t, 0.14f) * 1.1f);
         public static AudioClip Power => Get("power", 0.5f, t => Sweep(t, 300f, 1200f, 0.5f) * Env(t, 0.5f) * 0.4f);
         public static AudioClip Bell => Get("bell", 0.9f, t => (Mathf.Sin(t * 880f * 6.283f) + Mathf.Sin(t * 1320f * 6.283f) * 0.5f) * Mathf.Exp(-t * 4f) * 0.4f);
-        public static AudioClip ClickEmpty => Get("empty", 0.12f, t => (Mathf.Sin(t * 700f * 6.283f) * 0.5f + Noise() * 0.5f) * Env(t, 0.03f + 0.09f * (t > 0.05f ? 1f : 0f)));
         public static AudioClip Squeak => Get("squeak", 0.25f, t => Sweep(t, 900f, 1500f, 0.25f) * Env(t, 0.25f) * 0.35f);
-        public static AudioClip Scream => Get("scream", 1.6f, t => (Sweep(t, 500f, 1100f, 1.6f) * 0.4f + Mathf.Sin(t * 730f * 6.283f + Mathf.Sin(t * 47f) * 6f) * 0.35f + Noise() * 0.2f) * Mathf.Sin(Mathf.Clamp01(t / 1.6f) * Mathf.PI));
         public static AudioClip Win => Get("win", 0.9f, t => Mathf.Sin(t * (t < 0.15f ? 523f : t < 0.3f ? 659f : t < 0.45f ? 784f : 1046f) * 6.283f) * Env(t, 0.9f) * 0.4f);
         public static AudioClip Lose => Get("lose", 0.9f, t => Mathf.Sin(t * (t < 0.25f ? 392f : t < 0.5f ? 330f : 262f) * 6.283f) * Env(t, 0.9f) * 0.4f);
+        public static AudioClip Splash => Get("splash", 0.7f, t => Noise() * Mathf.Exp(-t * 5f) * (0.5f + 0.5f * Mathf.Sin(t * 60f)) * 0.7f);
+        public static AudioClip Torch => Get("torch", 0.07f, t => (Mathf.Sin(t * 1700f * 6.283f) * 0.4f + Noise() * 0.4f) * Env(t, 0.02f + 0.05f * (t > 0.03f ? 1f : 0f)));
 
-        /// <summary>One second that loops without a click: every wave fits in it exactly.</summary>
+        // ---- mining
+        public static AudioClip Pick => Get("pick", 0.3f, t => (Mathf.Sin(t * 2150f * 6.283f) * 0.35f + Mathf.Sin(t * 3480f * 6.283f) * 0.22f) * Mathf.Exp(-t * 22f) + Noise() * 0.7f * Mathf.Exp(-t * 60f) + Low(0.25f) * Mathf.Exp(-t * 26f));
+        public static AudioClip RockBreak => Get("rockbreak", 0.9f, t => Low(0.3f) * 1.5f * Mathf.Exp(-t * 5f) * (0.55f + 0.45f * Mathf.Sign(Mathf.Sin(t * 53f + Mathf.Sin(t * 17f) * 4f))) + Noise() * 0.4f * Mathf.Exp(-t * 18f));
+        public static AudioClip Pebble => Get("pebble", 0.22f, t => Low(0.6f) * Mathf.Exp(-t * 30f) + Mathf.Sin(t * 1100f * 6.283f) * 0.25f * Mathf.Exp(-t * 45f));
+
+        // ---- guns and power
+        public static AudioClip Shot => Get("shot", 0.28f, t => (Noise() * Mathf.Exp(-t * 30f) + Low(0.2f) * 1.6f * Mathf.Exp(-t * 11f) + Sweep(t, 320f, 60f, 0.28f) * Mathf.Exp(-t * 18f)) * 0.75f);
+        public static AudioClip BigShot => Get("bigshot", 0.7f, t => (Noise() * Mathf.Exp(-t * 16f) + Low(0.12f) * 2.2f * Mathf.Exp(-t * 5f) + Sweep(t, 200f, 35f, 0.7f) * Mathf.Exp(-t * 8f)) * 0.8f);
+        public static AudioClip Pew => Get("pew", 0.16f, t => Sweep(t, 1300f, 240f, 0.16f) * Env(t, 0.16f) * 0.5f);
+        public static AudioClip Boom => Get("boom", 1.6f, t => Noise() * Mathf.Exp(-t * 9f) * 0.6f + Low(0.07f) * 3f * Mathf.Exp(-t * 2.8f) + Sweep(t, 110f, 25f, 1.6f) * Mathf.Exp(-t * 3.5f) * 0.6f);
+        public static AudioClip ClickEmpty => Get("empty", 0.12f, t => (Mathf.Sin(t * 700f * 6.283f) * 0.5f + Noise() * 0.5f) * Env(t, 0.03f + 0.09f * (t > 0.05f ? 1f : 0f)));
+        public static AudioClip Laser => Get("laser", 0.3f, t => (Mathf.Sin(6.283f * (820f * t - 500f * t * t) + Mathf.Sin(t * 260f) * 2.2f) * 0.35f + Noise() * 0.06f) * Env(t, 0.3f));
+        public static AudioClip Slam => Get("slam", 0.9f, t => Low(0.09f) * 2.8f * Mathf.Exp(-t * 5f) + Sweep(t, 90f, 30f, 0.9f) * Mathf.Exp(-t * 6f) * 0.7f + Noise() * 0.4f * Mathf.Exp(-t * 40f));
+
+        // ---- monsters and dread
+        public static AudioClip Growl => Get("growl", 1.4f, t => (Mathf.Sin(t * 62f * 6.283f + Mathf.Sin(t * 9f) * 4f + Mathf.Sin(t * 190f) * 1.6f) * 0.5f + Low(0.25f) * 0.9f) * (0.6f + 0.4f * Mathf.Sin(t * 41f)) * Mathf.Sin(Mathf.Clamp01(t / 1.4f) * 3.1416f));
+        public static AudioClip Scream => Get("scream", 1.6f, t => (Sweep(t, 500f, 1100f, 1.6f) * 0.4f + Mathf.Sin(t * 730f * 6.283f + Mathf.Sin(t * 47f) * 6f) * 0.35f + Noise() * 0.2f) * Mathf.Sin(Mathf.Clamp01(t / 1.6f) * Mathf.PI));
+        public static AudioClip Jump => Get("jumpscare", 1.2f, t => Mathf.Clamp((Mathf.Sin(t * 640f * 6.283f + Mathf.Sin(t * 71f) * 9f) + Mathf.Sin(t * 911f * 6.283f + Mathf.Sin(t * 53f) * 7f) + Noise() * 0.8f) * 0.8f, -1f, 1f) * Mathf.Exp(-t * 2.2f));
+        public static AudioClip Heart => Get("heart", 0.5f, t => (Mathf.Sin(t * 52f * 6.283f) * Mathf.Exp(-t * 16f) + (t > 0.2f ? Mathf.Sin((t - 0.2f) * 44f * 6.283f) * Mathf.Exp(-(t - 0.2f) * 18f) * 0.75f : 0f)) * 0.95f);
+        public static AudioClip Whisper => Get("whisper", 1.8f, t => Noise() * 0.16f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 13f + Mathf.Sin(t * 5f) * 3f)), 2f) * Mathf.Sin(Mathf.Clamp01(t / 1.8f) * 3.1416f));
+        public static AudioClip Creak => Get("creak", 1.5f, t => Mathf.Sign(Mathf.Sin(t * (70f + 40f * Mathf.Sin(t * 2.2f)) * 6.283f)) * Low(0.5f) * 0.55f * Mathf.Sin(Mathf.Clamp01(t / 1.5f) * 3.1416f));
+        public static AudioClip Bang => Get("bang", 1.4f, t => Low(0.08f) * 3f * Mathf.Exp(-t * 5f) + Mathf.Sin(t * 130f * 6.283f) * 0.3f * Mathf.Exp(-t * 7f));
+        public static AudioClip Sting => Get("sting", 2.4f, t => (Mathf.Sin(t * 233f * 6.283f) + Mathf.Sin(t * 247f * 6.283f) + Mathf.Sin(t * 311f * 6.283f + Mathf.Sin(t * 5f))) * 0.22f * Mathf.Sin(Mathf.Clamp01(t / 2.4f) * 3.1416f));
+        public static AudioClip Echo => Get("echo", 0.6f, t => Mathf.Sin(t * 1900f * 6.283f) * 0.3f * (Mathf.Exp(-Mathf.Repeat(t, 0.15f) * 60f)) * (1f - t / 0.6f));
+
+        // ---- loops: whole waves and a crossfade, so they go round without a click
         public static AudioClip Engine => Get("engine", 1f, t => (Mathf.Sin(t * 58f * 6.283185f) * 0.5f + Mathf.Sin(t * 116f * 6.283185f + Mathf.Sin(t * 29f * 6.283185f) * 1.2f) * 0.32f + Mathf.Sin(t * 29f * 6.283185f) * 0.3f) * (0.8f + 0.2f * Mathf.Sin(t * 14f * 6.283185f)) * 0.7f);
+        public static AudioClip JetLoop => Loop("jetloop", 1.5f, t => Low(0.25f) * 1.5f + Mathf.Sin(t * 88f * 6.283185f) * 0.2f);
+        public static AudioClip Drone => Loop("drone", 8f, t => (Mathf.Sin(t * 41f * 6.283185f) + Mathf.Sin(t * 43.5f * 6.283185f) + Mathf.Sin(t * 61.5f * 6.283185f) * 0.5f) * 0.17f * (0.7f + 0.3f * Mathf.Sin(t * 0.25f * 6.283185f)) + Low(0.02f) * 1.1f);
+        public static AudioClip Wind => Loop("wind", 8f, t => Low(0.05f + 0.035f * Mathf.Sin(t * 0.125f * 6.283185f)) * (1.4f + 0.6f * Mathf.Sin(t * 0.25f * 6.283185f)));
+        public static AudioClip Hum => Loop("hum", 2f, t => (Mathf.Sin(t * 50f * 6.283185f) * 0.4f + Mathf.Sin(t * 100f * 6.283185f) * 0.25f + Mathf.Sin(t * 150f * 6.283185f) * 0.1f) * 0.4f + Low(0.1f) * 0.2f);
+        public static AudioClip Cave => Loop("cave", 8f, t => Low(0.025f) * 1.6f + Mathf.Sin(t * 36.5f * 6.283185f) * 0.09f);
+        public static AudioClip Drip => Get("drip", 0.35f, t => Sweep(t, 900f, 1700f, 0.09f) * Mathf.Exp(-t * 34f) * 0.5f + Mathf.Sin(t * 1250f * 6.283f) * 0.12f * Mathf.Exp(-t * 14f));
 
         /// <summary>Sounds that travel over the network by number.</summary>
         public static AudioClip ByIndex(int i)
@@ -49,16 +69,72 @@ namespace Boscis
             {
                 case 0: return Click; case 1: return Hit; case 2: return Splat; case 3: return Growl; case 4: return Coin; case 5: return Door;
                 case 6: return Boom; case 7: return Splash; case 8: return Power; case 9: return Bell; case 10: return ClickEmpty; case 11: return Squeak;
-                case 12: return Scream; case 13: return Win; case 14: return Lose; default: return Step;
+                case 12: return Scream; case 13: return Win; case 14: return Lose; case 16: return Laser; case 17: return Slam; case 18: return Echo;
+                case 19: return Bang; case 20: return Whisper; case 21: return Rip; case 22: return Pick; case 23: return RockBreak; case 24: return Torch;
+                default: return Step;
             }
         }
 
+        public static float Loudness => Mathf.Clamp01(Save.Data.Volume);
+
         public static void Play(AudioClip clip, Vector3 at, float volume = 1f)
         {
-            if (clip != null) AudioSource.PlayClipAtPoint(clip, at, volume);
+            if (clip != null && Loudness > 0f) AudioSource.PlayClipAtPoint(clip, at, volume);
+        }
+
+        /// <summary>A sound that isn't anywhere in particular: your own heart, the music of dread.</summary>
+        public static AudioSource Looped(GameObject on, AudioClip clip, float volume, bool everywhere)
+        {
+            var a = on.AddComponent<AudioSource>();
+            a.clip = clip;
+            a.loop = true;
+            a.volume = volume;
+            a.spatialBlend = everywhere ? 0f : 1f;
+            a.maxDistance = 30f;
+            a.Play();
+            return a;
+        }
+
+        // ---------------------------------------------------------------- where they come from
+
+        static readonly Dictionary<string, AudioClip[]> Bank = new Dictionary<string, AudioClip[]>();
+
+        static AudioClip Get(string name, float len, Wave f)
+        {
+            AudioClip[] c;
+            if (!Bank.TryGetValue(name, out c) || c.Length == 0 || c[0] == null)
+            {
+                c = Resources.LoadAll<AudioClip>("Sfx/" + name);
+                if (c.Length == 0) c = new[] { Tone(name, len, f) };
+                Bank[name] = c;
+            }
+            return c[c.Length == 1 ? 0 : Random.Range(0, c.Length)];
+        }
+
+        /// <summary>Like Get, with the end faded into the start.</summary>
+        static AudioClip Loop(string name, float len, Wave f)
+        {
+            AudioClip[] c;
+            if (Bank.TryGetValue(name, out c) && c.Length > 0 && c[0] != null) return c[0];
+            c = Resources.LoadAll<AudioClip>("Sfx/" + name);
+            if (c.Length == 0)
+            {
+                int n = Mathf.CeilToInt(len * Rate), over = Mathf.Min(n / 3, Rate / 2);
+                var d = new float[n + over];
+                _low = 0f;
+                for (int i = 0; i < d.Length; i++) d[i] = Mathf.Clamp(f(i / (float)Rate), -1f, 1f);
+                for (int i = 0; i < over; i++) { float k = i / (float)over; d[i] = d[i] * k + d[n + i] * (1f - k); }
+                System.Array.Resize(ref d, n);
+                var clip = AudioClip.Create(name, n, 1, Rate, false);
+                clip.SetData(d, 0);
+                c = new[] { clip };
+            }
+            Bank[name] = c;
+            return c[0];
         }
 
         static float Env(float t, float len) => Mathf.Clamp01(1f - t / len) * Mathf.Clamp01(t * 200f);
+        static float Sweep(float t, float from, float to, float len) => Mathf.Sin(6.283f * (from * t + (to - from) * t * t / (2f * len)));
 
         static uint _seed = 12345;
         static float Noise()
@@ -67,13 +143,18 @@ namespace Boscis
             return ((_seed >> 8) & 0xffff) / 32768f - 1f;
         }
 
+        static float _low;
+        /// <summary>Muffled noise: the lower <paramref name="k"/>, the duller (thuds, rumble, wind).</summary>
+        static float Low(float k) => _low += (Noise() - _low) * Mathf.Clamp(k, 0.005f, 1f);
+
         delegate float Wave(float t);
 
         static AudioClip Tone(string name, float seconds, Wave f)
         {
             int n = Mathf.CeilToInt(seconds * Rate);
             var data = new float[n];
-            for (int i = 0; i < n; i++) data[i] = Mathf.Clamp(f(i / (float)Rate), -1f, 1f);
+            _low = 0f;
+            for (int i = 0; i < n; i++) data[i] = Mathf.Clamp(f(i / (float)Rate), -1f, 1f) * Mathf.Clamp01((n - i) / 60f);
             var clip = AudioClip.Create(name, n, 1, Rate, false);
             clip.SetData(data, 0);
             return clip;
