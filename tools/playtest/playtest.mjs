@@ -358,25 +358,6 @@ await part('online', async () => {
 
 // The same through the real matchmaker on the internet. Not needed for publishing: somebody else runs that server.
 await part('live', async () => {
-  // TEMPORARY: what does the real matchmaker pass on?
-  const sock = (id) => new Promise((ok) => {
-    const got = [], w = new WebSocket(`wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4&id=${id}&token=t${Math.random().toString(36).slice(2)}`);
-    const o = { id, got, w, post: (type, dst, payload) => w.send(JSON.stringify({ type, src: id, dst, payload })) };
-    w.onmessage = (e) => { got.push(e.data.slice(0, 200)); if (/"OPEN"|TAKEN|ERROR/.test(e.data)) ok(o); };
-    w.onclose = (e) => { got.push(`closed ${e.code} ${e.reason}`); ok(o); }; w.onerror = () => { got.push('error'); ok(o); };
-  });
-  const r = Math.random().toString(36).slice(2, 8), sdp = 'v=0\r\n' + 'a=x\r\n'.repeat(200);
-  const A = await sock('boscis5-' + r.toUpperCase()), B = await sock('boscis5-guest-' + r + 'aaaaaaaaaaaaaaaaaaaaaaaaaa');
-  for (const [x, y] of [[B, A], [A, B]]) {
-    x.post('LEAVE', y.id, { ask: 1 }); await wait(700);
-    x.post('CANDIDATE', y.id, { candidate: 'plain', mid: '0', line: 0 }); await wait(700);
-    x.post('OFFER', y.id, { sdp: 'short' }); await wait(700);
-    x.post('OFFER', y.id, { sdp }); await wait(700);
-    x.post('OFFER', y.id, { sdp: { type: 'offer', sdp }, type: 'data', connectionId: 'dc_1', label: 'dc_1', reliable: true, serialization: 'binary' }); await wait(700);
-    x.post('ANSWER', y.id, { sdp: { type: 'answer', sdp }, type: 'data', connectionId: 'dc_1' }); await wait(700);
-  }
-  await wait(3000);
-  for (const x of [A, B]) { console.log('PROBE', x.id); for (const g of x.got) console.log('   ', g.replace(/\\r\\n/g, '|').slice(0, 160)); x.w.close(); }
   const [, , done] = await twoPlayers('T' + Math.random().toString(36).slice(2, 9).toUpperCase());
   await done();
 });

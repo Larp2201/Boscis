@@ -210,7 +210,9 @@ jobs:
       - name: Meet in a room (publishing doesn't wait for this, somebody else runs that server)
         env:
           PRINT_SHOTS: "1"
-        run: REAL=1 node tools/playtest/probe.mjs Assets/Boscis/Plugins/WebGL/Boscis.jslib
+        run: |
+          for i in 1 2 3; do for v in 9.1.1 9.0.0; do curl -sL -o /dev/null -w "GOOGLE $v %{http_code} %{time_total}s %{url_effective}\n" https://dl.google.com/dl/android/maven2/com/android/application/com.android.application.gradle.plugin/$v/com.android.application.gradle.plugin-$v.pom; done; done
+          node tools/playtest/playtest.mjs site vr
 
   publish:
     name: Publish the browser version
