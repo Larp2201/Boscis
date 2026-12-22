@@ -99,7 +99,8 @@ await part('pc', async () => {
   let r = await p.report();
   check('starts in the hub', r.map === 'hub' && !r.vr, JSON.stringify(r));
   await p.shot('hub');
-  for (const [n, at] of [['modes', '-4.5,0,11.5,0'], ['play', '3,0,10.5,0'], ['quests', '-11,0,10.5,270'], ['settings', '-11.5,0,-10,270'], ['computer', '-12.2,0,2,270'], ['monkey', '0,0,-7,180']]) {
+  for (const [n, at] of [['modes', '-4.5,0,11.5,0'], ['play', '3,0,10.5,0'], ['quests', '-11,0,10.5,270'], ['settings', '-11.5,0,-10,270'], ['computer', '-12.2,0,2,270'], ['monkey', '0,0,-7,180'],
+    ['overview', '-14,0,-12,50'], ['tanks', '0,0,-11,205'], ['shop-front', '6,0,-5,90'], ['shop', '17.5,0,-5,90'], ['shop-hats', '25,0,-3,90'], ['shop-masks', '25.4,0,-10.2,90'], ['shop-tools', '24.6,0,-2.6,0'], ['shop-monsters', '22.5,0,-9.2,180'], ['admin-door', '11.5,0,12,90'], ['admin', '17.4,0,10.5,90']]) {
     await p.send('DevTeleport', at); await wait(1200); await p.shot('hub-' + n);
   }
   await p.send('DevTeleport', '0,0,-4,0'); await wait(800);
@@ -108,6 +109,42 @@ await part('pc', async () => {
   const b = await p.report();
   check('W walks forward', b.head[2] - a.head[2] > 1.5, `${a.head} -> ${b.head}`);
   await p.page.keyboard.press('KeyH'); await wait(500);
+  // Shopping: buy the second hat off its shelf with the mouse, then buy a level at the desk.
+  const click = async (x, y, z, at) => {
+    await p.send('DevTeleport', at); await wait(700);
+    const h = (await p.report()).head;
+    await p.send('DevLook', Math.atan2(h[1] - y, Math.hypot(x - h[0], z - h[2])) * 180 / Math.PI); await wait(600);
+    await p.page.keyboard.press('KeyE'); await wait(900);
+    return p.report();
+  };
+  await p.send('DevCoins', 1000); await wait(400);
+  const rich = await p.report();
+  let q = await click(28.7, 1.15, -2.64 + 3 * 0.98, `26.4,0,${-2.64 + 3 * 0.98},90`);
+  check('you can buy a hat in the shop', q.bananas === rich.bananas - 40, `${rich.bananas} -> ${q.bananas}`);
+  await p.shot('bought');
+  const poor = q;
+  q = await click(21.7, 1.6, -5, '19.6,0,-5,90');
+  check('you can buy a level', q.level === poor.level + 1 && q.bananas < poor.bananas, `level ${poor.level} -> ${q.level}, coins ${poor.bananas} -> ${q.bananas}`);
+  await p.shot('level');
+  q = await click(25.7, 1.95 + 1.08, 11.3, '22.4,0,11.3,90');
+  check('the admin room unlocks everything', q.level === 50, `level ${q.level}`);
+  await p.shot('unlocked');
+  // Pulling somebody apart, with F like a player would.
+  for (const [part, side, y] of [['LeftArm', -0.2, 0.33], ['Head', 0, 0.62], ['Half', 0, 0.2]]) {
+    await p.send('DevTeleport', '10,0,-9,0'); await wait(300);
+    await p.send('DevBot', '10,0,-7.9,180'); await wait(900);
+    const h = (await p.report()).head;
+    await p.send('DevTeleport', `10,0,-9,${Math.atan2(side, 1.1) * 180 / Math.PI}`);
+    await p.send('DevLook', Math.atan2(h[1] - y, 1.05) * 180 / Math.PI); await wait(700);
+    await p.shot('rip-' + part + '-before');
+    await p.page.keyboard.down('KeyF'); await wait(1500); await p.page.keyboard.up('KeyF');
+    const gone = (await p.report()).bot;
+    console.log(`      aimed at ${part}: missing now: ${gone}`);
+    check(`F rips something off (${part})`, gone.length > 0, gone);
+    await p.shot('rip-' + part);
+    await wait(500); await p.page.mouse.click(400, 225, { button: 'right' }); await wait(400);
+    await p.send('DevTeleport', '0,0,9,0'); await wait(400);
+  }
 });
 
 await part('sandbox', async () => {
@@ -115,7 +152,8 @@ await part('sandbox', async () => {
   await p.send('DevMode', 'Sandbox,town'); // it has no rounds, so it gets its own part
   await p.until('sandbox starts', (x) => x.map === 'town' && x.mode >= 0);
   await wait(1500);
-  await p.send('DevMenu', 3); await wait(900); await p.shot('guns-menu');
+  for (const [i, n] of [[0, 'things'], [1, 'alive'], [2, 'tools'], [3, 'guns'], [4, 'become']]) { await p.send('DevMenu', i); await wait(900); await p.shot(n + '-menu'); }
+  await p.page.keyboard.press('Tab'); await wait(500); await p.shot('spawn-gun');
   await p.send('DevGun', 3); await wait(700);
   let r = await p.report();
   check('sandbox gives you a gun', r.tool === 'Weapon' && r.gun !== 'None', `${r.tool} ${r.gun}`);
@@ -133,46 +171,78 @@ await part('sandbox', async () => {
   r = await p.until('X again rips the other one off', (x) => x.arms === 0);
   check('X again rips the other one off', r.arms === 0);
   await wait(600); await p.shot('no-arms');
+  // Drive the nearest parked car.
+  r = await p.until('both arms are back', (x) => x.arms === 2, 60000);
+  check('there are cars', r.cars.length > 0, `${r.cars.length}`);
+  if (r.cars.length) {
+    const c = r.cars[0];
+    for (let i = 0; i < 4 && !r.driving; i++) {
+      const [dx, dz] = [[2.2, 0], [-2.2, 0], [0, 3.2], [0, -3.2]][i];
+      await p.send('DevTeleport', `${c[0] + dx},${Math.max(0, c[1])},${c[2] + dz},${Math.atan2(-dx, -dz) * 180 / Math.PI}`); await p.send('DevLook', 14); await wait(900);
+      await p.page.keyboard.press('KeyF'); await wait(900);
+      r = await p.report();
+    }
+    check('F gets you in the car', r.driving, JSON.stringify(r.cars[0]) + ` ${r.head}`);
+    await p.shot('in-the-car');
+    const start = r;
+    await p.page.keyboard.down('KeyW'); await wait(1800); await p.page.keyboard.down('KeyD'); await wait(1500);
+    await p.shot('driving');
+    await p.page.keyboard.up('KeyD'); await p.page.keyboard.up('KeyW');
+    r = await p.report();
+    check('W drives', dist(r.head, start.head) > 2, `${start.head} -> ${r.head}`);
+    await p.page.keyboard.press('KeyF'); await wait(1200);
+    r = await p.report();
+    check('F gets you out again', !r.driving && r.head[1] > 0.2, `${r.head}`);
+    await p.shot('got-out');
+  }
+  check('sandbox has four slots', r.slots.split('|').length === 4, r.slots);
   await p.send('DevHub'); await p.until('back to the hub', (x) => x.map === 'hub');
   await p.send('DevTeleport', '-11.5,0,-10,270'); await wait(1200); await p.shot('settings-on');
   await p.send('DevSelfRip', 0);
 });
 
-// The whole mining job, with mouse and keyboard: break a rock, pick up a chunk, put it in the cart, push, get paid.
+// The whole mining job, with mouse and keyboard: take the pickaxe, break a rock, bag the chunks, empty the bag, push, get paid.
 await part('mine', async () => {
   const p = await getPc();
   await p.page.mouse.move(400, 225);
-  await p.send('DevTeleport', '5,0,-33.3,180'); await p.send('DevLook', 20); await wait(900);
-  await p.page.keyboard.press('Digit2'); await wait(900);
+  for (const [n, at] of [['entrance', '0,0,-15.5,180'], ['tunnel', '0,0,-21,180'], ['hall', '2,0,-34,200'], ['hall-back', '-5,0,-46.5,25'], ['grotto', '10.6,0,-57.4,180'], ['balcony', '7.4,3.4,-36.8,215'], ['gold', '-1.6,0,-62.4,195'], ['rails', '-6.4,0,-42.6,205'], ['crawl', '6.4,0,-64.5,265']]) {
+    await p.send('DevTeleport', at); await wait(1200); await p.shot('cave-' + n);
+    const h = (await p.report()).head;
+    check(`the cave is solid (${n})`, Math.abs(h[1] - (+at.split(',')[1])) < 1.7 && h[1] > 0.2, `${h}`);
+  }
+  await p.send('DevTeleport', '-0.7,0,-21.9,270'); await p.send('DevLook', 14); await wait(900);
+  await p.shot('rack');
+  await p.page.keyboard.press('KeyF'); await wait(900);
   let r = await p.report();
   const before = r;
-  check('2 gives you the pickaxe', r.tool === 'Pickaxe', r.tool);
+  check('the rack gives you a pickaxe and a bag', r.tool === 'Pickaxe' && r.bag.startsWith('0/'), `${r.tool} ${r.bag}`);
+  await p.send('DevTeleport', '5.2,0,-34.4,180'); await p.send('DevLook', 20); await wait(900);
   await p.shot('pickaxe');
   await p.page.keyboard.down('KeyE');
-  r = await p.until('the rock breaks', (x) => x.xp > before.xp, 30000);
+  r = await p.until('the rock breaks', (x) => x.chunks.length > 0, 40000);
   await p.page.keyboard.up('KeyE');
-  check('the rock breaks into chunks', r.xp > before.xp && r.chunks.length >= 2, `xp ${before.xp} -> ${r.xp}, ${r.chunks.length} chunks`);
+  check('the rock breaks into chunks', r.chunks.length >= 2, `${r.chunks.length} chunks`);
   await wait(3500); await p.shot('chunks');
-  for (let i = 0; i < 6 && !r.holding; i++) { // stand next to a chunk, look at it, grab it
+  for (let i = 0; i < 8 && r.chunks.length; i++) { // stand next to a chunk, look at it, grab it
+    const c = r.chunks[0];
+    await p.send('DevTeleport', `${c[0]},0,${c[2] + 1.1},180`); await wait(500);
     r = await p.report();
-    const c = r.chunks[i % r.chunks.length];
-    await p.send('DevTeleport', `${c[0]},0,${c[2] + 1.1},180`);
-    await p.send('DevLook', Math.atan2(0.95 - c[1], 1.1) * 180 / Math.PI); await wait(900);
+    if (!r.chunks.length) break;
+    const c2 = r.chunks[0];
+    await p.send('DevLook', Math.atan2(r.head[1] - c2[1], r.head[2] - c2[2]) * 180 / Math.PI); await wait(700);
     await p.page.keyboard.press('KeyF'); await wait(900);
     r = await p.report();
   }
-  check('you can pick up a chunk', r.holding && r.tool === 'Hands', `${r.holding} ${r.tool}`);
-  await p.shot('holding-chunk');
-  // Teleporting lets go of things, so walk to the cart from here: the chunk gets carried like a player would.
-  await p.send('DevCarry', '-7.3,0,-31,270'); await p.send('DevLook', 14); await wait(900);
-  r = await p.report();
-  check('carrying a chunk doesn\'t push you around', Math.abs(r.head[0] + 7.3) < 0.4 && Math.abs(r.head[2] + 31) < 0.4, `${r.head}`);
-  await p.shot('at-the-cart');
-  await p.page.keyboard.press('KeyF'); await wait(2500);
-  await p.shot('in-the-cart');
-  await p.page.keyboard.press('KeyE');
-  r = await p.until('the cart pays bananas', (x) => x.bananas > before.bananas, 90000);
-  check('the cart pays bananas', r.bananas > before.bananas, `${before.bananas} -> ${r.bananas}`);
+  check('the chunks go in your bag', +r.bag.split('/')[0] >= 2, r.bag);
+  await p.shot('bag');
+  await p.send('DevTeleport', '-3.2,0,-37,250'); await p.send('DevLook', 12);
+  r = await p.until('the bag empties itself into the cart', (x) => x.bag.startsWith('0/'), 15000);
+  check('the bag empties itself into the cart', r.bag.startsWith('0/'), r.bag);
+  await wait(900); await p.shot('at-the-cart');
+  await p.page.keyboard.press('KeyE'); await wait(2500);
+  await p.shot('cart-rolls');
+  r = await p.until('the cart pays coins', (x) => x.bananas > before.bananas, 90000);
+  check('the cart pays coins', r.bananas > before.bananas, `${before.bananas} -> ${r.bananas}`);
   await p.shot('paid');
 });
 
@@ -280,17 +350,27 @@ await part('vr', async () => {
   await p.page.evaluate(() => { xr.controllers.right.updateButtonValue('squeeze', 1); xr.controllers.right.updateButtonValue('trigger', 1); });
   await wait(700); await p.shot('fist');
   await p.page.evaluate(() => { xr.controllers.right.updateButtonValue('squeeze', 0); xr.controllers.right.updateButtonValue('trigger', 0); });
-  // Grab your own left arm with the right hand.
+  // Three fingers, three buttons.
+  for (const [button, finger] of [['trigger', 0], ['squeeze', 1], ['a-button', 2]]) {
+    await p.page.evaluate((b) => xr.controllers.right.updateButtonValue(b, 1), button); await wait(700);
+    const f = (await p.report()).fingers[1];
+    check(`${button} closes one finger`, f.every((v, i) => (v > 0.5) === (i === finger)), JSON.stringify(f));
+    await p.shot('finger-' + button);
+    await p.page.evaluate((b) => xr.controllers.right.updateButtonValue(b, 0), button); await wait(300);
+  }
+  // Grab your own left arm with the right hand, and pull.
   await p.send('DevSelfRip', 1);
   await p.page.evaluate(() => { hand('left', -0.05, 1.25, -0.4, [0, 0, 0, 1]); hand('right', -0.02, 1.25, -0.36, [0, 0, 0, 1]); });
   await wait(600);
-  await p.page.evaluate(() => xr.controllers.right.updateButtonValue('squeeze', 1));
-  const ripped = await p.until('squeezing your other arm rips it off', (x) => x.arms === 1, 8000);
-  check('squeezing your other arm rips it off', ripped.arms === 1);
+  await p.page.evaluate(() => xr.controllers.right.updateButtonValue('squeeze', 1)); await wait(700);
+  check('holding it is not enough', !(await p.report()).gone, (await p.report()).gone);
+  for (let i = 1; i <= 6; i++) { await p.page.evaluate((k) => hand('right', -0.02 + k * 0.1, 1.25, -0.36 + k * 0.02, [0, 0, 0, 1]), i); await wait(150); }
+  const ripped = await p.until('pulling rips your own arm or hand off', (x) => x.gone !== '', 8000);
+  check('pulling rips your own arm or hand off', ripped.gone !== '', ripped.gone);
   await wait(500); await p.shot('own-arm');
   await p.page.evaluate(() => xr.controllers.right.updateButtonValue('squeeze', 0));
   await p.send('DevSelfRip', 0);
-  await p.until('the arm grows back', (x) => x.arms === 2, 45000);
+  await p.until('it grows back', (x) => x.gone === '', 60000);
   // Hands in the air: you sit on your belly, eyes 60 cm up. This slow machine is also the test for falling through the floor.
   const pose = (y, z) => p.page.evaluate(([y, z]) => { hand('left', -0.25, y, z, [0, 0, 0, 1]); hand('right', 0.25, y, z, [0, 0, 0, 1]); }, [y, z]);
   await pose(1.4, -0.4); await wait(2500);
@@ -310,6 +390,8 @@ await part('vr', async () => {
   await p.send('DevMode', 'PvP,town'); await p.until('PvP in VR', (x) => x.mode >= 0); await p.send('DevSkip'); await wait(3000);
   await p.page.evaluate(() => { hand('right', 0.2, 1.3, -0.45, [0, 0, 0, 1]); });
   await wait(700); await p.shot('gun');
+  const armed = await p.report();
+  check('PvP gives you two guns', armed.slots.split('|').length === 2 && !armed.slots.includes('-'), armed.slots);
   await ctx.close();
 });
 

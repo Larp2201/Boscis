@@ -67,7 +67,7 @@ namespace Boscis
                     Deco("Skirting", new Vector3(x, 0.14f, mid), new Vector3(0.08f, 0.28f, len), "HullDark");
                     Deco("Band", new Vector3(x, 4.35f, mid), new Vector3(0.05f, 0.16f, len), side < 0 ? "Glow" : "Yellow");
                 }
-                for (float z = Z0 + 0.4f; z <= Z1; z += 7.1f) if (side < 0 || Mathf.Abs(z + 5f) > 4.6f && Mathf.Abs(z - 11.5f) > 1.7f) Box("Rib", new Vector3(x - 0.16f, 0, z - 0.22f), new Vector3(x + 0.16f, H, z + 0.22f), "Hull", false);
+                for (float z = Z0 + 0.4f; z <= Z1; z += 7.1f) if (side < 0 ? z < -4f || z > 15f : Mathf.Abs(z + 5f) > 4.6f && Mathf.Abs(z - 11.5f) > 1.7f) Box("Rib", new Vector3(x - 0.16f, 0, z - 0.22f), new Vector3(x + 0.16f, H, z + 0.22f), "Hull", false);
                 for (int i = 0; i < 4; i++) Deco("CeilingLight", new Vector3(side * 10.6f, H - 0.04f, -15.4f + i * 9f), new Vector3(0.5f, 0.07f, 4.6f), "Light");
                 // Pipes along the ceiling: high, but a monkey gets there.
                 for (int i = 0; i < 2; i++) Pipe(new Vector3(side * (13.6f + i * 0.45f), 5.3f - i * 0.25f, Z0 + 0.2f), new Vector3(side * (13.6f + i * 0.45f), 5.3f - i * 0.25f, Z1 - 0.2f), 0.13f, i == 0 ? "Metal" : "Copper");
@@ -168,7 +168,7 @@ namespace Boscis
             BoardSpots["abilities"] = new Pose(new Vector3(-15.7f, 1.95f, 12.9f), east);
             BoardSpots["quests"] = new Pose(new Vector3(-15.7f, 1.95f, 8f), east);
             BoardSpots["computer"] = new Pose(new Vector3(-15.3f, 0, 2f), east);
-            BoardSpots["settings"] = new Pose(new Vector3(-15.7f, 1.95f, -10f), east);
+            BoardSpots["settings"] = new Pose(new Vector3(-15.7f, 1.95f, -9.7f), east);
             Sign("PLAY", new Vector3(-0.9f, 4.75f, 15.8f), 180f, 1.1f, new Color(0.45f, 0.75f, 1f));
             Sign("DAILY QUESTS", new Vector3(-15.8f, 3.85f, 8f), 90f, 0.42f, new Color(0.45f, 0.95f, 1f));
             Sign("FRIENDS + NAME", new Vector3(-15.8f, 3.6f, 2f), 90f, 0.42f, new Color(0.5f, 1f, 0.6f));
@@ -222,7 +222,7 @@ namespace Boscis
 
         void ShopRoom()
         {
-            const float x0 = X, x1 = 29f, z0 = -12f, z1 = 2f, h = 4.4f;
+            const float x0 = X, x1 = 29f, z0 = -13.4f, z1 = 2f, h = 4.4f;
             Box("ShopFloor", new Vector3(x0, -0.2f, z0), new Vector3(x1, 0f, z1), "ShopTile");
             WallZ("ShopBack", x1, z0, z1, h, "ShopWall");
             WallX("ShopS", z0, x0, x1, h, "ShopWall");
@@ -236,15 +236,15 @@ namespace Boscis
             Sign("SHOP", new Vector3(x0 - 0.34f, 5.2f, -5f), -90f, 1.5f, new Color(1f, 0.85f, 0.3f));
             Sign("hats - masks - pickaxes - abilities - monsters", new Vector3(x0 - 0.34f, 4.42f, -5f), -90f, 0.24f, Color.white);
             for (int i = 0; i < 2; i++) LightPanel(new Vector3(20f + i * 5.2f, h - 0.04f, -5f), new Vector3(0.5f, 0.07f, 9f), new Color(1f, 0.95f, 0.85f), i == 0, 13f, 1.1f);
-            Deco("ShopStripe", new Vector3(x1 - 0.18f, 3.4f, -5f), new Vector3(0.05f, 0.12f, 13.6f), "NeonPink");
+            Deco("ShopStripe", new Vector3(x1 - 0.18f, 3.4f, -5.7f), new Vector3(0.05f, 0.12f, 15f), "NeonPink");
 
             var west = Quaternion.Euler(0, -90f, 0);
             // East wall, as you walk in: hats, then masks.
-            BoardSpots["hats"] = new Pose(new Vector3(28.75f, 1.75f, -2.85f), west);
-            BoardSpots["masks"] = new Pose(new Vector3(28.75f, 1.75f, -8.9f), west);
+            BoardSpots["hats"] = new Pose(new Vector3(28.75f, 1.75f, -2.64f), west);
+            BoardSpots["masks"] = new Pose(new Vector3(28.75f, 1.75f, -10.19f), west);
             // South wall: monsters and abilities. North wall: pickaxes, bags, and a mirror to see how it looks on you.
-            BoardSpots["monstershop"] = new Pose(new Vector3(24.7f, 1.75f, -11.75f), Quaternion.identity);
-            BoardSpots["abilityshop"] = new Pose(new Vector3(18.5f, 1.75f, -11.75f), Quaternion.identity);
+            BoardSpots["monstershop"] = new Pose(new Vector3(24.4f, 1.75f, -13.15f), Quaternion.identity);
+            BoardSpots["abilityshop"] = new Pose(new Vector3(18.35f, 1.75f, -13.15f), Quaternion.identity);
             BoardSpots["pickaxes"] = new Pose(new Vector3(26.4f, 1.75f, 1.75f), Quaternion.Euler(0, 180f, 0));
             BoardSpots["bags"] = new Pose(new Vector3(23f, 1.75f, 1.75f), Quaternion.Euler(0, 180f, 0));
             Mirror.Create(Dynamic, new Vector3(19.2f, 1.55f, 1.8f), new Vector2(3.4f, 2.6f), 180f);
