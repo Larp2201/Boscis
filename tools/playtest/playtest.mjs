@@ -363,7 +363,7 @@ await part('monsters', async () => {
   const eyes = {};
   for (const [name, n] of [['Brute', 0], ['Crawler', 1], ['Statue', 2], ['OreGolem', 5], ['BunBun', 7], ['Gnash', 9], ['Umbra', 10]]) {
     await p.send('DevMonster', n);
-    await p.send('DevMode', 'BeTheMonster,town');
+    await p.send('DevMode', 'BeTheMonster,parkinglot'); // flat: nobody starts upstairs, so eye heights can be compared
     let r = await p.until(`you're the ${name}`, (x) => x.mode >= 0 && x.look === n, 30000);
     await p.send('DevSkip'); await p.rest(2500);
     r = await p.report();
