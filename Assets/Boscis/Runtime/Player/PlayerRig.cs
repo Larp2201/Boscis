@@ -47,7 +47,7 @@ namespace Boscis
             }
         }
         /// <summary>Pretend the ability button was pressed (playtest).</summary>
-        public void DevUse() { Ability.Reset(); Ability.Ability = Core.Abilities.Clamp(Save.Data.Ability); Ability.Use(); if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) }); }
+        public void DevUse() { _jetFor = 0f; Ability.Reset(); Ability.Ability = Core.Abilities.Clamp(Save.Data.Ability); Ability.Use(); if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) }); }
         public readonly TorchBattery Torch = new TorchBattery();
         /// <summary>1, or flickering when something awful is close.</summary>
         public float TorchShake { get; private set; } = 1f;
@@ -372,7 +372,7 @@ namespace Boscis
         {
             v = Vector3.zero;
             if (Dead || Frozen) return false;
-            if (Using(Core.Ability.Jet)) { v = _head.forward * 15f; return true; }
+            if (Using(Core.Ability.Jet)) { v = _head.forward * 15f + (_jetFor < 0.3f ? Vector3.up * 5f : Vector3.zero); return true; } // up first: over kerbs and low walls
             if (!Using(Core.Ability.IronBoscis)) return false;
             if (InVR)
             {
@@ -388,14 +388,16 @@ namespace Boscis
         }
 
         /// <summary>The missile hits something: BOOM, and you bounce off.</summary>
-        void JetHits(Vector3 v)
+        void JetHits(float speed)
         {
             _jetFor += Time.fixedDeltaTime;
             if (_jetFor < 0.12f) return;
             RaycastHit hit;
-            Vector3 dir = v.normalized, at = Vector3.zero;
+            Vector3 dir = _head.forward, at = Vector3.zero;
             bool boom = Physics.SphereCast(HeadPosition - dir * 0.2f, 0.16f, dir, out hit, 0.65f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
             if (boom) at = hit.point;
+            // Your belly ran into something your nose didn't: that counts too.
+            else if (_jetFor > 0.6f && speed < 2f) { boom = true; at = BodyPosition + dir * 0.5f; }
             else foreach (var c in Physics.OverlapSphere(HeadPosition + dir * 0.4f, 0.4f, Layers.ActorMask, QueryTriggerInteraction.Collide))
             {
                 int id = ToolBelt.TargetOf(c);
@@ -441,8 +443,9 @@ namespace Boscis
             {
                 Body.useGravity = false;
                 bool jet = Using(Core.Ability.Jet);
+                float real = Body.linearVelocity.magnitude; // what's left of it after the last bump
                 Body.linearVelocity = Vector3.MoveTowards(Body.linearVelocity, thrust, (jet ? 90f : 34f) * Time.fixedDeltaTime);
-                if (jet) JetHits(thrust);
+                if (jet) JetHits(real);
                 return;
             }
             bool fly = Mods.Fly || Dead || Flying;

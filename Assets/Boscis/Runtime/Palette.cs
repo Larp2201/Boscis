@@ -77,6 +77,8 @@ namespace Boscis
             { "Wood", new Entry("#8A5A33", texture: "darkwood", tile: 1.6f) },
             { "Metal", new Entry("#8C9198", texture: "scratches", tile: 0.8f, smooth: 0.6f) },
             { "Gold", new Entry("#F2BE32", smooth: 0.8f) },
+            { "OldGold", new Entry("#B9851F", smooth: 0.75f) },
+            { "RoyalRed", new Entry("#5E0F1C", smooth: 0.35f) },
             { "Red", new Entry("#C8201E", smooth: 0.3f) },
             { "Blue", new Entry("#2B5FD9", smooth: 0.2f) },
             { "Green", new Entry("#2F9A3A", smooth: 0.2f) },

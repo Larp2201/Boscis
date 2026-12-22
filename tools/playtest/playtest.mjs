@@ -123,7 +123,7 @@ await part('pc', async () => {
   await p.shot('hub');
   for (const [n, at] of [['lobby', '0,0,8.6,0'], ['rules', '7.7,0,12.6,0'], ['computer', '-7.6,0,12.4,342'], ['monkey', '0,0,-7,180'], ['lounge', '-7,0,-1,255'], ['track', '-9,0,-11,180'], ['bars', '9,0,-11.5,180'], ['mirror', '-11,0,8,270'],
     ['overview', '-14,0,-12,50'], ['shop-front', '6,0,-5,90'], ['shop', '17.5,0,-5,90'], ['shop-hats', '28.6,0,-3,90'], ['shop-masks', '29,0,-10.2,90'], ['shop-tools', '28,0,-2.6,0'], ['shop-monsters', '26.8,0,-8,180'], ['shop-abilities', '20.4,0,-9,180'],
-    ['admin-door', '11.5,0,12,90'], ['admin', '17.4,0,10.5,90'], ['vat', '22.2,0,11.4,25'], ['suit', '21.4,0,10,135']]) {
+    ['admin-door', '11.5,0,12,90'], ['admin', '17.4,0,10.5,90'], ['vat', '22.2,0,11.4,25'], ['suit', '21.4,0,10,135'], ['first-players', '21.3,0,8.4,180']]) {
     await p.send('DevTeleport', at); await p.rest(1200); await p.shot('hub-' + n);
   }
   await p.send('DevTeleport', '0,0,-4,0'); await p.rest(800);
@@ -267,6 +267,7 @@ await part('sandbox', async () => {
     await p.shot('got-out');
   }
   // Every gun in your hand.
+  await p.send('DevTeleport', '0,0,14,0'); await p.rest(700);
   for (let g = 1; g <= 7; g++) { await p.send('DevGun', g); await p.rest(700); await p.shot('hold-' + g); }
   // Every ability.
   await p.send('DevSelfRip', 0);

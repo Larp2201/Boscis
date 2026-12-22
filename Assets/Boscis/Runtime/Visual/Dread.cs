@@ -37,17 +37,19 @@ namespace Boscis
             if (!Save.Gore) return false;
             RaycastHit hit;
             Vector3 f = Flat(G.Player.Camera.transform.forward);
-            for (int i = 0; i < 14; i++)
+            string words = Words[Random.Range(0, Words.Length)];
+            float half = words.Length * 0.115f + 0.1f;
+            for (int i = 0; i < 24; i++)
             {
                 Vector3 way = Quaternion.Euler(Random.Range(-6f, 4f), Random.Range(-75f, 75f), 0) * f;
                 if (!Physics.Raycast(me, way, out hit, 9f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || hit.distance < 1.4f || Mathf.Abs(hit.normal.y) > 0.1f) continue;
                 // Flat and wide enough for the words?
                 Vector3 side = Vector3.Cross(Vector3.up, hit.normal).normalized;
                 RaycastHit a, b;
-                if (!Physics.Raycast(hit.point + side * 0.8f + hit.normal * 0.3f, -hit.normal, out a, 0.36f, Layers.WorldMask) || !Physics.Raycast(hit.point - side * 0.8f + hit.normal * 0.3f, -hit.normal, out b, 0.36f, Layers.WorldMask)
-                    || Mathf.Abs(a.distance - b.distance) > 0.02f) continue;
+                if (!Physics.Raycast(hit.point + side * half + hit.normal * 0.3f, -hit.normal, out a, 0.36f, Layers.WorldMask) || !Physics.Raycast(hit.point - side * half + hit.normal * 0.3f, -hit.normal, out b, 0.36f, Layers.WorldMask)
+                    || Mathf.Abs(a.distance - b.distance) > 0.02f || Physics.CheckBox(hit.point + hit.normal * 0.3f, new Vector3(half, 0.2f, 0.2f), Quaternion.LookRotation(-hit.normal), Layers.WorldMask)) continue;
                 var red = new Color(0.42f, 0.02f, 0.03f);
-                var t = Make.Text(GameMap.Loose, Words[Random.Range(0, Words.Length)], Vector3.zero, 0.34f, red);
+                var t = Make.Text(GameMap.Loose, words, Vector3.zero, 0.34f, red);
                 t.fontStyle = FontStyle.Bold;
                 t.transform.position = hit.point + hit.normal * 0.02f;
                 t.transform.rotation = Quaternion.LookRotation(-hit.normal) * Quaternion.Euler(0, 0, Random.Range(-7f, 7f));
@@ -55,7 +57,7 @@ namespace Boscis
                 {
                     // It's still running down.
                     float len = Random.Range(0.12f, 0.5f);
-                    var run = Make.Box(t.transform, "Run", new Vector3(Random.Range(-0.7f, 0.7f), -0.1f - len * 0.5f, 0.005f), new Vector3(Random.Range(0.012f, 0.026f), len, 0.004f), "Blood", 0f, false, 0f);
+                    var run = Make.Box(t.transform, "Run", new Vector3(Random.Range(-half, half) * 0.85f, -0.1f - len * 0.5f, 0.005f), new Vector3(Random.Range(0.012f, 0.026f), len, 0.004f), "Blood", 0f, false, 0f);
                     run.transform.rotation = Quaternion.LookRotation(-hit.normal);
                 }
                 Destroy(t.gameObject, 45f);

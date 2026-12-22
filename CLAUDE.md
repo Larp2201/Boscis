@@ -17,8 +17,8 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - 3D models come from `tools/blender/make_characters.py and make_props.py` (Blender bpy) and are committed as FBX in `Assets/Boscis/Resources/Models`.
   Model parts are named `<Material>_<Part>`; moving parts have pivots at their joints.
 - Textures: `tools/textures/make_textures.py` (real ones, CC0) → `Resources/Textures`; which material uses which: `Runtime/Palette.cs`.
-- Sounds: `tools/sounds/make_sounds.py` (real recordings, CC0) → `Resources/Sfx/<name>/*.ogg` (a random one plays each time), loops as plain samples in
-  `Sfx/Loops`. Names and the made-up fallback: `Runtime/Visual/Sfx.cs`. Everything borrowed is in `CREDITS.md`: only take CC0.
+- Sounds: `tools/sounds/make_sounds.py` (real recordings, CC0) → `Resources/Sfx/<name>/*.bytes` (a random one plays each time), loops in `Sfx/Loops`.
+  They're packed by the script and unpacked by `Sfx.cs`, not by Unity: some browsers can't open what Unity makes of sounds. Names and the made-up fallback: `Runtime/Visual/Sfx.cs`. Everything borrowed is in `CREDITS.md`: only take CC0.
 - Speed: `Runtime/World/Stills.cs` melts everything that never moves into big pieces when a map is built and paints the lamps' light into them;
   `Runtime/Visual/Pace.cs` turns details up and down to keep the frame rate (setting on the watch: AUTO / FAST / PRETTY, and an FPS counter).
   Something on a map that must move or be switched on and off can't be a plain still: see how `Stills.Merge` picks them.

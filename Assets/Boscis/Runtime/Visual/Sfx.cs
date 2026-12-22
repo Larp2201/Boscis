@@ -129,31 +129,52 @@ namespace Boscis
             AudioClip[] c;
             if (!Bank.TryGetValue(name, out c) || c.Length == 0 || c[0] == null)
             {
-                c = Resources.LoadAll<AudioClip>("Sfx/" + name);
-                if (c.Length == 0) c = new[] { Tone(name, len, f) };
+                var raw = Resources.LoadAll<TextAsset>("Sfx/" + name);
+                c = new AudioClip[Mathf.Max(1, raw.Length)];
+                for (int i = 0; i < raw.Length; i++) c[i] = Unpack(name, raw[i]);
+                if (raw.Length == 0) c[0] = Tone(name, len, f);
                 Bank[name] = c;
             }
             return c[c.Length == 1 ? 0 : Random.Range(0, c.Length)];
         }
 
-        const int LoopRate = 22050;
+        static readonly int[] Steps = { 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+            1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767 };
+        static readonly int[] StepMove = { -1, -1, -1, -1, 2, 4, 6, 8 };
+
+        /// <summary>
+        /// Recordings are packed four bits a sample (IMA ADPCM, by tools/sounds/make_sounds.py) and unpacked here. Unity's own packing for browsers
+        /// is AAC: some browsers can't open that at all, and it leaves a gap every time a loop comes round.
+        /// </summary>
+        static AudioClip Unpack(string name, TextAsset raw)
+        {
+            var b = raw.bytes;
+            int rate = System.BitConverter.ToInt32(b, 0), n = System.BitConverter.ToInt32(b, 4), at = 0, step = 0;
+            var wave = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                int code = (i & 1) == 0 ? b[8 + (i >> 1)] & 15 : b[8 + (i >> 1)] >> 4, s = Steps[step];
+                int d = s >> 3;
+                if ((code & 4) != 0) d += s;
+                if ((code & 2) != 0) d += s >> 1;
+                if ((code & 1) != 0) d += s >> 2;
+                at = Mathf.Clamp((code & 8) != 0 ? at - d : at + d, -32768, 32767);
+                step = Mathf.Clamp(step + StepMove[code & 7], 0, 88);
+                wave[i] = at / 32768f;
+            }
+            var clip = AudioClip.Create(name, n, 1, rate, false);
+            clip.SetData(wave, 0);
+            Resources.UnloadAsset(raw);
+            return clip;
+        }
+
         /// <summary>Like Get, with the end faded into the start.</summary>
         static AudioClip Loop(string name, float len, Wave f)
         {
             AudioClip[] c;
             if (Bank.TryGetValue(name, out c) && c.Length > 0 && c[0] != null) return c[0];
-            // Loops are kept as plain samples: a compressed one leaves a little gap every time it comes round in a browser.
             var raw = Resources.Load<TextAsset>("Sfx/Loops/" + name);
-            if (raw != null)
-            {
-                var b = raw.bytes;
-                var wave = new float[b.Length / 2];
-                for (int i = 0; i < wave.Length; i++) wave[i] = (short)(b[i * 2] | b[i * 2 + 1] << 8) / 32768f;
-                var real = AudioClip.Create(name, wave.Length, 1, LoopRate, false);
-                real.SetData(wave, 0);
-                c = new[] { real };
-                Resources.UnloadAsset(raw);
-            }
+            if (raw != null) c = new[] { Unpack(name, raw) };
             else
             {
                 int n = Mathf.CeilToInt(len * Rate), over = Mathf.Min(n / 3, Rate / 2);

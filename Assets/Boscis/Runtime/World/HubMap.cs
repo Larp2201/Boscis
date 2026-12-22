@@ -300,15 +300,77 @@ namespace Boscis
             NoNav(Box("AdminRoof", new Vector3(x0, h, z0 - 0.2f), new Vector3(x1 + 0.2f, h + 0.3f, z1 + 0.2f), "HullDark"));
             Sign("STAFF ONLY", new Vector3(x0 - 0.2f, 2.9f, 11.5f), -90f, 0.3f, new Color(1f, 0.35f, 0.3f));
             LightPanel(new Vector3(21f, h - 0.05f, 11.2f), new Vector3(4f, 0.06f, 0.4f), new Color(1f, 0.6f, 0.55f), true, 11f, 1.3f);
-            foreach (float z in new[] { z0 + 0.18f, z1 - 0.18f }) Deco("AdminStripe", new Vector3(21f, 3.5f, z), new Vector3(9.6f, 0.08f, 0.05f), "NeonPink");
+            foreach (float z in new[] { z0 + 0.18f, z1 - 0.18f }) Deco("AdminStripe", new Vector3(21f, 3.85f, z), new Vector3(9.6f, 0.08f, 0.05f), "NeonPink");
             Server(new Vector3(18.6f, 0, 6.2f), 0f);
             Server(new Vector3(19.2f, 0, 16.4f), 180f);
             // Two glass tubes: what's in there you can't get anywhere else (HubBoards fills them).
             VatSpot = new Pose(new Vector3(23.9f, 0, 14.9f), Quaternion.Euler(0, 205f, 0));
             SuitSpot = new Pose(new Vector3(24.3f, 0, 7.2f), Quaternion.Euler(0, -45f, 0));
+            FirstPlayers(new Vector3(21.3f, 2.05f, z0 + 0.19f));
             BoardSpots["mods"] = new Pose(new Vector3(25.72f, 1.6f, 10.7f), Quaternion.Euler(0, -90f, 0));
             BoardSpots["keypad"] = new Pose(new Vector3(x0 - 0.18f, 1.25f, 13.4f), Quaternion.Euler(0, -90f, 0));
             BoardSpots["labdoor"] = new Pose(new Vector3(x0, 1.25f, 11.5f), Quaternion.Euler(0, -90f, 0));
+        }
+
+        /// <summary>The first players, side by side in gold, on the south wall of the secret room.</summary>
+        void FirstPlayers(Vector3 at)
+        {
+            var one = Resources.Load<Texture2D>("Photos/first-1");
+            var two = Resources.Load<Texture2D>("Photos/first-2");
+            if (one == null || two == null) return;
+            const float w = 1.14f, h = 1.52f, gap = 0.16f;
+            float W = w * 2f + gap, x = W * 0.5f, y = h * 0.5f;
+            Deco("FrameBack", at + new Vector3(0, 0, -0.02f), new Vector3(W + 0.3f, h + 0.3f, 0.06f), "RoyalRed");
+            // Three steps of gold, each one further out and further back.
+            for (int i = 0; i < 3; i++)
+            {
+                float o = 0.07f + i * 0.085f, d = 0.15f - i * 0.035f;
+                foreach (int s in new[] { -1, 1 })
+                {
+                    Deco("Frame", at + new Vector3(0, s * (y + o), d * 0.5f), new Vector3(W + o * 2f + 0.09f, 0.09f, d), i == 1 ? "OldGold" : "Gold");
+                    Deco("Frame", at + new Vector3(s * (x + o), 0, d * 0.5f), new Vector3(0.09f, h + o * 2f - 0.09f, d), i == 1 ? "OldGold" : "Gold");
+                }
+            }
+            Deco("FrameMiddle", at + new Vector3(0, 0, 0.05f), new Vector3(gap - 0.04f, h, 0.1f), "Gold");
+            foreach (int sx in new[] { -1, 1 })
+                foreach (int sy in new[] { -1, 1 })
+                {
+                    // Curls on the corners.
+                    Vector3 c = at + new Vector3(sx * (x + 0.17f), sy * (y + 0.17f), 0.1f);
+                    Make.Shape(PrimitiveType.Sphere, Geo, "Curl", c, new Vector3(0.36f, 0.36f, 0.16f), "Gold");
+                    Make.Shape(PrimitiveType.Sphere, Geo, "Curl", c + new Vector3(0, 0, 0.07f), new Vector3(0.18f, 0.18f, 0.12f), "RoyalRed");
+                    Make.Shape(PrimitiveType.Sphere, Geo, "Curl", c - new Vector3(sx * 0.25f, -sy * 0.03f, 0.01f), new Vector3(0.22f, 0.16f, 0.12f), "OldGold");
+                    Make.Shape(PrimitiveType.Sphere, Geo, "Curl", c - new Vector3(-sx * 0.03f, sy * 0.25f, 0.01f), new Vector3(0.16f, 0.22f, 0.12f), "OldGold");
+                }
+            // A crown on top.
+            Vector3 top = at + new Vector3(0, y + 0.3f, 0.08f);
+            Deco("Crown", top + Vector3.up * 0.05f, new Vector3(0.72f, 0.12f, 0.12f), "Gold");
+            for (int i = -2; i <= 2; i++)
+            {
+                float high = i == 0 ? 0.36f : i == 1 || i == -1 ? 0.27f : 0.21f;
+                Deco("Crown", top + new Vector3(i * 0.15f, 0.1f + high * 0.5f, 0), new Vector3(0.07f, high, 0.07f), "Gold");
+                Make.Shape(PrimitiveType.Sphere, Geo, "Jewel", top + new Vector3(i * 0.15f, 0.12f + high, 0), Vector3.one * (i == 0 ? 0.13f : 0.1f), i % 2 == 0 ? "RoyalRed" : "Gold");
+            }
+            // What it says, on a plate underneath.
+            Vector3 plate = at + new Vector3(0, -y - 0.47f, 0.03f);
+            Deco("PlateRim", plate, new Vector3(2.5f, 0.42f, 0.05f), "Gold");
+            Deco("Plate", plate + new Vector3(0, 0, 0.02f), new Vector3(2.42f, 0.34f, 0.05f), "RoyalRed");
+            Sign("First players of Boscis", plate + new Vector3(0, 0.07f, 0.055f), 0f, 0.15f, new Color(1f, 0.86f, 0.42f));
+            Sign("Braid the 2nd and Porter the 3rd", plate + new Vector3(0, -0.085f, 0.055f), 0f, 0.105f, new Color(1f, 0.95f, 0.8f));
+            Photo(one, at + new Vector3((w + gap) * 0.5f, 0, 0.03f), w, h);
+            Photo(two, at + new Vector3(-(w + gap) * 0.5f, 0, 0.03f), w, h);
+            LightPanel(at + new Vector3(0, 1.75f, 1.1f), new Vector3(1.2f, 0.05f, 0.12f), new Color(1f, 0.85f, 0.55f), true, 5f, 1.1f);
+        }
+
+        void Photo(Texture2D pic, Vector3 at, float w, float h)
+        {
+            // Not in Geo: that gets melted together, and this has its own picture. You look at it from +Z, so left is +X.
+            var q = Make.Shape(PrimitiveType.Quad, transform, "Photo", new Vector3(at.x, at.y, at.z), new Vector3(w, h, 1f), "Screen");
+            q.transform.localRotation = Quaternion.Euler(0, 180f, 0);
+            var m = new Material(Palette.Mat("Screen"));
+            m.SetTexture("_BaseMap", pic);
+            m.SetColor("_BaseColor", Color.white);
+            q.GetComponent<Renderer>().sharedMaterial = m;
         }
 
         public Pose VatSpot { get; private set; }

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Makes Assets/Boscis/Resources/Sfx/<name>/*.ogg out of recordings that anybody may use (all CC0; see CREDITS.md).
+"""Makes Assets/Boscis/Resources/Sfx/<name>/*.bytes out of recordings that anybody may use (all CC0; see CREDITS.md).
 
     python3 -I tools/sounds/make_sounds.py <folder with the unpacked packs> [names...]
 
 The folder holds: oga/<OpenGameArt pack>/..., bsb/<BigSoundBank id>.ogg, fire/<The Free Firearm Sound Library>/...
-Loops are written as plain samples (22050 a second, 16 bit) in Sfx/Loops.
+Loops go in Sfx/Loops.
 Every sound is a list of takes; the game plays a different one each time. A take is one or more layers mixed together:
 (file, options): at = seconds or "loud" (start at the loudest moment), hit = the n-th separate hit in the file, len, rate (0.5 = an
 octave lower and twice as long), gain, low/high = filter in Hz, room = echo.
@@ -192,17 +192,33 @@ LOOPS = {
     'cave': dict(name='dung/dungeon_ambient_1_0', at=1, length=14, over=2.0),
 }
 
+STEPS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+         1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767]
+MOVE = (-1, -1, -1, -1, 2, 4, 6, 8)
+
+def pack(x, rate):
+    """IMA ADPCM, four bits a sample: how fast, how many, then the samples (Sfx.Unpack reads it). Also gives back what it will sound like."""
+    want = np.clip(x * 32767, -32768, 32767).astype(int).tolist(); at = step = 0; codes = []; heard = []
+    for w in want:
+        s = STEPS[step]; d = w - at; c = 0
+        if d < 0: c = 8; d = -d
+        if d >= s: c |= 4; d -= s
+        if d >= s >> 1: c |= 2; d -= s >> 1
+        if d >= s >> 2: c |= 1
+        m = (s >> 3) + (s if c & 4 else 0) + (s >> 1 if c & 2 else 0) + (s >> 2 if c & 1 else 0)
+        at = max(-32768, min(32767, at - m if c & 8 else at + m)); step = max(0, min(88, step + MOVE[c & 7]))
+        codes.append(c); heard.append(at)
+    if len(codes) & 1: codes.append(0)
+    c = np.array(codes, 'u1'); return np.array([rate, len(want)], '<i4').tobytes() + (c[0::2] | c[1::2] << 4).tobytes(), np.array(heard) / 32768
+
 def save(name, takes):
     d = os.path.join(OUT, name); os.makedirs(d, exist_ok=True)
-    for f in os.listdir(d):
-        if f.endswith('.ogg'): os.remove(os.path.join(d, f))
-    size = 0
+    for f in os.listdir(d): os.remove(os.path.join(d, f))
+    size = 0; off = []
     for i, x in enumerate(takes):
-        p = os.path.join(d, '%s_%d.ogg' % (name, i + 1))
-        with sf.SoundFile(p, 'w', RATE, 1, format='OGG', subtype='VORBIS') as f:
-            for k in range(0, len(x), 8192): f.write(x[k:k + 8192])     # libsndfile trips over long pieces
-        size += os.path.getsize(p)
-    print('%-14s %d takes  %s s  %d kB' % (name, len(takes), '/'.join('%.1f' % (len(x) / RATE) for x in takes), size / 1024))
+        b, y = pack(x, RATE); size += len(b); off.append(10 * np.log10((x * x).mean() / (((x - y) ** 2).mean() + 1e-12)))
+        with open(os.path.join(d, '%s_%d.bytes' % (name, i + 1)), 'wb') as f: f.write(b)
+    print('%-14s %d takes  %s s  %d kB  noise -%d dB' % (name, len(takes), '/'.join('%.1f' % (len(x) / RATE) for x in takes), size / 1024, min(off)))
 
 want = sys.argv[2:]
 for n, takes in SOUNDS.items():
@@ -212,5 +228,5 @@ for n, o in LOOPS.items():
     if want and n not in want: continue
     y = signal.resample_poly(np.tile(loop(**o), 3), 441, 640); n3 = len(y) // 3; y = y[n3:n3 * 2]      # 22050 a second, still going round
     os.makedirs(os.path.join(OUT, 'Loops'), exist_ok=True)
-    with open(os.path.join(OUT, 'Loops', n + '.bytes'), 'wb') as f: f.write((np.clip(y, -1, 1) * 32767).astype('<i2').tobytes())
-    print('%-14s loop  %.1f s  %d kB' % (n, len(y) / 22050, len(y) * 2 / 1024))
+    with open(os.path.join(OUT, 'Loops', n + '.bytes'), 'wb') as f: f.write(pack(y, 22050)[0])
+    print('%-14s loop  %.1f s  %d kB' % (n, len(y) / 22050, len(y) / 2048))

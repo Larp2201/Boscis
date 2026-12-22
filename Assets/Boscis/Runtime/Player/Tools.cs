@@ -22,6 +22,7 @@ namespace Boscis
             get
             {
                 if (_rig.Using(Ability.BananaGun)) return ToolKind.Weapon;
+                if (_rig.Using(Ability.IronBoscis) || _rig.Using(Ability.Jet)) return ToolKind.Hands; // put away until you land
                 switch (Slots.Held.Kind)
                 {
                     case PocketKind.Gun: return ToolKind.Weapon;
