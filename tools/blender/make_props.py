@@ -512,8 +512,9 @@ def Buggy():
     trim = [box((0, -2.08, .44), (1.74, .12, .15), bevel=.05), box((0, 2.06, .44), (1.74, .12, .15), bevel=.05), box((0, -2.075, .64), (.9, .05, .13), bevel=.01), box((0, .30, .40), (1.56, 2.2, .09), bevel=.01), box((0, 0, .36), (1.2, 3.7, .10), bevel=.02), box((0, -.66, .84), (1.52, .20, .20), bevel=.05), cyl((.38, -.60, .84), (.38, -.44, .95), .022, seg=8)]
     seat = [x for sx in (.39, -.39) for y in (.10, 1.0) for x in (box((sx, y, .52), (.52, .50, .16), bevel=.05), box((sx, y + .26, .80), (.50, .13, .50), (-10, 0, 0), .05))]
     glass = slab([(-.735, .90), (-.715, .90), (-.425, 1.385), (-.445, 1.385)], .73)
-    st = join([ring((0, 0, 0), .155, .017, a=28, b=8), cyl((0, 0, -.02), (0, 0, .012), .045, seg=16, bevel=.004), box((0, 0, 0), (.29, .03, .012), bevel=.003), box((0, -.07, 0), (.03, .14, .012), bevel=.003)], "Black_Steer")
-    st.data.transform(Matrix.Translation(V((.38, -.42, .965))) @ Matrix.Rotation(math.radians(62), 4, "X")); pivot(st, (.38, -.42, .965))
+    st = join([ring((0, 0, 0), .155, .017, a=28, b=8), cyl((0, 0, -.012), (0, 0, .02), .045, seg=16, bevel=.004), box((0, 0, 0), (.29, .03, .012), bevel=.003), box((0, -.07, 0), (.03, .14, .012), bevel=.003)], "Black_Steer")
+    # Leans away from the driver at the top. Car.cs spins it around WheelAxis: it has to be exactly this lean, or it wobbles.
+    st.data.transform(Matrix.Translation(V((.38, -.42, .965))) @ Matrix.Rotation(math.radians(-62), 4, "X") @ Matrix.Rotation(math.pi, 4, "Z")); pivot(st, (.38, -.42, .965))
     parts = [body, join(roll, "Gunmetal_Bars"), join(trim, "Black_Trim"), join(seat, "Leather_Seats"), join([glass], "Glass_Screen"), st,
              join(both(ball((.66, -2.05, .66), (.15, .06, .095), sub=2)), "Light_Head"), join(both(box((.66, 2.035, .70), (.30, .05, .11), bevel=.015)), "Red_Tail")]
     for n, sx, y in (("FL", 1, -1.3), ("FR", -1, -1.3), ("BL", 1, 1.3), ("BR", -1, 1.3)):
