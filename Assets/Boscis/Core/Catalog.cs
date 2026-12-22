@@ -7,7 +7,7 @@ namespace Boscis.Core
     public enum GameMode
     {
         BotIsMonster, BeTheMonster, Sandbox, PvP, PvE, DontSplash,
-        RussianRoulette, ChessBattle, Infection, HideAndSeek, KingOfTheHill, Story
+        RussianRoulette, ChessBattle, Infection, HideAndSeek, KingOfTheHill, Story, Blackout
     }
 
     public sealed class ModeInfo
@@ -31,6 +31,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.Story, "Story", "Do every objective, then escape."),
             new ModeInfo(GameMode.BotIsMonster, "Bot is Monster", "A monster hunts everyone. Last 2 minutes to win."),
             new ModeInfo(GameMode.BeTheMonster, "Be the Monster", "One of you is the monster. Catch every monkey."),
+            new ModeInfo(GameMode.Blackout, "Blackout", "The power's out and something's in here. Find the fuses."),
             new ModeInfo(GameMode.Infection, "Infection", "Get touched and you turn. Last clean monkey wins."),
             new ModeInfo(GameMode.PvP, "PvP", "Guns, abilities and finishers. First to 10."),
             new ModeInfo(GameMode.PvE, "PvE Waves", "Everyone against 6 waves of monsters."),
@@ -43,6 +44,13 @@ namespace Boscis.Core
         };
 
         public static ModeInfo Get(GameMode mode) => All.First(m => m.Mode == mode);
+
+        /// <summary>Up to <paramref name="count"/> random modes a public room can play on this map.</summary>
+        public static List<ModeInfo> CandidatesFor(string map, Random rng, int count = 4)
+        {
+            var info = MapCatalog.Get(map);
+            return All.Where(m => m.Playable && m.AllowedInPublic && m.Mode != GameMode.Story && info.Fits(m.Mode)).OrderBy(_ => rng.Next()).Take(count).ToList();
+        }
     }
 
     public sealed class MapInfo
@@ -80,7 +88,7 @@ namespace Boscis.Core
         static readonly GameMode[] Tall =
         {
             GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.Infection, GameMode.PvP, GameMode.PvE,
-            GameMode.HideAndSeek, GameMode.KingOfTheHill, GameMode.DontSplash,
+            GameMode.HideAndSeek, GameMode.KingOfTheHill, GameMode.DontSplash, GameMode.Blackout,
         };
 
         public static readonly IReadOnlyList<MapInfo> All = new[]
@@ -120,43 +128,72 @@ namespace Boscis.Core
             }
             return pool.Take(count).ToList();
         }
+
+        /// <summary>
+        /// The maps a public room votes between. At most one of them only has a single mode (the chess board, the saloon),
+        /// or the vote for a mode would often have nothing to choose.
+        /// </summary>
+        public static List<MapInfo> VoteMaps(Random rng, int count = 4)
+        {
+            Func<MapInfo, int> modes = m => ModeCatalog.All.Count(x => x.AllowedInPublic && x.Mode != GameMode.Story && m.Fits(x.Mode));
+            var pool = All.Where(m => m.Built && m.Id != "hub" && modes(m) > 0).OrderBy(_ => rng.Next()).ToList();
+            var special = pool.Where(m => modes(m) == 1).Take(1).ToList();
+            var list = pool.Where(m => modes(m) > 1).Take(count).ToList();
+            if (special.Count > 0 && list.Count == count && rng.Next(2) == 0) list[rng.Next(count)] = special[0];
+            return list;
+        }
     }
 
-    public enum MonsterKind { Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow }
+    public enum MonsterKind { Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra }
 
     public sealed class MonsterInfo
     {
         public MonsterKind Kind { get; }
         public string Name { get; }
         public string Tip { get; }
+        /// <summary>What only this one can do: its name, and how to use it when you play it.</summary>
+        public string Perk { get; }
+        public string PerkTip { get; }
+        /// <summary>Seconds before a player can use it again; 0 = it just works all the time.</summary>
+        public float PerkWait { get; }
         public float Speed { get; }
         public float Reach { get; }
         public int Hp { get; }
-        public MonsterInfo(MonsterKind kind, string name, float speed, float reach, int hp, string tip)
-        { Kind = kind; Name = name; Speed = speed; Reach = reach; Hp = hp; Tip = tip; }
+        public MonsterInfo(MonsterKind kind, string name, float speed, float reach, int hp, string tip, string perk, string perkTip, float perkWait = 0f)
+        { Kind = kind; Name = name; Speed = speed; Reach = reach; Hp = hp; Tip = tip; Perk = perk; PerkTip = perkTip; PerkWait = perkWait; }
     }
 
     public static class Monsters
     {
         public static readonly IReadOnlyList<MonsterInfo> All = new[]
         {
-            new MonsterInfo(MonsterKind.Brute, "Brute", 3.2f, 1.35f, 220, "Big arms, long reach."),
-            new MonsterInfo(MonsterKind.Crawler, "Crawler", 4.6f, 1.05f, 120, "Fast and low."),
-            new MonsterInfo(MonsterKind.Statue, "Statue", 7f, 1.1f, 260, "Only moves when nobody looks at it."),
-            new MonsterInfo(MonsterKind.Mimic, "Mimic", 3.7f, 1.0f, 120, "Looks just like one of you."),
-            new MonsterInfo(MonsterKind.Wilt, "Wilt", 2.6f, 1.2f, 160, "Pulls you in with a vine."),
-            new MonsterInfo(MonsterKind.OreGolem, "Ore Golem", 2.8f, 1.5f, 320, "Slow. Wakes up when you mine near it."),
-            new MonsterInfo(MonsterKind.Swarm, "Swarm", 4.2f, 0.9f, 60, "Flies. Can't be blocked by stairs or ledges."),
-            new MonsterInfo(MonsterKind.BunBun, "Bun-Bun", 3.0f, 0f, 9999, "So cute! Nothing can go wrong."),
-            new MonsterInfo(MonsterKind.Hollow, "The Hollow", 5.0f, 1.9f, 300, "It came out of the bunny."),
+            new MonsterInfo(MonsterKind.Brute, "Brute", 3.2f, 1.75f, 220, "Huge arms, long reach.", "Long arms", "Your arms reach twice as far. Smash the ground to knock everybody over", 8f),
+            new MonsterInfo(MonsterKind.Crawler, "Crawler", 4.6f, 1.05f, 120, "Fast and low. It jumps at you.", "Pounce", "Leap where you're looking", 4f),
+            new MonsterInfo(MonsterKind.Statue, "Statue", 7f, 1.1f, 260, "Only moves when nobody looks at it.", "Unseen", "The longer nobody looks at you, the faster you get"),
+            new MonsterInfo(MonsterKind.Mimic, "Mimic", 3.7f, 1.0f, 120, "Looks just like one of you.", "Steal a face", "Turn into a copy of the nearest monkey", 6f),
+            new MonsterInfo(MonsterKind.Wilt, "Wilt", 2.6f, 1.2f, 160, "Pulls you in with a vine.", "Vine", "Throw a vine at a monkey and pull it in", 5f),
+            new MonsterInfo(MonsterKind.OreGolem, "Ore Golem", 2.8f, 1.5f, 480, "Slow, and hard as rock. Mining wakes it.", "Boulder", "Throw a boulder. Shots only half hurt you", 5f),
+            new MonsterInfo(MonsterKind.Swarm, "Swarm", 4.2f, 0.9f, 60, "Flies. Can't be blocked by stairs or ledges.", "Frenzy", "You always fly. Go twice as fast for 3 seconds", 9f),
+            new MonsterInfo(MonsterKind.BunBun, "Bun-Bun", 3.0f, 0f, 9999, "So cute! Nothing can go wrong.", "Hide, then hatch", "Small and harmless... until you let The Hollow out"),
+            new MonsterInfo(MonsterKind.Hollow, "The Hollow", 5.0f, 1.9f, 300, "It came out of the bunny.", "Scream", "Everybody near you slows down and their lights go out", 12f),
+            new MonsterInfo(MonsterKind.Gnash, "Gnash", 4.4f, 1.3f, 280, "It has no eyes. Stand still and stay quiet.", "Echo", "You hear where everybody is, right through walls", 7f),
+            new MonsterInfo(MonsterKind.Umbra, "Umbra", 3.4f, 1.6f, 400, "Black fog full of hands. Light hardly works in it.", "Darkness", "You leave a trail of dark that never ends. Swallow the light around you", 10f),
         };
         public static MonsterInfo Get(MonsterKind k) => All.First(m => m.Kind == k);
         /// <summary>Monsters you can pick in Be the Monster (The Hollow only comes out of Bun-Bun).</summary>
         public static readonly MonsterKind[] Pickable =
         {
             MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Statue, MonsterKind.Mimic,
-            MonsterKind.Wilt, MonsterKind.OreGolem, MonsterKind.Swarm, MonsterKind.BunBun,
+            MonsterKind.Wilt, MonsterKind.OreGolem, MonsterKind.Swarm, MonsterKind.BunBun, MonsterKind.Gnash, MonsterKind.Umbra,
         };
+        public static MonsterKind Clamp(int kind) => kind >= 0 && kind < All.Count ? (MonsterKind)kind : MonsterKind.Brute;
+
+        /// <summary>Who comes out when the lights go off.</summary>
+        public static MonsterKind ForBlackout(Random rng)
+        {
+            var list = new[] { MonsterKind.Gnash, MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Hollow };
+            return list[rng.Next(list.Length)];
+        }
 
         /// <summary>The bot monster a map uses when nobody picks one.</summary>
         public static MonsterKind DefaultFor(string map, Random rng)

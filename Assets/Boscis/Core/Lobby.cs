@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Boscis.Core
+{
+    /// <summary>What a room agreed on before a round. In a public room everybody votes; in your own room the host decides.</summary>
+    [Flags]
+    public enum LobbyRules : byte { None = 0, Bots = 1, Torches = 2, All = Bots | Torches }
+
+    /// <summary>
+    /// The two yes/no votes on the settings board: bots, and head torches. The most votes win, and until somebody
+    /// votes (or when it's a tie) things are on.
+    /// </summary>
+    public sealed class RuleVote
+    {
+        public static readonly LobbyRules[] Rules = { LobbyRules.Bots, LobbyRules.Torches };
+        readonly Dictionary<string, bool>[] _votes = { new Dictionary<string, bool>(), new Dictionary<string, bool>() };
+
+        public bool Cast(string voter, int rule, bool yes)
+        {
+            if (rule < 0 || rule >= _votes.Length) return false;
+            _votes[rule][voter] = yes;
+            return true;
+        }
+
+        public void Forget(string voter) { foreach (var v in _votes) v.Remove(voter); }
+        public int Count(int rule, bool yes) => _votes[rule].Values.Count(v => v == yes);
+
+        public LobbyRules Result
+        {
+            get
+            {
+                var r = LobbyRules.None;
+                for (int i = 0; i < Rules.Length; i++) if (Count(i, true) >= Count(i, false)) r |= Rules[i];
+                return r;
+            }
+        }
+
+        /// <summary>For everybody's board: "bots yes,bots no,torch yes,torch no".</summary>
+        public string Text => string.Join(",", Enumerable.Range(0, Rules.Length).SelectMany(i => new[] { Count(i, true).ToString(), Count(i, false).ToString() }).ToArray());
+
+        /// <summary>One number out of <see cref="Text"/>.</summary>
+        public static int Read(string text, int rule, bool yes)
+        {
+            var p = (text ?? "").Split(',');
+            int i = rule * 2 + (yes ? 0 : 1), n;
+            return i < p.Length && int.TryParse(p[i], out n) ? n : 0;
+        }
+    }
+
+    /// <summary>
+    /// A public room between rounds: twenty seconds to vote for one of four maps, then twenty for one of four modes that suit it.
+    /// </summary>
+    public sealed class LobbyVote
+    {
+        public const float Seconds = 20f;
+        readonly Random _rng;
+        public MapVote Vote { get; private set; }
+        /// <summary>1 = voting for a map, 2 = for a mode, 3 = decided.</summary>
+        public int Stage { get; private set; }
+        public float Left { get; private set; }
+        public string Map { get; private set; }
+        public GameMode Mode { get; private set; }
+
+        public LobbyVote(Random rng)
+        {
+            _rng = rng;
+            Stage = 1;
+            Left = Seconds;
+            Vote = new MapVote(MapCatalog.VoteMaps(rng).Select(m => m.Id).ToList(), rng);
+        }
+
+        public bool Cast(string voter, string choice) => Stage < 3 && Vote.Cast(voter, choice);
+
+        /// <summary>Returns true when it moved on to the next vote, or is done.</summary>
+        public bool Tick(float dt)
+        {
+            if (Stage >= 3) return false;
+            Left -= dt;
+            if (Left > 0f) return false;
+            if (Stage == 1)
+            {
+                Map = Vote.Winner();
+                var modes = ModeCatalog.CandidatesFor(Map, _rng);
+                if (modes.Count == 1) { Mode = modes[0].Mode; Stage = 3; return true; } // the chess board only plays chess
+                Vote = new MapVote(modes.Select(m => m.Mode.ToString()).ToList(), _rng);
+                Stage = 2;
+                Left = Seconds;
+                return true;
+            }
+            Mode = (GameMode)Enum.Parse(typeof(GameMode), Vote.Winner());
+            Stage = 3;
+            return true;
+        }
+    }
+
+    /// <summary>A flashlight battery: it runs down while it's on and slowly comes back while it's off.</summary>
+    public sealed class TorchBattery
+    {
+        public const float Lasts = 90f, Charge = 0.4f;
+        public float Left { get; private set; } = 1f;
+        public bool On { get; private set; }
+        public bool Toggle() { On = !On && Left > 0.04f; return On; }
+        public void Off() => On = false;
+        public void Refill() => Left = 1f;
+        /// <summary>1 = bright; flickers and fades near the end. <paramref name="drain"/>: how fast it runs down (0 = never).</summary>
+        public void Tick(float dt, float drain = 1f)
+        {
+            Left = Math.Max(0f, Math.Min(1f, Left + (On ? -drain : Charge) * dt / Lasts));
+            if (Left <= 0f) On = false;
+        }
+        public float Brightness => !On ? 0f : Left > 0.2f ? 1f : 0.35f + 0.65f * Left / 0.2f;
+    }
+
+    /// <summary>The Statue: faster and faster while nobody looks.</summary>
+    public static class StatueRules
+    {
+        public static float Speed(float unseenSeconds) => 1f + Math.Min(1f, Math.Max(0f, unseenSeconds) / 6f) * 0.8f;
+    }
+}

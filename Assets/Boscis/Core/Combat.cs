@@ -44,14 +44,28 @@ namespace Boscis.Core
         }
     }
 
-    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength }
+    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength, Jet, Ghost, Shockwave, IronBoscis }
 
     public static class Abilities
     {
-        public static readonly Ability[] All = { Ability.BananaGun, Ability.Parry, Ability.SuperSpeed, Ability.SuperStrength };
+        public static readonly Ability[] All = { Ability.BananaGun, Ability.Parry, Ability.SuperSpeed, Ability.SuperStrength, Ability.Jet, Ability.Ghost, Ability.Shockwave, Ability.IronBoscis };
+        public static Ability Clamp(int a) => a >= 0 && a < All.Length ? (Ability)a : Ability.BananaGun;
+        /// <summary>How long a monster stands there twitching after a laser hit.</summary>
+        public const float LaserStun = 5f;
 
-        public static float Duration(Ability a) => a == Ability.Parry ? 0.8f : a == Ability.BananaGun ? 6f : 4f;
-        public static float Cooldown(Ability a) => a == Ability.Parry ? 4f : 14f;
+        public static float Duration(Ability a)
+        {
+            switch (a)
+            {
+                case Ability.Parry: return 0.8f;
+                case Ability.BananaGun: return 6f;
+                case Ability.Ghost: return 5f;
+                case Ability.Shockwave: return 0.3f;
+                case Ability.IronBoscis: return 30f;
+                default: return 4f;
+            }
+        }
+        public static float Cooldown(Ability a) => a == Ability.Parry ? 4f : a == Ability.Shockwave ? 9f : a == Ability.IronBoscis ? 40f : 14f;
         public static string Name(Ability a)
         {
             switch (a)
@@ -59,6 +73,10 @@ namespace Boscis.Core
                 case Ability.BananaGun: return "Banana Gun";
                 case Ability.SuperSpeed: return "Super Speed";
                 case Ability.SuperStrength: return "Super Strength";
+                case Ability.Jet: return "Jet";
+                case Ability.Ghost: return "Ghost";
+                case Ability.Shockwave: return "Shockwave";
+                case Ability.IronBoscis: return "Iron Boscis";
                 default: return "Parry";
             }
         }

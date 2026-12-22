@@ -23,8 +23,11 @@ namespace Boscis.Core
         {
             Id = id; Name = name; Price = price; Slot = slot; VipOnly = vipOnly; Level = level; Tip = tip; Index = index;
         }
+        /// <summary>Not for sale: you have to find it (the vat in the admin room).</summary>
+        public bool Secret { get; private set; }
+        public ShopItem Hidden() { Secret = true; return this; }
         /// <summary>Everybody starts with the free things.</summary>
-        public bool Free => Price == 0;
+        public bool Free => Price == 0 && !Secret;
     }
 
     /// <summary>Everything the shop sells. Price 0 = you start with it.</summary>
@@ -57,8 +60,13 @@ namespace Boscis.Core
             new ShopItem("AbilityParry", "Parry", 120, Slot.Ability, 2, tip: "Sends the next hit straight back", index: (int)Ability.Parry),
             new ShopItem("AbilitySpeed", "Super Speed", 220, Slot.Ability, 3, tip: "4 seconds of being way too fast", index: (int)Ability.SuperSpeed),
             new ShopItem("AbilityStrength", "Super Strength", 350, Slot.Ability, 4, tip: "4 seconds of punches that send people flying", index: (int)Ability.SuperStrength),
+            new ShopItem("AbilityShockwave", "Shockwave", 300, Slot.Ability, 3, tip: "Smash the ground: everybody near you flies", index: (int)Ability.Shockwave),
+            new ShopItem("AbilityGhost", "Ghost", 450, Slot.Ability, 4, tip: "5 seconds of being almost invisible. Monsters lose you", index: (int)Ability.Ghost),
+            new ShopItem("AbilityJet", "Jet", 600, Slot.Ability, 5, tip: "A thruster out of your behind. You go where you look", index: (int)Ability.Jet),
+            new ShopItem("AbilityIron", "Iron Boscis", 0, Slot.Ability, tip: "Suit up for 30 seconds: fly, and shoot lasers that stun monsters", index: (int)Ability.IronBoscis).Hidden(),
             Beast(MonsterKind.Brute, 0, 1), Beast(MonsterKind.Crawler, 120, 1), Beast(MonsterKind.Mimic, 200, 2), Beast(MonsterKind.BunBun, 250, 2),
             Beast(MonsterKind.Wilt, 320, 3), Beast(MonsterKind.Swarm, 400, 3), Beast(MonsterKind.Statue, 550, 4), Beast(MonsterKind.OreGolem, 700, 5),
+            Beast(MonsterKind.Gnash, 850, 6), Beast(MonsterKind.Umbra, 0, 1).Hidden(),
         };
 
         static ShopItem Beast(MonsterKind k, int price, int level)
@@ -116,6 +124,9 @@ namespace Boscis.Core
         public int Monster;                      // which monster you play in Be the Monster
         public bool Shadows = true;
         public bool SnapTurn = true;
+        public bool ModMenu;                     // the MODS tab on your wrist menu
+        public int FlySpeed = 6;                 // the fly mod, metres per second
+        public float Volume = 1f;
         public bool LongArms;                    // hands reach further than your real ones
         public bool SelfRip;                     // may you tear off your own arms and nose?
         public bool Voice;                       // microphone on in rooms
@@ -153,6 +164,16 @@ namespace Boscis.Core
             if (!Has(Slot.Monster, Data.Monster)) Data.Monster = (int)MonsterKind.Brute;
             if (!Owns(Data.Pickaxe)) Data.Pickaxe = "PickWood";
             if (!Owns(Data.Bag)) Data.Bag = "BagSmall";
+        }
+
+        /// <summary>Something that isn't for sale: you found it.</summary>
+        public bool Find(string id)
+        {
+            var i = ShopCatalog.Get(id);
+            if (i == null || !i.Secret || Owns(id)) return false;
+            Data.Owned.Add(id);
+            Changed?.Invoke();
+            return true;
         }
 
         void Give(ShopItem i) { if (i != null && !i.Free && !Data.Owned.Contains(i.Id)) Data.Owned.Add(i.Id); }
@@ -228,7 +249,7 @@ namespace Boscis.Core
         public BuyResult Buy(string id)
         {
             var item = ShopCatalog.Get(id);
-            if (item == null) return BuyResult.Unknown;
+            if (item == null || item.Secret) return BuyResult.Unknown;
             if (Owns(id)) return BuyResult.AlreadyOwned;
             if (item.VipOnly && !Data.Vip) return BuyResult.VipOnly;
             if (Level < item.Level) return BuyResult.LevelTooLow;
@@ -275,6 +296,10 @@ namespace Boscis.Core
             Data.Name = Names.Clean(name, "MONKEY");
             Changed?.Invoke();
         }
+
+        /// <summary>How much red (0), green (1) or blue (2), from 1 to 10.</summary>
+        public void SetColorLevel(int channel, int level) => SetColorDigit(channel, level - 1);
+        public int ColorLevel(int channel) => (channel == 0 ? Data.R : channel == 1 ? Data.G : Data.B) + 1;
 
         public void SetColorDigit(int channel, int digit)
         {

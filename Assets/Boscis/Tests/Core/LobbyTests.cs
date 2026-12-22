@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using Boscis.Core;
+
+namespace Boscis.Tests
+{
+    public class LobbyTests
+    {
+        [Test] public void MapsThenModesTwentySecondsEach()
+        {
+            for (int seed = 0; seed < 200; seed++)
+            {
+                var v = new LobbyVote(new Random(seed));
+                Assert.AreEqual(1, v.Stage);
+                Assert.AreEqual(4, v.Vote.Candidates.Count);
+                Assert.IsFalse(v.Tick(19.9f));
+                string want = v.Vote.Candidates[seed % 4];
+                Assert.IsTrue(v.Cast("1", want));
+                Assert.IsFalse(v.Cast("2", "nonsense"));
+                Assert.IsTrue(v.Tick(0.2f));
+                Assert.AreEqual(want, v.Map);
+                if (v.Stage == 2)
+                {
+                    Assert.AreEqual(4, v.Vote.Candidates.Count, want);
+                    string mode = v.Vote.Candidates[1];
+                    v.Cast("1", mode);
+                    Assert.IsTrue(v.Tick(21f));
+                    Assert.AreEqual(mode, v.Mode.ToString());
+                }
+                Assert.AreEqual(3, v.Stage);
+                Assert.IsTrue(MapCatalog.Get(v.Map).Fits(v.Mode));
+                Assert.AreNotEqual(GameMode.Sandbox, v.Mode);
+                Assert.IsFalse(v.Tick(5f));
+            }
+        }
+
+        [Test] public void AtMostOneMapWithASingleMode()
+        {
+            bool sawSpecial = false;
+            for (int i = 0; i < 100; i++)
+            {
+                var maps = MapCatalog.VoteMaps(new Random(i)).Select(m => m.Id).ToList();
+                Assert.AreEqual(4, maps.Distinct().Count());
+                CollectionAssert.DoesNotContain(maps, "hub");
+                CollectionAssert.DoesNotContain(maps, "town");
+                int special = maps.Count(m => m == "chessboard" || m == "saloon");
+                Assert.LessOrEqual(special, 1);
+                sawSpecial |= special == 1;
+            }
+            Assert.IsTrue(sawSpecial);
+        }
+
+        [Test] public void RulesFollowTheMajorityAndStartOn()
+        {
+            var v = new RuleVote();
+            Assert.AreEqual(LobbyRules.All, v.Result);
+            v.Cast("1", 0, false);
+            Assert.AreEqual(LobbyRules.Torches, v.Result);
+            v.Cast("2", 0, true);
+            Assert.AreEqual(LobbyRules.All, v.Result, "a tie leaves it on");
+            v.Cast("3", 1, false);
+            v.Cast("3", 1, false);
+            Assert.AreEqual("1,1,0,1", v.Text);
+            Assert.AreEqual(1, RuleVote.Read(v.Text, 1, false));
+            Assert.AreEqual(0, RuleVote.Read("", 1, false));
+            Assert.AreEqual(LobbyRules.Bots, v.Result);
+            v.Forget("3");
+            Assert.AreEqual(LobbyRules.All, v.Result);
+            Assert.IsFalse(v.Cast("1", 7, true));
+        }
+
+        [Test] public void TorchRunsOutAndRecharges()
+        {
+            var t = new TorchBattery();
+            Assert.IsTrue(t.Toggle());
+            t.Tick(TorchBattery.Lasts * 0.5f);
+            Assert.AreEqual(0.5f, t.Left, 0.01f);
+            Assert.AreEqual(1f, t.Brightness);
+            t.Tick(TorchBattery.Lasts);
+            Assert.IsFalse(t.On);
+            Assert.IsFalse(t.Toggle(), "it's empty");
+            t.Tick(20f);
+            Assert.IsTrue(t.Toggle());
+            t.Tick(1f, 0f);
+            Assert.IsTrue(t.On);
+        }
+
+        [Test] public void StatueGetsFasterWhileNobodyLooks()
+        {
+            Assert.AreEqual(1f, StatueRules.Speed(0f));
+            Assert.Less(StatueRules.Speed(2f), StatueRules.Speed(4f));
+            Assert.AreEqual(1.8f, StatueRules.Speed(60f), 0.001f);
+        }
+    }
+
+    public class SecretTests
+    {
+        [Test] public void SecretThingsAreFoundNotBought()
+        {
+            var p = new Profile(new SaveData { Bananas = 99999 });
+            Assert.IsFalse(p.Has(Ability.IronBoscis));
+            Assert.IsFalse(p.Has(MonsterKind.Umbra));
+            Assert.AreEqual(BuyResult.Unknown, p.Buy("AbilityIron"));
+            Assert.IsFalse(p.Find("AbilityJet"), "that one costs money");
+            Assert.IsTrue(p.Find("AbilityIron"));
+            Assert.IsTrue(p.Has(Ability.IronBoscis));
+            Assert.IsFalse(p.Find("AbilityIron"));
+            p.UnlockAll();
+            Assert.IsTrue(p.Has(MonsterKind.Umbra));
+        }
+
+        [Test] public void EveryMonsterHasAPerk()
+        {
+            foreach (var m in Monsters.All) { Assert.IsNotEmpty(m.Perk); Assert.IsNotEmpty(m.PerkTip); }
+            Assert.AreEqual(Monsters.All.Count, Monsters.All.Select(m => m.Perk).Distinct().Count(), "each one its own");
+        }
+
+        [Test] public void ColourGoesFromOneToTen()
+        {
+            var p = new Profile(new SaveData());
+            p.SetColorLevel(0, 10); p.SetColorLevel(1, 1); p.SetColorLevel(2, 99);
+            Assert.AreEqual(9, p.Data.R); Assert.AreEqual(0, p.Data.G); Assert.AreEqual(9, p.Data.B);
+            Assert.AreEqual(10, p.ColorLevel(0)); Assert.AreEqual(1, p.ColorLevel(1));
+        }
+
+        [Test] public void RulesAndDoingTravel()
+        {
+            WorldInfo w;
+            Assert.IsTrue(NetProtocol.TryDecode(NetProtocol.Encode(new WorldInfo { Serial = 1, Map = "school", Mode = 12, Rules = 2 }), out w));
+            Assert.AreEqual(2, w.Rules);
+            RoundInfo r;
+            Assert.IsTrue(NetProtocol.TryDecode(NetProtocol.Encode(new RoundInfo { Rules = 3, Stage = 2, Votes = "1,0,0,2" }), out r));
+            Assert.AreEqual("1,0,0,2", r.Votes); Assert.AreEqual(2, r.Stage); Assert.AreEqual(3, r.Rules);
+            PlayerState s;
+            Assert.IsTrue(NetProtocol.TryDecode(NetProtocol.Encode(new PlayerState { Doing = 5, Fingers = 3, Weapon = 7 }), out s));
+            Assert.AreEqual(5, s.Doing); Assert.AreEqual(7, s.Weapon);
+        }
+    }
+}
