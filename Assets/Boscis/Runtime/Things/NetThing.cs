@@ -534,7 +534,7 @@ namespace Boscis
             RaycastHit hit;
             if (!Aimed(out hit)) return;
             var car = hit.collider.GetComponentInParent<Car>();
-            if (car != null) { car.Ask(hit.point); return; }
+            if (car != null) { if (!_rig.JustOut) car.Ask(hit.point); return; }
             int n = Physics.OverlapSphereNonAlloc(hit.point, 0.2f, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
             // With the pickaxe out you can still pick up what you mined.
             var ore = hit.collider.GetComponentInParent<OreChunk>();

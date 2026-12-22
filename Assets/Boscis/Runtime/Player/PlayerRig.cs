@@ -44,6 +44,9 @@ namespace Boscis
         /// <summary>The car you're in and your seat; the first seat drives.</summary>
         public Car Car { get; private set; }
         public bool Driving => Car != null;
+        /// <summary>Just got out: the same press of the button shouldn't put you right back in.</summary>
+        public bool JustOut => Time.time - _outAt < 0.3f;
+        float _outAt = -9f;
         int _seat;
         float _rideYaw, _wheel, _steerSent;
         Vector3 _rideHead, _steered = Vector3.one * 9f;
@@ -486,6 +489,7 @@ namespace Boscis
             if (ReferenceEquals(Car, null)) return;
             var car = Car;
             Car = null;
+            _outAt = Time.time;
             Solid(true);
             if (!stand) return;
             float yaw = _head.eulerAngles.y;
