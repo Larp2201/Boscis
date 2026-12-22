@@ -40,8 +40,15 @@ def crisp(o, angle=35):
     return o
 
 
+# Things a map has many of, or that nobody looks at up close: keep this much of their triangles.
+LIGHTER = {"LabBench": .4, "Toilet": .5, "Bench": .45, "LunchTable": .5, "Sink": .55, "Crate": .5, "Hoop": .5, "Bookcase": .55, "Boiler": .35, "Gurney": .55, "Piano": .65, "Vending": .65, "MineCart": .6, "LockersOpen": .65}
+
 def done(name, objs, paints=None, ao=0.5, dist=None, sharp=True):
     objs = flat(objs)
+    if name in LIGHTER:
+        for o in objs:
+            if len(o.data.polygons) > 60:
+                _only(o); m = o.modifiers.new("d", "DECIMATE"); m.ratio = LIGHTER[name]; bpy.ops.object.modifier_apply(modifier="d")
     if sharp:
         for o in objs:
             crisp(o)
