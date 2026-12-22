@@ -74,8 +74,32 @@ jobs:
           versioning: None
           androidExportType: androidPackage
 
-      - name: Build with Unity (second try)
+      - name: Give Unity's licence server a moment
         if: steps.unity.outcome == 'failure'
+        run: sleep 150
+
+      - name: Build with Unity (second try)
+        id: unity2
+        if: steps.unity.outcome == 'failure'
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildName: Boscis
+          buildMethod: Boscis.EditorTools.BoscisBuild.BuildQuest
+          versioning: None
+          androidExportType: androidPackage
+
+      - name: And a longer moment
+        if: steps.unity2.outcome == 'failure'
+        run: sleep 420
+
+      - name: Build with Unity (third try)
+        if: steps.unity2.outcome == 'failure'
         uses: game-ci/unity-builder@v6
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -161,8 +185,31 @@ jobs:
           buildMethod: Boscis.EditorTools.BoscisBuild.BuildWeb
           versioning: None
 
-      - name: Build with Unity (second try)
+      - name: Give Unity's licence server a moment
         if: steps.unity.outcome == 'failure'
+        run: sleep 150
+
+      - name: Build with Unity (second try)
+        id: unity2
+        if: steps.unity.outcome == 'failure'
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: WebGL
+          buildName: Boscis
+          buildMethod: Boscis.EditorTools.BoscisBuild.BuildWeb
+          versioning: None
+
+      - name: And a longer moment
+        if: steps.unity2.outcome == 'failure'
+        run: sleep 420
+
+      - name: Build with Unity (third try)
+        if: steps.unity2.outcome == 'failure'
         uses: game-ci/unity-builder@v6
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
