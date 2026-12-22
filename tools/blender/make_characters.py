@@ -84,7 +84,7 @@ def Hand():
     palm = fuse([ball((0, 0.008, 0.002), (0.040, 0.044, 0.0185)), ball((0.004, -0.020, 0.004), (0.043, 0.021, 0.0165)),
                  ball((0.028, 0.012, -0.006), (0.021, 0.030, 0.016)), ball((-0.022, 0.018, -0.006), (0.019, 0.029, 0.014)),
                  tube([(0, 0.035, 0.001), (0, 0.062, 0.002), (0, 0.085, 0.003)], [0.029, 0.0235, 0.024])], "Limb_Palm", 0.0034, 4, 700)
-    objs, paints = [palm], {}
+    objs = [palm]
     def finger(name, base, dirs, lens, r):
         p = V(base)
         for k, (d, l) in enumerate(zip(dirs, lens)):
@@ -108,7 +108,9 @@ def Hand():
         k = 1 + noise.fractal(p * 130, 1, 2, 3) * 0.10
         crease = step(0.35, 0.9, -n.z)                          # palm is a bit pinker and paler
         return tuple(k * x for x in mix((0.86, 0.86, 0.88), (1.0, 0.90, 0.86), crease))
-    shade(objs, dict([(o.name, skinp) for o in objs if o.name.startswith("Limb")], Fur_Cuff=lambda p, n: tuple(0.86 * x for x in fur(120, 1, 0.3)(p, n))), ao=0.35, dist=0.03)
+    paints = dict([(o.name, skinp) for o in objs if o.name.startswith("Limb")], Fur_Cuff=lambda p, n: tuple(0.86 * x for x in fur(120, 1, 0.3)(p, n)))
+    shade([palm, cuff], paints, ao=0.35, dist=0.03)
+    shade([o for o in objs if o not in (palm, cuff)], paints, ao=0.0)      # joints that get hidden shadows would show them when bent
     export("Hand", objs)
 
 

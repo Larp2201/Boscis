@@ -102,6 +102,94 @@ def Glasses():
     fr = [ring((s * .0385, -.003, 0), .031, .0042, (90, 0, 0), 20, 6) for s in (1, -1)] + [cyl((-.012, -.004, .008), (.012, -.004, .008), .0036, seg=8)] + [cyl((s * .068, 0, .006), (s * .108, .1, .006), .0036, seg=6) for s in (1, -1)]
     done("Glasses", [join(l, "Black_Lens"), join(fr, "Gold_Frame")], ao=.2, sharp=False)
 
+def HatMiner():
+    reset(); shell = lathe([(.124, -.05), (.129, -.045), (.127, .0), (.112, .045), (.082, .078), (.04, .096), (0, .1)], 28)
+    ridge = tube([(0, -.115, .02), (0, -.075, .083), (0, 0, .102), (0, .075, .083), (0, .115, .02)], [.010, .014, .015, .014, .010], 8)
+    brim = lathe([(.120, -.052), (.150, -.056), (.152, -.050), (.122, -.042)], 28)
+    for v in brim.data.vertices: v.co.y -= .018 * step(0, .15, -v.co.y)
+    done("HatMiner", [join([shell, ridge, brim], "Yellow_Helmet"), join([box((0, -.128, .012), (.05, .03, .05), bevel=.008), cyl((0, -.135, .012), (0, -.165, .012), .024, .030, 16, .002)], "Black_Lamp"), join([ball((0, -.166, .012), (.025, .008, .025), sub=2)], "Light_Bulb")])
+
+def HatTop():
+    reset(); done("HatTop", [join([lathe([(.0, -.02), (.155, -.026), (.172, -.012), (.166, -.004), (.10, -.004), (.088, .01), (.084, .12), (.098, .185), (.094, .192), (0, .194)], 32)], "Black_Top"), join([lathe([(.087, .004), (.0915, .004), (.0885, .036), (.084, .036)], 32)], "Red_Band")], ao=.35)
+
+def HatWizard():
+    reset(); c = tube([(0, 0, -.03), (0, .004, .07), (0, .02, .16), (0, .06, .24), (0, .125, .275)], [.106, .083, .053, .029, .008], 24)
+    brim = lathe([(.09, -.03), (.185, -.044), (.19, -.038), (.10, -.012)], 32)
+    for v in brim.data.vertices: v.co.z += .012 * math.sin(3 * math.atan2(v.co.y, v.co.x))
+    stars = []
+    for x, z, r in ((-.045, .045, .016), (.04, .09, .013), (0, .005, .012), (-.012, .125, .011), (.066, .03, .010)):
+        y = -math.sqrt(max(0, (.107 - z * .33) ** 2 - x * x)); stars.append(ball((x, y, z), (r, .004, r), (0, 0, math.degrees(math.atan2(x, -y))), sub=1))
+    done("HatWizard", [join([c, brim], "Purple_Wizard"), join(stars + [ring((0, .001, -.008), .101, .0075, a=28, b=6)], "Gold_Stars")], sharp=False)
+
+def HatViking():
+    reset(); shell = lathe([(.123, -.045), (.127, -.04), (.122, .01), (.1, .058), (.058, .088), (0, .098)], 28)
+    bands = [ring((0, 0, -.036), .126, .009, a=28, b=6), tube([(0, -.124, -.03), (0, -.1, .06), (0, 0, .1), (0, .1, .06), (0, .124, -.03)], [.010] * 5, 8), box((0, -.137, -.062), (.022, .012, .062), bevel=.004)]
+    horns = both(tube([(.112, 0, .0), (.175, -.004, .02), (.215, -.014, .085), (.205, -.03, .16)], [.032, .028, .019, .004], 12))
+    done("HatViking", [join([shell], "Iron_Helmet"), join(bands + [ball((.125 * math.cos(a), .125 * math.sin(a), -.036), .008, sub=1) for a in [k * math.pi / 6 for k in range(12)]] + both(ring((.118, 0, .002), .031, .006, (0, 90, 0), 16, 6)), "Gold_Bands"), join(horns, "Bone_Horns")])
+
+# Masks: made round the head (eyes at the origin, face towards -Y), then moved so the origin is the "Face" slot. The nose sticks out through a hole.
+FACE = V((0, .128, -.026))
+def _cut(o, tool, op="DIFFERENCE"):
+    m = o.modifiers.new("c", "BOOLEAN"); m.operation = op; m.object = tool; m.solver = "EXACT"; _only(o); bpy.ops.object.modifier_apply(modifier="c"); bpy.data.objects.remove(tool); return o
+
+def _shell(z0, z1, r=(.114, .158, .140), eyes=.027, nose=True, thick=.009, back=-.045, eye_z=.026, slant=0):
+    """The front of an egg, cut off at the top, bottom and back, with holes for the eyes and the nose."""
+    o = ball((0, 0, -.012), r, sub=5); _cut(o, ball((0, 0, -.012), tuple(x - thick for x in r), sub=5))
+    _cut(o, box((0, back - .2, (z0 + z1) / 2), (.6, .4, z1 - z0), bevel=0), "INTERSECT")
+    for s in (1, -1): _cut(o, ball((s * .039, -.13, eye_z), (eyes, .09, eyes * .82), (0, s * slant, 0), sub=3))
+    if nose: _cut(o, box((0, -.16, -.052), (.062, .16, .104), bevel=.02))
+    return o
+
+def _onmask(x, z, r=(.114, .158, .140), out=0.0):
+    k = max(.02, 1 - (x / r[0]) ** 2 - ((z + .012) / r[2]) ** 2); return V((x, -r[1] * math.sqrt(k) - out, z))
+
+def _mask(name, objs, paints=None, sharp=True):
+    objs = flat(objs)
+    for o in objs:
+        for v in o.data.vertices: v.co += FACE
+    done(name, objs, paints or {}, ao=.35, dist=.04, sharp=sharp)
+
+def _band(z, w=.012, r=(.118, .150)):
+    o = lathe([(1, -w), (1.03, -w), (1.03, w), (1, w)], 32)
+    for v in o.data.vertices: v.co = V((v.co.x * r[0], v.co.y * r[1], v.co.z + z))
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -.05], context="VERTS"); bm.to_mesh(o.data); bm.free()   # behind the head only
+    return o
+
+def MaskBandit():
+    reset(); o = _shell(-.012, .062, eyes=.0265, nose=False, back=.0); thin(o, 1400)
+    tails = [box((s * .02, .158, .0), (.022, .004, .075), (14, s * 14, 0), .002) for s in (1, -1)]
+    _mask("MaskBandit", [join([o, _band(.025, .030, (.112, .150))] + tails + [ball((0, .152, .026), (.016, .012, .014), sub=2)], "Black_Bandit")])
+
+def MaskHockey():
+    reset(); o = _shell(-.125, .098, eyes=.029); thin(o, 2200)
+    holes = [ball(_onmask(x, z, out=-.001), (.0052, .004, .0052), sub=1) for x, z in ((-.052, -.03), (-.066, -.052), (-.046, -.066), (.052, -.03), (.066, -.052), (.046, -.066), (-.018, .088), (.018, .088), (-.03, -.098), (0, -.112), (.03, -.098), (-.066, .066), (.066, .066))]
+    red = [box(_onmask(0, .072, out=-.002), (.020, .010, .040), (28, 0, 0), .002)] + [box(_onmask(s * .077, -.012, out=-.002), (.036, .008, .013), (0, s * 28, s * 38), .002) for s in (1, -1)]
+    _mask("MaskHockey", [join([o], "Bone_Mask"), join(holes, "Black_Holes"), join(red, "Red_Marks"), join([_band(.03, .010, (.116, .15)), _band(-.05, .010, (.112, .145))], "Leather_Straps")], {"Bone_Mask": speck(.12, 30)})
+
+def MaskTiki():
+    reset(); r = (.118, .160, .152); o = _shell(-.140, .128, r, eyes=.027); thin(o, 2200)
+    brow = [box(_onmask(s * .042, .062, r, .006), (.074, .020, .022), (0, s * -16, s * 14), .006) for s in (1, -1)] + [box(_onmask(0, .10, r, .003), (.03, .014, .05), (30, 0, 0), .006)]
+    lips = [box(_onmask(0, -.108, r, .004), (.105, .020, .040), (-24, 0, 0), .010)]
+    teeth = [box(_onmask(x, -.106, r, .016), (.012, .010, .026), (-24, 0, 0), .002) for x in (-.034, -.0205, -.007, .007, .0205, .034)]
+    leaf = [box(_onmask(x, .118, r, -.03) + V((0, 0, .035 + .02 * math.cos(x * 24))), (.026, .008, .10), (10, x * 330, 0), .006) for x in (-.07, -.042, -.014, .014, .042, .07)]
+    stripes = [box(_onmask(s * .083, z, r, -.002), (.026, .008, .009), (0, 0, s * 42), .002) for s in (1, -1) for z in (-.02, -.042, -.064)]
+    _mask("MaskTiki", [join([o] + brow, "Wood_Tiki"), join(lips, "Red_Lips"), join(teeth, "Bone_Teeth"), join(leaf, "Leaf_Hair"), join(stripes, "White_Paint"), join([_band(.02, .012, (.118, .152))], "Rope_Strap")], {"Wood_Tiki": speck(.3, 18)})
+
+def MaskSkull():
+    reset(); r = (.117, .161, .147); o = _shell(-.104, .125, r, eyes=.031, eye_z=.024, slant=14); thin(o, 2200)
+    cheek = both(ball(_onmask(.070, -.032, r, -.012), (.026, .024, .015), (0, 24, 0), sub=2)); brow = both(ball(_onmask(.040, .060, r, -.008), (.034, .018, .012), (0, 12, 0), sub=2))
+    teeth = [box(_onmask(x, -.106, r, .001), (.013, .012, .026), (-20, 0, x * -300), .004) for x in (-.052, -.0375, -.0225, -.0075, .0075, .0225, .0375, .052)]
+    rims = [ring(_onmask(s * .039, .024, r, .0005), .029, .0045, (90, 0, s * 18), 20, 6) for s in (1, -1)]
+    _mask("MaskSkull", [join([o] + cheek + brow + teeth, "Bone_Skull"), join(rims, "Black_Rims"), join([_band(.03, .010, (.116, .15))], "Black_Strap")], {"Bone_Skull": speck(.16, 22)})
+
+def MaskRobot():
+    reset(); r = (.119, .162, .146); o = _shell(-.112, .118, r, eyes=.030, back=.0); thin(o, 2200)
+    eyes = [ring(_onmask(s * .039, .026, r, -.001), .028, .0048, (90, 0, s * 18), 20, 6) for s in (1, -1)]
+    grill = [box(_onmask(x, -.098, r, .0), (.007, .010, .030), (-20, 0, 0), .002) for x in (-.045, -.03, -.015, 0, .015, .03, .045)]
+    ears = both(cyl((.112, .0, .02), (.142, .0, .02), .034, .030, 18, .004)); ant = [cyl((.134, 0, .045), (.150, 0, .175), .0035, seg=8)]
+    bolts = [ball(_onmask(x, z, r), .0062, sub=1) for x, z in ((-.05, .092), (.05, .092), (-.084, -.05), (.084, -.05), (0, .108))]
+    _mask("MaskRobot", [join([o], "Metal_Face"), join(ears + ant + grill, "Gunmetal_Parts"), join(eyes + [ball((.150, 0, .18), .010, sub=2)], "Glow_Eyes"), join(bolts, "Copper_Bolts"), join([_band(.03, .010, (.114, .150))], "Black_Strap")])
+
 def VipBadge():
     reset(); bm = bmesh.new(); pts = []
     for k in range(10):
@@ -123,11 +211,28 @@ def Pickaxe():
     done("Pickaxe", [h, hd, hub, wrap], {"Wood_Handle": speck(.3, 40)}, dist=.08)
 
 def SpawnGun():
-    reset(); done("SpawnGun", [
-        join([box((0, -.10, .055), (.062, .25, .075), bevel=.018), box((0, -.03, .10), (.05, .11, .03), bevel=.01)], "White_Body"),
-        join([box((0, .002, -.035), (.04, .055, .125), (-14, 0, 0), .014), cyl((0, -.21, .055), (0, -.27, .055), .030, .026, 18), box((0, .035, .055), (.045, .05, .055), bevel=.012)], "Black_Grip"),
-        join([ring((0, -.275, .055), .030, .008, (90, 0, 0)), ring((0, -.225, .055), .034, .005, (90, 0, 0)), box((0, -.03, .117), (.038, .085, .006), bevel=.002), both(box((.032, -.11, .055), (.004, .14, .018), bevel=.001))], "Glow_Ring"),
-        join([ring((0, -.05, .0), .024, .004, (0, 90, 0), 14, 6)], "Black_Guard")], dist=.06)
+    """Chunky utility gun: fat white body, a coil round the muzzle, a prong either side and a little screen that faces you."""
+    reset()
+    prong = [box((s * .040, -.285, .066 + t * .028), (.012, .10, .016), (t * 6, 0, s * 5), .004) for s in (1, -1) for t in (1, -1)]
+    done("SpawnGun", [
+        join([box((0, -.095, .066), (.078, .21, .092), bevel=.022), box((0, .028, .070), (.060, .075, .070), bevel=.018), box((0, -.10, .118), (.044, .13, .022), bevel=.008)], "White_Body"),
+        join([box((0, .006, -.036), (.040, .056, .13), (-14, 0, 0), .014), cyl((0, -.195, .066), (0, -.235, .066), .046, .042, 20, .004), box((0, -.095, .018), (.05, .16, .018), bevel=.006), box((0, .058, .070), (.040, .03, .046), bevel=.01)] + prong, "Black_Grip"),
+        join([ring((0, -.245 - k * .018, .066), .034 - k * .002, .0052, (90, 0, 0), 20, 6) for k in range(3)] + [ball((0, -.262, .066), (.016, .034, .016), sub=2)] + both(box((.0400, -.10, .076), (.003, .12, .012), bevel=.001), box((.0400, -.10, .054), (.003, .07, .006), bevel=.001)), "Glow_Coil"),
+        join([box((0, -.022, .148), (.094, .016, .070), (-24, 0, 0), .007), box((0, -.045, .124), (.03, .04, .03), bevel=.006)], "Black_Frame"),
+        join([box((0, -.0128, .1515), (.082, .002, .058), (-24, 0, 0), 0)], "Screen_Display"),
+        join([ring((0, -.055, .002), .024, .0042, (0, 90, 0), 14, 6), box((0, -.046, .008), (.008, .010, .026), (18, 0, 0), .003)], "Gunmetal_Guard")], dist=.06)
+
+def OreBag():
+    """A sack with its mouth open to the top; origin = the middle of the bottom."""
+    reset(); prof = [(.0, .004), (.085, .0), (.135, .03), (.158, .095), (.148, .17), (.112, .225), (.098, .245), (.122, .285)]
+    o = lathe(prof + [(.112, .283), (.088, .244), (.08, .23), (.0, .215)], 28)
+    for v in o.data.vertices:
+        a = math.atan2(v.co.y, v.co.x); k = .045 * step(.05, .25, v.co.z)
+        v.co.x *= 1 + k * math.cos(a * 9); v.co.y *= .86 * (1 + k * math.cos(a * 9)); v.co += V((0, 0, 1)) * noise.noise(v.co * 16) * .008
+    bag = join([o], "Leather_Sack")
+    done("OreBag", [bag, join([ring((0, 0, .242), .099, .0085, a=24, b=6), tube([(.09, -.04, .24), (.12, -.07, .20), (.115, -.085, .14)], [.006, .006, .008], 6)], "Rope_Tie"),
+        join([tube([(-.10, .02, .25), (-.13, .03, .36), (0, .04, .44), (.13, .03, .36), (.10, .02, .25)], [.010] * 5, 6)], "Leather_Strap"),
+        join([box((0, -.139, .115), (.085, .012, .085), (6, 0, 0), .004)], "Wood_Patch")], {"Leather_Sack": speck(.25, 24)}, dist=.08, sharp=False)
 
 def _barrel(y0, y1, r, z=.045): return cyl((0, y0, z), (0, y1, z), r, seg=14)
 
@@ -312,6 +417,35 @@ def Car():
     wh = [cyl((s * .72, y, .36), (s * .93, y, .36), .35, seg=24, bevel=.04) for s in (1, -1) for y in (-1.3, 1.3)]; hub = [cyl((s * .925, y, .36), (s * .945, y, .36), .2, .16, 10) for s in (1, -1) for y in (-1.3, 1.3)]
     trim = [box((0, -2.09, .42), (1.72, .1, .14), bevel=.04), box((0, 2.07, .42), (1.72, .1, .14), bevel=.04), box((0, -2.09, .6), (.9, .04, .13), bevel=.01), box((0, 0, .36), (1.5, 3.9, .12), bevel=.02)] + both(box((.96, -.72, .98), (.14, .09, .1), bevel=.025))
     done("Car", [body, join(g, "Glass_Windows"), join(wh, "Rubber_Wheels"), join(hub, "Metal_Hubs"), join(trim, "Black_Trim"), join(both(ball((.66, -2.06, .64), (.17, .05, .085), sub=2)), "Light_Head"), join(both(box((.68, 2.055, .68), (.3, .04, .1), bevel=.015)), "Red_Tail")], ao=.6, dist=.5)
+
+def Buggy():
+    """The car you can drive: open on top, four seats, a steering wheel, wheels that turn. Driver sits on the left."""
+    reset()
+    def slab(p, w):
+        bm = bmesh.new(); L = [bm.verts.new((w, y, z)) for y, z in p]; R = [bm.verts.new((-w, y, z)) for y, z in p]; n = len(p)
+        for k in range(n): j = (k + 1) % n; bm.faces.new((L[k], L[j], R[j], R[k]))
+        bm.faces.new(L); bm.faces.new(R); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new("s"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("s", me); bpy.context.collection.objects.link(o); return o
+    def bev(o, w):
+        m = o.modifiers.new("b", "BEVEL"); m.width = w; m.segments = 3; m.limit_method = "ANGLE"; m.angle_limit = .5; _only(o); bpy.ops.object.modifier_apply(modifier="b"); return o
+    o = slab([(-2.06, .40), (-2.1, .62), (-1.96, .80), (-.95, .92), (1.55, .95), (2.0, .90), (2.08, .6), (2.02, .40)], .9)
+    _cut(o, box((0, .33, .90), (1.52, 2.14, .92), bevel=0))
+    for y in (-1.3, 1.3):
+        for s in (1, -1): _cut(o, cyl((s * .60, y, .36), (s * 1.0, y, .36), .43, seg=28))
+    body = join([bev(o, .035)], "Paint_Body")
+    roll = [tube([(.80, 1.30, .9), (.80, 1.36, 1.42), (.66, 1.38, 1.56), (-.66, 1.38, 1.56), (-.80, 1.36, 1.42), (-.80, 1.30, .9)], [.04] * 6, 8)] + [tube([(s * .80, -.72, .88), (s * .72, -.42, 1.40)], [.032, .028], 8) for s in (1, -1)] + [tube([(-.72, -.42, 1.40), (.72, -.42, 1.40)], [.028] * 2, 8)]
+    trim = [box((0, -2.08, .44), (1.74, .12, .15), bevel=.05), box((0, 2.06, .44), (1.74, .12, .15), bevel=.05), box((0, -2.075, .64), (.9, .05, .13), bevel=.01), box((0, .30, .40), (1.56, 2.2, .09), bevel=.01), box((0, 0, .36), (1.2, 3.7, .10), bevel=.02), box((0, -.66, .84), (1.52, .20, .20), bevel=.05), cyl((.38, -.60, .84), (.38, -.44, .95), .022, seg=8)]
+    seat = [x for sx in (.39, -.39) for y in (.10, 1.0) for x in (box((sx, y, .52), (.52, .50, .16), bevel=.05), box((sx, y + .26, .80), (.50, .13, .50), (-10, 0, 0), .05))]
+    glass = slab([(-.735, .90), (-.715, .90), (-.425, 1.385), (-.445, 1.385)], .73)
+    st = join([ring((0, 0, 0), .155, .017, a=28, b=8), cyl((0, 0, -.02), (0, 0, .012), .045, seg=16, bevel=.004), box((0, 0, 0), (.29, .03, .012), bevel=.003), box((0, -.07, 0), (.03, .14, .012), bevel=.003)], "Black_Steer")
+    st.data.transform(Matrix.Translation(V((.38, -.42, .965))) @ Matrix.Rotation(math.radians(62), 4, "X")); pivot(st, (.38, -.42, .965))
+    parts = [body, join(roll, "Gunmetal_Bars"), join(trim, "Black_Trim"), join(seat, "Leather_Seats"), join([glass], "Glass_Screen"), st,
+             join(both(ball((.66, -2.05, .66), (.15, .06, .095), sub=2)), "Light_Head"), join(both(box((.66, 2.035, .70), (.30, .05, .11), bevel=.015)), "Red_Tail")]
+    for n, sx, y in (("FL", 1, -1.3), ("FR", -1, -1.3), ("BL", 1, 1.3), ("BR", -1, 1.3)):
+        c = (sx * .78, y, .36); a, b = (sx * .64, y, .36), (sx * .92, y, .36)
+        w = join([cyl(a, b, .36, seg=26, bevel=.045)] + [box((sx * .78, y + .352 * math.cos(t), .36 + .352 * math.sin(t)), (.24, .05, .03), (math.degrees(t) + 90, 0, 0), 0) for t in [k * math.pi / 8 for k in range(16)]], "Rubber_" + n)
+        h = join([cyl((sx * .90, y, .36), (sx * .935, y, .36), .21, .17, 12)] + [box((sx * .937, y, .36), (.012, .30, .035), (k * 60, 0, 0), .003) for k in range(3)], "Metal_" + n)
+        pivot(w, c); pivot(h, c); parts += [w, h]
+    done("Buggy", parts, ao=.55, dist=.4)
 
 def Table():
     reset(); done("Table", [join([cyl((0, 0, .70), (0, 0, .76), .95, .97, 32, .012), lathe([(0, 0), (.4, 0), (.4, .05), (.14, .12), (.09, .3), (.12, .6), (.3, .7), (0, .7)], 20)], "Wood_Table"), join([cyl((0, 0, .758), (0, 0, .766), .86, seg=32)], "Green_Felt")], {"Wood_Table": speck(.25, 8)}, dist=.3)
