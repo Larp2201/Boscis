@@ -139,7 +139,7 @@ await part('pc', async () => {
     await p.shot('rip-' + part + '-before');
     await p.page.keyboard.down('KeyF'); await wait(2200); await p.page.keyboard.up('KeyF');
     const after = await p.report();
-    check(`F rips off what you point at (${part})`, after.bot.split(' ').includes(part), after.bot);
+    check(`F rips off what you point at (${part})`, after.bot.split(' ').includes(part), `${after.bot} (monkey at ${after.botAt})`);
     check(`it's in your hand (${part})`, after.holding, String(after.holding));
     await p.shot('rip-' + part);
     await p.page.keyboard.press('KeyF'); await wait(900); // throw it

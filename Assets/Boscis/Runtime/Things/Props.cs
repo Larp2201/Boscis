@@ -129,6 +129,8 @@ namespace Boscis
         /// <summary>The kinds of piece somebody can come apart into. Top = everything above the waist, when both halves drop.</summary>
         public enum Piece : byte { Nose, Arm, Hand, Head, Bottom, Stump, Top }
 
+        public static bool IsArm(ushort variant) => (Piece)(variant & 7) == Piece.Arm || (Piece)(variant & 7) == Piece.Stump;
+
         /// <summary>Something that came off somebody. The lowest three bits say what, the rest is the fur colour.</summary>
         public static GameObject BuildPart(ushort variant) => BuildPart(variant, Vector3.zero, Quaternion.identity);
 

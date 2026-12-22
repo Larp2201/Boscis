@@ -267,6 +267,9 @@ namespace Boscis
         {
             if (_ragdoll == null) return;
             foreach (var j in GetComponents<Joint>()) Destroy(j);
+            // The body is only gone at the end of the frame: until then it may not pull us back to where we were lying.
+            _ragdoll.interpolation = RigidbodyInterpolation.None;
+            _ragdoll.isKinematic = true;
             Destroy(_ragdoll);
             Destroy(GetComponent<CapsuleCollider>());
             _ragdoll = null;

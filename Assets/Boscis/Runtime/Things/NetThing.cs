@@ -247,7 +247,7 @@ namespace Boscis
             HeldLeft = left;
             Vector3 at;
             Quaternion turn;
-            Grabber.Offset(this, handPos, handRot, out at, out turn);
+            Grabber.Offset(this, handPos, handRot, left, out at, out turn);
             HeldAt = at;
             HeldTurn = turn;
             Body.isKinematic = true;
@@ -673,7 +673,7 @@ namespace Boscis
         void Hold(NetThing t)
         {
             HeldThing = t;
-            Offset(t, transform.position, transform.rotation, out _at, out _turn);
+            Offset(t, transform.position, transform.rotation, Left, out _at, out _turn);
             if (t.Puppet) t.Mine = this;
             Game.Instance.Do(new NetAct { Kind = ActKind.Grab, A = t.Id, B = Left ? 1 : 0, P = Num.N(transform.position) });
             XRInputs.Buzz(Node, 0.4f, 0.05f);
@@ -686,8 +686,15 @@ namespace Boscis
         }
 
         /// <summary>Small things sit in the palm; big things stay where you took hold of them.</summary>
-        public static void Offset(NetThing t, Vector3 hand, Quaternion rot, out Vector3 at, out Quaternion turn)
+        public static void Offset(NetThing t, Vector3 hand, Quaternion rot, bool left, out Vector3 at, out Quaternion turn)
         {
+            if (t.Kind == NetThing.Part && Props.IsArm(t.Variant))
+            {
+                // An arm is held like a club, by the end that was a shoulder.
+                turn = Fist.Stick(Quaternion.identity, left);
+                at = turn * new Vector3(0, -0.1f, 0);
+                return;
+            }
             Quaternion inv = Quaternion.Inverse(rot);
             turn = inv * t.transform.rotation;
             at = inv * (t.transform.position - hand);
