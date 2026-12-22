@@ -60,6 +60,22 @@ jobs:
           restore-keys: Library-Android-v2-
 
       - name: Build with Unity
+        id: unity
+        continue-on-error: true # Gradle downloads its parts from Google, and that sometimes fails: one more try
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildName: Boscis
+          buildMethod: Boscis.EditorTools.BoscisBuild.BuildQuest
+          versioning: None
+          androidExportType: androidPackage
+
+      - name: Build with Unity (second try)
+        if: steps.unity.outcome == 'failure'
         uses: game-ci/unity-builder@v6
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -210,9 +226,7 @@ jobs:
       - name: Meet in a room (publishing doesn't wait for this, somebody else runs that server)
         env:
           PRINT_SHOTS: "1"
-        run: |
-          for i in 1 2 3; do for v in 9.1.1 9.0.0; do curl -sL -o /dev/null -w "GOOGLE $v %{http_code} %{time_total}s %{url_effective}\n" https://dl.google.com/dl/android/maven2/com/android/application/com.android.application.gradle.plugin/$v/com.android.application.gradle.plugin-$v.pom; done; done
-          node tools/playtest/playtest.mjs site vr
+        run: node tools/playtest/playtest.mjs site live
 
   publish:
     name: Publish the browser version
