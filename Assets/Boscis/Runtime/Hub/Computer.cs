@@ -66,7 +66,7 @@ namespace Boscis
                 float y = 0.2f - row * 0.27f;
                 _board.AddButton(ch.ToString(), new Vector2(x, y), new Vector2(0.22f, 0.22f), () => Type(ch));
             }
-            _board.AddButton("DEL", new Vector2(0.75f, -0.61f), new Vector2(0.42f, 0.22f), Backspace).SetStyle("ButtonRed");
+            _board.AddButton("DEL", new Vector2(0.98f, -0.61f), new Vector2(0.42f, 0.22f), Backspace).SetStyle("ButtonRed");
             if (_page == Page.Room)
             {
                 _board.AddButton("JOIN", new Vector2(-0.88f, -0.92f), new Vector2(0.8f, 0.26f), Join).SetStyle("ButtonOn");

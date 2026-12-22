@@ -51,7 +51,7 @@ namespace Boscis.EditorTools
                 ConfigureRenderPipeline();
                 CreateMaterials();
                 if (target == BuildTarget.Android) { ConfigureAndroid(); ConfigureXR(group, typeof(OpenXRLoader).FullName); ConfigureOpenXR(); }
-                else { ConfigureWeb(); ConfigureXR(group, "WebXR.WebXRLoader"); }
+                else { ConfigureWeb(); ConfigureXR(group, "WebXR.WebXRLoader"); ConfigureWebXR(); }
                 CreateBootScene();
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
@@ -233,6 +233,23 @@ namespace Boscis.EditorTools
         }
 
         // ---------------------------------------------------------------- XR
+
+        /// <summary>WebXR Export's settings (standing on the real floor, hand tracking). Without this file PLAY IN VR does nothing.</summary>
+        static void ConfigureWebXR()
+        {
+            const string key = "WebXR.Settings", path = "Assets/XR/WebXRSettings.asset";
+            EnsureFolder("Assets/XR");
+            var settings = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+            if (settings == null)
+            {
+                settings = ScriptableObject.CreateInstance("WebXR.WebXRSettings");
+                if (settings == null) throw new Exception("WebXR settings type not found");
+                AssetDatabase.CreateAsset(settings, path);
+                AssetDatabase.SaveAssets();
+            }
+            EditorBuildSettings.AddConfigObject(key, settings, true);
+            Log("WebXR settings ready");
+        }
 
         static void ConfigureXR(BuildTargetGroup group, string loader)
         {

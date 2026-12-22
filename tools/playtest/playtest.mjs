@@ -99,7 +99,7 @@ await part('pc', async () => {
   let r = await p.report();
   check('starts in the hub', r.map === 'hub' && !r.vr, JSON.stringify(r));
   await p.shot('hub');
-  for (const [n, at] of [['modes', '-4.5,0,11.5,0'], ['play', '3,0,10.5,0'], ['quests', '-11,0,10.5,270'], ['settings', '-11.5,0,-10,270'], ['computer', '-13,0,2,270'], ['monkey', '0,0,-7,180']]) {
+  for (const [n, at] of [['modes', '-4.5,0,11.5,0'], ['play', '3,0,10.5,0'], ['quests', '-11,0,10.5,270'], ['settings', '-11.5,0,-10,270'], ['computer', '-12.2,0,2,270'], ['monkey', '0,0,-7,180']]) {
     await p.send('DevTeleport', at); await wait(1200); await p.shot('hub-' + n);
   }
   await p.send('DevTeleport', '0,0,-4,0'); await wait(800);
@@ -112,8 +112,8 @@ await part('pc', async () => {
 
 await part('sandbox', async () => {
   const p = await getPc();
-  await p.send('DevMode', 'Sandbox,moonbase');
-  await p.until('sandbox starts', (x) => x.map === 'moonbase' && x.mode >= 0);
+  await p.send('DevMode', 'Sandbox,town'); // it has no rounds, so it gets its own part
+  await p.until('sandbox starts', (x) => x.map === 'town' && x.mode >= 0);
   await wait(1500);
   await p.send('DevMenu', 3); await wait(900); await p.shot('guns-menu');
   await p.send('DevGun', 3); await wait(700);
@@ -158,7 +158,7 @@ await part('maps', async () => {
 
 await part('modes', async () => {
   const p = await getPc();
-  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Sandbox,moonbase', 'Story'];
+  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Story'];
   for (const m of share('modes', 3)(list)) {
     if (m === 'Story') await p.send('DevStory', 1); else await p.send('DevMode', m);
     const [mode, map] = m.split(',');

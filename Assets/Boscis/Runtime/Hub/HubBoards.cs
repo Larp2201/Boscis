@@ -242,7 +242,7 @@ namespace Boscis
                 G.Player.InVR ? "Push the ground with your hands. Squeeze grip to grab, trigger to use.\nB next tool, A ability, Y spawn menu. Hold X to go back to the hub.\nRight stick turns. The mirror in the shop shows your monkey."
                 : Controls.Phone ? "Left thumb walks, right thumb looks. Tap a button to press it.\nUSE hits and shoots, GRAB picks up and throws."
                 : "WASD move, mouse look, Space jump (against a wall: climb), Shift run\nClick or E use, right-click or F grab and throw, Q ability, Tab spawn menu\n1 hands  2 pickaxe or gun  3 spawn gun  R next, H hub, Esc frees the mouse",
-                new Vector2(0, -0.8f), 0.055f, Soft);
+                new Vector2(0, -0.82f), 0.07f, Soft);
         }
 
         void Option(int i, string name, bool on, System.Action flip)

@@ -316,8 +316,12 @@ namespace Boscis
                 Box("Border", new Vector3(s * 12.4f - 0.4f, -0.2f, -12f), new Vector3(s * 12.4f + 0.4f, 0.18f, 12f), "Wood");
                 for (int i = 0; i < 8; i++)
                 {
-                    Sign(((char)('A' + i)).ToString(), At(new Square(i, 0)) + new Vector3(0, 0.45f, s * 12.6f + 10.5f), s > 0 ? 180f : 0f, 0.4f, new Color(1f, 0.85f, 0.3f));
-                    Sign((i + 1).ToString(), At(new Square(0, i)) + new Vector3(s * 12.6f + 10.5f, 0.45f, 0), s > 0 ? 270f : 90f, 0.4f, new Color(1f, 0.85f, 0.3f));
+                    // Flat on the wooden edge, like a real board: standing letters are mirrored from behind.
+                    var gold = new Color(1f, 0.85f, 0.3f);
+                    Make.Text(transform, ((char)('A' + i)).ToString(), new Vector3(At(new Square(i, 0)).x, 0.2f, s * 12.4f), 0.55f, gold)
+                        .transform.localRotation = Quaternion.Euler(90f, s > 0 ? 180f : 0f, 0);
+                    Make.Text(transform, (i + 1).ToString(), new Vector3(s * 12.4f, 0.2f, At(new Square(0, i)).z), 0.55f, gold)
+                        .transform.localRotation = Quaternion.Euler(90f, s > 0 ? 270f : 90f, 0);
                 }
             }
             // Castle walls, towers and banners

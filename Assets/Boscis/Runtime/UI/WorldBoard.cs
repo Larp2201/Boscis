@@ -7,7 +7,8 @@ namespace Boscis
 {
     /// <summary>
     /// A board with text and buttons. VR: poke buttons with a hand. PC: aim and left-click (or E).
-    /// Local space: +Z is the front (towards the player), x right, y up, metres.
+    /// Positions are as you read the board: x right, y up, in metres from the middle. The board looks at you (+Z is the front),
+    /// so your right is its own left: that's why x is turned around in here, and only in here.
     /// </summary>
     public class WorldBoard : MonoBehaviour
     {
@@ -39,7 +40,7 @@ namespace Boscis
 
         public TextMesh Label(string text, Vector2 pos, float size, Color color, Transform parent = null)
         {
-            var t = Make.Text(parent != null ? parent : transform, text, new Vector3(pos.x, pos.y, 0.068f), size * TextScale, color);
+            var t = Make.Text(parent != null ? parent : transform, text, new Vector3(-pos.x, pos.y, 0.068f), size * TextScale, color);
             t.transform.localRotation = TextFacing;
             return t;
         }
@@ -48,7 +49,7 @@ namespace Boscis
 
         public PokeButton AddButton(string label, Vector2 pos, Vector2 size, Action onPress)
         {
-            var go = Make.Box(_content, "Button", new Vector3(pos.x, pos.y, 0.085f), new Vector3(size.x, size.y, 0.05f), "Button", 0f, false, 0.02f);
+            var go = Make.Box(_content, "Button", new Vector3(-pos.x, pos.y, 0.085f), new Vector3(size.x, size.y, 0.05f), "Button", 0f, false, 0.02f);
             go.layer = Layers.Actor;
             var col = go.AddComponent<BoxCollider>();
             col.size = new Vector3(size.x, size.y, 0.05f);
