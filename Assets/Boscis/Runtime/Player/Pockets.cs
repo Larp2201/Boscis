@@ -22,6 +22,7 @@ namespace Boscis
         TextMesh _bar;
         string _barText = "";
         int _nearL = -1, _nearR = -1;
+        bool _madeForVR;
 
         public void Init(PlayerRig rig, ToolBelt belt)
         {
@@ -111,6 +112,7 @@ namespace Boscis
         {
             if (_bar == null) return;
             bool vr = _rig.InVR, show = !_rig.Dead && !_rig.Driving;
+            if (vr != _madeForVR) { _madeForVR = vr; Refresh(); return; } // headset on or off
             var body = _rig.Avatar.Body.rotation;
             int count = _belt.Slots.Count;
             int l = vr && show ? Near(_rig.LeftHandVisual.position) : -1, r = vr && show ? Near(_rig.RightHandVisual.position) : -1;
