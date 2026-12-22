@@ -151,8 +151,10 @@ await part('pc', async () => {
   await p.shot('level');
   // The computer: name, colour, room code.
   await p.press('COLOUR', '-7.6,0,12.6');
+  const old = (await p.report()).color;
   q = await p.press('10', '-7.6,0,12.6');
-  check('the computer changes your colour', q.color[0] === 10, JSON.stringify(q.color));
+  // Red, green and blue each have a 10; the nearest one gets pressed.
+  check('the computer changes your colour', q.color.filter((c, i) => c !== old[i]).length === 1 && q.color.some((c, i) => c !== old[i] && c === 10), `${old} -> ${q.color}`);
   await p.shot('computer-colour');
   await p.press('NAME', '-7.6,0,12.6');
   for (const c of ['DEL', 'DEL', 'A', 'P', 'E', 'SAVE']) q = await p.press(c, '-7.6,0,12.6');
@@ -201,14 +203,17 @@ await part('pc', async () => {
     await p.send('DevTeleport', '0,0,9,0'); await p.rest(400);
   }
   // Pick a mode and a map on the big screen, no bots, START.
-  await p.press('OFF', '7.7,0,13');
-  let g = await p.report();
+  // Two switches say OFF: the nearest is the flashlights', the bots' is right above it.
+  await p.send('DevTeleport', '7.7,0,13,0'); await p.rest(600); await p.send('DevFind', 'OFF');
+  const off = (await p.report()).found, above = off[1] + 0.98;
+  let g = await click(off[0], above, off[2], `7.7,0,13,${Math.atan2(off[0] - 7.7, off[2] - 13) * 180 / Math.PI}`);
   check('the board switches bots off', (g.rules & 1) === 0, String(g.rules));
   await p.press('King of the Hill', '-2.6,0,11.6');
-  await p.press('Abandoned Mall', '2.6,0,11.6'); await p.shot('lobby-picked');
+  await p.press('Abandoned Mall', '0.9,0,12.2'); await p.shot('lobby-picked');
   await p.press('START', '0,0,12.4');
   g = await p.until('START starts what you picked', (x) => x.map === 'mall' && x.mode >= 0);
-  check('START starts what you picked, without bots', g.map === 'mall' && g.actors === 1, `${g.map}, ${g.actors} actors`);
+  // King of the Hill needs somebody to fight for it: alone, you get one bot instead of a roomful.
+  check('START starts what you picked, without bots', g.map === 'mall' && g.actors === 2, `${g.map}, ${g.actors} actors`);
   await p.send('DevHub'); await p.until('back in the lab', (x) => x.map === 'hub');
   await p.send('DevRule', '0,1');
 });

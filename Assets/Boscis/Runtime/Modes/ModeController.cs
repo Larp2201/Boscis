@@ -418,7 +418,8 @@ namespace Boscis
             var bot = target as BotActor;
             if (bot == null) return;
             bot.Bot.Fall(by.Body);
-            StartCoroutine(Later(18f, () => { if (!bot.Gone && bot.Alive) bot.Bot.GetUp(); }));
+            int fall = bot.Bot.Falls; // floored again before then: that one has its own wait
+            StartCoroutine(Later(18f, () => { if (!bot.Gone && bot.Alive && bot.Bot.Falls == fall) bot.Bot.GetUp(); }));
         }
 
         void Shed(Props.Piece piece, Color colour, Vector3 at, Quaternion turn, Vector3 speed) => Shed(piece, Props.PartVariant(piece, colour), at, turn, speed);

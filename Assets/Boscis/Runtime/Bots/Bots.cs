@@ -261,8 +261,11 @@ namespace Boscis
             return _ragdoll;
         }
 
+        /// <summary>How often it has been floored.</summary>
+        public int Falls { get; private set; }
         public void Fall(Vector3 from)
         {
+            Falls++;
             var body = Ragdoll();
             Vector3 push = Thing.Centre - from;
             push.y = 0;
