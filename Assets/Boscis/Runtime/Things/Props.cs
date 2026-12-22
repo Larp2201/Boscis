@@ -130,7 +130,10 @@ namespace Boscis
         public enum Piece : byte { Nose, Arm, Hand, Head, Bottom, Stump, Top }
 
         /// <summary>Something that came off somebody. The lowest three bits say what, the rest is the fur colour.</summary>
-        public static GameObject BuildPart(ushort variant)
+        public static GameObject BuildPart(ushort variant) => BuildPart(variant, Vector3.zero, Quaternion.identity);
+
+        /// <summary>Put in its place before it gets its physics: a body that's moved afterwards jumps back to where it was made.</summary>
+        public static GameObject BuildPart(ushort variant, Vector3 at, Quaternion turn)
         {
             var go = new GameObject("RippedPart");
             var paint = new Dictionary<string, Material> { { "Fur", Palette.Tinted("Fur", PartColor(variant)) } };
@@ -208,6 +211,7 @@ namespace Boscis
                 }
             }
             Layers.SetRecursive(go, Layers.World);
+            go.transform.SetPositionAndRotation(at, turn);
             Grabbable.Physical(go, mass);
             if (Save.Gore && kind != Piece.Head && kind < Piece.Bottom || kind == Piece.Stump && Save.Gore) go.AddComponent<Dripper>();
             return go;

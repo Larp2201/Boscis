@@ -15,7 +15,7 @@ namespace Boscis
         readonly List<Hole> _holes = new List<Hole>();
         readonly List<Vector3> _pillars = new List<Vector3>(), _spikes = new List<Vector3>();
         readonly List<Lantern> _lights = new List<Lantern>();
-        public Color Dark = new Color(0.1f, 0.1f, 0.13f);
+        public Color Dark = new Color(0.21f, 0.19f, 0.2f);
         /// <summary>Straight, solid walls here don't get bumps (the way in has to meet the hill).</summary>
         public float SmoothFromZ = float.MaxValue;
 

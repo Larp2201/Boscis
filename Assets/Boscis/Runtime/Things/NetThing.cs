@@ -591,7 +591,7 @@ namespace Boscis
             for (int i = 0; i < n; i++)
             {
                 var r = Hits[i].GetComponent<RipSpot>();
-                float d = (Hits[i].bounds.center - hit.point).sqrMagnitude;
+                float d = r != null ? Away(Hits[i], hit.point) : 0f;
                 if (r != null && r.TargetId != Game.Instance.MyId && d < best) { best = d; rip = r; }
             }
             if (rip == null) return _hint;
@@ -605,6 +605,9 @@ namespace Boscis
                 default: return _hint = key + "rip arm off";
             }
         }
+
+        /// <summary>How well a spot fits where you point: what you're touching wins, then the closest middle.</summary>
+        static float Away(Collider c, Vector3 at) => (c.ClosestPoint(at) - at).sqrMagnitude * 20f + (c.bounds.center - at).sqrMagnitude;
 
         void Grab(int n, Vector3 at)
         {
@@ -621,7 +624,7 @@ namespace Boscis
             {
                 float d = (Hits[i].bounds.center - at).sqrMagnitude;
                 var r = Hits[i].GetComponent<RipSpot>();
-                if (r != null && r.TargetId != me && d < bestRip) { rip = r; bestRip = d; }
+                if (r != null && r.TargetId != me && Away(Hits[i], at) < bestRip) { rip = r; bestRip = Away(Hits[i], at); }
                 var h = Hits[i].GetComponent<Hitbox>();
                 if (h != null && h.TargetId != me && Game.Instance.AvatarOf(h.TargetId) != null) fur = h;
                 var t = Hits[i].GetComponentInParent<NetThing>();

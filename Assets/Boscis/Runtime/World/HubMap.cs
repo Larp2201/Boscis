@@ -70,7 +70,18 @@ namespace Boscis
                 for (float z = Z0 + 0.4f; z <= Z1; z += 7.1f) if (side < 0 ? z < -4f || z > 15f : Mathf.Abs(z + 5f) > 4.6f && Mathf.Abs(z - 11.5f) > 1.7f) Box("Rib", new Vector3(x - 0.16f, 0, z - 0.22f), new Vector3(x + 0.16f, H, z + 0.22f), "Hull", false);
                 for (int i = 0; i < 4; i++) Deco("CeilingLight", new Vector3(side * 10.6f, H - 0.04f, -15.4f + i * 9f), new Vector3(0.5f, 0.07f, 4.6f), "Light");
                 // Pipes along the ceiling: high, but a monkey gets there.
-                for (int i = 0; i < 2; i++) Pipe(new Vector3(side * (13.6f + i * 0.45f), 5.3f - i * 0.25f, Z0 + 0.2f), new Vector3(side * (13.6f + i * 0.45f), 5.3f - i * 0.25f, Z1 - 0.2f), 0.13f, i == 0 ? "Metal" : "Copper");
+                for (int i = 0; i < 2; i++)
+                {
+                    float px = side * (13.6f + i * 0.45f), py = 5.3f - i * 0.25f;
+                    string mat = i == 0 ? "Metal" : "Copper";
+                    if (side < 0) { Pipe(new Vector3(px, py, Z0 + 0.2f), new Vector3(px, py, Z1 - 0.2f), 0.13f, mat); continue; }
+                    // Not in front of the shop's sign: there they go up through the roof.
+                    foreach (var part in new[] { new Vector2(Z0 + 0.2f, -10f), new Vector2(Z1 - 0.2f, 0f) })
+                    {
+                        Pipe(new Vector3(px, py, part.x), new Vector3(px, py, part.y), 0.13f, mat);
+                        Pipe(new Vector3(px, py - 0.13f, part.y), new Vector3(px, H, part.y), 0.13f, mat);
+                    }
+                }
             }
             foreach (float z in new[] { Z0 + 0.17f, Z1 - 0.17f })
                 foreach (var part in z < 0 ? new[] { new Vector2(-X, -2.5f), new Vector2(2.5f, X) } : new[] { new Vector2(-X, X) })
@@ -214,7 +225,7 @@ namespace Boscis
                 float k = Mathf.Min(2.2f / Mathf.Max(0.1f, b.size.y), 1.25f / Mathf.Max(0.1f, Mathf.Max(b.size.x, b.size.z)));
                 h.transform.localScale = Vector3.one * k;
                 h.transform.localPosition = p + new Vector3(-(b.center.x - p.x) * k, 1.75f - (b.center.y - 0.5f) * k, -(b.center.z - p.z) * k);
-                Sign("SUBJECT 0" + (i + 1), p + new Vector3(0, 0.2f, 1.08f), 0f, 0.15f, Color.white);
+                Sign("SUBJECT 0" + (i + 1), p + new Vector3(0, 3.25f, 1.1f), 0f, 0.24f, Color.white);
             }
         }
 

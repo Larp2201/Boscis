@@ -367,8 +367,7 @@ namespace Boscis
 
         void Shed(Props.Piece piece, ushort variant, Vector3 at, Quaternion turn, Vector3 speed)
         {
-            var go = Props.BuildPart(variant);
-            go.transform.SetPositionAndRotation(at, turn);
+            var go = Props.BuildPart(variant, at, turn);
             go.transform.SetParent(GameMap.Loose, true);
             var t = NetThing.Host(go, NetThing.Part, variant);
             t.Body = go.GetComponent<Rigidbody>();

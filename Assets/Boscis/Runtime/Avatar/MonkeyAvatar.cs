@@ -36,6 +36,7 @@ namespace Boscis
             public bool Left;
             public Transform Upper, Lower, Hand;
             public HandRig Fingers;
+            public CapsuleCollider ArmCap;
             public GameObject ArmSpot, HandSpot; // where you can take hold of it to rip it off
         }
 
@@ -220,6 +221,11 @@ namespace Boscis
             foreach (var a in new[] { _left, _right })
             {
                 a.ArmSpot = Part(_root, Vector3.zero, 0.09f, a.Left ? BodyPart.LeftArm : BodyPart.RightArm, id);
+                DestroyImmediate(a.ArmSpot.GetComponent<SphereCollider>());
+                a.ArmCap = a.ArmSpot.AddComponent<CapsuleCollider>(); // the whole arm, shoulder to wrist
+                a.ArmCap.isTrigger = true;
+                a.ArmCap.direction = 2;
+                a.ArmCap.radius = 0.075f;
                 a.HandSpot = Part(_root, Vector3.zero, 0.08f, a.Left ? BodyPart.LeftHand : BodyPart.RightHand, id);
             }
         }
@@ -487,7 +493,7 @@ namespace Boscis
             Vector3 elbow = (s + w) * 0.5f + pole * bend;
             Bone(a.Upper, s, elbow, 0.105f);
             Bone(a.Lower, elbow, w, 0.088f);
-            if (a.ArmSpot != null) { a.ArmSpot.transform.position = (s + elbow) * 0.5f; a.HandSpot.transform.position = palm; }
+            if (a.ArmSpot != null) { a.ArmSpot.transform.SetPositionAndRotation((s + w) * 0.25f + elbow * 0.5f, Quaternion.LookRotation(dir)); a.ArmCap.height = dist * 0.9f; a.HandSpot.transform.position = palm; }
         }
 
         static void Bone(Transform t, Vector3 from, Vector3 to, float thick)

@@ -55,7 +55,7 @@ namespace Boscis
                                       V(1.6f, 0.5f, -56.6f), V(-0.9f, 0.6f, -59.4f), V(12.4f, 0.5f, -47.6f), V(-9.4f, 0.55f, -47f) }) c.Spike(s.x, s.z, s.y);
             foreach (var s in new[] { V(7.6f, 0.9f, -38.6f), V(8.2f, 0.5f, -39.3f), V(4.7f, 0.7f, -47.6f), V(5.3f, 1.1f, -47.9f), V(-8.2f, 0.6f, -41.6f), V(-3.2f, 0.8f, -47.6f), V(14.3f, 0.7f, -62f), V(8f, 0.6f, -65.2f), V(-7.4f, 0.8f, -67.4f), V(-0.6f, 0.6f, -70f), V(-6.4f, 0.5f, -62.8f) }) c.Spike(s.x, s.z, -s.y);
             var warm = new Color(1f, 0.68f, 0.36f);
-            foreach (var l in Lanterns) c.Light(l, warm, 10.5f);
+            foreach (var l in Lanterns) c.Light(l, warm, 12f);
             foreach (var k in Crystals) c.Light(k + Vector3.up * 0.7f, new Color(0.35f, 0.85f, 1f) * 0.8f, 6.5f);
             c.Light(Pool + Vector3.up * 0.4f, new Color(0.2f, 0.6f, 0.95f) * 0.8f, 7f);
             c.Light(V(-3f, 1.2f, -68f), new Color(1f, 0.8f, 0.3f) * 0.6f, 6f);

@@ -68,7 +68,9 @@ namespace Boscis
                 if (!Controls.Phone) b.Append(i + 1).Append(' ');
                 b.Append(Label(s[i])).Append("</color>");
             }
-            _barText = b.ToString();
+            bool any = false;
+            for (int i = 0; i < s.Count; i++) any |= !s[i].Empty;
+            _barText = any ? b.ToString() : "";
             Place();
         }
 

@@ -201,6 +201,26 @@ namespace Boscis
             }
         }
 
+        /// <summary>A see-through dark rectangle, drawn just before the on-screen text.</summary>
+        public static Transform HudPlate(Transform parent)
+        {
+            var go = new GameObject("Plate") { layer = Layers.HudOnly };
+            go.transform.SetParent(parent, false);
+            var c = new Color(0.02f, 0.03f, 0.06f, 0.62f);
+            var m = new Mesh { name = "Plate" };
+            m.vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f), new Vector3(0.5f, -0.5f) };
+            m.uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right };
+            m.colors = new[] { c, c, c, c };
+            m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mat = new Material(TextMaterial) { name = "HudPlate", renderQueue = 3990, mainTexture = Texture2D.whiteTexture };
+            mat.SetFloat("_ZTest", 8f);
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go.transform;
+        }
+
         static Material _hudMat;
         /// <summary>On-screen text (HUD, crosshair) stays on top of everything.</summary>
         public static void AlwaysOnTop(TextMesh t)

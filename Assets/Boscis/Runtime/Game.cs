@@ -292,7 +292,7 @@ namespace Boscis
                     var t = NetThing.Get(a.A);
                     if (t == null || t.HeldBy != who.Id) return;
                     Vector3 q = Num.U(a.Q);
-                    if ((q - t.transform.position).sqrMagnitude < 25f) t.transform.position = q;
+                    if ((q - t.transform.position).sqrMagnitude < 25f) { t.transform.position = q; if (t.Body != null) t.Body.position = q; }
                     t.LetGo(Num.U(a.P));
                     return;
                 }
@@ -381,6 +381,20 @@ namespace Boscis
             if (_hud == null) return;
             _hud.text = text;
             _hudTimer = seconds;
+            Back();
+        }
+
+        Transform _hudBack;
+        /// <summary>A dark plate behind the message, so you can read it in front of a board full of buttons.</summary>
+        void Back()
+        {
+            if (_hudBack == null) _hudBack = Make.HudPlate(_hud.transform);
+            bool on = !string.IsNullOrEmpty(_hud.text);
+            _hudBack.gameObject.SetActive(on);
+            if (!on) return;
+            var b = _hud.GetComponent<MeshRenderer>().localBounds;
+            _hudBack.localPosition = b.center + Vector3.forward * 0.002f;
+            _hudBack.localScale = new Vector3(b.size.x + 0.05f, b.size.y + 0.03f, 1f);
         }
 
         public void SetObjective(string text) { if (_objective != null && _objective.text != text) _objective.text = text; }
@@ -404,6 +418,7 @@ namespace Boscis
             {
                 _hudTimer -= Time.deltaTime;
                 if (_hudTimer <= 0f && _hud != null) _hud.text = "";
+                if (_hud != null) Back();
             }
             _leaveAsk -= Time.deltaTime;
 
@@ -478,7 +493,9 @@ namespace Boscis
             var f = Floats(args);
             var b = DevNearest;
             if (b == null || f.Length < 4) return;
+            b.GetUp();
             b.Actor.Teleport(new Vector3(f[0], f[1], f[2]), f[3]);
+            b.Actor.Avatar.Heal();
             b.Frozen = true;
         }
         public void DevCoins(string n) => Save.Profile.AddBananas((int)Floats(n)[0]);

@@ -130,19 +130,20 @@ await part('pc', async () => {
   check('the admin room unlocks everything', q.level === 50, `level ${q.level}`);
   await p.shot('unlocked');
   // Pulling somebody apart, with F like a player would.
-  for (const [part, side, y] of [['LeftArm', -0.2, 0.33], ['Head', 0, 0.62], ['Half', 0, 0.2]]) {
+  for (const [part, side, y] of [['RightArm', -0.2, 0.36], ['Nose', 0, 0.62], ['Head', 0, 0.84], ['Half', 0, 0.2]]) {
     await p.send('DevTeleport', '10,0,-9,0'); await wait(300);
     await p.send('DevBot', '10,0,-7.9,180'); await wait(900);
     const h = (await p.report()).head;
     await p.send('DevTeleport', `10,0,-9,${Math.atan2(side, 1.1) * 180 / Math.PI}`);
     await p.send('DevLook', Math.atan2(h[1] - y, 1.05) * 180 / Math.PI); await wait(700);
     await p.shot('rip-' + part + '-before');
-    await p.page.keyboard.down('KeyF'); await wait(1500); await p.page.keyboard.up('KeyF');
-    const gone = (await p.report()).bot;
-    console.log(`      aimed at ${part}: missing now: ${gone}`);
-    check(`F rips something off (${part})`, gone.length > 0, gone);
+    await p.page.keyboard.down('KeyF'); await wait(2200); await p.page.keyboard.up('KeyF');
+    const after = await p.report();
+    check(`F rips off what you point at (${part})`, after.bot.split(' ').includes(part), after.bot);
+    check(`it's in your hand (${part})`, after.holding, String(after.holding));
     await p.shot('rip-' + part);
-    await wait(500); await p.page.mouse.click(400, 225, { button: 'right' }); await wait(400);
+    await p.page.keyboard.press('KeyF'); await wait(900); // throw it
+    check(`F throws it (${part})`, !(await p.report()).holding);
     await p.send('DevTeleport', '0,0,9,0'); await wait(400);
   }
 });
@@ -167,6 +168,7 @@ await part('sandbox', async () => {
   r = await p.until('X rips your left hand off', (x) => x.gone === 'LeftHand', 8000);
   check('X rips your left hand off', r.gone === 'LeftHand', r.gone);
   await wait(900); await p.shot('own-hand');
+  check('your own hand is in your other hand', (await p.report()).holding);
   for (let i = 0; i < 3; i++) { await wait(900); await p.page.keyboard.press('KeyX'); }
   r = await p.until('X again and again: both arms gone', (x) => x.arms === 0, 8000);
   check('X again and again: both arms gone', r.arms === 0, r.gone);
@@ -205,7 +207,7 @@ await part('sandbox', async () => {
 await part('mine', async () => {
   const p = await getPc();
   await p.page.mouse.move(400, 225);
-  for (const [n, at] of [['entrance', '0,0,-15.5,180'], ['tunnel', '0,0,-21,180'], ['hall', '2,0,-34,200'], ['hall-back', '-5,0,-46.5,25'], ['grotto', '10.6,0,-57.4,180'], ['balcony', '7.4,3.4,-36.8,215'], ['gold', '-1.6,0,-62.4,195'], ['rails', '-6.4,0,-42.6,205'], ['crawl', '6.4,0,-64.5,265']]) {
+  for (const [n, at] of [['entrance', '0,0,-15.5,180'], ['tunnel', '0,0,-21,180'], ['hall', '2,0,-34,200'], ['hall-back', '-5,0,-46.5,25'], ['grotto', '10.6,0,-57.4,180'], ['balcony', '11.6,3.4,-31.8,231'], ['gold', '-1.6,0,-62.4,195'], ['rails', '-6.4,0,-42.6,205'], ['crawl', '6.4,0,-64.5,265']]) {
     await p.send('DevTeleport', at); await wait(1200); await p.shot('cave-' + n);
     const h = (await p.report()).head;
     check(`the cave is solid (${n})`, Math.abs(h[1] - (+at.split(',')[1])) < 1.7 && h[1] > 0.2, `${h}`);
@@ -368,6 +370,7 @@ await part('vr', async () => {
   const ripped = await p.until('pulling rips your own arm or hand off', (x) => x.gone !== '', 8000);
   check('pulling rips your own arm or hand off', ripped.gone !== '', ripped.gone);
   await wait(500); await p.shot('own-arm');
+  check('and you hold it', (await p.report()).holding);
   await p.page.evaluate(() => xr.controllers.right.updateButtonValue('squeeze', 0));
   await p.send('DevSelfRip', 0);
   await p.until('it grows back', (x) => x.gone === '', 60000);

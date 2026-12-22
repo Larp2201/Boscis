@@ -77,6 +77,11 @@ namespace Boscis
             }
             if (go == null) { Destroy(holder); return null; }
             go.transform.SetParent(holder.transform, false);
+            // Name tags and the soft shadow on the floor don't belong on a shelf.
+            foreach (var s in go.GetComponentsInChildren<BlobShadow>(true)) DestroyImmediate(s.gameObject);
+            foreach (var t in go.GetComponentsInChildren<TextMesh>(true)) DestroyImmediate(t.gameObject);
+            var look = go.GetComponent<MonsterVisual>();
+            if (look != null) look.Animate(0f, false);
             var b = Make.RenderBounds(go.transform);
             float k = size / Mathf.Max(0.01f, Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)));
             go.transform.localScale *= k;
@@ -132,11 +137,11 @@ namespace Boscis
                     float x = X(i, s.Items.Count);
                     bool owned = p.Owns(item.Id), used = p.Using(item), wear = item.Slot == Slot.Hat || item.Slot == Slot.Face;
                     bool level = p.Level >= item.Level, vip = !item.VipOnly || p.Data.Vip;
-                    s.Board.ContentLabel(item.Name, new Vector2(x, -0.34f), 0.054f, Color.white);
+                    s.Board.ContentLabel(item.Name, new Vector2(x, -0.34f), 0.06f, Color.white);
                     string label = owned ? used ? wear ? "TAKE OFF" : "USING" : wear ? "WEAR" : "USE" : !vip ? "VIP ONLY" : !level ? "LEVEL " + item.Level : item.Price + " COINS";
                     s.Board.AddButton(label, new Vector2(x, -0.6f), new Vector2(Cell - 0.12f, 0.27f), () => Press(item))
                         .SetStyle(owned ? used ? "ButtonOn" : "Button" : vip && level && p.Data.Bananas >= item.Price ? "Yellow" : "ButtonOff");
-                    if (!string.IsNullOrEmpty(item.Tip)) s.Board.ContentLabel(Wrap(item.Tip, 21), new Vector2(x, -0.95f), 0.04f, Soft);
+                    if (!string.IsNullOrEmpty(item.Tip)) s.Board.ContentLabel(Wrap(item.Tip, 17), new Vector2(x, -0.97f), 0.05f, Soft);
                 }
             }
             _desk.Clear();

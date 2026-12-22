@@ -279,6 +279,9 @@ namespace Boscis
             _pockets.Place();
             if (OreSack.Mine != null) OreSack.Mine.Place();
             if (_model == null) return;
+            // On a screen the gun would cover half the menu.
+            bool show = _rig.InVR || !MenuOpen;
+            if (_model.activeSelf != show) _model.SetActive(show);
             var hand = Left ? _rig.LeftHandVisual : _rig.RightHandVisual;
             var q = _shownKind == ToolKind.Pickaxe ? Fist.Stick(hand.rotation, Left)
                 : _rig.InVR ? Quaternion.LookRotation(_rig.AimRay.direction, Fist.Gun(hand.rotation, Left) * Vector3.up) * Quaternion.Euler(-Kick * 9f, 0, 0) : Fist.Gun(hand.rotation, false);

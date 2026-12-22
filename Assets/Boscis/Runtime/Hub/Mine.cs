@@ -206,7 +206,8 @@ namespace Boscis
                 string ore = Kept.Ore[Kept.Count - 1 - i];
                 float a = i * 1.57f;
                 var at = i == 0 ? new Vector3(0, level + 0.03f, 0) : new Vector3(Mathf.Cos(a) * 0.065f, level, Mathf.Sin(a) * 0.065f);
-                var g = Make.Shape(PrimitiveType.Sphere, _look, "Heap", at, new Vector3(0.12f, 0.1f, 0.11f), ore);
+                var g = OreRock.Bit(_look, at, ore, 0.12f);
+                g.transform.localRotation = Quaternion.Euler(i * 37f, i * 81f, 0);
                 _heap.Add(g);
             }
             Layers.SetRecursive(gameObject, Game.Instance.Player.InVR ? Layers.Player : Layers.MirrorOnly);
@@ -238,6 +239,19 @@ namespace Boscis
         float _shake, _depth;
         Transform _model, _parent;
         Vector3 _home;
+
+        /// <summary>A loose bit of ore to look at: a small rock with the good stuff sticking out. About this big, middle at zero.</summary>
+        public static GameObject Bit(Transform parent, Vector3 at, string ore, float size)
+        {
+            var go = new GameObject("Bit_" + ore);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at;
+            var m = Make.Model("OreRock", go.transform, new Dictionary<string, Material> { { "Glow", Palette.Mat(ore) }, { "Rock", Palette.Mat("CaveRock") } });
+            if (m == null) m = Make.Shape(PrimitiveType.Sphere, go.transform, "Bit", Vector3.zero, Vector3.one, ore);
+            m.transform.localScale *= size;
+            m.transform.localPosition = Vector3.down * 0.35f * size;
+            return go;
+        }
 
         public static OreRock Spawn(Transform parent, Vector3 at, string ore, float depth)
         {
@@ -311,9 +325,10 @@ namespace Boscis
 
         public static OreChunk Spawn(string ore, Vector3 at)
         {
-            var go = Make.Shape(PrimitiveType.Sphere, null, "Chunk_" + ore, at, new Vector3(0.22f, 0.17f, 0.2f), ore, collider: true);
+            var go = OreRock.Bit(null, at, ore, 0.24f);
+            go.AddComponent<SphereCollider>().radius = 0.1f;
             go.transform.rotation = Random.rotation;
-            go.layer = Layers.World;
+            Layers.SetRecursive(go, Layers.World);
             go.transform.SetParent(GameMap.Loose, true); // cleaned up when you leave the hub
             var g = Grabbable.MakeProp(go, 0.8f);
             g.despawnAfter = 240f;
@@ -384,7 +399,7 @@ namespace Boscis
             {
                 int layer = i / 12, k = i % 12;
                 at = new Vector3(-0.26f + k % 3 * 0.26f + (layer % 2) * 0.05f, 0.42f + layer * 0.14f, -0.4f + k / 3 * 0.265f);
-                look = Make.Shape(PrimitiveType.Sphere, transform, "Load", transform.InverseTransformPoint(from), new Vector3(0.25f, 0.19f, 0.23f), ore).transform;
+                look = OreRock.Bit(transform, transform.InverseTransformPoint(from), ore, 0.27f).transform;
                 look.localRotation = Quaternion.Euler(i * 40, i * 97, 0);
             }
             _load.Add(new Lump { Ore = ore, Look = look, At = at });

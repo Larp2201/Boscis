@@ -66,12 +66,12 @@ namespace Boscis
             for (int i = 0; i < n; i++)
             {
                 byte id = _page == 0 ? (byte)Things[i] : _page == 1 ? (byte)Alive[i] : (byte)ToolList[i];
-                var b = _menu.AddButton(Label(id), At(i), new Vector2(0.84f, 0.23f), () => Select(id));
+                var b = _menu.AddButton(Label(id), At(i), new Vector2(0.84f, 0.22f), () => Select(id));
                 b.SetStyle(id == _selected ? "ButtonOn" : id == (byte)SandTool.Remove || id == (byte)SandTool.Clear ? "ButtonRed" : "Button");
             }
         }
 
-        static Vector2 At(int i, float row = 0.265f) => new Vector2(-0.92f + (i % 3) * 0.92f, 0.36f - (i / 3) * row);
+        static Vector2 At(int i, float row = 0.25f) => new Vector2(-0.92f + (i % 3) * 0.92f, 0.36f - (i / 3) * row);
 
         /// <summary>Take any gun you like: it goes in a free slot and into your hand.</summary>
         void FillGuns()
