@@ -12,6 +12,7 @@ namespace Boscis
         public const int Player = 2;         // Ignore Raycast: the local player's hands and colliders
         public const int MirrorOnly = 3;     // your own body: hidden from your eyes, drawn only in mirrors
         public const int HudOnly = 5;        // UI: on-screen text, never drawn in mirrors
+        public const int Small = 6;          // little things nobody misses from far away: not drawn there
         public const int WorldMask = 1 << World;
         public const int ActorMask = 1 << Actor;
         public const int AllButPlayer = WorldMask | ActorMask;

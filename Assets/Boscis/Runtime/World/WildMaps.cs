@@ -4,123 +4,6 @@ using Boscis.Core;
 
 namespace Boscis
 {
-    /// <summary>An old mine: one big cavern with wooden galleries on three heights, a rock tower in the middle, a side tunnel, ore to dig and a working cart.</summary>
-    public class MineshaftMap : GameMap
-    {
-        readonly List<Vector3> _ore = new List<Vector3>();
-
-        protected override void BuildGeometry()
-        {
-            Id = "mineshaft";
-            Indoors = true;
-            AllowPickaxe = true;
-            Sky = new Color(0.03f, 0.025f, 0.02f);
-            Ambient = new Color(0.62f, 0.55f, 0.48f);
-            SunIntensity = 0.3f;
-            Clouds = 0f;
-            Fog = true;
-            FogColor = new Color(0.07f, 0.055f, 0.045f);
-            FogStart = 14f;
-            FogEnd = 62f;
-
-            const float R = 22f, H = 13f;
-            Box("Floor", new Vector3(-R, -0.3f, -R), new Vector3(34f, 0f, R), "Dirt");
-            WallZ("West", -R, -R, R, H, "CaveRock");
-            WallX("South", -R, -R, R, H, "CaveRock");
-            WallX("North", R, -R, R, H, "CaveRock");
-            WallZ("East", R, -R, R, H, "CaveRock", new Vector3(-13f, 3.4f, 3.2f), new Vector3(10f, 3.4f, 3.2f));
-            NoNav(Box("Roof", new Vector3(-R, H, -R), new Vector3(R, H + 0.5f, R), "CaveRock"));
-            // Side tunnel: a loop, so there's always another way out.
-            WallZ("TunnelEast", 34f, -R, R, 4.2f, "CaveRock");
-            WallX("TunnelS", -20f, R, 34f, 4.2f, "CaveRock");
-            WallX("TunnelN", 18f, R, 34f, 4.2f, "CaveRock");
-            NoNav(Box("TunnelRoof", new Vector3(R, 4.2f, -20f), new Vector3(34f, 4.7f, 18f), "CaveRock"));
-            Box("TunnelRock", new Vector3(26f, 0, -7f), new Vector3(30f, 4.2f, 4f), "CaveRock", false);
-
-            // The tower of rock in the middle
-            Box("Tower", new Vector3(-3.4f, 0, -3.4f), new Vector3(3.4f, 8f, 3.4f), "CaveRock");
-            for (int i = 0; i < 10; i++)
-            {
-                float a = i * 0.63f * Mathf.PI, y = 0.8f + i * 0.72f;
-                Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                float k = 3.5f / Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.z));
-                Box("Hold", d * k + new Vector3(-0.35f, y, -0.35f), d * k + new Vector3(0.35f, y + 0.3f, 0.35f), "Rock", false);
-            }
-
-            // Galleries
-            Box("NorthGallery", new Vector3(-R, 3.75f, 16f), new Vector3(R, 4f, R), "Plank");
-            Box("WestGallery", new Vector3(-R, 3.75f, -10f), new Vector3(-16f, 4f, 16f), "Plank");
-            Box("EastGallery", new Vector3(10f, 7.75f, -8f), new Vector3(R, 8f, 5f), "Plank");
-            Ramp(new Vector3(-19f, 0f, -21f), new Vector3(-19f, 4f, -9.9f), 3.2f, "Plank");
-            Ramp(new Vector3(13f, 4f, 16.1f), new Vector3(13f, 8f, 4.9f), 3f, "Plank");
-            Ramp(new Vector3(16f, 0f, -21f), new Vector3(16f, 8f, -7.9f), 3f, "Plank");
-            Ramp(new Vector3(3.3f, 8f, 0f), new Vector3(10.1f, 8f, 0f), 2.2f, "Plank");
-            foreach (float x in new[] { -15f, -7f, 1f, 9f, 17f }) Post(x, 16.3f, 3.75f);
-            foreach (float z in new[] { -9.7f, -2f, 6f }) Post(-16.3f, z, 3.75f);
-            Post(10.3f, -7.7f, 7.75f); Post(10.3f, 4.7f, 7.75f); Post(19f, -7.7f, 7.75f);
-            Rail(new Vector3(-15.9f, 4f, 16.1f), new Vector3(11.3f, 4f, 16.1f));
-            Rail(new Vector3(14.8f, 4f, 16.1f), new Vector3(R, 4f, 16.1f));
-            Rail(new Vector3(-16.1f, 4f, -9.8f), new Vector3(-16.1f, 4f, 16f));
-            Rail(new Vector3(10.1f, 8f, 1.4f), new Vector3(10.1f, 8f, 4.9f));
-            Rail(new Vector3(10.1f, 8f, -7.9f), new Vector3(10.1f, 8f, -1.4f));
-
-            // Rubble makes the walls less square
-            var rng = new System.Random(5);
-            for (int i = 0; i < 26; i++)
-            {
-                float t = (float)rng.NextDouble() * 2 - 1, s = 1.5f + (float)rng.NextDouble() * 2.2f;
-                Vector3 at = i % 4 == 0 ? new Vector3(t * 21f, 0, -21.5f) : i % 4 == 1 ? new Vector3(t * 21f, 0, 21.5f) : i % 4 == 2 ? new Vector3(-21.6f, 0, t * 21f) : new Vector3(21.6f, 4.5f + (float)rng.NextDouble() * 6f, t * 20f);
-                if (i % 4 == 2 && at.z < -8f || i % 4 == 0 && Mathf.Abs(at.x - 16f) < 3.5f || i % 4 == 0 && at.x < -15f) continue;
-                Solid("Boulder", at, rng.Next(360), s);
-            }
-            for (int i = 0; i < 14; i++)
-            {
-                float s = 0.5f + (float)rng.NextDouble();
-                var c = Make.Shape(PrimitiveType.Capsule, Geo, "Stalactite", new Vector3((float)rng.NextDouble() * 36 - 18, H - 0.6f, (float)rng.NextDouble() * 36 - 18), new Vector3(s * 0.7f, 1.2f + s, s * 0.7f), "Rock");
-                c.transform.localRotation = Quaternion.Euler(rng.Next(14) - 7, 0, rng.Next(14) - 7);
-            }
-
-            // Rails
-            foreach (float z in new[] { -13.47f, -12.53f }) Deco("Rail", new Vector3(9.5f, 0.06f, z), new Vector3(45f, 0.12f, 0.08f), "Rail");
-            for (float x = -12.5f; x < 32f; x += 1.2f) Deco("Sleeper", new Vector3(x, 0.03f, -13f), new Vector3(0.25f, 0.06f, 1.5f), "Wood");
-            Prop("Barrel", new Vector3(-7f, 0, 13f), 0);
-            Prop("Crate", new Vector3(-8f, 0, 13.4f), 20);
-            Prop("Crate", new Vector3(-8.1f, 0.5f, 13.4f), 50);
-            Prop("Crate", new Vector3(19f, 8f, 3f), 10);
-            Prop("Barrel", new Vector3(20f, 8f, -6f), 0);
-
-            Color warm = new Color(1f, 0.72f, 0.38f);
-            foreach (var p in new[] { new Vector3(-15.8f, 3.2f, 2f), new Vector3(4f, 3.2f, 15.8f), new Vector3(11f, 7.3f, -8.2f), new Vector3(28f, 3.4f, 10f) })
-            { Deco("Lantern", p, new Vector3(0.28f, 0.4f, 0.28f), "NightGlow"); Lamp(p + Vector3.down * 0.2f, warm, 20f, 3.2f); }
-            foreach (var p in new[] { new Vector3(-21.6f, 6.4f, -4f), new Vector3(0, 9.6f, 21.6f), new Vector3(25f, 3.4f, -19.7f), new Vector3(3.5f, 6f, 3.5f) }) Deco("Lantern", p, new Vector3(0.28f, 0.4f, 0.28f), "NightGlow");
-            foreach (var p in new[] { new Vector3(-21f, 0.4f, 12f), new Vector3(33f, 0.5f, 0f), new Vector3(-3.6f, 0.3f, -4f) }) Deco("CrystalGlow", p, new Vector3(0.2f, 0.7f, 0.2f), "Crystal");
-
-            foreach (var p in new[] { new Vector3(-9, 0, -5), new Vector3(-12, 0, 8), new Vector3(8, 0, 10), new Vector3(9, 0, -3), new Vector3(2, 0, -18.5f), new Vector3(-8, 0, -18), new Vector3(24, 0, -16), new Vector3(31.5f, 0, -12), new Vector3(24, 0, 14), new Vector3(32, 0, 12), new Vector3(-20, 4, 19), new Vector3(20, 8, 0) }) _ore.Add(p);
-
-            Spawn = new Pose(new Vector3(0, 0, -9f), Quaternion.identity);
-            RunnerSpawns.AddRange(new[] { new Vector3(6, 0, -8), new Vector3(-6, 0, -9), new Vector3(-11, 0, 1), new Vector3(8, 0, 5), new Vector3(0, 0, 9), new Vector3(-13, 0, 11), new Vector3(-19, 4, 8), new Vector3(24, 0, 0), new Vector3(16, 8, 0), new Vector3(8, 4, 19) });
-            MonsterSpawns.Add(new Vector3(-12f, 0, 18f - 5f));
-            MonsterSpawns.Add(new Vector3(28f, 0, 14f));
-            HillSpots.AddRange(new[] { new Vector3(0, 8, 0), new Vector3(-19, 4, 4), new Vector3(16, 8, -1), new Vector3(0, 4, 19), new Vector3(10, 0, 9) });
-            ItemSpots.AddRange(new[] { new Vector3(-19, 4, 15), new Vector3(20, 4, 20), new Vector3(20, 8, -5), new Vector3(28, 0, -10), new Vector3(24, 0, 6), new Vector3(1, 8, 2), new Vector3(-6, 0, 14), new Vector3(9, 0, -17) });
-        }
-
-        void Post(float x, float z, float h) => Box("Post", new Vector3(x - 0.17f, 0, z - 0.17f), new Vector3(x + 0.17f, h, z + 0.17f), "Wood", false);
-        void Rail(Vector3 a, Vector3 b)
-        {
-            Vector3 d = b - a;
-            Box("Railing", Vector3.Min(a, b) + new Vector3(-0.05f, 0.75f, -0.05f), Vector3.Max(a, b) + new Vector3(0.05f, 0.87f, 0.05f), "Wood", false);
-            for (float t = 0; t <= d.magnitude; t += 2.6f) { Vector3 p = a + d.normalized * t; Box("RailPost", p + new Vector3(-0.05f, 0, -0.05f), p + new Vector3(0.05f, 0.8f, 0.05f), "Wood", false); }
-        }
-
-        protected override void AfterBuild()
-        {
-            var rng = new System.Random();
-            foreach (var p in _ore) OreRock.Spawn(Dynamic, p, Mining.Roll(rng, 0.7f), 0.7f);
-            MineCart.Spawn(Dynamic, new[] { new Vector3(-10f, 0, -13f), new Vector3(12f, 0, -13f), new Vector3(31f, 0, -13f) });
-        }
-    }
-
     /// <summary>Five giant jungle trees with platforms and rope bridges that climb from the forest floor to a lookout at eleven metres.</summary>
     public class TreehouseMap : GameMap
     {
@@ -260,53 +143,23 @@ namespace Boscis
             WaterTo = 11.6f;
             Centre = new Vector3(0, 3, 0);
 
-            Box("SeaFloor", new Vector3(-90, -3f, -90), new Vector3(90, -2.5f, 90), "Sand");
+            Box("SeaFloor", new Vector3(-120, -3f, -120), new Vector3(150, -2.5f, 120), "Sand");
             Deco("Sea", new Vector3(0, -0.02f, 0), new Vector3(400, 0.03f, 400), "Water");
-            Fence(-26, 46, -32, 32, -3, 40);
+            Fence(-44, 106, -46, 54, -3, 40);
 
-            // Hull: stepped boxes that narrow towards the bow
-            Box("Hull", new Vector3(-5f, -2.5f, -14f), new Vector3(5f, 3f, 13f), "ShipHull");
-            Box("Bow1", new Vector3(-3.8f, -2f, 13f), new Vector3(3.8f, 3f, 15.4f), "ShipHull");
-            Box("Bow2", new Vector3(-2.3f, -1.4f, 15.4f), new Vector3(2.3f, 3f, 17.4f), "ShipHull");
-            Box("Bow3", new Vector3(-0.9f, -0.6f, 17.4f), new Vector3(0.9f, 3.1f, 18.9f), "ShipHull");
-            Deco("Deck", new Vector3(0, 3.005f, -0.5f), new Vector3(9.7f, 0.03f, 27f), "Deck");
-            Deco("DeckBow", new Vector3(0, 3.005f, 14.2f), new Vector3(7.4f, 0.03f, 2.4f), "Deck");
-            foreach (float y in new[] { 0.9f, 2.1f }) foreach (int s in new[] { -1, 1 }) Deco("Stripe", new Vector3(s * 5.02f, y, -0.5f), new Vector3(0.08f, 0.18f, 27f), y > 1f ? "Gold" : "Black");
-            var sprit = Make.Box(Geo, "Bowsprit", new Vector3(0, 4.2f, 20.4f), new Vector3(0.3f, 0.3f, 5.6f), "Wood");
-            sprit.transform.localRotation = Quaternion.Euler(-22f, 0, 0);
-            NoNav(sprit);
-            // Bulwarks, with a gap for the gangplank
-            Side(-5f, -7f, 13f);
-            Side(5f, 1.6f, 13f);
-            Side(5f, -7f, -1.6f);
-            foreach (int s in new[] { -1, 1 }) Box("BowRail", new Vector3(Mathf.Min(s * 2.5f, s * 3.9f), 3f, 14f), new Vector3(Mathf.Max(s * 2.5f, s * 3.9f), 3.8f, 15.4f), "ShipHull", false);
-
-            // Captain's cabin with the quarterdeck on top
-            WallX("CabinFront", -7f, -5f, 5f, 6f, "ShipHull", new Vector3(0, 1.8f, 5.4f));
-            WallX("CabinBack", -14f, -5f, 5f, 6f, "ShipHull");
-            WallZ("CabinL", -5f, -14f, -7f, 6f, "ShipHull");
-            WallZ("CabinR", 5f, -14f, -7f, 6f, "ShipHull");
-            Box("QuarterDeck", new Vector3(-5.2f, 6f, -14.3f), new Vector3(5.2f, 6.25f, -6.8f), "Deck");
-            for (int i = -2; i <= 2; i++) Deco("SternWindow", new Vector3(i * 1.8f, 4.6f, -14.2f), new Vector3(1.1f, 1.2f, 0.06f), "NightGlow");
-            LightPanel(new Vector3(0, 5.8f, -10.5f), new Vector3(0.5f, 0.2f, 0.5f), new Color(1f, 0.8f, 0.5f), true, 9f, 1.4f);
-            Prop("Table", new Vector3(0, 3f, -11.4f), 0);
-            foreach (int s in new[] { -1, 1 })
-            {
-                Ramp(new Vector3(s * 3.9f, 3f, -0.4f), new Vector3(s * 3.9f, 6.25f, -6.9f), 1.8f, "Deck");
-                Box("QuarterRail", new Vector3(s * 5.05f - 0.1f, 6.25f, -14.2f), new Vector3(s * 5.05f + 0.1f, 7.1f, -7f), "ShipHull", false);
-            }
-            Box("SternRail", new Vector3(-5f, 6.25f, -14.3f), new Vector3(5f, 7.1f, -14.1f), "ShipHull", false);
-            // The wheel
-            Box("WheelPost", new Vector3(-0.12f, 6.25f, -8.4f), new Vector3(0.12f, 7f, -8.2f), "Wood", false);
-            for (int i = 0; i < 4; i++) { var sp = Deco("Spoke", new Vector3(0, 7.1f, -8.1f), new Vector3(1.3f, 0.07f, 0.07f), "Desk"); sp.transform.localRotation = Quaternion.Euler(0, 0, i * 45f); }
-
-            Mast(new Vector3(0, 3f, 6.5f), 1, "BOSCIS");
-            Mast(new Vector3(0, 3f, -3f), -1, "");
-
-            // Cargo and cannons
-            Prop("Crate", new Vector3(-3.6f, 3f, 11.6f), 10); Prop("Crate", new Vector3(-3f, 3f, 11.9f), 40); Prop("Crate", new Vector3(-3.4f, 3.5f, 11.7f), 70);
-            Prop("Barrel", new Vector3(3.8f, 3f, 11.8f), 0); Prop("Barrel", new Vector3(3.2f, 3f, 12.2f), 0); Prop("Barrel", new Vector3(3.9f, 3f, 11f), 0);
-            foreach (int s in new[] { -1, 1 }) foreach (float z in new[] { 3.4f, 9f }) Cannon(new Vector3(s * 4f, 3f, z), s);
+            Ship("BOSCIS");
+            // Another ship lies alongside, boarded a long time ago.
+            var mine = Geo;
+            Geo = new GameObject("OtherShip").transform;
+            Geo.SetParent(mine, false);
+            Geo.localPosition = _ship = new Vector3(-25f, 0, 3f);
+            Ship("RUN");
+            Geo = mine;
+            _ship = Vector3.zero;
+            Ramp(new Vector3(-4.7f, 3.02f, 0.6f), new Vector3(-20.3f, 3.02f, 2.6f), 1.8f, "Plank", 0.14f);
+            Ramp(new Vector3(-5f, 6.27f, -10f), new Vector3(-20.2f, 6.27f, -7f), 1.1f, "Plank", 0.12f);
+            foreach (float z in new[] { 5f, 9f }) { var rope = BoxAt("Rope", new Vector3(-12.5f, 8.6f, z), new Vector3(16f, 0.12f, 0.12f), -8f, "Rope"); NoNav(rope); }
+            SkullIsland();
 
             // Treasure island
             Box("Island", new Vector3(15f, -2.5f, -14f), new Vector3(42f, 0.6f, 14f), "Sand");
@@ -334,6 +187,115 @@ namespace Boscis
             ItemSpots.AddRange(new[] { new Vector3(-3.8f, 3.02f, -12.5f), new Vector3(38.5f, 3.42f, -4.5f), new Vector3(0, 3.02f, 16f), new Vector3(3.8f, 6.27f, -13f), new Vector3(40.5f, 0.62f, -8f), new Vector3(17, 0.62f, 12f), new Vector3(3.6f, 3.02f, -9f) });
         }
 
+        Vector3 _ship; // where the ship that's being built lies
+        void Ship(string flag)
+        {
+            // Hull: stepped boxes that narrow towards the bow
+            Box("Hull", new Vector3(-5f, -2.5f, -14f), new Vector3(5f, 3f, 13f), "ShipHull");
+            Box("Bow1", new Vector3(-3.8f, -2f, 13f), new Vector3(3.8f, 3f, 15.4f), "ShipHull");
+            Box("Bow2", new Vector3(-2.3f, -1.4f, 15.4f), new Vector3(2.3f, 3f, 17.4f), "ShipHull");
+            Box("Bow3", new Vector3(-0.9f, -0.6f, 17.4f), new Vector3(0.9f, 3.1f, 18.9f), "ShipHull");
+            Deco("Deck", new Vector3(0, 3.005f, -0.5f), new Vector3(9.7f, 0.03f, 27f), "Deck");
+            Deco("DeckBow", new Vector3(0, 3.005f, 14.2f), new Vector3(7.4f, 0.03f, 2.4f), "Deck");
+            foreach (float y in new[] { 0.9f, 2.1f }) foreach (int s in new[] { -1, 1 }) Deco("Stripe", new Vector3(s * 5.02f, y, -0.5f), new Vector3(0.08f, 0.18f, 27f), y > 1f ? "Gold" : "Black");
+            var sprit = Make.Box(Geo, "Bowsprit", new Vector3(0, 4.2f, 20.4f), new Vector3(0.3f, 0.3f, 5.6f), "Wood");
+            sprit.transform.localRotation = Quaternion.Euler(-22f, 0, 0);
+            NoNav(sprit);
+            // Bulwarks, with a gap for the gangplank
+            Side(-5f, 1.8f, 13f);
+            Side(-5f, -7f, -1.4f);
+            Side(5f, 1.6f, 13f);
+            Side(5f, -7f, -1.6f);
+            foreach (int s in new[] { -1, 1 }) Box("BowRail", new Vector3(Mathf.Min(s * 2.5f, s * 3.9f), 3f, 14f), new Vector3(Mathf.Max(s * 2.5f, s * 3.9f), 3.8f, 15.4f), "ShipHull", false);
+
+            // Captain's cabin with the quarterdeck on top
+            WallX("CabinFront", -7f, -5f, 5f, 6f, "ShipHull", new Vector3(0, 1.8f, 5.4f));
+            WallX("CabinBack", -14f, -5f, 5f, 6f, "ShipHull");
+            WallZ("CabinL", -5f, -14f, -7f, 6f, "ShipHull");
+            WallZ("CabinR", 5f, -14f, -7f, 6f, "ShipHull");
+            Box("QuarterDeck", new Vector3(-5.2f, 6f, -14.3f), new Vector3(5.2f, 6.25f, -6.8f), "Deck");
+            for (int i = -2; i <= 2; i++) Deco("SternWindow", new Vector3(i * 1.8f, 4.6f, -14.2f), new Vector3(1.1f, 1.2f, 0.06f), "NightGlow");
+            LightPanel(new Vector3(0, 5.8f, -10.5f), new Vector3(0.5f, 0.2f, 0.5f), new Color(1f, 0.8f, 0.5f), true, 9f, 1.4f);
+            Prop("Table", new Vector3(0, 3f, -11.4f), 0);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Ramp(new Vector3(s * 3.9f, 3f, -0.4f), new Vector3(s * 3.9f, 6.25f, -6.9f), 1.8f, "Deck");
+                Box("QuarterRail", new Vector3(s * 5.05f - 0.1f, 6.25f, -14.2f), new Vector3(s * 5.05f + 0.1f, 7.1f, -7f), "ShipHull", false);
+            }
+            Box("SternRail", new Vector3(-5f, 6.25f, -14.3f), new Vector3(5f, 7.1f, -14.1f), "ShipHull", false);
+            // The wheel
+            Box("WheelPost", new Vector3(-0.12f, 6.25f, -8.4f), new Vector3(0.12f, 7f, -8.2f), "Wood", false);
+            for (int i = 0; i < 4; i++) { var sp = Deco("Spoke", new Vector3(0, 7.1f, -8.1f), new Vector3(1.3f, 0.07f, 0.07f), "Desk"); sp.transform.localRotation = Quaternion.Euler(0, 0, i * 45f); }
+
+            Mast(new Vector3(0, 3f, 6.5f), 1, flag);
+            Mast(new Vector3(0, 3f, -3f), -1, "");
+
+            // Cargo and cannons
+            Prop("Crate", new Vector3(-3.6f, 3f, 11.6f), 10); Prop("Crate", new Vector3(-3f, 3f, 11.9f), 40); Prop("Crate", new Vector3(-3.4f, 3.5f, 11.7f), 70);
+            Prop("Barrel", new Vector3(3.8f, 3f, 11.8f), 0); Prop("Barrel", new Vector3(3.2f, 3f, 12.2f), 0); Prop("Barrel", new Vector3(3.9f, 3f, 11f), 0);
+            foreach (int s in new[] { -1, 1 }) foreach (float z in new[] { 3.4f, 9f }) Cannon(new Vector3(s * 4f, 3f, z), s);
+        }
+
+        /// <summary>A second island: beach all round, a wreck, and a rock shaped like a skull with a cave through it.</summary>
+        void SkullIsland()
+        {
+            System.Func<float, float, float, Vector3> v = (x, y, z) => new Vector3(x, y, z);
+            Vector3 c = v(70f, 0, 16f);
+            for (int i = 0; i < 7; i++) Round("Beach", c + Vector3.up * (0.6f - i * 0.36f - 1.5f), 23f + i * 1.7f, 3f, "Sand", true, true);
+            Ramp(v(41f, 0.62f, 9f), v(48.6f, 0.62f, 11f), 2.4f, "Plank", 0.14f);
+            foreach (float x in new[] { 42.5f, 45f, 47.5f }) foreach (int s in new[] { -1, 1 }) Round("Pile", v(x, -0.6f, 9.2f + (x - 41f) * 0.26f + s * 1.3f), 0.12f, 3.6f, "Bark");
+            // The rock: a tunnel through the bottom, two terraces, the skull on top.
+            foreach (int s in new[] { -1, 1 }) Box("Rock", c + v(s < 0 ? -10f : 2.2f, 0.4f, -8f), c + v(s < 0 ? -2.2f : 10f, 4.4f, 9f), "Rock");
+            Box("Rock", c + v(-3f, 3.4f, -7.8f), c + v(3f, 4.38f, 8.8f), "Rock");
+            Box("Rock", c + v(-6f, 4.4f, -3f), c + v(7f, 7.4f, 8f), "Rock");
+            Ramp(c + v(-15.6f, 0.6f, 4f), c + v(-9.8f, 4.4f, 4f), 3f, "Rock", 0.6f);
+            Ramp(c + v(-8.6f, 4.4f, -5.6f), c + v(-1f, 7.4f, -2.4f), 2.4f, "Rock", 0.6f);
+            var rng = new System.Random(12);
+            for (int i = 0; i < 17; i++)
+            {
+                float a = i * 21.2f;
+                Vector3 p = c + Quaternion.Euler(0, a, 0) * v(0, 0, 11.6f);
+                if (Mathf.Abs(p.x - c.x) < 4.6f || p.x < c.x - 7f && Mathf.Abs(p.z - c.z - 4f) < 4f) continue; // keep the cave and the way up free
+                Solid("Boulder", p + Vector3.up * 0.2f, rng.Next(360), 2.8f + (float)rng.NextDouble() * 2.2f);
+            }
+            Vector3 k = c + v(0.6f, 11.1f, 3f);
+            Make.Shape(PrimitiveType.Sphere, Geo, "Skull", k, v(8.4f, 7.6f, 8.6f), "Bone", true);
+            Box("Jaw", k + v(-2.5f, -3.4f, -3.9f), k + v(2.5f, -1.6f, 1.6f), "Bone", false);
+            foreach (int s in new[] { -1, 1 }) { Make.Shape(PrimitiveType.Sphere, Geo, "Socket", k + v(s * 1.6f, 0.3f, -3.4f), v(2f, 2.2f, 1.6f), "Black"); Make.Shape(PrimitiveType.Sphere, Geo, "SocketGlow", k + v(s * 1.6f, 0.3f, -4.05f), Vector3.one * 0.5f, "NeonOrange"); Make.Shape(PrimitiveType.Sphere, Geo, "Cheek", k + v(s * 2.5f, -1.3f, -2.4f), v(1.8f, 1.6f, 2f), "Bone"); }
+            Make.Shape(PrimitiveType.Sphere, Geo, "NoseHole", k + v(0, -1.1f, -3.9f), v(0.9f, 1.2f, 0.8f), "Black");
+            for (int i = 0; i < 6; i++) Deco("Tooth", k + v(-1.9f + i * 0.76f, -2.5f, -3.95f), v(0.6f, 1.2f, 0.3f), "Teeth");
+            // In the cave: more gold than anybody can carry.
+            for (int i = 0; i < 26; i++) Small(Make.Shape(PrimitiveType.Cylinder, Geo, "Coin", c + v(1.2f + (float)rng.NextDouble() * 0.9f - 0.3f, 0.63f + (i % 6) * 0.05f, -1f + (float)rng.NextDouble() * 2.6f), v(0.26f, 0.02f, 0.26f), "Gold"));
+            Box("Chest", c + v(1.1f, 0.6f, 2f), c + v(2.1f, 1.2f, 3.6f), "Wood"); Deco("ChestGold", c + v(1.6f, 1.22f, 2.8f), v(0.75f, 0.12f, 1.35f), "Gold");
+            Prop("Skeleton", c + v(-1.5f, 0.6f, 3f), 60, false);
+            Lamp(c + v(0, 2.8f, 0.5f), new Color(1f, 0.65f, 0.3f), 11f, 1.8f);
+            Deco("Torch", c + v(-2.05f, 2f, -2f), v(0.1f, 0.5f, 0.1f), "Wood"); Deco("TorchFire", c + v(-2f, 2.36f, -2f), v(0.16f, 0.24f, 0.16f), "NeonOrange");
+            // The wreck: ribs sticking out of the sand.
+            for (int i = 0; i < 8; i++)
+            {
+                float z = -17f + i * 1.7f, w = 2.6f - Mathf.Abs(i - 4f) * 0.34f;
+                foreach (int s in new[] { -1, 1 })
+                {
+                    if (i == 5 && s > 0) continue;
+                    var low = BoxAt("Rib", v(50f, 0.9f, 16f) + v(z + 10f, 0, s * w - 14f), v(0.24f, 1.8f, 0.3f), 0, "ShipHull"); low.transform.localRotation = Quaternion.Euler(s * 34f, 0, 0); NoNav(low);
+                    var high = BoxAt("Rib", v(50f, 2.4f, 16f) + v(z + 10f, 0, s * (w + 0.5f) - 14f), v(0.22f, 1.7f, 0.26f), 0, "ShipHull"); high.transform.localRotation = Quaternion.Euler(s * -4f, 0, 0); NoNav(high);
+                }
+            }
+            Box("Keel", v(41f, 0.3f, 1.8f), v(56f, 0.75f, 2.2f), "ShipHull", false);
+            for (int i = 0; i < 9; i++)
+            {
+                Vector3 p = c + Quaternion.Euler(0, 20f + i * 41f, 0) * v(0, 0.6f, 17.5f + i % 3 * 1.6f);
+                var palm = Prop("Palm", p, i * 77f, false);
+                palm.transform.localScale = Vector3.one * (1.4f + i % 3 * 0.25f);
+                Round("PalmTrunk", p + Vector3.up * 1.1f, 0.2f, 2.2f, "Bark").GetComponent<Renderer>().enabled = false;
+            }
+            Prop("Barrel", c + v(-16f, 0.6f, -6f), 0); Prop("Crate", c + v(-15f, 0.6f, -7f), 30); Prop("Crate", c + v(14f, 0.6f, -10f), 12);
+            RunnerSpawns.AddRange(new[] { c + v(-16f, 0.7f, -2f), c + v(0, 0.7f, -14f), c + v(15f, 0.7f, 6f), c + v(-4f, 4.5f, 6f), v(-25f, 3.1f, 6f), v(-27f, 3.1f, 12f), v(-25f, 6.3f, -8f) });
+            MonsterSpawns.Add(c + v(0, 0.7f, 14f));
+            HillSpots.AddRange(new[] { c + v(0, 0.7f, 0), c + v(-7f, 4.5f, -5f), v(-25f, 3.1f, 4f), c + v(12f, 0.7f, -12f) });
+            ItemSpots.AddRange(new[] { c + v(0, 0.7f, 6f), c + v(5f, 7.5f, 6.6f), c + v(17f, 0.7f, 8f), v(-28.6f, 3.1f, -9.6f), v(-25f, 3.1f, 19f), v(46f, 0.7f, 6f) });
+        }
+
         void Side(float x, float z0, float z1) => Box("Bulwark", new Vector3(x - 0.12f, 3f, z0), new Vector3(x + 0.12f, 3.9f, z1), "ShipHull", false);
 
         void Mast(Vector3 at, int dir, string flag)
@@ -351,6 +313,7 @@ namespace Boscis
             Platform(nest, 3.8f, 3.8f, "Plank", 0.2f);
             foreach (int s in new[] { -1, 1 }) { Box("NestRail", nest + new Vector3(s * 1.85f - 0.05f, 0, -1.9f), nest + new Vector3(s * 1.85f + 0.05f, 0.6f, 1.9f), "Wood", false); }
             path.Add(nest + new Vector3(1.1f, 0.02f, 1.1f));
+            for (int i = 0; i < path.Count; i++) path[i] += _ship;
             ClimbPaths.Add(path.ToArray());
             // A flag at the very top
             Deco("Flag", at + new Vector3(1f, 12.6f, 0), new Vector3(1.9f, 1.1f, 0.04f), "Black");

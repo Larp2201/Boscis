@@ -223,6 +223,7 @@ namespace Boscis
             _gun = Make.Model(w.Model, Avatar.RightHand);
             if (_gun == null) return;
             _gun.transform.localRotation = Fist.Gun(Quaternion.identity, false) * _gun.transform.localRotation;
+            _gun.transform.localPosition += Fist.Palm;
             Layers.SetRecursive(_gun, Layers.Actor);
         }
 
@@ -697,6 +698,13 @@ namespace Boscis
             }
             Quaternion inv = Quaternion.Inverse(rot);
             turn = inv * t.transform.rotation;
+            if (t.Kind == NetThing.Part)
+            {
+                // A nose, a head, half a monkey: at your fingertips, not inside your arm.
+                var b = Make.RenderBounds(t.transform);
+                at = inv * (t.transform.position - b.center) + new Vector3(0, -0.01f, 0.05f + Mathf.Min(0.3f, Mathf.Max(b.extents.x, b.extents.y, b.extents.z) * 0.75f));
+                return;
+            }
             at = inv * (t.transform.position - hand);
             float size = 0.12f;
             foreach (var c in t.GetComponentsInChildren<Collider>()) size = Mathf.Max(size, c.bounds.extents.magnitude);

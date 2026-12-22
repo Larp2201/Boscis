@@ -98,11 +98,11 @@ namespace Boscis
         {
             var q = Quaternion.Euler(0, yaw, 0);
             Vector3 h = Place + at + Vector3.up * MonkeyAvatar.BodyLength, r = h + q * new Vector3(0.12f, -0.17f, 0.42f), l = h + q * new Vector3(-0.25f, -0.4f, 0.2f);
-            m.Pose(h, q, l, q * Quaternion.Euler(20f, 0, 0), r, Fist.HandFor(q, false), Curl.Fist, Curl.Fist);
+            m.Pose(h, q, l, q * Quaternion.Euler(20f, 0, 0), r, Fist.HandFor(q, false), Curl.Fist, Curl.OnGun(0f));
             var g = ToolBelt.BuildTool(ToolKind.Weapon, gun, null);
             if (g == null) return;
             g.transform.SetParent(_set, false);
-            g.transform.SetPositionAndRotation(r, q);
+            g.transform.SetPositionAndRotation(r + Fist.HandFor(q, false) * Fist.Palm, q);
         }
 
         MonsterVisual Beast(MonsterKind k, Vector3 at, float yaw, float scale = 1f, float speed = 3f)

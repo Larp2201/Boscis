@@ -45,7 +45,7 @@ namespace Boscis.Tests
                 Assert.AreEqual(4, maps.Distinct().Count());
                 CollectionAssert.DoesNotContain(maps, "hub");
                 CollectionAssert.DoesNotContain(maps, "town");
-                int special = maps.Count(m => m == "chessboard" || m == "saloon");
+                int special = maps.Count(m => m == "chessboard");
                 Assert.LessOrEqual(special, 1);
                 sawSpecial |= special == 1;
             }

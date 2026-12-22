@@ -47,7 +47,7 @@ namespace Boscis
             Vector3 pos = _rig.InVR ? cam.position + f * 0.5f + Vector3.down * 0.1f : cam.TransformPoint(new Vector3(0, 0, 1.15f));
             var rot = _rig.InVR ? Quaternion.LookRotation(-f) : Quaternion.LookRotation(-cam.forward, cam.up);
             Game.Instance.ShowHud("", 0.01f); // no hint across the buttons
-            _menu = WorldBoard.Create(new Pose(pos, rot), new Vector2(2.9f, 2.2f), "SPAWN GUN", solid: false);
+            _menu = WorldBoard.Create(new Pose(pos, rot), new Vector2(2.9f, 2.2f), "", solid: false);
             _menu.transform.localScale = Vector3.one * (_rig.InVR ? 0.24f : 0.4f);
             _menu.transform.position += _menu.transform.rotation * new Vector3(0.86f * _menu.transform.localScale.x, 0, 0); // room for the panel beside it
             _look = _selected;

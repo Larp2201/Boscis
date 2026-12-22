@@ -249,7 +249,7 @@ namespace Boscis
                 Vector3 to = aim.HasValue ? (aim.Value - head).normalized : feet.forward;
                 look = Quaternion.LookRotation(to);
                 hands[1] = head + look * new Vector3(0.17f, -0.16f, 0.36f);
-                rots[1] = look * Quaternion.Euler(0, 0, -80f);
+                rots[1] = Fist.HandFor(look, false);
             }
             if (m.Arms == 0)
             {
@@ -257,7 +257,7 @@ namespace Boscis
                 head = feet.TransformPoint(new Vector3(Mathf.Sin(phase * 1.7f) * 0.05f, 0.5f + Mathf.Abs(Mathf.Sin(phase * 2.3f)) * 0.05f, 0.18f));
                 look = feet.rotation * Quaternion.Euler(28f + Mathf.Sin(phase * 2.1f) * 16f, Mathf.Sin(phase * 1.3f) * 22f, Mathf.Sin(phase * 1.9f) * 12f);
             }
-            m.Pose(head, look, hands[0], rots[0], hands[1], rots[1], !reach && amp < 0.05f, holding);
+            m.Pose(head, look, hands[0], rots[0], hands[1], rots[1], !reach && amp < 0.05f, holding ? Curl.OnGun(0f) : (Curl)(!reach && amp < 0.05f));
         }
     }
 

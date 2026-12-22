@@ -9,7 +9,7 @@ namespace Boscis
     {
         const float F2 = 4.5f, H = 9.5f;
         static readonly string[] Names = { "BANANA DEPOT", "HATS HATS HATS", "NOSE CARE", "PLANET OF THE TAPES", "TOYS", "THE GRIP SHOP", "MONKEY BUSINESS", "PEEL GOOD SPA", "PIZZA", "ARCADE",
-                                           "BUNNY WORLD", "VINE & DINE", "SOFAS", "PHOTOS", "NO SHOES", "CINEMA", "BOOKS", "ICE CREAM", "GAMES", "SALE" };
+                                           "BUNNY WORLD", "VINE & DINE", "SOFAS", "PHOTOS", "NO SHOES", "CINEMA", "BOOKS", "ICE CREAM", "GAMES", "SALE", "PETS (GONE)", "BIG SHOES", "TEETH", "CANDLES", "WIGS", "KEYS CUT", "DO NOT ENTER", "LAMPS", "MASKS", "CAKE", "SOCKS", "ROPE & CO", "MIRRORS", "KNIVES", "TEDDY BEARS", "CLOSED" };
         static readonly string[] Neon = { "NeonPink", "NeonBlue", "NeonGreen", "NightGlow" };
 
         protected override void BuildGeometry()
@@ -25,66 +25,173 @@ namespace Boscis
             FogStart = 16f;
             FogEnd = 80f;
 
-            Box("Floor", new Vector3(-32, -0.3f, -14), new Vector3(32, 0f, 14), "MallFloor");
-            WallX("Back", -14f, -32, 32, H, "MallWall");
-            WallX("Back", 14f, -32, 32, H, "MallWall");
-            WallZ("End", -32f, -14, 14, H, "MallWall");
-            WallZ("End", 32f, -14, 14, H, "MallWall");
-            NoNav(Box("Roof", new Vector3(-32, H, -14), new Vector3(32, H + 0.3f, 14), "Ceiling"));
-            for (int i = -3; i <= 3; i++) Deco("Skylight", new Vector3(i * 7.4f, H - 0.04f, 0), new Vector3(5.6f, 0.06f, 4.4f), "Window");
-            foreach (float x in new[] { -18f, 0f, 18f }) Lamp(new Vector3(x, H - 1f, 0), new Color(0.78f, 0.86f, 1f), 20f, 1.5f);
+            // Shops along a hall 96 metres long; a food court with a play frame at one end, a cinema at the other.
+            const float L = 48f, D = 22f, Far = 74f;
+            Box("Floor", V(-Far, -0.3f, -D), V(Far, 0f, D), "MallFloor");
+            foreach (int s in new[] { -1, 1 })
+            {
+                WallX("Back", s * D, -L, L, H, "MallWall");
+                WallX("Back", s * 20f, L, Far, H, "MallWall");
+                WallX("Back", s * 20f, -Far, -L, H, "MallWall");
+                WallZ("End", s * Far, -20f, 20f, H, "MallWall");
+                for (int k = -1; k <= 1; k += 2) Box("EndPiece", V(s * L - 0.15f, 0, k < 0 ? -D : 10f), V(s * L + 0.15f, H, k < 0 ? -10f : D), "MallWall", false);
+            }
+            NoNav(Box("Roof", V(-Far, H, -D), V(Far, H + 0.3f, D), "Ceiling"));
+            for (int i = -5; i <= 5; i++) Deco("Skylight", V(i * 7.8f, H - 0.04f, 0), V(5.8f, 0.06f, 7.4f), "Window");
+            foreach (float x in new[] { -38f, -19f, 0f, 19f, 38f }) Lamp(V(x, H - 1f, 0), new Color(0.78f, 0.86f, 1f), 22f, 1.5f);
 
             // Upper floor: shops and walkways, open in the middle
             foreach (int s in new[] { -1, 1 })
             {
-                Box("Upper", new Vector3(-32, F2 - 0.3f, s < 0 ? -14 : 3), new Vector3(32, F2, s < 0 ? -3 : 14), "MallFloor");
-                Handrail(-24.8f, -2.2f, s * 3.05f);
-                Handrail(2.2f, 24.8f, s * 3.05f);
-            }
-            Box("UpperEnd", new Vector3(-32, F2 - 0.3f, -3), new Vector3(-25, F2, 3), "MallFloor");
-            Box("UpperEnd", new Vector3(25, F2 - 0.3f, -3), new Vector3(32, F2, 3), "MallFloor");
-            Box("Bridge", new Vector3(-2, F2 - 0.3f, -3), new Vector3(2, F2, 3), "MallFloor");
-            foreach (int s in new[] { -1, 1 })
-            {
-                Ramp(new Vector3(s * 11.5f, 0, 0), new Vector3(s * 25.1f, F2, 0), 2.6f, "Metal", 0.35f);
+                Box("Upper", V(-L, F2 - 0.3f, s < 0 ? -D : 5), V(L, F2, s < 0 ? -5 : D), "MallFloor");
+                foreach (var r in new[] { V(-39.8f, -18.2f, 0), V(-13.8f, -2.2f, 0), V(2.2f, 13.8f, 0), V(18.2f, 39.8f, 0) }) Handrail(r.x, r.y, s * 5.05f);
+                Box("UpperEnd", V(s < 0 ? -L : 40f, F2 - 0.3f, -5), V(s < 0 ? -40f : L, F2, 5), "MallFloor");
+                Box("Bridge", V(s * 16f - 2f, F2 - 0.3f, -5), V(s * 16f + 2f, F2, 5), "MallFloor");
+                foreach (int k in new[] { -1, 1 }) CrossRail(s * 16f + k * 2f);
                 foreach (int k in new[] { -1, 1 })
                 {
-                    var rail = Make.Box(Geo, "EscalatorRail", new Vector3(s * 18.3f, F2 / 2 + 0.55f, k * 1.4f), new Vector3(0.12f, 0.9f, 14.2f), "Black", 0f, true);
-                    rail.transform.localRotation = Quaternion.LookRotation(new Vector3(s * 13.6f, F2, 0));
-                    NoNav(rail);
+                    // Two escalators at each end, side by side
+                    float z = k * 2.2f;
+                    Ramp(V(s * 26.5f, 0, z), V(s * 40.1f, F2, z), 2.4f, "Metal", 0.35f);
+                    foreach (int e in new[] { -1, 1 })
+                    {
+                        var rail = Make.Box(Geo, "EscalatorRail", V(s * 33.3f, F2 / 2 + 0.55f, z + e * 1.3f), V(0.12f, 0.9f, 14.2f), "Black", 0f, true);
+                        rail.transform.localRotation = Quaternion.LookRotation(V(s * 13.6f, F2, 0));
+                        NoNav(rail);
+                    }
+                    for (int i = 0; i < 14; i++) Small(Deco("EscalatorStep", V(s * (27f + i * 0.97f), 0.22f + i * F2 / 14f, z), V(0.06f, 0.05f, 2.2f), "Yellow"));
+                    Box("Column", V(s * 40f - 0.4f, 0, k * 6.2f - 0.4f), V(s * 40f + 0.4f, F2 - 0.3f, k * 6.2f + 0.4f), "MallWall", false);
+                    foreach (float x in new[] { 8f, 24f }) Round("Column", V(s * x, F2 * 0.5f - 0.15f, k * 5.5f), 0.32f, F2 - 0.3f, "MallWall");
                 }
-                for (int k = -1; k <= 1; k += 2) Box("Column", new Vector3(s * 25f - 0.4f, 0, k * 4.2f - 0.4f), new Vector3(s * 25f + 0.4f, F2 - 0.3f, k * 4.2f + 0.4f), "MallWall", false);
             }
+            Box("Bridge", V(-2, F2 - 0.3f, -5), V(2, F2, 5), "MallFloor");
+            CrossRail(-2f); CrossRail(2f);
 
             int n = 0;
             for (int floor = 0; floor < 2; floor++)
                 foreach (int s in new[] { -1, 1 })
-                    for (int i = 0; i < 5; i++) Shop(-20f + i * 10f, s, floor * F2, floor == 0 ? F2 - 0.3f : H, n++);
+                    for (int i = 0; i < 9; i++) Shop(-40f + i * 10f, s, floor * F2, floor == 0 ? F2 - 0.3f : H, n++);
 
             // Fountain (dry), planters, benches
-            Round("Fountain", new Vector3(0, 0.3f, 0), 2.1f, 0.6f, "Concrete", true, true);
-            Round("FountainDirt", new Vector3(0, 0.61f, 0), 1.8f, 0.04f, "Dirt", false);
-            Round("FountainPost", new Vector3(0, 1.2f, 0), 0.35f, 1.4f, "Concrete");
-            Prop("Fern", new Vector3(0, 2.2f, 0), 0, false);
-            Prop("Fern", new Vector3(1f, 0.95f, 0.6f), 40, false);
-            foreach (float x in new[] { -29f, 29f })
+            foreach (float x in new[] { -8.5f, 8.5f })
             {
-                Box("Planter", new Vector3(x - 1f, 0, -1f), new Vector3(x + 1f, 0.6f, 1f), "Brick");
-                Prop("Palm", new Vector3(x, 0.6f, 0), x * 3, false).transform.localScale = Vector3.one * 0.85f;
-                Box("PlanterUp", new Vector3(x - 0.8f, F2, 5.2f), new Vector3(x + 0.8f, F2 + 0.55f, 6.8f), "Brick");
-                Prop("Fern", new Vector3(x, F2 + 0.9f, 6f), 10, false);
+                Round("Fountain", V(x, 0.3f, 0), 2.4f, 0.6f, "Concrete", true, true);
+                Round("FountainDirt", V(x, 0.61f, 0), 2.1f, 0.04f, "Dirt", false);
+                Round("FountainPost", V(x, 1.2f, 0), 0.35f, 1.4f, "Concrete");
+                Prop("Fern", V(x, 2.2f, 0), 0, false);
+                Prop("Fern", V(x + 1f, 0.95f, 0.6f), 40, false);
             }
-            foreach (float x in new[] { -7f, 7f }) { Prop("Bench", new Vector3(x, 0, 3.4f), 180); Prop("Bench", new Vector3(x, 0, -3.4f), 0); }
+            foreach (float x in new[] { -44f, -21f, 21f, 44f })
+            {
+                Box("Planter", V(x - 1f, 0, -1f), V(x + 1f, 0.6f, 1f), "Brick");
+                Prop("Palm", V(x, 0.6f, 0), x * 3, false).transform.localScale = Vector3.one * 0.95f;
+                Box("PlanterUp", V(x - 0.8f, F2, 6.4f), V(x + 0.8f, F2 + 0.55f, 7.6f), "Brick");
+                Prop("Fern", V(x, F2 + 0.9f, 7f), 10, false);
+            }
+            foreach (float x in new[] { -14f, -3f, 3f, 14f }) { Prop("Bench", V(x, 0, 4.4f), 180); Prop("Bench", V(x, 0, -4.4f), 0); }
+            // A kiosk, vending machines, one of those cars you can win.
+            Box("Kiosk", V(-1.8f, 0, -1.8f), V(1.8f, 1.05f, 1.8f), "Banana");
+            Box("KioskTop", V(-2.1f, 2.5f, -2.1f), V(2.1f, 2.7f, 2.1f), "Banana");
+            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Box("KioskPost", V(a * 1.7f - 0.06f, 1.05f, b * 1.7f - 0.06f), V(a * 1.7f + 0.06f, 2.5f, b * 1.7f + 0.06f), "Metal", false);
+            foreach (int k in new[] { -1, 1 }) Sign("BANANA ON A STICK", V(0, 2.6f, k * 2.13f), k > 0 ? 0f : 180f, 0.3f, new Color(0.35f, 0.18f, 0.05f));
+            for (int i = 0; i < 3; i++) Prop("Vending", V(47.4f, 0, 11.4f + i * 1.15f), -90, true, null, "Red", i == 1 ? new Color(0.12f, 0.35f, 0.75f) : new Color(0.75f, 0.12f, 0.1f));
+            for (int i = 0; i < 2; i++) Prop("Vending", V(-47.4f, F2, -11.4f - i * 1.15f), 90, true);
+            Round("WinStand", V(-31f, 0.2f, 0), 1.0f, 0.4f, "Red");
             var rng = new System.Random(3);
-            for (int i = 0; i < 26; i++) Deco("Litter", new Vector3(rng.Next(-30, 31), 0.012f + (i % 2) * F2, (i % 2 == 0 ? rng.Next(-5, 6) : rng.Next(4, 6))), new Vector3(0.2f + (float)rng.NextDouble() * 0.4f, 0.01f, 0.25f), i % 3 == 0 ? "Belly" : i % 3 == 1 ? "Concrete" : "Leaf", rng.Next(90));
-            for (int i = 0; i < 12; i++) { var fern = Prop("Fern", new Vector3(-24f + i * 4.4f, F2 + 0.02f, (i % 2 == 0 ? 1 : -1) * 2.8f), i * 50, false); fern.transform.localScale = Vector3.one * (0.8f + (i % 3) * 0.3f); } // growing over the edge
+            for (int i = 0; i < 44; i++) Small(Deco("Litter", V(rng.Next(-46, 47), 0.012f + (i % 2) * F2, (i % 2 == 0 ? rng.Next(-8, 9) : rng.Next(6, 9))), V(0.2f + (float)rng.NextDouble() * 0.4f, 0.01f, 0.25f), i % 3 == 0 ? "Belly" : i % 3 == 1 ? "Concrete" : "Leaf", rng.Next(90)));
+            for (int i = 0; i < 18; i++) { var fern = Prop("Fern", V(-38f + i * 4.4f, F2 + 0.02f, (i % 2 == 0 ? 1 : -1) * 4.8f), i * 50, false); fern.transform.localScale = Vector3.one * (0.8f + (i % 3) * 0.3f); } // growing over the edge
+            FoodCourt();
+            Cinema();
 
-            Spawn = new Pose(new Vector3(0, 0, -4.6f), Quaternion.identity);
-            RunnerSpawns.AddRange(new[] { new Vector3(-4, 0, 4.6f), new Vector3(5, 0, 4.6f), new Vector3(-10, 0, -4.6f), new Vector3(10, 0, -4.6f), new Vector3(-15, 0, 4.6f), new Vector3(15, 0, 4.6f), new Vector3(-10, F2, 4.5f), new Vector3(10, F2, -4.5f), new Vector3(0, F2, 0), new Vector3(-27.5f, F2, 4f) });
-            MonsterSpawns.Add(new Vector3(27.5f, 0, 5));
-            MonsterSpawns.Add(new Vector3(-27.5f, 0, -5));
-            HillSpots.AddRange(new[] { new Vector3(0, F2, 0), new Vector3(-7f, 0, 0), new Vector3(28, F2, 0), new Vector3(-28, F2, -4), new Vector3(7f, 0, 0) });
-            for (int i = 0; i < 5; i++) { ItemSpots.Add(new Vector3(-21.5f + i * 10f, i % 2 * F2, 10.5f)); ItemSpots.Add(new Vector3(-18.5f + i * 10f, (i + 1) % 2 * F2, -10.5f)); }
+            Spawn = new Pose(V(0, 0, -7f), Quaternion.identity);
+            RunnerSpawns.AddRange(new[] { V(-5, 0, 7f), V(6, 0, 7f), V(-14, 0, -7f), V(14, 0, -7f), V(-24, 0, 7.4f), V(24, 0, -7.4f), V(-14, F2, 7.5f), V(14, F2, -7.5f), V(0, F2, 0), V(-43f, F2, 4f), V(-60f, 0, 0), V(56f, 0, -8f), V(43f, F2, -3f) });
+            MonsterSpawns.AddRange(new[] { V(44f, 0, 6), V(-44f, 0, -6), V(66f, 0, 12f) });
+            HillSpots.AddRange(new[] { V(0, F2, 0), V(-14f, 0, 0), V(43.5f, F2, 0), V(-43.5f, F2, -3), V(14f, 0, 0), V(-58f, 0, 8f), V(60f, 0, 0) });
+            for (int i = 0; i < 6; i++) { ItemSpots.Add(V(-31.5f + i * 10f, i % 2 * F2, 16f)); ItemSpots.Add(V(-28.5f + i * 10f, (i + 1) % 2 * F2, -16f)); }
+            ItemSpots.AddRange(new[] { V(-70f, 0.6f, -12f), V(71f, 1.1f, 6f), V(56f, 0.1f, -16f) });
+        }
+
+        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+
+        /// <summary>Tables under a dead banana sign, and a play frame that's a lot more fun with long arms.</summary>
+        void FoodCourt()
+        {
+            Deco("Tiles", V(-61f, 0.01f, 0), V(25.6f, 0.02f, 39.6f), "HubTile");
+            for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) if (i + k != 3 || k == 0) Prop("LunchTable", V(-54f - i * 4.4f, 0, 4f + k * 4.2f), 90 + (i * 5 + k * 3) % 7 * 5 - 15, true);
+            string[] food = { "NOODLE NOSE", "BURGER BRUTE", "SOUP" };
+            for (int i = 0; i < 3; i++)
+            {
+                float z = 14f - i * 7f;
+                Box("Stall", V(-73.6f, 0, z - 3f), V(-70.6f, 1.05f, z + 3f), i % 2 == 0 ? "Red" : "Orange");
+                Box("StallTop", V(-73.8f, 2.9f, z - 3.1f), V(-70.2f, 3.7f, z + 3.1f), "HullDark", false);
+                Sign(food[i], V(-70.12f, 3.3f, z), 90f, 0.5f, i == 1 ? new Color(1f, 0.55f, 0.4f) : new Color(0.6f, 1f, 0.7f));
+                Deco("NeonLine", V(-70.12f, 2.98f, z), V(0.05f, 0.06f, 5.6f), i == 1 ? "NeonOrange" : "NeonGreen");
+                Small(Deco("Till", V(-71f, 1.2f, z - 1.6f), V(0.4f, 0.3f, 0.4f), "Gunmetal"));
+            }
+            // Play frame: three floors of padded boxes with holes, a net to climb, tubes and a slide.
+            string[] pad = { "Red", "Blue", "Yellow", "Green" };
+            const float X = -60f, Z = -11f;
+            for (int i = 0; i < 4; i++) for (int k = 0; k < 3; k++)
+                Round("PlayPost", V(X - 6f + i * 4f, 3.4f, Z - 4f + k * 4f), 0.14f, 6.8f, pad[(i + k) % 4]);
+            for (int f = 0; f < 3; f++)
+                for (int i = 0; i < 3; i++) for (int k = 0; k < 2; k++)
+                {
+                    if ((f + i * 2 + k) % 5 == 0) continue; // holes to climb through
+                    Box("PlayFloor", V(X - 6f + i * 4f, 1.9f + f * 2f, Z - 4f + k * 4f), V(X - 2f + i * 4f, 2.05f + f * 2f, Z + k * 4f), pad[(f + i + k) % 4]);
+                }
+            for (int i = 0; i < 9; i++) Box("NetH", V(X - 6f, 0.5f + i * 0.7f, Z + 3.95f), V(X + 6f, 0.56f + i * 0.7f, Z + 4.05f), "Rope", false);
+            for (int i = 0; i < 17; i++) Deco("NetV", V(X - 6f + i * 0.75f, 3.2f, Z + 4f), V(0.05f, 6f, 0.05f), "Rope");
+            Ramp(V(X + 11.2f, 0.1f, Z - 2f), V(X + 5.9f, 4f, Z - 2f), 1.4f, "Yellow", 0.14f);
+            foreach (int s in new[] { -1, 1 }) { var side = Ramp(V(X + 11.2f, 0.42f, Z - 2f + s * 0.75f), V(X + 5.9f, 4.32f, Z - 2f + s * 0.75f), 0.12f, "Red", 0.4f); NoNav(side); }
+            var tube = Round("PlayTube", V(X - 9f, 4.6f, Z - 2f), 0.95f, 6f, "Blue"); tube.transform.localRotation = Quaternion.Euler(0, 0, 90f); NoNav(tube);
+            Box("BallPit", V(X - 13.6f, 0, Z - 4.4f), V(X - 8f, 0.7f, Z - 4.2f), "Mat", false); Box("BallPit", V(X - 13.6f, 0, Z + 2f), V(X - 8f, 0.7f, Z + 2.2f), "Mat", false); Box("BallPit", V(X - 8.2f, 0, Z - 4.2f), V(X - 8f, 0.7f, Z + 2f), "Mat", false);
+            var rng = new System.Random(6);
+            for (int i = 0; i < 90; i++) Small(Make.Shape(PrimitiveType.Sphere, Geo, "Ball", V(X - 13.4f + (float)rng.NextDouble() * 5.4f, 0.12f + (float)rng.NextDouble() * 0.3f, Z - 4f + (float)rng.NextDouble() * 5.8f), Vector3.one * 0.3f, pad[i % 4]));
+            Sign("NO PARENTS BEYOND THIS POINT", V(X, 7.4f, Z + 4.1f), 0f, 0.5f, new Color(1f, 0.8f, 0.3f));
+            Lamp(V(-61f, 6.6f, 7f), new Color(1f, 0.86f, 0.7f), 18f, 1.3f);
+            Lamp(V(-60f, 7.6f, -11f), new Color(0.7f, 0.85f, 1f), 14f, 1.2f);
+        }
+
+        /// <summary>One screen, still running, nobody left in the seats. Nearly nobody.</summary>
+        void Cinema()
+        {
+            const float X0 = 52f;
+            Box("CinemaWall", V(X0 - 0.15f, 0, -19.8f), V(X0 + 0.15f, H, -11f), "Banner", false);
+            Box("CinemaWall", V(X0 - 0.15f, 0, -7.6f), V(X0 + 0.15f, H, 7.6f), "Banner", false);
+            Box("CinemaWall", V(X0 - 0.15f, 0, 11f), V(X0 + 0.15f, H, 19.8f), "Banner", false);
+            foreach (int s in new[] { -1, 1 }) Box("CinemaLintel", V(X0 - 0.15f, 3.2f, s * 9.3f - 1.7f), V(X0 + 0.15f, H, s * 9.3f + 1.7f), "Banner", false);
+            Sign("CINEMA", V(X0 - 0.2f, 6.2f, 0), 270f, 1.7f, new Color(1f, 0.45f, 0.75f));
+            Sign("tonight: IT IS BEHIND YOU", V(X0 - 0.2f, 4.7f, 0), 270f, 0.5f, new Color(1f, 0.9f, 0.6f));
+            Deco("NeonLine", V(X0 - 0.2f, 5.2f, 0), V(0.05f, 0.07f, 9f), "NeonPink");
+            Box("Popcorn", V(49.2f, 0, -3.5f), V(50.2f, 1.05f, 3.5f), "Red");
+            Deco("Carpet", V(63f, 0.012f, 0), V(21.6f, 0.02f, 39.4f), "Banner");
+            Deco("ScreenFrame", V(73.7f, 4.4f, 0), V(0.1f, 6.4f, 25f), "Black");
+            Deco("BigScreen", V(73.62f, 4.4f, 0), V(0.06f, 5.8f, 24f), "Window");
+            Deco("Shape", V(73.57f, 3.6f, 3f), V(0.04f, 3.4f, 1.3f), "Shadow");
+            Small(Make.Shape(PrimitiveType.Sphere, Geo, "Shape", V(73.57f, 5.6f, 3f), V(0.05f, 1.1f, 0.9f), "Shadow"));
+            foreach (int s in new[] { -1, 1 }) Small(Make.Shape(PrimitiveType.Sphere, Geo, "Shape", V(73.54f, 5.7f, 3f + s * 0.2f), V(0.04f, 0.14f, 0.2f), "MonsterEye"));
+            Box("ScreenStage", V(71f, 0, -13f), V(73.8f, 1f, 13f), "Wood");
+            // Rows of seats going up towards the back
+            for (int r = 0; r < 5; r++)
+            {
+                float x = 66.5f - r * 2.3f, y = r * 0.45f;
+                if (r > 0) Box("Tier", V(x - 1.15f, 0, -7f), V(x + 1.15f, y, 7f), "ShopTile");
+                for (int i = 0; i < 12; i++)
+                {
+                    if ((i * 7 + r * 5) % 23 == 4) continue;
+                    float z = -6.3f + i * 1.14f;
+                    Box("Seat", V(x - 0.4f, y, z - 0.45f), V(x + 0.3f, y + 0.45f, z + 0.45f), "Banner", false);
+                    Box("SeatBack", V(x - 0.5f, y, z - 0.45f), V(x - 0.35f, y + 1.05f, z + 0.45f), "Red", false);
+                }
+            }
+            Prop("Skeleton", V(62.2f, 0.9f, 3.96f), 90, false);
+            Lamp(V(70f, 4.4f, 0), new Color(0.6f, 0.78f, 1f), 19f, 1.6f);
+        }
+
+        void CrossRail(float x)
+        {
+            Box("GlassRail", V(x - 0.03f, F2, -5f), V(x + 0.03f, F2 + 0.85f, 5f), "Glass", false);
+            Box("RailTop", V(x - 0.06f, F2 + 0.85f, -5f), V(x + 0.06f, F2 + 0.94f, 5f), "Metal", false);
         }
 
         void Handrail(float x0, float x1, float z)
@@ -95,9 +202,9 @@ namespace Boscis
 
         void Shop(float x, int s, float y, float top, int n)
         {
-            float front = s * 6f, back = s * 13.85f, z0 = Mathf.Min(front, back), z1 = Mathf.Max(front, back);
+            float front = s * 10f, back = s * 21.85f, z0 = Mathf.Min(front, back), z1 = Mathf.Max(front, back);
             Box("ShopWall", new Vector3(x - 5.1f, y, z0), new Vector3(x - 4.9f, top, z1), "MallWall", false);
-            if (x > 19f) Box("ShopWall", new Vector3(x + 4.9f, y, z0), new Vector3(x + 5.1f, top, z1), "MallWall", false);
+            if (x > 39f) Box("ShopWall", new Vector3(x + 4.9f, y, z0), new Vector3(x + 5.1f, top, z1), "MallWall", false);
             Box("SignBand", new Vector3(x - 4.9f, y + 3f, front - 0.12f), new Vector3(x + 4.9f, top, front + 0.12f), n % 2 == 0 ? "HullDark" : "Wood", false);
             string name = Names[n % Names.Length];
             bool lit = n % 3 != 2;
@@ -116,17 +223,19 @@ namespace Boscis
                 Box("ShopWindow", new Vector3(Mathf.Min(x + k * 1.2f, x + k * 4.9f), y, front - 0.05f), new Vector3(Mathf.Max(x + k * 1.2f, x + k * 4.9f), y + 3f, front + 0.05f), "Glass", false);
             }
             // What's left inside
-            float mid = s * 10f;
+            float mid = s * 15.5f;
             string[] cloth = { "Red", "Blue", "Yellow", "Green", "Orange", "Purple" };
             switch (n % 5)
             {
                 case 0:
                     Box("Counter", new Vector3(x - 3.6f, y, mid - 0.4f), new Vector3(x - 0.6f, y + 1f, mid + 0.4f), "Desk");
-                    Prop("Crate", new Vector3(x + 3f, y, s * 12.6f), 10); Prop("Crate", new Vector3(x + 2.5f, y, s * 12.8f), 40); Prop("Crate", new Vector3(x + 2.8f, y + 0.5f, s * 12.7f), 65);
+                    Prop("Crate", new Vector3(x + 3f, y, s * 20.6f), 10); Prop("Crate", new Vector3(x + 2.5f, y, s * 20.8f), 40); Prop("Crate", new Vector3(x + 2.8f, y + 0.5f, s * 20.7f), 65);
+                    for (int i = 0; i < 2; i++) Prop("Bookcase", new Vector3(x - 3.6f + i * 2.1f, y, s * 21.45f), s > 0 ? 180 : 0, true);
                     break;
                 case 1:
                     for (int i = 0; i < 2; i++)
                     {
+                        Prop("Bookcase", new Vector3(x - 2f + i * 3f, y, s * 21.45f), s > 0 ? 180 : 0, true);
                         Box("Shelf", new Vector3(x - 3.5f + i * 3.8f, y, mid - 1.6f), new Vector3(x - 2.9f + i * 3.8f, y + 1.7f, mid + 1.6f), "Wood");
                         for (int j = 0; j < 6; j++) Deco("Goods", new Vector3(x - 3.2f + i * 3.8f, y + 1.82f, mid - 1.3f + j * 0.5f), new Vector3(0.36f, 0.25f, 0.34f), cloth[(n + j) % 6], j * 13);
                     }
@@ -138,14 +247,15 @@ namespace Boscis
                     for (int i = 0; i < 4; i++) // arcade machines / display cases
                     {
                         float ax = x - 3.4f + i * 2.2f;
-                        Box("Cabinet", new Vector3(ax - 0.4f, y, s * 13f - 0.45f), new Vector3(ax + 0.4f, y + 1.8f, s * 13f + 0.45f), "Black", false);
-                        Deco("CabinetScreen", new Vector3(ax, y + 1.3f, s * 13f - s * 0.47f), new Vector3(0.62f, 0.5f, 0.03f), Neon[(n + i) % 4]);
+                        Box("Cabinet", new Vector3(ax - 0.4f, y, s * 20.8f - 0.45f), new Vector3(ax + 0.4f, y + 1.8f, s * 20.8f + 0.45f), "Black", false);
+                        Deco("CabinetScreen", new Vector3(ax, y + 1.3f, s * 20.8f - s * 0.47f), new Vector3(0.62f, 0.5f, 0.03f), Neon[(n + i) % 4]);
                     }
                     break;
                 default:
                     Box("Sofa", new Vector3(x - 3.6f, y, mid - 0.5f), new Vector3(x - 1.2f, y + 0.45f, mid + 0.5f), cloth[n % 6]);
                     Box("SofaBack", new Vector3(x - 3.6f, y + 0.45f, mid + s * 0.3f - 0.15f), new Vector3(x - 1.2f, y + 1f, mid + s * 0.3f + 0.15f), cloth[n % 6], false);
-                    Prop("Barrel", new Vector3(x + 3.4f, y, s * 12.4f), 0);
+                    Prop("Barrel", new Vector3(x + 3.4f, y, s * 20.4f), 0);
+                    Prop("Bookcase", new Vector3(x + 0.6f, y, s * 21.45f), s > 0 ? 180 : 0, true);
                     break;
             }
         }
@@ -177,7 +287,7 @@ namespace Boscis
             WaterFrom = -4f;
             WaterTo = 11.7f;
 
-            NoNav(Box("Street", new Vector3(-120, Street - 0.3f, -120), new Vector3(120, Street, 120), "Tarmac"));
+            NoNav(Box("Street", new Vector3(-160, Street - 0.3f, -160), new Vector3(160, Street, 160), "Tarmac"));
             for (int i = -4; i <= 4; i++) Deco("StreetLight", new Vector3(i * 13f, Street + 0.05f, 10f - (i % 2) * 20f), new Vector3(0.6f, 0.1f, 6f), "NightGlow");
 
             Roof(-8, -8, 8, 8, 0f, 0);       // A
@@ -194,6 +304,8 @@ namespace Boscis
             Plank(new Vector3(-22, 3f, -1.5f), new Vector3(-22, 7.5f, 8.3f));
             Plank(new Vector3(-6.4f, 0, -4), new Vector3(-12.3f, 3f, -4));
             Plank(new Vector3(2, -1f, -12.4f), new Vector3(2, 0f, -7.7f));
+
+            MoreRoofs();
 
             // Things on the roofs
             Shed(new Vector3(-5, 0, 5), 0); Shed(new Vector3(23, 1.5f, -7), 1); Shed(new Vector3(-24, 3f, -10), 2); Shed(new Vector3(7, -1f, -25), 3);
@@ -224,9 +336,9 @@ namespace Boscis
 
             // The rest of the city
             var rng = new System.Random(4);
-            for (int i = 0; i < 26; i++)
+            for (int i = 0; i < 32; i++)
             {
-                float a = i / 26f * Mathf.PI * 2f, r = 52f + rng.Next(22), sx = 9 + rng.Next(9), sz = 9 + rng.Next(9), y = rng.Next(-4, 20);
+                float a = i / 32f * Mathf.PI * 2f, r = 82f + rng.Next(22), sx = 9 + rng.Next(9), sz = 9 + rng.Next(9), y = rng.Next(-4, 20);
                 Vector3 p = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
                 NoNav(Box("Tower", new Vector3(p.x - sx / 2, Street, p.z - sz / 2), new Vector3(p.x + sx / 2, y, p.z + sz / 2), i % 2 == 0 ? "NightWall" : "NightWallB"));
                 // Lit windows on the side that faces you
@@ -247,6 +359,10 @@ namespace Boscis
             RunnerSpawns.AddRange(new[] { new Vector3(3, 0, -2), new Vector3(-3, 0, 0), new Vector3(0, 0, 3), new Vector3(16, 1.5f, -5), new Vector3(20, 1.5f, -1), new Vector3(21, 4, 14), new Vector3(2, -1, -18), new Vector3(-18, 3, -5), new Vector3(0, 5.5f, 20), new Vector3(-15, 7.5f, 21) });
             MonsterSpawns.Add(new Vector3(16, 4, 12));
             MonsterSpawns.Add(new Vector3(-25, 7.5f, 21));
+            RunnerSpawns.AddRange(new[] { new Vector3(38, 6f, 14), new Vector3(36, 3f, -18), new Vector3(-40, 5f, -8), new Vector3(-38, 9f, 26), new Vector3(4, 7f, 40), new Vector3(-14, -2f, -44) });
+            MonsterSpawns.Add(new Vector3(40, 3f, -14));
+            HillSpots.AddRange(new[] { new Vector3(38, 6f, 12), new Vector3(-40, 5f, -6), new Vector3(2, 7f, 42), new Vector3(10, -3f, -46) });
+            ItemSpots.AddRange(new[] { new Vector3(45, 6f, 20), new Vector3(43, 3f, -26), new Vector3(-46, 5f, -13), new Vector3(-45, 9f, 34), new Vector3(8, 7f, 47), new Vector3(18, -3f, -52) });
             HillSpots.AddRange(new[] { new Vector3(0, 0, 0), new Vector3(20, 4, 15), new Vector3(0, 5.5f, 18), new Vector3(-19, 3, -5), new Vector3(2, -1, -20) });
             ItemSpots.AddRange(new[] { new Vector3(25, 1.5f, -9), new Vector3(27, 4, 21), new Vector3(-27, 7.5f, 23), new Vector3(-26, 3, 3), new Vector3(-5, -1, -27), new Vector3(7, 5.5f, 25), new Vector3(7, 0, -7) });
         }
@@ -265,6 +381,83 @@ namespace Boscis
                 Deco("Window", new Vector3(x1 - 0.06f, top - 2.4f, Mathf.Lerp(z0, z1, t)), new Vector3(0.05f, 1.6f, 1.4f), "NightGlow");
                 Deco("Window", new Vector3(x0 + 0.06f, top - 2.4f, Mathf.Lerp(z0, z1, t)), new Vector3(0.05f, 1.6f, 1.4f), "NightGlow");
             }
+        }
+
+        /// <summary>The second ring of roofs: a garden, a pool, a helipad, a building that isn't finished and the crane that was building it.</summary>
+        void MoreRoofs()
+        {
+            System.Func<float, float, float, Vector3> v = (x, y, z) => new Vector3(x, y, z);
+            Roof(32, 4, 48, 22, 6f, 7);       // H: garden
+            Roof(30, -28, 46, -10, 3f, 8);    // I: helipad
+            Roof(-48, -16, -32, 0, 5f, 9);    // J: pool
+            Roof(-48, 14, -32, 36, 9f, 10);   // K: laundry
+            Roof(-6, 32, 12, 50, 7f, 11);     // L: glass house
+            Roof(-22, -52, -4, -34, -2f, 12); // M
+            Plank(v(27.7f, 4f, 14f), v(32.3f, 6f, 14f));
+            Plank(v(25.7f, 1.5f, -3.4f), v(30.3f, 3f, -11.4f));
+            Plank(v(39f, 3f, -10.3f), v(39f, 6f, 4.3f));
+            Plank(v(-26.7f, 3f, -7f), v(-32.3f, 5f, -7f));
+            Plank(v(-27.7f, 7.5f, 19f), v(-32.3f, 9f, 19f));
+            Plank(v(-40f, 5f, -0.3f), v(-40f, 9f, 14.3f));
+            Plank(v(2f, 5.5f, 25.7f), v(2f, 7f, 32.3f));
+            Plank(v(-5.7f, -1f, -24f), v(-10f, -2f, -34.3f));
+            // H: trees in boxes, benches
+            Deco("Lawn", v(40f, 6.02f, 13f), v(12f, 0.04f, 14f), "Grass");
+            foreach (var p in new[] { v(36f, 6f, 8f), v(44.6f, 6f, 9f), v(36.4f, 6f, 18.6f) }) { Box("TreeBox", p - v(1f, 0, 1f), p + v(1f, 0.7f, 1f), "Wood"); Prop("Tree", p + Vector3.up * 0.7f, p.x * 40f, false).transform.localScale = Vector3.one * 0.6f; }
+            Prop("Bench", v(40f, 6f, 20.4f), 180); Prop("Bench", v(46.4f, 6f, 15f), -90);
+            // I: helipad
+            Round("Pad", v(38f, 3.05f, -19f), 6.4f, 0.1f, "Tarmac", true, true);
+            for (int i = 0; i < 20; i++) Deco("PadRing", v(38f, 3.11f, -19f) + Quaternion.Euler(0, i * 18f, 0) * v(0, 0, 5.8f), v(1.86f, 0.02f, 0.25f), "LineYellow", i * 18f);
+            foreach (int s in new[] { -1, 1 }) Deco("PadH", v(38f + s * 1.4f, 3.11f, -19f), v(0.5f, 0.02f, 4f), "LineWhite");
+            Deco("PadH", v(38f, 3.11f, -19f), v(2.8f, 0.02f, 0.5f), "LineWhite");
+            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Deco("PadLight", v(38f + a * 7f, 3.12f, -19f + b * 7f), v(0.3f, 0.2f, 0.3f), "NeonGreen");
+            // J: pool
+            foreach (var e in new[] { new Vector4(-45f, -34f, -13.4f, -12.8f), new Vector4(-45f, -34f, -4.2f, -3.6f) }) Box("PoolEdge", v(e.x, 5f, e.z), v(e.y, 5.7f, e.w), "PaintWhite");
+            foreach (var e in new[] { new Vector4(-45f, -44.4f, -13f, -4f), new Vector4(-34.6f, -34f, -13f, -4f) }) Box("PoolEdge", v(e.x, 5f, e.z), v(e.y, 5.7f, e.w), "PaintWhite");
+            Deco("PoolWater", v(-39.5f, 5.5f, -8.5f), v(10f, 0.03f, 8.8f), "Water");
+            for (int i = 0; i < 3; i++) { var bed = BoxAt("Lounger", v(-44f + i * 3.4f, 5.35f, -1.8f), v(0.8f, 0.1f, 1.9f), 0, "Sail"); NoNav(bed); }
+            // K: washing lines
+            foreach (float x in new[] { -46f, -34f }) foreach (float z in new[] { 18f, 24f, 30f }) Box("LinePole", v(x - 0.08f, 9f, z - 0.08f), v(x + 0.08f, 11.4f, z + 0.08f), "Metal", false);
+            string[] cloth = { "PaintWhite", "Red", "Blue", "Sail", "Yellow", "Purple" };
+            foreach (float z in new[] { 18f, 24f, 30f })
+            {
+                Box("Line", v(-46f, 11.3f, z - 0.02f), v(-34f, 11.34f, z + 0.02f), "Rope", false);
+                for (int i = 0; i < 6; i++) if ((i + (int)z) % 5 != 1) Deco("Washing", v(-45f + i * 1.95f, 10.5f - (i % 2) * 0.1f, z), v(1.3f, 1.5f - (i % 3) * 0.3f, 0.03f), cloth[(i + (int)z) % 6]);
+            }
+            // L: glass house
+            for (int i = 0; i < 4; i++) foreach (int s in new[] { -1, 1 }) Box("GlassFrame", v(-2f + i * 3.3f - 0.06f, 7f, 41f + s * 4f - 0.06f), v(-2f + i * 3.3f + 0.06f, 9.6f, 41f + s * 4f + 0.06f), "PaintWhite", false);
+            foreach (int s in new[] { -1, 1 }) Box("GlassWall", v(-2f, 7f, 41f + s * 4f - 0.03f), v(7.9f, 9.6f, 41f + s * 4f + 0.03f), "Glass", false);
+            Box("GlassRoof", v(-2.2f, 9.6f, 36.8f), v(8.1f, 9.7f, 45.2f), "Glass");
+            for (int i = 0; i < 6; i++) Prop("Fern", v(-0.6f + i * 1.6f, 7.1f, 38.4f + (i % 2) * 5f), i * 60, false).transform.localScale = Vector3.one * 1.4f;
+            // The unfinished one: floors, poles, no walls. And the crane.
+            float[] floors = { -3f, 1f, 5f, 9f };
+            NoNav(Box("Building", v(4.1f, Street, -57.9f), v(21.9f, -3.3f, -38.1f), "Concrete"));
+            for (int f = 0; f < 4; f++)
+            {
+                float y = floors[f];
+                Box("RawFloor", v(4f, y - 0.3f, -58f), v(22f, y, f == 0 ? -38f : -45f), "Concrete");
+                if (f > 0 && f < 3) Box("RawFloor", v(4f, y - 0.3f, -45f), v(12f, y, -38f), "Concrete");
+                if (f < 3) foreach (float x in new[] { 4.6f, 13f, 21.4f }) foreach (float z in new[] { -57.4f, -48f, -38.6f }) Box("RawPillar", v(x - 0.3f, y, z - 0.3f), v(x + 0.3f, y + (f == 2 && z > -40f ? 1.6f : 3.7f), z + 0.3f), "Concrete", false);
+            }
+            Ramp(v(19.4f, -3f, -38.8f), v(19.4f, 1f, -45.2f), 3f, "Plank");
+            Ramp(v(14.4f, 1f, -53f), v(14.4f, 5f, -45.6f), 2f, "Plank");
+            Ramp(v(20f, 5f, -46f), v(20f, 9f, -55f), 2.4f, "Plank");
+            Plank(v(3f, -1f, -27.7f), v(5.6f, -3f, -38.3f));
+            Plank(v(-4.3f, -2f, -44f), v(4.3f, -3f, -44f));
+            Plank(v(21.7f, 1f, -48f), v(31f, 3f, -27.7f));
+            for (float y = -3f; y < 21f; y += 2.4f) for (int i = 0; i < 4; i++) { var b = BoxAt("CraneBrace", v(6.4f, y + 1.2f, -56f) + Quaternion.Euler(0, i * 90f, 0) * v(0, 0, 0.8f), v(2.2f, 0.1f, 0.1f), i * 90f, "Yellow", false); b.transform.localRotation = Quaternion.Euler(0, i * 90f, 0) * Quaternion.Euler(0, 0, (i + (int)y) % 2 == 0 ? 50f : -50f); }
+            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Box("CraneLeg", v(6.4f + a * 0.8f - 0.1f, -3f, -56f + b * 0.8f - 0.1f), v(6.4f + a * 0.8f + 0.1f, 21f, -56f + b * 0.8f + 0.1f), "Yellow", false);
+            Box("CraneArm", v(5.7f, 20.6f, -66f), v(7.1f, 21.2f, -22f), "Yellow");
+            Box("CraneWeight", v(5f, 18.8f, -66.4f), v(7.8f, 21.4f, -63.6f), "Concrete");
+            Deco("CraneCable", v(6.4f, 13f, -30f), v(0.06f, 15.4f, 0.06f), "Black");
+            Box("CraneLoad", v(4.8f, 4.6f, -31.6f), v(8f, 5.3f, -28.4f), "Rail");
+            Deco("CraneLight", v(6.4f, 21.6f, -22.4f), Vector3.one * 0.5f, "ButtonRed");
+            Unit(v(-19f, -2f, -49f)); Shed(v(-8f, -2f, -48f), 0); Unit(v(44f, 3f, -12.4f)); Shed(v(-36f, 9f, 34f), 1);
+            Lamp(v(38f, 6.6f, -19f), new Color(0.6f, 1f, 0.7f), 15f, 1.4f);
+            Lamp(v(40f, 9.4f, 13f), new Color(1f, 0.85f, 0.55f), 14f, 1.4f);
+            Lamp(v(3f, 9f, 41f), new Color(0.7f, 1f, 0.75f), 12f, 1.5f);
+            Lamp(v(13f, 3.6f, -48f), new Color(1f, 0.7f, 0.4f), 15f, 1.5f);
+            Lamp(v(-40f, 8f, -8f), new Color(0.5f, 0.8f, 1f), 14f, 1.4f);
         }
 
         void Plank(Vector3 a, Vector3 b) => Ramp(a, b, 2f, "Plank", 0.12f);
@@ -363,44 +556,69 @@ namespace Boscis
         protected override void BuildGeometry()
         {
             Id = "saloon";
-            Indoors = true;
             Sky = new Color(0.9f, 0.62f, 0.4f);
             Horizon = new Color(1f, 0.82f, 0.6f);
             Ambient = new Color(0.52f, 0.44f, 0.38f);
             SunIntensity = 0.35f;
             SunColor = new Color(1f, 0.8f, 0.55f);
 
-            const float X = 9f, Z = 8f, H = 4.6f;
-            Box("Outside", new Vector3(-40, -0.5f, -40), new Vector3(40, -0.05f, 40), "Sand");
-            Box("Floor", new Vector3(-X, -0.2f, -Z), new Vector3(X, 0, Z), "Plank");
+            // Two floors high, with a balcony all round, and a whole street outside.
+            const float X = 15f, Z = 12f, H = 8.6f, Up = 4.4f;
+            Box("Outside", V(-80, -0.5f, -90), V(80, -0.05f, 60), "Sand");
+            Fence(-46, 46, -64, 22, 0, 24);
+            Box("Floor", V(-X, -0.2f, -Z), V(X, 0, Z), "Plank");
             WallX("North", Z, -X, X, H, "Plank");
-            WallX("South", -Z, -X, X, H, "Plank", new Vector3(0, 1.8f, 2.6f));
-            WallZ("West", -X, -Z, Z, H, "Plank", new Vector3(-4, 2, 2.4f), new Vector3(3, 2, 2.4f));
-            WallZ("East", X, -Z, Z, H, "Plank");
-            foreach (float z in new[] { -4f, 3f }) { Box("Sill", new Vector3(-X - 0.2f, 0, z - 1f), new Vector3(-X + 0.2f, 1f, z + 1f), "Wood"); Box("Pane", new Vector3(-X - 0.03f, 1f, z - 1f), new Vector3(-X + 0.03f, 2.4f, z + 1f), "Glass", false); }
-            NoNav(Box("Ceiling", new Vector3(-X, H, -Z), new Vector3(X, H + 0.2f, Z), "Wood"));
-            for (int i = -2; i <= 2; i++) Deco("Beam", new Vector3(i * 3.6f, H - 0.15f, 0), new Vector3(0.3f, 0.3f, Z * 2), "Wood");
-            foreach (int s in new[] { -1, 1 }) Box("SwingDoor", new Vector3(s * 0.45f - 0.42f, 0.5f, -Z - 0.04f), new Vector3(s * 0.45f + 0.42f, 1.8f, -Z + 0.04f), "Red", false);
+            WallX("South", -Z, -X, X, H, "Plank", new Vector3(0, 2.2f, 2.8f), new Vector3(-9f, 2.4f, 2.6f), new Vector3(9f, 2.4f, 2.6f));
+            WallZ("West", -X, -Z, Z, H, "Plank", new Vector3(-6, 2, 2.4f), new Vector3(1, 2, 2.4f));
+            WallZ("East", X, -Z, Z, H, "Plank", new Vector3(-7, 2, 2.6f));
+            foreach (float z in new[] { -6f, 1f }) { Box("Sill", V(-X - 0.2f, 0, z - 1f), V(-X + 0.2f, 1f, z + 1f), "Wood"); Box("Pane", V(-X - 0.03f, 1f, z - 1f), V(-X + 0.03f, 2.4f, z + 1f), "Glass", false); }
+            foreach (float x in new[] { -9f, 9f }) { Box("Sill", V(x - 1.2f, 0, -Z - 0.2f), V(x + 1.2f, 1f, -Z + 0.2f), "Wood"); Box("Pane", V(x - 1.2f, 1f, -Z - 0.03f), V(x + 1.2f, 2.6f, -Z + 0.03f), "Glass", false); }
+            NoNav(Box("Ceiling", V(-X, H, -Z), V(X, H + 0.2f, Z), "Wood"));
+            for (int i = -3; i <= 3; i++) Deco("Beam", V(i * 4.4f, H - 0.15f, 0), V(0.3f, 0.3f, Z * 2), "Wood");
+            foreach (int s in new[] { -1, 1 }) Box("SwingDoor", V(s * 0.55f - 0.5f, 0.5f, -Z - 0.04f), V(s * 0.55f + 0.5f, 1.9f, -Z + 0.04f), "Red", false);
+            // Balcony: rooms to hide in, a rail to fall over.
+            Box("Balcony", V(-X, Up - 0.2f, 8f), V(X, Up, Z), "Plank");
+            Box("Balcony", V(-X, Up - 0.2f, -Z), V(-10.6f, Up, 8f), "Plank");
+            Box("Balcony", V(10.6f, Up - 0.2f, -Z), V(X, Up, 3.4f), "Plank");
+            Box("Balcony", V(10.6f, Up - 0.2f, 3.4f), V(12.2f, Up, 8f), "Plank");
+            Box("Balcony", V(-10.6f, Up - 0.2f, -Z), V(10.6f, Up, -9f), "Plank");
+            Banister(V(-10.6f, Up, 8f), V(10.6f, Up, 8f)); Banister(V(-10.6f, Up, -9f), V(10.6f, Up, -9f)); Banister(V(-10.6f, Up, -9f), V(-10.6f, Up, 8f)); Banister(V(10.6f, Up, -9f), V(10.6f, Up, 8f)); Banister(V(12.2f, Up, 3.4f), V(12.2f, Up, 8f));
+            foreach (float x in new[] { -10.5f, 0f, 10.5f }) foreach (float z in new[] { -8.9f, 7.9f }) if (x != 0f) Round("Pillar", V(x, H * 0.5f, z), 0.16f, H, "Wood");
+            Ramp(V(13.6f, 0, -5.4f), V(13.6f, Up, 3.5f), 2.4f, "Plank");
+            Box("StairHole", V(12.3f, Up - 0.2f, 3.2f), V(X, Up, 3.6f), "Plank");
+            foreach (int s in new[] { -1, 1 }) for (int i = 0; i < 2; i++)
+            {
+                // Bedrooms at the back
+                float x = s * (3.6f + i * 7f);
+                Deco("RoomDoor", V(x, Up + 1.1f, Z - 0.18f), V(1.2f, 2.2f, 0.06f), "Door");
+                Small(Deco("Knob", V(x + 0.42f, Up + 1.05f, Z - 0.24f), Vector3.one * 0.08f, "Gold"));
+                Sign((i * 2 + (s > 0 ? 2 : 1)).ToString(), V(x, Up + 1.8f, Z - 0.22f), 180f, 0.3f, new Color(1f, 0.85f, 0.4f));
+            }
+            Street();
 
             // Bar
-            Box("Bar", new Vector3(-5f, 0, 5f), new Vector3(5f, 1.05f, 5.8f), "Wood");
-            Deco("BarTop", new Vector3(0, 1.09f, 5.4f), new Vector3(10.3f, 0.08f, 1.05f), "Leather");
+            Box("Bar", new Vector3(-6f, 0, 8.6f), new Vector3(6f, 1.05f, 9.4f), "Wood");
+            Deco("BarTop", new Vector3(0, 1.09f, 9f), new Vector3(12.3f, 0.08f, 1.05f), "Leather");
             for (int r = 0; r < 3; r++)
             {
-                Deco("Shelf", new Vector3(0, 1.3f + r * 0.75f, 7.65f), new Vector3(9f, 0.06f, 0.4f), "Wood");
-                for (int i = 0; i < 14; i++) Round("Bottle", new Vector3(-4f + i * 0.61f, 1.5f + r * 0.75f, 7.65f), 0.07f + (i % 3) * 0.015f, 0.34f, new[] { "Green", "Orange", "Banana", "Blue", "Red" }[(i * 3 + r) % 5], false);
+                Deco("Shelf", new Vector3(0, 1.3f + r * 0.75f, 11.65f), new Vector3(9f, 0.06f, 0.4f), "Wood");
+                for (int i = 0; i < 14; i++) Round("Bottle", new Vector3(-4f + i * 0.61f, 1.5f + r * 0.75f, 11.65f), 0.07f + (i % 3) * 0.015f, 0.34f, new[] { "Green", "Orange", "Banana", "Blue", "Red" }[(i * 3 + r) % 5], false);
             }
-            Deco("Mirror", new Vector3(0, 3.7f, 7.8f), new Vector3(4.5f, 1f, 0.05f), "Gold");
-            Sign("THE BANANA SALOON", new Vector3(0, 3.7f, 7.75f), 180f, 0.42f, new Color(0.35f, 0.12f, 0.05f));
-            for (int i = 0; i < 5; i++) Round("BarStool", new Vector3(-4 + i * 2f, 0.35f, 4.2f), 0.26f, 0.7f, "Leather");
+            Deco("Mirror", new Vector3(0, 5.2f, 7.86f), new Vector3(6.4f, 1.1f, 0.05f), "Gold");
+            Sign("THE BANANA SALOON", new Vector3(0, 5.2f, 7.81f), 180f, 0.6f, new Color(0.35f, 0.12f, 0.05f));
+            for (int i = 0; i < 5; i++) Round("BarStool", new Vector3(-4 + i * 2f, 0.35f, 7.7f), 0.26f, 0.7f, "Leather");
             // Piano, tables, barrels
-            Box("Piano", new Vector3(7.6f, 0, -3.4f), new Vector3(8.8f, 1.5f, -0.8f), "Black");
-            Deco("Keys", new Vector3(7.45f, 0.85f, -2.1f), new Vector3(0.35f, 0.08f, 2.3f), "PaintWhite");
-            foreach (var p in new[] { new Vector3(-6.8f, 0, -5.8f), new Vector3(6.6f, 0, -5.8f), new Vector3(7f, 0, 2.6f) }) Prop("Table", p, 0);
-            Prop("Barrel", new Vector3(-8.2f, 0, 6.8f), 0); Prop("Barrel", new Vector3(-7.4f, 0, 7.2f), 0); Prop("Barrel", new Vector3(-7.9f, 0.88f, 7f), 0);
-            Prop("Crate", new Vector3(8f, 0, 6.8f), 30);
-            Deco("Poster", new Vector3(8.82f, 2.6f, 2.5f), new Vector3(0.04f, 1.4f, 1f), "Belly");
-            Sign("WANTED\n\nTHE HOLLOW\n\n500\nBANANAS", new Vector3(8.78f, 2.6f, 2.5f), 270f, 0.13f, new Color(0.25f, 0.12f, 0.06f));
+            Prop("Piano", V(-13.9f, 0, 4.6f), 90);
+            foreach (var p in new[] { V(-7.6f, 0, -6.4f), V(7.6f, 0, -6.4f), V(-7.8f, 0, 3.4f), V(8f, 0, 3.6f), V(-12.6f, 0, -9.6f) })
+            {
+                Prop("Table", p, p.x * 9f);
+                for (int i = 0; i < 3; i++) Round("Stool", p + Quaternion.Euler(0, i * 120f + p.z * 20f, 0) * V(0, 0.25f, 1.7f), 0.28f, 0.5f, "Leather");
+                Small(Deco("Cards", p + V(0.2f, 0.93f, 0.1f), V(0.1f, 0.01f, 0.14f), "White", 30f)); Small(Deco("Cards", p + V(-0.25f, 0.93f, 0.2f), V(0.1f, 0.01f, 0.14f), "Red", 75f));
+            }
+            Prop("Barrel", V(-14.2f, 0, 10.8f), 0); Prop("Barrel", V(-13.3f, 0, 11.2f), 0); Prop("Barrel", V(-13.8f, 0.88f, 11f), 0);
+            Prop("Crate", V(14f, 0, 10.8f), 30); Prop("Crate", V(13.2f, 0, 11.2f), 8); Prop("Crate", V(13.8f, 0.5f, 11f), 50);
+            Deco("Poster", new Vector3(14.82f, 2.6f, -3.4f), new Vector3(0.04f, 1.4f, 1f), "Belly");
+            Sign("WANTED\n\nTHE HOLLOW\n\n500\nBANANAS", new Vector3(14.78f, 2.6f, -3.4f), 270f, 0.13f, new Color(0.25f, 0.12f, 0.06f));
 
             // The table
             var t = Prop("Table", Vector3.zero, 0, false);
@@ -415,15 +633,99 @@ namespace Boscis
                 Seats.Add(new Pose(p + Vector3.up * 0.33f, q));
             }
             // Wagon-wheel lamp
-            Round("Wheel", new Vector3(0, 3.5f, 0), 1.3f, 0.08f, "Wood", false);
-            for (int i = 0; i < 6; i++) Deco("Candle", Quaternion.Euler(0, i * 60f, 0) * new Vector3(1.15f, 0, 0) + Vector3.up * 3.65f, new Vector3(0.1f, 0.24f, 0.1f), "NightGlow");
-            Deco("Chain", new Vector3(0, 4.1f, 0), new Vector3(0.05f, 1.1f, 0.05f), "Metal");
-            Lamp(new Vector3(0, 3.1f, 0), new Color(1f, 0.8f, 0.5f), 12f, 2.4f);
-            Lamp(new Vector3(0, 3.2f, 6.4f), new Color(1f, 0.65f, 0.4f), 8f, 1.4f);
+            Round("Wheel", new Vector3(0, 4.4f, 0), 1.6f, 0.08f, "Wood", false);
+            for (int i = 0; i < 6; i++) Deco("Candle", Quaternion.Euler(0, i * 60f, 0) * new Vector3(1.4f, 0, 0) + Vector3.up * 4.55f, new Vector3(0.1f, 0.24f, 0.1f), "NightGlow");
+            Deco("Chain", new Vector3(0, 6.5f, 0), new Vector3(0.05f, 4.2f, 0.05f), "Metal");
+            Lamp(new Vector3(0, 3.8f, 0), new Color(1f, 0.8f, 0.5f), 15f, 2.5f);
+            Lamp(new Vector3(0, 3.2f, 10f), new Color(1f, 0.65f, 0.4f), 9f, 1.5f);
+            foreach (int s in new[] { -1, 1 }) Lamp(V(s * 12.4f, Up + 2.6f, -2f), new Color(1f, 0.75f, 0.5f), 11f, 1.3f);
 
-            Spawn = new Pose(new Vector3(0, 0, -5.5f), Quaternion.identity);
+            Spawn = new Pose(new Vector3(0, 0, -7.6f), Quaternion.identity);
             foreach (var s in Seats) RunnerSpawns.Add(s.position);
+            RunnerSpawns.AddRange(new[] { V(0, 0, -20f), V(-6f, 0, -30f), V(6f, 0, -36f), V(-20f, 0, -26f), V(20f, 0, -26f), V(0, 0, -48f), V(-13f, 4.4f, 5f), V(12f, 4.4f, -7f), V(-34f, 0, -10f), V(-20f, 0, -39f) });
+            MonsterSpawns.AddRange(new[] { V(0, 0, -55f), V(30f, 0, -40f) });
+            HillSpots.AddRange(new[] { V(4f, 0, -6f), V(0, 0, -30f), V(0, 0.5f, -55f), V(-13f, 4.4f, 0), V(-20f, 0, -38f) });
+            ItemSpots.AddRange(new[] { V(-13f, 4.5f, -10.6f), V(8f, 4.5f, 10f), V(-24f, 0.1f, -28f), V(22f, 0.1f, -22f), V(-22f, 0.1f, -42f), V(24f, 0.1f, -40f), V(-24f, 0.1f, -53f), V(18f, 0.1f, -54f), V(6f, 0.6f, -54.6f), V(34f, 0.1f, 6f) });
             MonsterSpawns.Add(new Vector3(5, 0, 0));
+        }
+
+        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+
+        void Banister(Vector3 a, Vector3 b)
+        {
+            Vector3 d = b - a;
+            float yaw = Quaternion.LookRotation(d).eulerAngles.y;
+            BoxAt("Banister", (a + b) * 0.5f + Vector3.up * 0.9f, V(0.12f, 0.1f, d.magnitude), yaw, "Leather", false);
+            int n = Mathf.RoundToInt(d.magnitude / 0.7f);
+            for (int i = 0; i <= n; i++) Small(Deco("BanisterPost", a + d * (i / (float)n) + Vector3.up * 0.45f, V(0.07f, 0.9f, 0.07f), "Wood"));
+        }
+
+        /// <summary>One street, two rows of houses that are mostly front, a water tower and a train that never came.</summary>
+        void Street()
+        {
+            Box("Porch", V(-15f, -0.1f, -15f), V(15f, 0f, -12f), "Plank");
+            Box("PorchRoof", V(-15.2f, 3.5f, -15.3f), V(15.2f, 3.7f, -12f), "Wood");
+            for (int i = 0; i < 6; i++) Box("PorchPost", V(-14.8f + i * 5.92f - 0.1f, 0, -15.1f), V(-14.8f + i * 5.92f + 0.1f, 3.5f, -14.9f), "Wood", false);
+            Box("Front", V(-9f, 8.6f, -12.2f), V(9f, 11f, -11.9f), "Plank", false);
+            Sign("SALOON", V(0, 9.8f, -12.26f), 180f, 1.9f, new Color(0.45f, 0.12f, 0.06f));
+            Sign("SALOON", V(0, 5.4f, -12.26f), 180f, 1.1f, new Color(1f, 0.85f, 0.4f));
+            string[] names = { "BANK", "JAIL", "HATS", "UNDERTAKER", "STORE", "DENTIST" }, mats = { "HouseA", "Plank", "HouseC", "ShipHull", "HouseB", "Plank" };
+            for (int i = 0; i < 6; i++)
+            {
+                float x = i % 2 == 0 ? -1f : 1f, z = -20f - (i / 2) * 13f, x0 = x * 14f, x1 = x * 27f, lo = Mathf.Min(x0, x1), hi = Mathf.Max(x0, x1), h = 4f + i % 3 * 0.6f;
+                WallZ("HouseFront", x0, z - 10f, z, h, mats[i], new Vector3(z - 3f, 1.8f, 2.5f), new Vector3(z - 7f, 2f, 2.3f));
+                Box("HouseSill", V(x0 - 0.2f, 0, z - 8f), V(x0 + 0.2f, 1f, z - 6f), "Wood");
+                WallZ("HouseBack", x1, z - 10f, z, h, mats[i]);
+                WallX("HouseSide", z, lo, hi, h, mats[i]);
+                WallX("HouseSide", z - 10f, lo, hi, h, mats[i], new Vector3((lo + hi) * 0.5f, 1.8f, 2.5f));
+                Box("HouseRoof", V(lo - 0.3f, h, z - 10.3f), V(hi + 0.3f, h + 0.2f, z + 0.3f), "Wood");
+                Box("HouseFloor", V(lo, -0.06f, z - 10f), V(hi, 0.02f, z), "Plank");
+                Box("FalseFront", V(x0 - 0.12f, h, z - 9.6f), V(x0 + 0.12f, h + 2f, z - 0.4f), mats[i], false);
+                Sign(names[i], V(x0 - x * 0.16f, h + 1f, z - 5f), x > 0 ? 270f : 90f, 1f, new Color(0.3f, 0.1f, 0.05f));
+                Box("Walk", V(Mathf.Min(x0, x0 - x * 2.2f), -0.06f, z - 10f), V(Mathf.Max(x0, x0 - x * 2.2f), 0.03f, z), "Plank");
+                Box("Awning", V(Mathf.Min(x0, x0 - x * 2.3f), h - 0.9f, z - 10f), V(Mathf.Max(x0, x0 - x * 2.3f), h - 0.75f, z), "Wood");
+                foreach (float k in new[] { -9.6f, -0.4f }) Box("AwningPost", V(x0 - x * 2.1f - 0.08f, 0, z + k - 0.08f), V(x0 - x * 2.1f + 0.08f, h - 0.9f, z + k + 0.08f), "Wood", false);
+                float mx = (lo + hi) * 0.5f, back = x1 - x * 1.4f;
+                switch (i)
+                {
+                    case 0: Box("Safe", V(back - 0.8f, 0, z - 6f), V(back + 0.8f, 1.8f, z - 4.4f), "Gunmetal"); for (int k = 0; k < 7; k++) Small(Deco("GoldBar", V(mx + (k % 3) * 0.34f, 0.08f + k / 3 * 0.13f, z - 8.6f), V(0.3f, 0.12f, 0.14f), "Gold")); break;
+                    case 1: for (int k = 0; k < 13; k++) Box("Bar", V(mx + 1f - 0.03f, 0, z - 9.8f + k * 0.45f), V(mx + 1f + 0.03f, h, z - 9.74f + k * 0.45f), "Gunmetal", false); Box("Cot", V(back - 0.6f, 0.4f, z - 9f), V(back + 0.6f, 0.55f, z - 6.8f), "Sail"); break;
+                    case 2: for (int k = 0; k < 3; k++) Prop("Bookcase", V(mx - 3f + k * 2.4f, 0, z - 0.4f), 180); break;
+                    case 3: for (int k = 0; k < 3; k++) { Box("Coffin", V(mx - 3f + k * 2.2f, 0, z - 4.6f), V(mx - 1.9f + k * 2.2f, 0.5f, z - 2.2f), "Door"); } Prop("Skeleton", V(mx - 0.2f, 0, z - 8f), 90); break;
+                    case 4: for (int k = 0; k < 5; k++) Prop(k % 2 == 0 ? "Crate" : "Barrel", V(back, 0, z - 1.4f - k * 1.6f), k * 33); Box("Counter", V(mx - 0.4f, 0, z - 8f), V(mx + 0.4f, 1f, z - 2f), "Desk"); break;
+                    default: BoxAt("Chair", V(mx, 0.6f, z - 5f), V(0.8f, 0.2f, 1.6f), 30f, "Leather"); Deco("Puddle", V(mx + 0.4f, 0.03f, z - 4.4f), V(1.2f, 0.012f, 0.9f), "Blood", 20f); break;
+                }
+            }
+            // Water tower
+            Vector3 w = V(33f, 0, -8f);
+            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Box("TowerLeg", w + V(a * 1.8f - 0.15f, 0, b * 1.8f - 0.15f), w + V(a * 1.8f + 0.15f, 5.4f, b * 1.8f + 0.15f), "Wood", false);
+            Round("Tank", w + Vector3.up * 7f, 2.7f, 3.2f, "Plank", true, true);
+            foreach (float y in new[] { 6.1f, 7.9f }) Round("TankBand", w + Vector3.up * y, 2.74f, 0.12f, "Metal", false);
+            for (float y = 0.5f; y < 8.4f; y += 0.7f) Box("Rung", w + V(-3.2f, y, -0.5f), w + V(-2.6f, y + 0.12f, 0.5f), "Wood", false);
+            // Rails with a mine cart that got away, cactuses, rocks, tumbleweed
+            Rails(new[] { V(-46f, -0.05f, -58.5f), V(46f, -0.05f, -58.5f) });
+            Box("Station", V(-8f, -0.05f, -56.6f), V(8f, 0.5f, -53.4f), "Plank");
+            Sign("BANANA GULCH", V(0, 2.6f, -56.2f), 0f, 0.7f, new Color(0.35f, 0.14f, 0.06f));
+            Box("StationSign", V(-3.4f, 2.1f, -56.12f), V(3.4f, 3.1f, -56f), "PaintWhite", false);
+            foreach (float x in new[] { -3f, 3f }) Box("StationPost", V(x - 0.08f, 0.5f, -56f), V(x + 0.08f, 3.1f, -55.85f), "Wood", false);
+            var rng = new System.Random(17);
+            for (int i = 0; i < 16; i++)
+            {
+                Vector3 p = V((i % 2 == 0 ? -1 : 1) * (31f + rng.Next(12)), -0.05f, -60f + i * 5f);
+                if ((p - w).magnitude < 6f) continue;
+                if (i % 4 == 3) { Solid("Boulder", p, rng.Next(360), 1.6f + (float)rng.NextDouble() * 1.6f); continue; }
+                float tall = 1.8f + (float)rng.NextDouble();
+                Make.Shape(PrimitiveType.Capsule, Geo, "Cactus", p + Vector3.up * tall * 0.5f, V(0.5f, tall * 0.55f, 0.5f), "Leaf", true);
+                foreach (int s in new[] { -1, 1 })
+                {
+                    Make.Shape(PrimitiveType.Capsule, Geo, "CactusArm", p + V(s * 0.5f, tall * (0.5f + s * 0.08f), 0), V(0.28f, 0.42f, 0.28f), "Leaf").transform.localRotation = Quaternion.Euler(0, 0, 90f);
+                    Make.Shape(PrimitiveType.Capsule, Geo, "CactusArm", p + V(s * 0.8f, tall * (0.66f + s * 0.08f), 0), V(0.28f, 0.42f, 0.28f), "Leaf");
+                }
+            }
+            for (int i = 0; i < 9; i++) { float a = i * 40f; NoNav(Solid("Boulder", Quaternion.Euler(0, a, 0) * V(0, 0, 66f) + V(0, -2f, -20f), rng.Next(360), 9f + rng.Next(6))); }
+            Prop("Barrel", V(-5f, 0, -14f), 0); Prop("Bench", V(5f, 0, -12.6f), 0);
+            Prop("Crate", V(-11f, 0, -40f), 24); Prop("Barrel", V(10.4f, 0, -26f), 0);
+            Lamp(V(0, 3f, -13.6f), new Color(1f, 0.75f, 0.45f), 9f, 1.2f);
         }
 
         protected override void AfterBuild()

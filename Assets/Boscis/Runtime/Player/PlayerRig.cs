@@ -47,7 +47,7 @@ namespace Boscis
             }
         }
         /// <summary>Pretend the ability button was pressed (playtest).</summary>
-        public void DevUse() { Ability.Reset(); Ability.Use(); if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) }); }
+        public void DevUse() { Ability.Reset(); Ability.Ability = Core.Abilities.Clamp(Save.Data.Ability); Ability.Use(); if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) }); }
         public readonly TorchBattery Torch = new TorchBattery();
         /// <summary>1, or flickering when something awful is close.</summary>
         public float TorchShake { get; private set; } = 1f;
@@ -133,6 +133,10 @@ namespace Boscis
             Camera.tag = "MainCamera";
             Camera.nearClipPlane = 0.03f;
             Camera.farClipPlane = 400f;
+            var far = new float[32];
+            far[Layers.Small] = 32f;
+            Camera.layerCullDistances = far;
+            Camera.layerCullSpherical = true;
             Camera.fieldOfView = 72f;
             Camera.clearFlags = CameraClearFlags.Skybox;
             Camera.stereoTargetEye = StereoTargetEyeMask.Both;
@@ -583,7 +587,7 @@ namespace Boscis
             LeftFist = false;
             RightFist = tool || holding || _punch > 0.05f;
             LeftCurl = Curl.Open;
-            RightCurl = tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : RightFist ? Curl.Fist : Curl.Open;
+            RightCurl = Tools.Current == ToolKind.Pickaxe ? Curl.OnHandle : tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : RightFist ? Curl.Fist : Curl.Open;
         }
 
         /// <summary>PC: throw a punch with the right hand (catching, poking, hitting).</summary>
@@ -632,7 +636,7 @@ namespace Boscis
         }
 
         /// <summary>Three fingers, three buttons: the trigger closes the first, the grip the second, A (or X) the thumb.</summary>
-        Curl Fingers(XRNode node) => Tools.HandBusy(node) ? Curl.OnGun(XRInputs.Trigger(node))
+        Curl Fingers(XRNode node) => Tools.HandBusy(node) ? Tools.Current == ToolKind.Pickaxe ? Curl.OnHandle : Curl.OnGun(XRInputs.Trigger(node))
             : new Curl(Mathf.Lerp(0.06f, 1f, XRInputs.Trigger(node)), Mathf.Lerp(0.08f, 1f, XRInputs.Grip(node)), XRInputs.Primary(node) ? 1f : 0.05f);
 
         /// <summary>In the air a hand is exactly where yours is. On a surface it rests its palm on it.</summary>
@@ -798,7 +802,7 @@ namespace Boscis
             }
             LeftFist = RightFist = true;
             LeftCurl = _seat == 0 ? new Curl(0.8f, 0.8f, 0.7f) : Curl.Open;
-            RightCurl = tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : LeftCurl;
+            RightCurl = Tools.Current == ToolKind.Pickaxe ? Curl.OnHandle : tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : LeftCurl;
         }
 
         // ---------------------------------------------------------------- orders

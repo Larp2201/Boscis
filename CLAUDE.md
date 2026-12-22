@@ -25,8 +25,10 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - `Runtime/Player` – PlayerRig (VR + PC/phone, sitting in cars), GorillaMover (GT movement), XRInputs (hand poses: read the comment on top before touching hands), Controls (keyboard/mouse/touch), Tools (ToolBelt: what's in your hand and in your slots), Pockets (the slots on your body), SpawnGun (its menu, preview and tools). Rules for slots: `Core/Inventory.cs`.
 - `Runtime/Avatar` – MonkeyAvatar (everyone's monkey, costumes, body parts), Hand (three fingers: trigger, grip, A), BodySlicer (cuts a body in two), MonsterVisual, Gore.
 - `Runtime/Things` – NetThing (anything loose that everybody sees; also Grabber: grabbing and pulling parts off), Car (drivable buggy, Sandbox), Props, Actor (players and bots, for the rules).
-- `Runtime/World` – GameMap base; HubMap (lab facility), CaveMesh + MineCave (the mine: one bumpy rock surface around rooms and tunnels, light painted in), SchoolMap, ParkingLotMap (+ Backrooms), TownMap, WildMaps (mineshaft, treehouse, pirate ship, moon), CityMaps (mall, rooftops, chess board, saloon), Mirror.
-- `Runtime/Hub` – Computer (room codes/name/colour), HubBoards (all boards, keypad 888213 opens the secret admin room: unlock everything, long arms, mods), Shop (walk-in shop, buying levels), Mine (pickaxe rack, ore bag, rocks, cart). What things cost: `Core/Progress.cs`.
+- `Runtime/World` – GameMap base; HubMap (lab facility), CaveMesh + MineCave (the mine: one bumpy rock surface around rooms and tunnels, light painted in), SchoolMap, ParkingLotMap (+ Backrooms), TownMap, MineshaftMap, WildMaps (treehouse, pirate ship, moon), CityMaps (mall, rooftops, chess board, saloon), Mirror.
+- `Resources/Previews/<map>.jpg` – the map pictures on the lobby screen (the playtest takes new ones: shots `photo-<map>`).
+- Guns: origin = the grip, how fingers hold it = `Holds` in `Avatar/Hand.cs`, where it sits = `Fist.Palm`.
+- `Runtime/Hub` – WristMenu (the watch: monster, ability, quests, story, settings, mods), Computer (room codes/name/colour), HubBoards (the lobby screen and votes, keypad 888213 opens the secret admin room: unlock everything, long arms, mods), Shop (walk-in shop, buying levels), Mine (pickaxe rack, ore bag, rocks, cart). What things cost: `Core/Progress.cs`.
 - `Runtime/Modes` – ModeController base + one class per mode (Modes, Fights, StoryMode, Sandbox); ModeView draws the round for everybody, FinisherStage plays finisher films.
 - `Runtime/Bots` – RunnerBot, MonsterBot (all 9 monsters).
 - `Runtime/Net` – NetSession (rooms, syncing), Links (PeerLink: rooms over direct WebRTC lines, found through the public PeerJS matchmaker), Wires (the bare
@@ -35,7 +37,7 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 
 ## Layers
 World 0 (climbable), Actor 1 (bots, buttons), Player 2 (your hands/colliders), MirrorOnly 3 (your own body: only mirrors draw it),
-HudOnly 5 (on-screen text, never in mirrors).
+HudOnly 5 (on-screen text, never in mirrors), Small 6 (little things, not drawn past 32 m).
 
 ## Checking changes
 - `tools/typecheck.sh` compiles the runtime code without Unity (C# 7.2: no local functions), `tools/test-core.sh` runs the rule tests.

@@ -255,7 +255,7 @@ namespace Boscis
 
         void ShopRoom()
         {
-            const float x0 = X, x1 = 29f, z0 = -13.4f, z1 = 2f, h = 4.4f;
+            const float x0 = X, x1 = 32.6f, z0 = -13.4f, z1 = 2f, h = 4.4f;
             Box("ShopFloor", new Vector3(x0, -0.2f, z0), new Vector3(x1, 0f, z1), "ShopTile");
             WallZ("ShopBack", x1, z0, z1, h, "ShopWall");
             WallX("ShopS", z0, x0, x1, h, "ShopWall");
@@ -268,18 +268,18 @@ namespace Boscis
             foreach (float y in new[] { 4.2f, 6f }) Deco("ShopSignEdge", new Vector3(x0 - 0.3f, y, -5f), new Vector3(0.1f, 0.07f, 6.4f), "NeonPink");
             Sign("SHOP", new Vector3(x0 - 0.34f, 5.2f, -5f), -90f, 1.5f, new Color(1f, 0.85f, 0.3f));
             Sign("hats - masks - pickaxes - abilities - monsters", new Vector3(x0 - 0.34f, 4.42f, -5f), -90f, 0.24f, Color.white);
-            for (int i = 0; i < 2; i++) LightPanel(new Vector3(20f + i * 5.2f, h - 0.04f, -5f), new Vector3(0.5f, 0.07f, 9f), new Color(1f, 0.95f, 0.85f), i == 0, 13f, 1.1f);
+            for (int i = 0; i < 2; i++) LightPanel(new Vector3(20.5f + i * 7.4f, h - 0.04f, -5f), new Vector3(0.5f, 0.07f, 9f), new Color(1f, 0.95f, 0.85f), i == 0, 13f, 1.1f);
             Deco("ShopStripe", new Vector3(x1 - 0.18f, 3.4f, -5.7f), new Vector3(0.05f, 0.12f, 15f), "NeonPink");
 
             var west = Quaternion.Euler(0, -90f, 0);
             // East wall, as you walk in: hats, then masks.
-            BoardSpots["hats"] = new Pose(new Vector3(28.75f, 1.75f, -2.64f), west);
-            BoardSpots["masks"] = new Pose(new Vector3(28.75f, 1.75f, -10.19f), west);
+            BoardSpots["hats"] = new Pose(new Vector3(32.35f, 1.75f, -2.64f), west);
+            BoardSpots["masks"] = new Pose(new Vector3(32.35f, 1.75f, -10.19f), west);
             // South wall: monsters and abilities. North wall: pickaxes, bags, and a mirror to see how it looks on you.
-            BoardSpots["monstershop"] = new Pose(new Vector3(24.4f, 1.75f, -13.15f), Quaternion.identity);
-            BoardSpots["abilityshop"] = new Pose(new Vector3(18.35f, 1.75f, -13.15f), Quaternion.identity);
-            BoardSpots["pickaxes"] = new Pose(new Vector3(26.4f, 1.75f, 1.75f), Quaternion.Euler(0, 180f, 0));
-            BoardSpots["bags"] = new Pose(new Vector3(23f, 1.75f, 1.75f), Quaternion.Euler(0, 180f, 0));
+            BoardSpots["monstershop"] = new Pose(new Vector3(28.05f, 1.75f, -13.15f), Quaternion.identity);
+            BoardSpots["abilityshop"] = new Pose(new Vector3(19.9f, 1.75f, -13.15f), Quaternion.identity);
+            BoardSpots["pickaxes"] = new Pose(new Vector3(29.9f, 1.75f, 1.75f), Quaternion.Euler(0, 180f, 0));
+            BoardSpots["bags"] = new Pose(new Vector3(25.6f, 1.75f, 1.75f), Quaternion.Euler(0, 180f, 0));
             Mirror.Create(Dynamic, new Vector3(19.2f, 1.55f, 1.8f), new Vector2(3.4f, 2.6f), 180f);
             // The desk with your coins and levels, right in front of the door.
             Box("Desk", new Vector3(21.3f, 0, -7.4f), new Vector3(22.3f, 0.75f, -2.6f), "HullDark");
@@ -349,14 +349,7 @@ namespace Boscis
             Timber(new Vector3(-22.6f, 0, -50f), 90f, 1.6f, 2.6f);
             Timber(new Vector3(14f, 0, -53.6f), 45f, 1.5f, 2.6f);
             Timber(new Vector3(-12f, -0.45f, -57f), 40f, 1.35f, 2.3f);
-            foreach (var l in MineCave.Lanterns)
-            {
-                float top = cave.Ceiling(l) + 0.1f;
-                Deco("LanternRope", new Vector3(l.x, (top + l.y) * 0.5f, l.z), new Vector3(0.025f, top - l.y, 0.025f), "Rope");
-                Deco("Lantern", l, new Vector3(0.2f, 0.28f, 0.2f), "NightGlow");
-                Deco("LanternCap", l + Vector3.up * 0.17f, new Vector3(0.26f, 0.06f, 0.26f), "Rail");
-                Deco("LanternCap", l + Vector3.down * 0.16f, new Vector3(0.26f, 0.05f, 0.26f), "Rail");
-            }
+            foreach (var l in MineCave.Lanterns) Lantern(cave, l);
             // The rock has its light painted on; these are for everybody walking around in there.
             var warm = new Color(1f, 0.72f, 0.4f);
             Lamp(new Vector3(-1f, 4.6f, -40f), warm, 13f, 1.3f);
@@ -366,14 +359,7 @@ namespace Boscis
             Lamp(MineCave.Pool + Vector3.up * 2f, new Color(0.4f, 0.8f, 1f), 10f, 1.1f);
 
             var rng = new System.Random(4);
-            foreach (var c in MineCave.Crystals)
-                for (int i = 0; i < 5; i++)
-                {
-                    float a = i * 1.26f + (float)rng.NextDouble(), size = i == 0 ? 1f : 0.45f + (float)rng.NextDouble() * 0.3f;
-                    var g = Make.Box(Geo, "CrystalSpike", c + new Vector3(Mathf.Cos(a) * (i == 0 ? 0 : 0.26f), size * 0.42f, Mathf.Sin(a) * (i == 0 ? 0 : 0.26f)), new Vector3(0.2f * size + 0.05f, 1.15f * size, 0.2f * size + 0.05f), i % 3 == 1 ? "Glow" : "Crystal", 0f, true, 0.06f);
-                    g.transform.localRotation = Quaternion.Euler(Mathf.Sin(a) * (i == 0 ? 6 : 28), a * 40f, -Mathf.Cos(a) * (i == 0 ? 6 : 28));
-                    NoNav(g);
-                }
+            foreach (var c in MineCave.Crystals) Crystals(c, rng);
             Make.Shape(PrimitiveType.Cylinder, Geo, "Pool", MineCave.Pool, new Vector3(8.2f, 0.01f, 7f), "Water");
 
             Rails(MineCave.Rail);
@@ -428,28 +414,6 @@ namespace Boscis
             }
             // The bed: a ring of rubble and old clothes.
             for (int i = 0; i < 16; i++) Make.Shape(PrimitiveType.Sphere, Geo, "NestRing", p + Quaternion.Euler(0, i * 22.5f, 0) * new Vector3(0, 0.12f, 1.5f + i % 3 * 0.12f), new Vector3(r(0.4f, 0.75f), 0.3f, r(0.35f, 0.6f)), i % 5 == 0 ? "Olive" : i % 4 == 0 ? "Leather" : "CaveGround");
-        }
-
-        /// <summary>Two posts and a beam across a tunnel.</summary>
-        void Timber(Vector3 at, float yaw, float half, float high)
-        {
-            var q = Quaternion.Euler(0, yaw, 0);
-            foreach (int s in new[] { -1, 1 }) BoxAt("Beam", at + q * new Vector3(s * half, high * 0.5f, 0), new Vector3(0.24f, high, 0.24f), yaw + s * 3f, "Wood", false);
-            BoxAt("Beam", at + q * new Vector3(0, high + 0.02f, 0), new Vector3(half * 2 + 0.7f, 0.24f, 0.28f), yaw + 1.5f, "Wood", false);
-        }
-
-        void Rails(Vector3[] track)
-        {
-            float walked = 0f;
-            for (int i = 0; i + 1 < track.Length; i++)
-            {
-                Vector3 a = track[i], d = track[i + 1] - a;
-                float yaw = Quaternion.LookRotation(d).eulerAngles.y;
-                var side = Vector3.Cross(Vector3.up, d.normalized) * 0.47f;
-                foreach (int s in new[] { -1, 1 }) Deco("Rail", a + d * 0.5f + side * s + Vector3.up * 0.07f, new Vector3(0.08f, 0.12f, d.magnitude + 0.12f), "Rail", yaw);
-                for (; walked < d.magnitude; walked += 0.8f) Deco("Sleeper", a + d.normalized * walked + Vector3.up * 0.03f, new Vector3(1.4f, 0.08f, 0.22f), "Wood", yaw);
-                walked -= d.magnitude;
-            }
         }
 
         public override bool InCave(Vector3 at) => at.z < -24.6f;

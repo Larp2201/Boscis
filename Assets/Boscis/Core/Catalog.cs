@@ -105,7 +105,8 @@ namespace Boscis.Core
             new MapInfo("pirateship", "Pirate Ship", true, Tall),
             new MapInfo("town", "Town", true, GameMode.Sandbox),
             new MapInfo("chessboard", "Chess Board", true, GameMode.ChessBattle),
-            new MapInfo("saloon", "Banana Saloon", true, GameMode.RussianRoulette),
+            new MapInfo("saloon", "Banana Saloon", true, GameMode.RussianRoulette, GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.Infection, GameMode.PvP, GameMode.PvE,
+                GameMode.HideAndSeek, GameMode.KingOfTheHill, GameMode.Blackout),
         };
 
         public static MapInfo Get(string id) => All.First(m => m.Id == id);
@@ -130,7 +131,7 @@ namespace Boscis.Core
         }
 
         /// <summary>
-        /// The maps a public room votes between. At most one of them only has a single mode (the chess board, the saloon),
+        /// The maps a public room votes between. At most one of them only has a single mode (the chess board),
         /// or the vote for a mode would often have nothing to choose.
         /// </summary>
         public static List<MapInfo> VoteMaps(Random rng, int count = 4)

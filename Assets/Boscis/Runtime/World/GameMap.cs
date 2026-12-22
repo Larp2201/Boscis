@@ -65,6 +65,7 @@ namespace Boscis
             Dynamic = new GameObject("Dynamic").transform;
             Dynamic.SetParent(transform, false);
             BuildGeometry();
+            Settle();
             _surface = gameObject.AddComponent<NavMeshSurface>();
             _surface.collectObjects = CollectObjects.Children;
             _surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
@@ -72,6 +73,25 @@ namespace Boscis
             _surface.BuildNavMesh();
             StaticBatchingUtility.Combine(Geo.gameObject);
             AfterBuild();
+        }
+
+        /// <summary>Things to find lie on whatever is really under them, and nobody starts inside the furniture.</summary>
+        void Settle()
+        {
+            Physics.SyncTransforms();
+            RaycastHit hit;
+            for (int i = 0; i < ItemSpots.Count; i++)
+                if (Physics.Raycast(ItemSpots[i] + Vector3.up * 0.45f, Vector3.down, out hit, 3f, Layers.WorldMask)) ItemSpots[i] = hit.point + Vector3.up * 0.04f;
+            foreach (var list in new[] { RunnerSpawns, MonsterSpawns, HillSpots })
+                for (int i = 0; i < list.Count; i++)
+                    if (Physics.Raycast(list[i] + Vector3.up * 1.2f, Vector3.down, out hit, 4f, Layers.WorldMask)) list[i] = hit.point + Vector3.up * 0.02f;
+            foreach (var list in new[] { RunnerSpawns, MonsterSpawns })
+                for (int i = 0; i < list.Count; i++)
+                {
+                    Vector3 p = list[i];
+                    for (int k = 0; k < 24 && Physics.CheckCapsule(list[i] + Vector3.up * 0.45f, list[i] + Vector3.up * 1.2f, 0.32f, Layers.WorldMask); k++)
+                        list[i] = p + Quaternion.Euler(0, k * 45f, 0) * Vector3.forward * (0.6f + k / 8 * 0.6f);
+                }
         }
 
         protected abstract void BuildGeometry();
@@ -245,6 +265,13 @@ namespace Boscis
         protected GameObject Deco(string name, Vector3 center, Vector3 size, string mat, float yaw = 0f)
             => Make.Box(Geo, name, center, size, mat, yaw, collider: false, round: 0.01f);
 
+        /// <summary>Only drawn when you're near: the looks of it, not the parts you can touch.</summary>
+        protected static GameObject Small(GameObject go)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) if (r.GetComponent<Collider>() == null) r.gameObject.layer = Layers.Small;
+            return go;
+        }
+
         /// <summary>A model from Resources/Models placed in the map, with a box collider around it.</summary>
         protected GameObject Prop(string model, Vector3 pos, float yaw, bool collider = true, Transform parent = null, string recolor = null, Color? color = null)
         {
@@ -253,18 +280,36 @@ namespace Boscis
             holder.transform.localPosition = pos;
             holder.transform.localRotation = Quaternion.Euler(0, yaw, 0);
             Dictionary<string, Material> ov = null;
-            if (recolor != null && color.HasValue) ov = new Dictionary<string, Material> { { recolor, Palette.Tinted(recolor, color.Value) } };
+            if (recolor != null && color.HasValue) ov = new Dictionary<string, Material> { { recolor, Shared(recolor, color.Value) } };
             var m = Make.Model(model, holder.transform, ov);
             if (m == null) return holder;
             if (collider)
             {
-                var b = Make.RenderBounds(holder.transform);
+                // As big as the model is in its own directions, however it's turned.
+                Vector3 lo = Vector3.one * 1e6f, hi = Vector3.one * -1e6f;
+                foreach (var f in holder.GetComponentsInChildren<MeshFilter>())
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var mb = f.sharedMesh.bounds;
+                        Vector3 c = holder.transform.InverseTransformPoint(f.transform.TransformPoint(mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1))));
+                        lo = Vector3.Min(lo, c);
+                        hi = Vector3.Max(hi, c);
+                    }
                 var box = holder.AddComponent<BoxCollider>();
-                box.center = holder.transform.InverseTransformPoint(b.center);
-                Vector3 s = holder.transform.InverseTransformVector(b.size);
-                box.size = new Vector3(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+                box.center = (lo + hi) * 0.5f;
+                box.size = hi - lo;
             }
             return holder;
+        }
+
+        // One material per colour: sixty lockers of the same blue are drawn together.
+        static readonly Dictionary<string, Material> Tints = new Dictionary<string, Material>();
+        static Material Shared(string name, Color c)
+        {
+            string key = name + c.ToString();
+            Material m;
+            if (!Tints.TryGetValue(key, out m) || m == null) Tints[key] = m = Palette.Tinted(name, c);
+            return m;
         }
 
         /// <summary>Scenery in most modes, a car you can drive in the Sandbox.</summary>
@@ -328,6 +373,52 @@ namespace Boscis
                 cur = b;
             }
             if (z1 > cur) Box(name, new Vector3(x - t / 2, 0, cur), new Vector3(x + t / 2, h, z1), mat, false);
+        }
+
+        // ------------------------------------------------------------ mines
+
+        /// <summary>Two posts and a beam across a tunnel.</summary>
+        protected void Timber(Vector3 at, float yaw, float half, float high)
+        {
+            var q = Quaternion.Euler(0, yaw, 0);
+            foreach (int s in new[] { -1, 1 }) BoxAt("Beam", at + q * new Vector3(s * half, high * 0.5f, 0), new Vector3(0.24f, high, 0.24f), yaw + s * 3f, "Wood", false);
+            BoxAt("Beam", at + q * new Vector3(0, high + 0.02f, 0), new Vector3(half * 2 + 0.7f, 0.24f, 0.28f), yaw + 1.5f, "Wood", false);
+        }
+
+        protected void Rails(Vector3[] track)
+        {
+            float walked = 0f;
+            for (int i = 0; i + 1 < track.Length; i++)
+            {
+                Vector3 a = track[i], d = track[i + 1] - a;
+                float yaw = Quaternion.LookRotation(d).eulerAngles.y;
+                var side = Vector3.Cross(Vector3.up, d.normalized) * 0.47f;
+                foreach (int s in new[] { -1, 1 }) Deco("Rail", a + d * 0.5f + side * s + Vector3.up * 0.07f, new Vector3(0.08f, 0.12f, d.magnitude + 0.12f), "Rail", yaw);
+                for (; walked < d.magnitude; walked += 0.8f) Deco("Sleeper", a + d.normalized * walked + Vector3.up * 0.03f, new Vector3(1.4f, 0.08f, 0.22f), "Wood", yaw);
+                walked -= d.magnitude;
+            }
+        }
+
+        /// <summary>A lantern on a rope from the roof of a cave.</summary>
+        protected void Lantern(CaveMesh cave, Vector3 l)
+        {
+            float top = cave.Ceiling(l) + 0.1f;
+            Deco("LanternRope", new Vector3(l.x, (top + l.y) * 0.5f, l.z), new Vector3(0.025f, top - l.y, 0.025f), "Rope");
+            Deco("Lantern", l, new Vector3(0.2f, 0.28f, 0.2f), "NightGlow");
+            Deco("LanternCap", l + Vector3.up * 0.17f, new Vector3(0.26f, 0.06f, 0.26f), "Rail");
+            Deco("LanternCap", l + Vector3.down * 0.16f, new Vector3(0.26f, 0.05f, 0.26f), "Rail");
+        }
+
+        /// <summary>Crystals growing out of the ground.</summary>
+        protected void Crystals(Vector3 c, System.Random rng)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                float a = i * 1.26f + (float)rng.NextDouble(), size = i == 0 ? 1f : 0.45f + (float)rng.NextDouble() * 0.3f;
+                var g = Make.Box(Geo, "CrystalSpike", c + new Vector3(Mathf.Cos(a) * (i == 0 ? 0 : 0.26f), size * 0.42f, Mathf.Sin(a) * (i == 0 ? 0 : 0.26f)), new Vector3(0.2f * size + 0.05f, 1.15f * size, 0.2f * size + 0.05f), i % 3 == 1 ? "Glow" : "Crystal", 0f, true, 0.06f);
+                g.transform.localRotation = Quaternion.Euler(Mathf.Sin(a) * (i == 0 ? 6 : 28), a * 40f, -Mathf.Cos(a) * (i == 0 ? 6 : 28));
+                NoNav(g);
+            }
         }
 
         /// <summary>A random point on the bot NavMesh near <paramref name="around"/>.</summary>

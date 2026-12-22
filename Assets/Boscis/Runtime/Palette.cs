@@ -98,6 +98,8 @@ namespace Boscis
 
             // School
             { "Floor", new Entry("#E2DCCB", texture: "tiles", tile: 1.2f, smooth: 0.45f) },
+            { "Dado", new Entry("#6E8F86", texture: "concrete", tile: 3f) },
+            { "DadoB", new Entry("#A8745A", texture: "concrete", tile: 3f) },
             { "Wall", new Entry("#EDE6D2", texture: "concrete", tile: 3f) },
             { "Trim", new Entry("#3F6EA3") },
             { "Locker", new Entry("#3768B0", texture: "metal", smooth: 0.5f) },

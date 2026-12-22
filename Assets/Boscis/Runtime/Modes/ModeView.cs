@@ -294,7 +294,7 @@ namespace Boscis
             if (how == Ability.BananaGun)
             {
                 var gun = Make.Model("BananaGun", _k.RightHand);
-                if (gun != null) gun.transform.localRotation = Fist.Gun(Quaternion.identity, false) * gun.transform.localRotation;
+                if (gun != null) { gun.transform.localRotation = Fist.Gun(Quaternion.identity, false) * gun.transform.localRotation; gun.transform.localPosition += Fist.Palm; }
                 _banana = new GameObject("Banana").transform;
                 _banana.SetParent(transform, false);
                 var m = Make.Model("Banana", _banana);

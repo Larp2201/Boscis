@@ -474,6 +474,7 @@ namespace Boscis
             _held = Make.Model(model, left ? Avatar.LeftHand : Avatar.RightHand);
             if (_held == null) return;
             _held.transform.localRotation = (model == "Pickaxe" ? Fist.Stick(Quaternion.identity, left) : Fist.Gun(Quaternion.identity, left)) * _held.transform.localRotation;
+            _held.transform.localPosition += Fist.Palm;
             Layers.SetRecursive(_held, Layers.Actor);
         }
 
@@ -495,7 +496,13 @@ namespace Boscis
             if ((doing & (Doing.Jet | Doing.Iron)) != 0) f |= PlayerFlags.InVR; // in the air: nobody's walking on their knuckles
             bool lf = (f & PlayerFlags.LeftFist) != 0, rf = (f & PlayerFlags.RightFist) != 0;
             if ((f & PlayerFlags.InVR) == 0) { WalkOnKnuckles(lf, rf); return; }
-            Avatar.Pose(_head, _headRot, _l, _lRot, _r, _rRot, Curl.From(State.Fingers, true), Curl.From(State.Fingers, false));
+            Avatar.Pose(_head, _headRot, _l, _lRot, _r, _rRot, Fingers3(true), Fingers3(false));
+        }
+
+        Curl Fingers3(bool left)
+        {
+            var c = Curl.From(State.Fingers, left);
+            return _held != null && left == _toolLeft && _tool != 100 + (int)ToolKind.Pickaxe ? Curl.OnGun(c.Index > 0.5f ? 1f : 0f) : c;
         }
 
         float _phase, _onGround;
@@ -526,7 +533,8 @@ namespace Boscis
             if (!leftBusy) Plant(-1f, 0f, amp, floor, yaw, ref l, ref lr);
             if (!rightBusy) Plant(1f, Mathf.PI, amp, floor, yaw, ref r, ref rr);
             bool still = _onGround > 0.5f && amp < 0.05f;
-            Avatar.Pose(head, _headRot, l, lr, r, rr, leftBusy || still, rightBusy || still);
+            bool gun = _held != null && _tool != 100 + (int)ToolKind.Pickaxe;
+            Avatar.Pose(head, _headRot, l, lr, r, rr, gun && _toolLeft ? Fingers3(true) : leftBusy || still, gun && !_toolLeft ? Fingers3(false) : rightBusy || still);
         }
 
         void Plant(float side, float offset, float amp, Vector3 floor, Quaternion yaw, ref Vector3 hand, ref Quaternion rot)

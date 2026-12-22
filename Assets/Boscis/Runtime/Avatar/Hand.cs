@@ -8,10 +8,14 @@ namespace Boscis
     public struct Curl
     {
         public float Index, Middle, Thumb;
-        public Curl(float index, float middle, float thumb) { Index = index; Middle = middle; Thumb = thumb; }
+        /// <summary>Holding a gun: the fingers go round the grip and Index is how far the trigger is pulled.</summary>
+        public bool Gun;
+        public Curl(float index, float middle, float thumb) { Index = index; Middle = middle; Thumb = thumb; Gun = false; }
         public static readonly Curl Open = new Curl(0.06f, 0.08f, 0.05f), Fist = new Curl(1f, 1f, 1f);
         /// <summary>Round a grip; the first finger is on the trigger.</summary>
-        public static Curl OnGun(float trigger) => new Curl(0.42f + 0.4f * trigger, 0.92f, 0.85f);
+        public static Curl OnGun(float trigger) => new Curl(trigger, 1f, 1f) { Gun = true };
+        /// <summary>Round the handle of a pickaxe.</summary>
+        public static readonly Curl OnHandle = new Curl(0.8f, 0.8f, 0.8f);
         public static implicit operator Curl(bool fist) => fist ? Fist : Open;
 
         /// <summary>What another player's fingers are doing, from the three bits they send for each hand.</summary>
@@ -46,7 +50,8 @@ namespace Boscis
             public Transform One, Two;
             public Quaternion ToModel, RestOne, RestTwo; // model -> parent of One, and how the parts sit when straight
             public Quaternion BendOne, BendTwo;          // all the way closed, in the model's own axes
-            public float Now;
+            public Quaternion HoldOne, HoldTwo, PullOne, PullTwo; // round the grip of a gun; and with the trigger pulled
+            public float Now, Hold, Pull;
         }
 
         readonly Finger[] _fingers = new Finger[3];
@@ -59,6 +64,13 @@ namespace Boscis
             { new Vector3(-0.10f, -0.10f, 1f), new Vector3(-0.05f, -0.30f, 1f), new Vector3(-0.02f, -1f, 0.12f), new Vector3(0.05f, -0.25f, -0.95f) },
             { new Vector3(0.10f, -0.10f, 1f), new Vector3(0.05f, -0.30f, 1f), new Vector3(0.02f, -1f, 0.12f), new Vector3(-0.05f, -0.25f, -0.95f) },
             { new Vector3(-0.95f, -0.20f, 0.72f), new Vector3(-0.45f, -0.24f, 1f), new Vector3(0.10f, -0.75f, 0.75f), new Vector3(1f, -0.05f, 0.30f) },
+        };
+        // Round the grip of a gun, and with the trigger pulled.
+        static readonly Vector3[,] Holds =
+        {
+            { new Vector3(-0.20f, -0.55f, 0.80f), new Vector3(-0.10f, -0.95f, -0.25f), new Vector3(-0.14f, -0.68f, 0.70f), new Vector3(0.02f, -0.82f, -0.58f) },
+            { new Vector3(0.02f, -0.80f, 0.60f), new Vector3(-0.05f, -0.52f, -0.85f), new Vector3(0.02f, -0.80f, 0.60f), new Vector3(-0.05f, -0.52f, -0.85f) },
+            { new Vector3(-0.20f, -0.95f, 0.05f), new Vector3(-0.45f, -0.42f, 0.80f), new Vector3(-0.20f, -0.95f, 0.05f), new Vector3(-0.45f, -0.42f, 0.80f) },
         };
         static readonly string[] Names = { "Index", "Middle", "Thumb" };
 
@@ -83,6 +95,10 @@ namespace Boscis
                 Vector3 d1 = Ways[i, 0].normalized, d2 = Ways[i, 1].normalized;
                 f.BendOne = Quaternion.FromToRotation(d1, Ways[i, 2].normalized);
                 f.BendTwo = Quaternion.FromToRotation(d2, Quaternion.Inverse(f.BendOne) * Ways[i, 3].normalized);
+                f.HoldOne = Quaternion.FromToRotation(d1, Holds[i, 0].normalized);
+                f.HoldTwo = Quaternion.FromToRotation(d2, Quaternion.Inverse(f.HoldOne) * Holds[i, 1].normalized);
+                f.PullOne = Quaternion.FromToRotation(d1, Holds[i, 2].normalized);
+                f.PullTwo = Quaternion.FromToRotation(d2, Quaternion.Inverse(f.PullOne) * Holds[i, 3].normalized);
                 rig._fingers[i] = f;
             }
             rig.Set(Curl.Open, true);
@@ -94,19 +110,23 @@ namespace Boscis
         {
             float step = now ? 1f : _frame == Time.frameCount ? 0f : Time.deltaTime * 11f;
             _frame = Time.frameCount;
-            Bend(_fingers[0], c.Index, step);
-            Bend(_fingers[1], c.Middle, step);
-            Bend(_fingers[2], c.Thumb, step);
+            Bend(_fingers[0], c.Index, c.Gun, step);
+            Bend(_fingers[1], c.Middle, c.Gun, step);
+            Bend(_fingers[2], c.Thumb, c.Gun, step);
         }
 
-        static void Bend(Finger f, float to, float step)
+        static void Bend(Finger f, float to, bool gun, float step)
         {
             if (f == null || step <= 0f) return;
-            float was = f.Now;
-            f.Now = Mathf.MoveTowards(f.Now, Mathf.Clamp01(to), step);
-            if (was == f.Now && step < 1f) return;
-            f.One.localRotation = Quaternion.Inverse(f.ToModel) * Quaternion.Slerp(Quaternion.identity, f.BendOne, f.Now) * f.RestOne;
-            f.Two.localRotation = Quaternion.Inverse(f.RestOne) * Quaternion.Slerp(Quaternion.identity, f.BendTwo, f.Now) * f.RestOne * f.RestTwo;
+            float was = f.Now, held = f.Hold, pulled = f.Pull;
+            if (!gun) f.Now = Mathf.MoveTowards(f.Now, Mathf.Clamp01(to), step);
+            f.Hold = Mathf.MoveTowards(f.Hold, gun ? 1f : 0f, step);
+            f.Pull = Mathf.MoveTowards(f.Pull, gun ? Mathf.Clamp01(to) : 0f, step * 1.6f);
+            if (was == f.Now && held == f.Hold && pulled == f.Pull && step < 1f) return;
+            Quaternion one = Quaternion.Slerp(Quaternion.Slerp(Quaternion.identity, f.BendOne, f.Now), Quaternion.Slerp(f.HoldOne, f.PullOne, f.Pull), f.Hold);
+            Quaternion two = Quaternion.Slerp(Quaternion.Slerp(Quaternion.identity, f.BendTwo, f.Now), Quaternion.Slerp(f.HoldTwo, f.PullTwo, f.Pull), f.Hold);
+            f.One.localRotation = Quaternion.Inverse(f.ToModel) * one * f.RestOne;
+            f.Two.localRotation = Quaternion.Inverse(f.RestOne) * two * f.RestOne * f.RestTwo;
         }
     }
 }

@@ -111,6 +111,8 @@ namespace Boscis
 
         /// <summary>Gun held in this hand: barrel +Z, sights +Y.</summary>
         public static Quaternion Gun(Quaternion hand, bool left) => hand * (left ? LeftGrip : RightGrip) * Point;
+        /// <summary>Where the grip of a gun or a handle goes: in the closed fingers, under the palm (in the hand's own axes, metres).</summary>
+        public static readonly Vector3 Palm = new Vector3(0, -0.0235f, 0.004f);
         /// <summary>Pickaxe or stick held in this hand: handle up +Y, business side +Z.</summary>
         public static Quaternion Stick(Quaternion hand, bool left) => hand * (left ? LeftGrip : RightGrip) * Tool;
         /// <summary>The hand that makes a gun point along <paramref name="aim"/>.</summary>

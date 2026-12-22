@@ -268,6 +268,21 @@ namespace Boscis
             return go;
         }
 
+        /// <summary>The end of the barrel, from the grip.</summary>
+        static Vector3 Muzzle(WeaponId w)
+        {
+            switch (w)
+            {
+                case WeaponId.Pistol: return new Vector3(0, 0.053f, 0.22f);
+                case WeaponId.Revolver: return new Vector3(0, 0.068f, 0.28f);
+                case WeaponId.Shotgun: return new Vector3(0, 0.06f, 0.49f);
+                case WeaponId.Sniper: return new Vector3(0, 0.056f, 0.88f);
+                case WeaponId.Minigun: return new Vector3(0, 0.062f, 0.66f);
+                case WeaponId.Launcher: return new Vector3(0, 0.128f, 0.53f);
+                default: return new Vector3(0, 0.16f, 0.34f);
+            }
+        }
+
         /// <summary>Stone, iron, gold or crystal head.</summary>
         static Dictionary<string, Material> PickPaint(ShopItem p)
         {
@@ -287,7 +302,7 @@ namespace Boscis
             var hand = Left ? _rig.LeftHandVisual : _rig.RightHandVisual;
             var q = _shownKind == ToolKind.Pickaxe ? Fist.Stick(hand.rotation, Left)
                 : _rig.InVR ? Quaternion.LookRotation(_rig.AimRay.direction, Fist.Gun(hand.rotation, Left) * Vector3.up) * Quaternion.Euler(-Kick * 9f, 0, 0) : Fist.Gun(hand.rotation, false);
-            _model.transform.SetPositionAndRotation(hand.position, q);
+            _model.transform.SetPositionAndRotation(hand.position + hand.rotation * Fist.Palm, q);
         }
 
         void Update()
@@ -362,7 +377,7 @@ namespace Boscis
             XRInputs.Buzz(Node, w.Auto ? 0.35f : 0.8f, 0.05f);
 
             Ray ray = _rig.AimRay;
-            Vector3 muzzle = _model != null ? _model.transform.TransformPoint(new Vector3(0, 0.05f, w.Id == WeaponId.Pistol || w.Id == WeaponId.Revolver ? 0.22f : 0.55f)) : ray.origin;
+            Vector3 muzzle = _model != null ? _model.transform.TransformPoint(Muzzle(w.Id)) : ray.origin;
             Vector3 end = ray.GetPoint(w.Range);
             var damage = new Dictionary<int, int>();
             var where = new Dictionary<int, Vector3>();

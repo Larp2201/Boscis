@@ -30,14 +30,14 @@ namespace Boscis
             s.Add(map, "masks", "MASKS + GLASSES", Slot.Face, 24f);
             s.Add(map, "pickaxes", "PICKAXES", Slot.Pickaxe, 20f);
             s.Add(map, "bags", "ORE BAGS", Slot.Bag, 20f);
-            s.Add(map, "abilityshop", "ABILITIES", Slot.Ability, 20f);
-            s.Add(map, "monstershop", "MONSTERS", Slot.Monster, 14f);
+            s.Add(map, "abilityshop", "ABILITIES", Slot.Ability, 20f, 0.97f);
+            s.Add(map, "monstershop", "MONSTERS", Slot.Monster, 14f, 0.97f);
             s._desk = WorldBoard.Create(map.BoardSpots["desk"], new Vector2(3f, 1.7f), "YOUR COINS", true, go.transform);
             s.Refresh();
             return s;
         }
 
-        void Add(GameMap map, string spot, string title, Slot slot, float see)
+        void Add(GameMap map, string spot, string title, Slot slot, float see, float scale = 1f)
         {
             var items = ShopCatalog.Of(slot).Where(i => !i.Secret).ToList();
             var shelf = new Shelf { Items = items, See = see };
@@ -55,6 +55,7 @@ namespace Boscis
                 m.transform.localPosition = new Vector3(-X(i, items.Count), 0.24f, 0.27f);
                 m.transform.localRotation = Quaternion.Euler(0, slot == Slot.Hat || slot == Slot.Face || slot == Slot.Monster ? -14f : 60f, 0);
             }
+            at.localScale = Vector3.one * scale; // the long shelves have to share a wall
             _shelves.Add(shelf);
         }
 
