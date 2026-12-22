@@ -78,6 +78,8 @@ namespace Boscis
         /// <summary>Faster (or slower) for a while.</summary>
         public void Boost(float scale, float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 4, F = scale, P = new System.Numerics.Vector3(seconds, 0, 0) });
         public void Stun(float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 5, F = seconds });
+        /// <summary>Your ore bag's empty: something took it.</summary>
+        public void LoseOre() => Command(new NetAct { Kind = ActKind.Buzz, A = 6 });
         /// <summary>Ouch: a flash of red and a buzz in the hands.</summary>
         public void Ouch() => Command(new NetAct { Kind = ActKind.Buzz });
         public void Quest(QuestKind k, int n = 1) => Command(new NetAct { Kind = ActKind.QuestTick, A = (int)k, B = n });

@@ -154,6 +154,15 @@ namespace Boscis
             Place();
         }
 
+        /// <summary>Gnash got you, and your ore.</summary>
+        public static void Lose()
+        {
+            int had = Kept.Count;
+            Kept.Clear();
+            if (Mine != null) Mine.Refresh();
+            Game.Instance.ShowHud("GNASH got you" + (had > 0 ? $"\nand ate your {had} pieces of ore" : "") + "\nIt's blind: stand still and it can't hear you", 5f);
+        }
+
         void OnDestroy()
         {
             if (Mine == this) Mine = null;
@@ -281,12 +290,13 @@ namespace Boscis
         {
             _hits++;
             _shake = 0.25f;
-            Sfx.Play(Sfx.Hit, point, 0.8f);
+            Sfx.Play(Sfx.Pick, point, 0.9f);
             Gore.Dust(point, normal, 14);
             Game.Instance.Do(new NetAct { Kind = ActKind.MinedNear, P = Num.N(point) }); // golems hear this
             if (_hits < Mining.HitsToBreak(Ore, Save.Profile.PickPower)) return;
 
             // Break: drop chunks, come back later.
+            Sfx.Play(Sfx.RockBreak, transform.position, 0.9f);
             int chunks = Ore == "Copper" ? 3 : 2;
             for (int i = 0; i < chunks; i++) OreChunk.Spawn(Ore, transform.position + Vector3.up * 0.7f + Random.insideUnitSphere * 0.25f);
             if (OreSack.Mine == null) Game.Instance.ShowHud($"{Ore}! Put the chunks in the cart", 2.5f);

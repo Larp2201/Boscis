@@ -15,7 +15,7 @@ namespace Boscis
         readonly List<Hole> _holes = new List<Hole>();
         readonly List<Vector3> _pillars = new List<Vector3>(), _spikes = new List<Vector3>();
         readonly List<Lantern> _lights = new List<Lantern>();
-        public Color Dark = new Color(0.21f, 0.19f, 0.2f);
+        public Color Dark = new Color(0.055f, 0.05f, 0.062f);
         /// <summary>Straight, solid walls here don't get bumps (the way in has to meet the hill).</summary>
         public float SmoothFromZ = float.MaxValue;
 
@@ -49,7 +49,9 @@ namespace Boscis
         {
             float d = 99f;
             float rough = p.z > SmoothFromZ ? 0f : Mathf.Clamp01((SmoothFromZ - p.z) * 0.4f);
-            float bumps = (Noise(p * 0.42f) * 0.75f + Noise(p * 0.95f + Vector3.one * 7.3f) * 0.34f + (0.4f - Mathf.Abs(Noise(p * 0.7f + Vector3.one * 3.1f))) * 0.7f) * rough;
+            float bumps = float.NaN; // only worked out near the rock: it's the slow part
+            System.Func<float> bump = () => (Noise(p * 0.42f) * 0.75f + Noise(p * 0.95f + Vector3.one * 7.3f) * 0.34f + (0.4f - Mathf.Abs(Noise(p * 0.7f + Vector3.one * 3.1f))) * 0.7f) * rough;
+            float ripple = float.NaN;
             foreach (var h in _holes)
             {
                 float body, floor;
@@ -69,8 +71,19 @@ namespace Boscis
                     float across = Mathf.Sqrt(ex * ex + ez * ez) / h.R.x, up = (p.y - floor - h.R.z) / h.R.y;
                     body = (Mathf.Sqrt(across * across + up * up) - 1f) * Mathf.Min(h.R.x, h.R.y);
                 }
-                float cut = floor + Noise(new Vector3(p.x, 0, p.z) * 0.8f) * 0.05f * rough - p.y;
-                body = Mathf.Max(body + bumps, cut);
+                float cut = floor - p.y;
+                if (Mathf.Abs(cut) < 0.6f)
+                {
+                    if (float.IsNaN(ripple)) ripple = Noise(new Vector3(p.x, 0, p.z) * 0.8f) * 0.05f * rough;
+                    cut += ripple;
+                }
+                if (body < 1.9f && body > -1.9f)
+                {
+                    if (float.IsNaN(bumps)) bumps = bump();
+                    body += bumps;
+                }
+                body = Mathf.Max(body, cut);
+                if (body > d + 0.35f) continue;
                 // Soft corners where a tunnel runs into a hall.
                 float k = Mathf.Clamp01(0.5f + 0.5f * (d - body) / 0.35f);
                 d = Mathf.Lerp(d, body, k) - 0.35f * k * (1f - k) * (p.y - floor > 0.5f ? 1f : 0f);
@@ -78,6 +91,9 @@ namespace Boscis
             foreach (var c in _pillars)
             {
                 float ex = p.x - c.x, ez = p.z - c.z, wide = c.y * (1f + 0.045f * (p.y - 2.6f) * (p.y - 2.6f));
+                float far = wide - Mathf.Sqrt(ex * ex + ez * ez);
+                if (far < d - 1f) continue;
+                if (float.IsNaN(bumps)) bumps = bump();
                 d = Mathf.Max(d, wide - bumps * 0.45f - Mathf.Sqrt(ex * ex + ez * ez));
             }
             return d;

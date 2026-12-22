@@ -448,7 +448,7 @@ namespace Boscis
         /// <summary>PC and phone: left hand, left arm, right hand, right arm, then the nose.</summary>
         void RipSelf()
         {
-            if (!Save.Data.SelfRip) { Game.Instance.ShowHud("Want to rip your own arms off?\nSwitch it on at the settings board in the hub", 3f); return; }
+            if (!Save.Data.SelfRip) { Game.Instance.ShowHud("Want to rip your own arms off?\nSwitch it on in the settings on your wrist", 3f); return; }
             var me = _rig.Avatar;
             foreach (var part in new[] { BodyPart.LeftHand, BodyPart.LeftArm, BodyPart.RightHand, BodyPart.RightArm, BodyPart.Nose })
             {

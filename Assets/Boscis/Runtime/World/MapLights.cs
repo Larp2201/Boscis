@@ -23,6 +23,9 @@ namespace Boscis
         /// <summary>Lamps misbehave now and then.</summary>
         public bool Haunted { get; private set; }
 
+        /// <summary>You're down in a cave: hardly any light but what you bring.</summary>
+        public bool Under { get; private set; }
+
         public void Init(GameMap map) { _map = map; Palette.Dim(1f, 1f); }
         public void Add(Light l) => _lamps.Add(new Lamp { Light = l, Full = l.intensity, Broken = _lamps.Count % 4 == 2 });
 
@@ -68,8 +71,10 @@ namespace Boscis
             float k = _dimLeft > 0f ? _dimTo : 1f;
             // Monsters see fine in the dark.
             var g = Game.Instance;
+            bool under = g != null && g.Player != null && _map.InCave(g.Player.HeadPosition);
+            if (under != Under) { Under = under; _glow = -1f; }
             bool eyes = g != null && g.Player != null && g.Player.AsMonster.HasValue && Mist;
-            Day = Mathf.MoveTowards(Day, Mathf.Max(_day * (eyes ? 1f : k), eyes ? Until(0.34f) : 0f), dt * (k < 1f ? 2.5f : 0.7f));
+            Day = Mathf.MoveTowards(Day, Mathf.Max((under ? Mathf.Min(_day, Until(0.075f)) : _day) * (eyes ? 1f : k), eyes ? Until(0.34f) : 0f), dt * (k < 1f ? 2.5f : 0.7f));
             float lamp = Mathf.MoveTowards(_shownLamp, _lamp * k, dt * (k < 1f ? 4f : 1.2f));
             Show(Day * Mathf.Lerp(1f, _flickNow, 0.35f), lamp, false);
         }
@@ -93,7 +98,7 @@ namespace Boscis
             if (!force && Mathf.Abs(day - _shownDay) < 0.004f && Mathf.Abs(_glow - lamp * _flickNow) < 0.01f) return;
             _shownDay = day;
             _glow = lamp * _flickNow;
-            Palette.Dim(Mathf.Max(0.02f, Mathf.Lerp(day, 1f, 0.35f) * _glow), Mathf.Max(0.03f, day));
+            Palette.Dim(Under ? Mathf.Max(0.02f, 0.85f * _glow) : Mathf.Max(0.02f, Mathf.Lerp(day, 1f, 0.35f) * _glow), Mathf.Max(0.03f, day));
             float real = Day;
             Day = day;
             if (Game.Instance != null) Game.Instance.ApplyMood();

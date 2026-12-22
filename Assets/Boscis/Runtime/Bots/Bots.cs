@@ -318,6 +318,24 @@ namespace Boscis
         public bool Undying;
         /// <summary>Blind: it only goes by what it hears (Gnash).</summary>
         public bool Blind => Kind == MonsterKind.Gnash;
+        /// <summary>The places it walks between when nothing's going on, and the only people it cares about (nobody outside its cave).</summary>
+        public Vector3[] Route;
+        public System.Func<Actor, bool> Cares;
+        /// <summary>Lost interest for a while: it wanders off.</summary>
+        public void Rest(float seconds) { _rest = seconds; Prey = null; Mind = State.Patrol; if (_agent.enabled && _agent.isOnNavMesh) _agent.ResetPath(); }
+        float _rest;
+        // How much noise everyone makes: where they were a moment ago.
+        readonly Dictionary<int, Vector3> _was = new Dictionary<int, Vector3>();
+        /// <summary>How far away it hears them: standing still it has to bump into you, running it hears you across the room.</summary>
+        float Hears(Actor t)
+        {
+            Vector3 was, now = t.Body;
+            float fast = _was.TryGetValue(t.Id, out was) ? (now - was).magnitude / 0.2f : 0f;
+            _was[t.Id] = now;
+            if (!Blind) return 4.5f;
+            return fast < 0.5f ? 1.9f : fast < 2f ? 5f : fast < 4f ? 10f : 15f;
+        }
+
         /// <summary>How well it sees your head torch in the dark (Blackout).</summary>
         public bool SeesTorches;
         float _stun, _immune, _boost = 1f, _boostLeft, _unseen, _leap;
@@ -428,10 +446,11 @@ namespace Boscis
         /// <summary>The Ore Golem hears you mining.</summary>
         public void Wake(Vector3 noise)
         {
-            if ((noise - transform.position).sqrMagnitude > (Blind ? 45f * 45f : 18f * 18f)) return;
-            if (_asleep) { _asleep = false; Growl(); }
+            if (_rest > 0f) return;
+            if ((noise - transform.position).sqrMagnitude > (Blind ? 32f * 32f : 18f * 18f)) return;
+            if (_asleep || Blind && Mind == State.Patrol) { _asleep = false; Growl(); }
             _lastSeen = noise;
-            Mind = State.Search;
+            if (Mind != State.Chase) Mind = State.Search;
             _searchLeft = 12f;
         }
 
@@ -492,13 +511,17 @@ namespace Boscis
             Actor best = null;
             float bestD = float.MaxValue;
             Vector3 eye = transform.position + Vector3.up * Mathf.Max(0.6f, _reachHeight + 0.4f);
+            Actor near = null;
+            float nearD = float.MaxValue;
             foreach (var t in Targets)
             {
-                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor)) continue;
-                float d = (t.Body - transform.position).magnitude;
-                if (!KnowsAll)
+                if (_rest > 0f) break;
+                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor) || Cares != null && !Cares(t)) continue;
+                float d = (t.Body - transform.position).magnitude, ears = Hears(t);
+                if (d < nearD) { nearD = d; near = t; }
+                if (!KnowsAll || Blind)
                 {
-                    bool hear = d < (Blind ? 7f : 4.5f), lit = SeesTorches && (t.Does & Doing.Torch) != 0;
+                    bool hear = d < ears * (KnowsAll ? 1.5f : 1f), lit = SeesTorches && (t.Does & Doing.Torch) != 0;
                     float far = Blind ? 0f : !SeesTorches ? 24f : lit ? 30f : 7f;
                     bool see = d < far && Vector3.Dot(transform.forward, (t.Body - eye).normalized) > -0.15f && !Physics.Linecast(eye, t.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
                     if (!hear && !see) continue;
@@ -517,6 +540,8 @@ namespace Boscis
             {
                 Prey = null;
                 if (Mind == State.Chase) Mind = State.Search;
+                // Rounds don't wait for it to find you: it follows its ears, roughly your way.
+                if (Blind && KnowsAll && Mind == State.Patrol && near != null) { _lastSeen = near.Body + Random.insideUnitSphere * 5f; _searchLeft = 9f; Mind = State.Search; }
             }
         }
 
@@ -532,6 +557,7 @@ namespace Boscis
             if (_bun != null && BunUpdate(dt)) return;
             _stun -= dt;
             _immune -= dt;
+            _rest -= dt;
             _boostLeft -= dt;
             bool watched = Kind == MonsterKind.Statue && SeenByAnyone();
             _unseen = watched ? 0f : _unseen + dt;
@@ -571,6 +597,7 @@ namespace Boscis
             if (Mind == State.Patrol)
             {
                 if (_agent.hasPath && _agent.remainingDistance > 1f) return;
+                if (Route != null) { if (GameMap.NavPoint(Route[Random.Range(0, Route.Length)], 4f, out np)) _agent.SetDestination(np); return; }
                 if (GameMap.NavPoint(_home + Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward * Random.Range(4f, 22f), 3f, out np)) _agent.SetDestination(np);
                 return;
             }
@@ -661,9 +688,10 @@ namespace Boscis
         {
             if (_info.Reach <= 0f || OnTouch == null || _touchWait > 0f) return;
             float r2 = _info.Reach * _info.Reach;
+            if (_rest > 0f) return;
             foreach (var t in Targets)
             {
-                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor)) continue;
+                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor) || Cares != null && !Cares(t)) continue;
                 if ((t.Body - ReachPoint).sqrMagnitude > r2 && (t.Head - ReachPoint).sqrMagnitude > r2 * 0.8f) continue;
                 _touchWait = 0.8f;
                 OnTouch(this, t);

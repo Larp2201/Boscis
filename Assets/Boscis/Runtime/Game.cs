@@ -366,6 +366,7 @@ namespace Boscis
                     else if (a.A == 3) EchoMark.Show(a.F);
                     else if (a.A == 4) Player.Boost(a.F, a.P.X);
                     else if (a.A == 5) Player.Stun(a.F);
+                    else if (a.A == 6) OreSack.Lose();
                     else { Player.Buzz(0.8f, 0.12f); Player.Avatar.Flash(); if (View != null) View.Hurt(); }
                     break;
                 case ActKind.Reward:
@@ -534,13 +535,25 @@ namespace Boscis
         public void DevRule(string s) { var f = Floats(s); Do(new NetAct { Kind = ActKind.Rule, A = (int)f[0], B = (int)f[1] }); }
         /// <summary>A photo for the lobby screen: hands and texts away.</summary>
         public void DevPhoto(string on) { Player.Photo = on == "1"; }
+        public void DevNoMods(string _) => Mods.Reset();
+        public void DevSafe(string on) { Mods.Invincible = on == "1"; }
+        /// <summary>Where's the nearest text that says this? Shows up in the report as "found".</summary>
+        public void DevFind(string text)
+        {
+            var t = FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Where(x => x.text == text && x.gameObject.activeInHierarchy).OrderBy(x => (x.transform.position - Player.HeadPosition).sqrMagnitude).FirstOrDefault();
+            _found = t == null ? (Vector3?)null : t.GetComponent<Renderer>().bounds.center;
+        }
+        Vector3? _found;
+        string DevMonsters(Func<Vector3, string> v) => string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Monster).Select(t => "[\"" + (MonsterKind)t.Variant + "\"," + v(t.transform.position) + "," + (int)t.Anim + "]").ToArray());
         public void DevSkip(string _) { if (Mode != null) Mode.SkipCountdown(); }
         /// <summary>One line about everything, for the automatic playtest.</summary>
         public void DevReport(string tag)
         {
             var p = Player;
             Func<Vector3, string> v = x => string.Format(CultureInfo.InvariantCulture, "[{0:0.000},{1:0.000},{2:0.000}]", x.x, x.y, x.z);
-            Debug.Log("[Boscis-report] {\"tag\":\"" + tag + "\",\"map\":\"" + World.Map + "\",\"mode\":" + World.Mode + ",\"phase\":\"" + Round.Phase + "\",\"time\":" + Round.Time.ToString("0.0", CultureInfo.InvariantCulture)
+            Debug.Log("[Boscis-report] {\"tag\":\"" + tag + "\",\"found\":" + (_found.HasValue ? v(_found.Value) : "null") + ",\"torch\":" + (p.Torch.On ? "true" : "false") + ",\"doing\":\"" + p.Doing + "\",\"frights\":" + Dread.Frights + ",\"wrist\":" + (WristMenu.IsOpen ? "true" : "false")
+                + ",\"rules\":" + Round.Rules + ",\"stage\":" + Round.Stage + ",\"goal\":\"" + (Round.Goal ?? "").Replace("\n", " ").Replace("\"", "'") + "\",\"color\":[" + Save.Profile.ColorLevel(0) + "," + Save.Profile.ColorLevel(1) + "," + Save.Profile.ColorLevel(2) + "],\"name\":\"" + Save.Data.Name + "\",\"monsters\":[" + DevMonsters(v) + "]"
+                + ",\"map\":\"" + World.Map + "\",\"mode\":" + World.Mode + ",\"phase\":\"" + Round.Phase + "\",\"time\":" + Round.Time.ToString("0.0", CultureInfo.InvariantCulture)
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)
                 + ",\"leftFingers\":" + v(p.LeftHandVisual.forward) + ",\"rightFingers\":" + v(p.RightHandVisual.forward) + ",\"leftBack\":" + v(p.LeftHandVisual.up) + ",\"rightBack\":" + v(p.RightHandVisual.up)

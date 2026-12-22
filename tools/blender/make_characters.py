@@ -401,7 +401,83 @@ def Hollow():
     export("Hollow", out)
 
 
-ALL = [ProboscisMonkey, Hand, ArmSeg, Brute, Crawler, Statue, MimicMaw, Wilt, OreGolem, SwarmBug, BunBun, Hollow]
+def Gnash():
+    """The thing in the cave: pale, blind, hunched, and mostly mouth. ~2 m."""
+    reset()
+    body = fuse([tube([(0, 0.18, 0.86), (0, 0.27, 1.1), (0, 0.24, 1.38), (0, 0.06, 1.58), (0, -0.12, 1.62)], [0.17, 0.15, 0.20, 0.21, 0.13]),
+                 both(tube([(0.05, 0.12, 1.5), (0.2, 0.06, 1.56), (0.3, -0.02, 1.48)], [0.1, 0.1, 0.085])),
+                 ball((0, 0.12, 0.84), (0.17, 0.13, 0.12)), ball((0, 0.02, 1.34), (0.17, 0.13, 0.17))]
+                + [both(tube([(0.03, 0.10 - .0 * i, 1.42 - i * .085), (0.165, 0.05, 1.38 - i * .085), (0.12, -0.1, 1.33 - i * .085), (0.02, -0.135, 1.31 - i * .085)], [0.012, 0.018, 0.017, 0.01])) for i in range(5)]
+                + [ball((0, 0.245 + .05 * math.sin(i * .7), 0.95 + i * .095), (0.028, 0.034, 0.03)) for i in range(7)], "Gnash_Body", 0.0125, 2, 3400, 0.005, 20)
+    # The head is one big jaw that never quite closes. Where the eyes should be there's only skin.
+    head = fuse([ball((0, -0.24, 1.72), (0.145, 0.185, 0.115)), ball((0, -0.10, 1.70), (0.12, 0.12, 0.11)),
+                 both(ball((0.075, -0.33, 1.755), (0.045, 0.035, 0.028))),                    # skin grown over the sockets
+                 both(tube([(0.125, -0.16, 1.66), (0.125, -0.24, 1.52), (0.075, -0.40, 1.445), (0, -0.44, 1.43)], [0.034, 0.03, 0.03, 0.032])),  # lower jaw
+                 both(tube([(0.13, -0.20, 1.68), (0.115, -0.34, 1.68), (0.05, -0.42, 1.675), (0, -0.43, 1.672)], [0.03, 0.028, 0.026, 0.026])),
+                 both(tube([(0.12, -0.08, 1.76), (0.2, -0.03, 1.84), (0.245, 0.03, 1.94)], [0.035, 0.026, 0.005]))], "Gnash_Head", 0.0095, 2, 2000, 0.004, 20)
+    maw = fuse([ball((0, -0.24, 1.60), (0.115, 0.17, 0.10)), ball((0, -0.13, 1.60), (0.10, 0.10, 0.10))], "GnashMouth_Head", 0.0085, 2, 500)
+    tongue = fuse([tube([(0, -0.2, 1.515), (0.01, -0.36, 1.505), (0.03, -0.50, 1.44), (0.035, -0.56, 1.33)], [0.045, 0.042, 0.034, 0.014])], "GnashMouth_HeadTongue", 0.0075, 2, 400)
+    teeth = []
+    for i in range(13):
+        a = (i / 12 - .5) * 2.5
+        x, y = 0.118 * math.sin(a), -0.20 - 0.215 * math.cos(a)
+        l = 0.06 + .035 * ((i * 7) % 3) / 2
+        teeth.append(cone((x, y, 1.665), (x * .95, y + .012, 1.665 - l), 0.0125))
+        teeth.append(cone((x * .92, y + .008, 1.462), (x * .9, y + .02, 1.462 + l * .95), 0.012))
+    teeth = join(teeth, "Teeth_Head")
+    for o in (head, maw, tongue, teeth):
+        pivot(o, (0, -0.06, 1.64))
+    out = [body, head, maw, tongue, teeth]
+    for s, side in ((1, "L"), (-1, "R")):
+        sh = (0.3 * s, -0.02, 1.48)
+        a = fuse([tube([sh, (0.42 * s, 0.10, 1.16), (0.44 * s, 0.10, 1.04)], [0.085, 0.056, 0.06]), tube([(0.44 * s, 0.10, 1.04), (0.45 * s, -0.10, 0.74), (0.43 * s, -0.22, 0.52)], [0.06, 0.055, 0.042]),
+                  ball((0.43 * s, -0.25, 0.46), (0.07, 0.055, 0.075)), [tube([((0.43 + x) * s, -0.27, 0.43), ((0.43 + x * 1.5) * s, -0.34, 0.32)], [0.026, 0.021]) for x in (-.045, 0, .045)]], "Gnash_Arm" + side, 0.0105, 2, 1500, 0.004, 20)
+        claws = join([tube([((0.43 + x * 1.5) * s, -0.335, 0.335), ((0.43 + x * 1.75) * s, -0.40, 0.23), ((0.43 + x * 1.6) * s, -0.375, 0.09)], [0.021, 0.018, 0.002]) for x in (-.045, 0, .045)], "Claw_Arm" + side)
+        hip = (0.12 * s, 0.12, 0.84)
+        g = fuse([tube([hip, (0.2 * s, -0.10, 0.52), (0.19 * s, 0.14, 0.24), (0.18 * s, 0.02, 0.05)], [0.11, 0.075, 0.048, 0.042]), ball((0.18 * s, -0.07, 0.035), (0.06, 0.13, 0.036))], "Gnash_Leg" + side, 0.0115, 2, 1000, 0.004, 20)
+        toes = join([cone(((0.18 + x) * s, -0.16, 0.035), ((0.18 + x * 1.3) * s, -0.26, 0.012), 0.019) for x in (-.035, 0, .035)], "Claw_Leg" + side)
+        for o in (a, claws): pivot(o, sh)
+        for o in (g, toes): pivot(o, hip)
+        out += [a, claws, g, toes]
+    def gp(p, n):
+        k = 0.92 + noise.fractal(p * 7, 1, 2, 4) * 0.28
+        c = (k, k * .97, k * .95)
+        veins = step(0.10, 0.02, abs(noise.noise(p * 11 + V((3, 1, 7)))))
+        c = mix(c, (0.62, 0.42, 0.52), veins * .45)
+        c = mix(c, (0.5, 0.36, 0.34), step(0.5, 0.05, p.z) * .55)
+        return mix(c, (0.55, 0.14, 0.13), step(1.60, 1.42, p.z) * step(-0.22, -0.36, p.y) * step(.12, .02, abs(p.x)) * .7)
+    shade(out, {o.name: gp for o in out if o.name.startswith("Gnash_")}, ao=0.7, dist=0.25)
+    export("Gnash", out)
+
+
+def IronSuit():
+    """Iron Boscis: armour that goes over the monkey's head and body (same origin as ProboscisMonkey: its eyes)."""
+    reset()
+    helmet = fuse([ball((0, 0.022, 0.014), (0.129, 0.139, 0.131)), ball((0, 0.03, -0.09), (0.112, 0.112, 0.07)),
+                   both(ball((0.124, 0.02, 0.0), (0.024, 0.046, 0.05))), tube([(0, -0.09, 0.11), (0, 0.02, 0.152), (0, 0.13, 0.10)], [0.012, 0.017, 0.012])], "SuitRed_Helmet", 0.0062, 3, 2400)
+    face = fuse([ball((0, -0.062, 0.0), (0.094, 0.088, 0.098)), ball((0, -0.088, -0.07), (0.066, 0.056, 0.042)),
+                 both(tube([(0.018, -0.128, 0.052), (0.06, -0.122, 0.064), (0.094, -0.078, 0.05)], [0.012, 0.013, 0.01])),
+                 ball((0, -0.125, 0.0), (0.022, 0.026, 0.034)), ball((0, -0.155, -0.03), (0.036, 0.036, 0.044)),
+                 ball((0, -0.178, -0.07), (0.044, 0.04, 0.053)), ball((0, -0.186, -0.118), (0.05, 0.043, 0.048))], "SuitGold_Face", 0.0055, 3, 1800)
+    eyes = join(both(ball((0.041, -0.142, 0.026), (0.029, 0.013, 0.011), (0, 14, 12))), "Reactor_Eyes")
+    chest = fuse([ball((0, 0.045, -0.245), (0.156, 0.124, 0.115)), ball((0, -0.012, -0.29), (0.13, 0.118, 0.095)),
+                  both(ball((0.142, 0.04, -0.205), (0.078, 0.078, 0.072))), both(ball((0.068, -0.075, -0.265), (0.066, 0.05, 0.056))),
+                  ball((0, 0.10, -0.27), (0.10, 0.075, 0.12))], "SuitRed_Chest", 0.0072, 3, 2400)
+    belly = fuse([ball((0, -0.028, -0.405), (0.150, 0.148, 0.10)), ball((0, 0.035, -0.385), (0.158, 0.136, 0.115)), ball((0, 0.03, -0.49), (0.136, 0.12, 0.07))], "SuitGold_Belly", 0.0078, 3, 1500)
+    belt = join([ring((0, 0.008, -0.335), 0.146, 0.013, (0, 0, 0)), ring((0, 0.022, -0.515), 0.118, 0.018, (0, 0, 0))], "SuitRed_Belt")
+    core = join([ball((0, -0.13, -0.255), (0.033, 0.017, 0.033), sub=2)], "Reactor_Core")
+    rim = join([ring((0, -0.137, -0.255), 0.037, 0.0085, (90, 0, 0))], "SuitGold_Rim")
+    pack = fuse([both(tube([(0.06, 0.165, -0.17), (0.065, 0.185, -0.30), (0.07, 0.165, -0.43)], [0.036, 0.043, 0.03]))], "SuitGold_Pack", 0.0068, 2, 600)
+    out = [helmet, face, eyes, chest, belly, belt, core, rim, pack]
+    def panels(p, n):
+        # A little darker low down and between the plates, like it has been worn.
+        k = 0.94 + noise.fractal(p * 26, 1, 2, 2) * 0.09
+        return (k, k, k)
+    shade(out, {o.name: panels for o in out if o.name.startswith("Suit")}, ao=0.6, dist=0.10)
+    export("IronSuit", out)
+
+
+ALL = [ProboscisMonkey, Hand, ArmSeg, Brute, Crawler, Statue, MimicMaw, Wilt, OreGolem, SwarmBug, BunBun, Hollow, Gnash, IronSuit]
 if __name__ == "__main__":
     want = sys.argv[1:]
     for f in ALL:

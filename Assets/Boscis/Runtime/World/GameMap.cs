@@ -114,11 +114,12 @@ namespace Boscis
             RenderSettings.ambientIntensity = 1f;
             // Scary rounds always have some mist to hide things in.
             bool mist = Lights != null && Lights.Mist;
-            RenderSettings.fog = Fog || mist;
+            bool under = Lights != null && Lights.Under;
+            RenderSettings.fog = Fog || mist || under;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = fog;
-            RenderSettings.fogStartDistance = mist ? Mathf.Min(FogStart, 4f) : FogStart;
-            RenderSettings.fogEndDistance = mist ? Mathf.Min(FogEnd, 34f) : FogEnd;
+            RenderSettings.fogColor = under ? new Color(0.012f, 0.011f, 0.016f) : fog;
+            RenderSettings.fogStartDistance = under ? 6f : mist ? Mathf.Min(FogStart, 4f) : FogStart;
+            RenderSettings.fogEndDistance = under ? 38f : mist ? Mathf.Min(FogEnd, 34f) : FogEnd;
             if (sun != null)
             {
                 sun.intensity = SunIntensity * day;

@@ -341,11 +341,14 @@ namespace Boscis
             cave.Build(Geo, MineCave.Min, MineCave.Max, MineCave.Cell, "CaveWall", "CaveGround");
             // Timber where the rock starts, and props every now and then.
             Timber(new Vector3(0, 0, -24.4f), 0f, 1.75f, 3.1f);
-            Timber(new Vector3(0, 0, -29.4f), 0f, 1.95f, 3.2f);
-            Timber(new Vector3(1.3f, 0, -52.6f), -8f, 1.35f, 2.4f);
-            Timber(new Vector3(10.7f, 0, -47.6f), 38f, 1.35f, 2.4f);
-            Timber(new Vector3(-11.4f, 0, -52.4f), 18f, 1.6f, 2.5f);
-            Timber(new Vector3(-12.5f, 0, -60f), 0f, 1.6f, 2.5f);
+            Timber(new Vector3(0, 0, -29f), 0f, 1.95f, 3.2f);
+            Timber(new Vector3(2.4f, 0, -60f), -10f, 1.6f, 2.8f);
+            Timber(new Vector3(0.2f, 0, -81f), 14f, 1.6f, 2.8f);
+            Timber(new Vector3(-1.6f, 0, -88.4f), 14f, 1.6f, 2.8f);
+            Timber(new Vector3(-16.4f, 0, -49.4f), 80f, 1.6f, 2.6f);
+            Timber(new Vector3(-22.6f, 0, -50f), 90f, 1.6f, 2.6f);
+            Timber(new Vector3(14f, 0, -53.6f), 45f, 1.5f, 2.6f);
+            Timber(new Vector3(-12f, -0.45f, -57f), 40f, 1.35f, 2.3f);
             foreach (var l in MineCave.Lanterns)
             {
                 float top = cave.Ceiling(l) + 0.1f;
@@ -356,9 +359,11 @@ namespace Boscis
             }
             // The rock has its light painted on; these are for everybody walking around in there.
             var warm = new Color(1f, 0.72f, 0.4f);
-            Lamp(new Vector3(0f, 4.4f, -41f), warm, 14f, 1.4f);
-            Lamp(new Vector3(-3f, 3.6f, -65f), warm, 9f, 1.2f);
-            Lamp(MineCave.Pool + Vector3.up * 2f, new Color(0.45f, 0.85f, 1f), 9f, 1.4f);
+            Lamp(new Vector3(-1f, 4.6f, -40f), warm, 13f, 1.3f);
+            Lamp(new Vector3(8f, 4.2f, -50f), warm, 9f, 1.1f);
+            Lamp(new Vector3(4.6f, 2.6f, -70f), warm, 7f, 1.0f);
+            Lamp(new Vector3(-3f, 3.8f, -100f), warm, 9f, 1.0f);
+            Lamp(MineCave.Pool + Vector3.up * 2f, new Color(0.4f, 0.8f, 1f), 10f, 1.1f);
 
             var rng = new System.Random(4);
             foreach (var c in MineCave.Crystals)
@@ -369,15 +374,60 @@ namespace Boscis
                     g.transform.localRotation = Quaternion.Euler(Mathf.Sin(a) * (i == 0 ? 6 : 28), a * 40f, -Mathf.Cos(a) * (i == 0 ? 6 : 28));
                     NoNav(g);
                 }
-            Make.Shape(PrimitiveType.Cylinder, Geo, "Pool", MineCave.Pool, new Vector3(4.6f, 0.01f, 3.9f), "Water");
+            Make.Shape(PrimitiveType.Cylinder, Geo, "Pool", MineCave.Pool, new Vector3(8.2f, 0.01f, 7f), "Water");
 
             Rails(MineCave.Rail);
             // Where the cart goes nobody follows.
-            Deco("Black", new Vector3(-12.5f, 1.6f, -71.4f), new Vector3(4.6f, 4.4f, 6.6f), "Darkness");
-            Barrier(new Vector3(-15f, -0.5f, -69.6f), new Vector3(-10f, 4f, -69.2f));
-            Prop("Barrel", new Vector3(4.4f, 0, -34.4f), 0);
-            Prop("Crate", new Vector3(-2.7f, 0, -35.6f), 25);
-            Prop("Crate", new Vector3(-9f, 0, -39.2f), 60);
+            Deco("Black", new Vector3(-31f, 1.6f, -50f), new Vector3(5.6f, 4.6f, 4.8f), "Darkness");
+            Barrier(new Vector3(-28.9f, -0.5f, -52.8f), new Vector3(-28.5f, 4f, -47.2f));
+            Prop("Barrel", new Vector3(5.6f, 0, -35.6f), 0);
+            Prop("Crate", new Vector3(-3.4f, 0, -36f), 25);
+            Prop("Crate", new Vector3(-11f, 0, -42f), 60);
+            Camp();
+            Nest();
+        }
+
+        /// <summary>Bedrolls, a table, a dead fire. They left in a hurry.</summary>
+        void Camp()
+        {
+            var p = MineCave.Camp;
+            for (int i = 0; i < 3; i++)
+            {
+                float a = 20f + i * 62f;
+                var at = p + Quaternion.Euler(0, a, 0) * new Vector3(0, 0, 2.5f);
+                Deco("Bedroll", at + Vector3.up * 0.06f, new Vector3(0.62f, 0.1f, 1.5f), i % 2 == 0 ? "Olive" : "Blue", a + 70f);
+                Deco("Pillow", at + Quaternion.Euler(0, a + 70f, 0) * new Vector3(0, 0.13f, 0.58f), new Vector3(0.5f, 0.1f, 0.3f), "Belly", a + 70f);
+            }
+            for (int i = 0; i < 7; i++) Make.Shape(PrimitiveType.Sphere, Geo, "FireStone", p + Quaternion.Euler(0, i * 51f, 0) * new Vector3(0, 0.05f, 0.42f), new Vector3(0.2f, 0.14f, 0.17f), "Rock");
+            for (int i = 0; i < 3; i++) { var log = Make.Shape(PrimitiveType.Cylinder, Geo, "Log", p + Vector3.up * 0.07f, new Vector3(0.08f, 0.26f, 0.08f), "Bark"); log.transform.localRotation = Quaternion.Euler(84f, i * 60f, 0); }
+            Prop("Crate", p + new Vector3(-2.6f, 0, -1.4f), 15);
+            Prop("Barrel", p + new Vector3(-2.9f, 0, 0.2f), 0);
+            // Something dragged one of them off.
+            for (int i = 0; i < 9; i++) Deco("Blood", p + new Vector3(-0.6f - i * 0.42f, 0.03f, -0.8f - i * 0.36f), new Vector3(0.34f - i * 0.018f, 0.012f, 0.24f), "GnashMouth", 40f + i * 13f);
+            Sign("GO BACK", new Vector3(2.2f, 1.3f, -63.6f), 0f, 0.3f, new Color(0.7f, 0.1f, 0.08f));
+        }
+
+        /// <summary>Where it lives: bones, everywhere.</summary>
+        void Nest()
+        {
+            var rng = new System.Random(9);
+            System.Func<float, float, float> r = (a, b) => a + (float)rng.NextDouble() * (b - a);
+            var p = MineCave.Nest;
+            for (int i = 0; i < 26; i++)
+            {
+                float a = r(0, 360f), far = r(0.8f, 6.4f);
+                var at = p + Quaternion.Euler(0, a, 0) * new Vector3(0, 0.07f, far);
+                var bone = Make.Shape(PrimitiveType.Capsule, Geo, "Bone", at, new Vector3(0.07f, r(0.16f, 0.34f), 0.07f), "Teeth");
+                bone.transform.localRotation = Quaternion.Euler(r(76f, 98f), r(0, 360f), 0);
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                var at = p + Quaternion.Euler(0, i * 73f, 0) * new Vector3(0, 0.13f, 1.6f + i * 0.7f);
+                Make.Shape(PrimitiveType.Sphere, Geo, "Skull", at, new Vector3(0.24f, 0.25f, 0.27f), "Teeth");
+                foreach (int s in new[] { -1, 1 }) Make.Shape(PrimitiveType.Sphere, Geo, "Socket", at + Quaternion.Euler(0, i * 73f + 180f, 0) * new Vector3(s * 0.055f, 0.02f, 0.115f), Vector3.one * 0.075f, "Black");
+            }
+            // The bed: a ring of rubble and old clothes.
+            for (int i = 0; i < 16; i++) Make.Shape(PrimitiveType.Sphere, Geo, "NestRing", p + Quaternion.Euler(0, i * 22.5f, 0) * new Vector3(0, 0.12f, 1.5f + i % 3 * 0.12f), new Vector3(r(0.4f, 0.75f), 0.3f, r(0.35f, 0.6f)), i % 5 == 0 ? "Olive" : i % 4 == 0 ? "Leather" : "CaveGround");
         }
 
         /// <summary>Two posts and a beam across a tunnel.</summary>

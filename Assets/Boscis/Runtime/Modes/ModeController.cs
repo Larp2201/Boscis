@@ -265,7 +265,7 @@ namespace Boscis
         /// <summary>A monster got you: it's the last thing you see.</summary>
         protected void Scare(Actor victim, MonsterKind kind) => G.Emit(new NetAct { Kind = ActKind.Scare, A = 0, B = victim.Id, F = (int)kind });
 
-        void Blood(Vector3 at, Vector3 dir) => G.Emit(new NetAct { Kind = ActKind.Fx, A = 1, P = Num.N(at), Q = Num.N(dir.normalized) });
+        protected void Blood(Vector3 at, Vector3 dir) => G.Emit(new NetAct { Kind = ActKind.Fx, A = 1, P = Num.N(at), Q = Num.N(dir.normalized) });
 
         protected void Hurt(Actor by, Actor target, int damage, Ability? style = null)
         {
@@ -543,6 +543,21 @@ namespace Boscis
         {
             Info.Phase = RoundPhase.None;
             Info.Rules = (byte)G.Rules;
+            if (World.Map != "hub") return;
+            // Something lives in the mine. It's blind, but it hears a pickaxe a long way off.
+            var gnash = SpawnMonster(MonsterKind.Gnash, MineCave.Nest, Caught, false);
+            gnash.Route = MineCave.Walk;
+            gnash.Undying = true;
+            gnash.Cares = a => a.Body.z < -32f && !a.IsBot;
+        }
+
+        void Caught(MonsterBot gnash, Actor who)
+        {
+            Scare(who, MonsterKind.Gnash);
+            Blood(who.Body, Vector3.up);
+            who.LoseOre();
+            who.Teleport(new Vector3(Random.Range(-1.2f, 1.2f), 0, -21.5f), 0f);
+            gnash.Rest(14f);
         }
 
         protected override void OnLeave(Actor a) { _rules.Forget(a.Id.ToString()); if (G.Net.Public) Rules(); }

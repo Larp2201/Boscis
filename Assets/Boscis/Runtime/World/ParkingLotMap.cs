@@ -203,20 +203,4 @@ namespace Boscis
             for (int k = 0; k < 8; k++) ItemSpots.Add(Take(rng.Next(free.Count)) + Vector3.up * 0.05f);
         }
     }
-
-    /// <summary>Makes a light buzz and flicker.</summary>
-    public class Flicker : MonoBehaviour
-    {
-        Light _l;
-        float _base, _t;
-        void Awake() { _l = GetComponent<Light>(); _base = _l != null ? _l.intensity : 1f; }
-        void Update()
-        {
-            if (_l == null) return;
-            _t -= Time.deltaTime;
-            if (_t > 0f) return;
-            _t = Random.Range(0.03f, 0.4f);
-            _l.intensity = Random.value < 0.12f ? _base * 0.1f : _base * Random.Range(0.85f, 1.05f);
-        }
-    }
 }
