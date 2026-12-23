@@ -43,6 +43,18 @@ namespace Boscis
         public Vector3? Threat;
         /// <summary>Go here and stay near it.</summary>
         public Vector3? Goal;
+        /// <summary>Run there, now, and keep looking where that is (football).</summary>
+        public Vector3? Dash;
+        /// <summary>Something else moves it (skis): no walking.</summary>
+        public bool Sliding { get; private set; }
+        public void Slide(bool on)
+        {
+            if (on == Sliding) return;
+            Sliding = on;
+            if (on && _bit != Bit.None) Quit();
+            _agent.enabled = !on;
+            Thing.Speed = 0f;
+        }
         /// <summary>Run after this one (infected, seekers, brawlers).</summary>
         public Actor Prey;
         /// <summary>Shoot at this one.</summary>
@@ -108,6 +120,7 @@ namespace Boscis
             Thing.Mind = _ragdoll != null ? Feeling.Calm : _rage ? Feeling.Angry : begs ? Feeling.Sad : _panic > 0f || Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 100f ? Feeling.Scared : Foe != null || Prey != null ? Feeling.Angry : Feeling.Calm;
             if (_ragdoll != null) { if (_bit != Bit.None) Quit(); Thing.Speed = 0; if (_seized) Struggle(); return; }
             if (Riding != null || _riding) { Ride(); return; }
+            if (Sliding) { Thing.Speed = 0f; return; }
             var look = Watch ?? _face;
             if (look.HasValue && !Hopping && Thing.Speed < 0.3f)
             {
@@ -125,7 +138,7 @@ namespace Boscis
                 _knockV *= Mathf.Exp(-4f * Time.deltaTime);
             }
             if (begs) { if (Ready) _agent.isStopped = true; Thing.Speed = 0f; return; }
-            bool busy = Idle(Time.deltaTime);
+            bool busy = !Dash.HasValue && Idle(Time.deltaTime);
             if (_hop >= 0f) { Hop(); if (_hop >= 1f && !Frozen && Foe != null && Foe.Alive) Fight(); return; }
             if (!Ready) { Thing.Speed = 0; return; }
             _boostLeft -= Time.deltaTime;
@@ -136,7 +149,7 @@ namespace Boscis
 
             if (busy) { _agent.updateRotation = true; _agent.speed = 2.6f * SpeedScale * pace; Thing.Speed = _agent.velocity.magnitude; return; }
             bool scared = Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 12f * 12f;
-            _agent.speed = (_panic > 0 ? 4.8f : Prey != null ? 4.0f : 3.5f) * SpeedScale * pace;
+            _agent.speed = (Dash.HasValue ? 5.2f : _panic > 0 ? 4.8f : Prey != null ? 4.0f : 3.5f) * SpeedScale * pace;
             if (Foe != null && Foe.Alive) Fight();
             else _agent.updateRotation = true;
             if (Foe != null && Foe.Alive) { }
@@ -144,7 +157,8 @@ namespace Boscis
             {
                 Vector3 to;
                 bool ok;
-                if (scared) { _repath = 0.4f; ok = FleePoint(Threat.Value, out to); }
+                if (Dash.HasValue) { _repath = 0.13f; ok = GameMap.NavPoint(Dash.Value, 2.5f, out to); }
+                else if (scared) { _repath = 0.4f; ok = FleePoint(Threat.Value, out to); }
                 else if (Prey != null && Prey.Alive) { _repath = 0.25f; ok = GameMap.NavPoint(Prey.Feet, 2.5f, out to); }
                 else if (Goal.HasValue)
                 {

@@ -109,6 +109,8 @@ namespace Boscis
         public static AudioClip Rolling => Loop("rolling", 1.5f, t => Low(0.35f) * 1.1f * (0.75f + 0.25f * Mathf.Sin(t * 22f * 6.283185f)) + Low(0.05f) * 0.9f);
         public static AudioClip JetLoop => Loop("jetloop", 1.5f, t => Low(0.25f) * 1.5f + Mathf.Sin(t * 88f * 6.283185f) * 0.2f);
         public static AudioClip Drone => Loop("drone", 8f, t => (Mathf.Sin(t * 41f * 6.283185f) + Mathf.Sin(t * 43.5f * 6.283185f) + Mathf.Sin(t * 61.5f * 6.283185f) * 0.5f) * 0.17f * (0.7f + 0.3f * Mathf.Sin(t * 0.25f * 6.283185f)) + Low(0.02f) * 1.1f);
+        public static AudioClip CrowdHum => Loop("crowd", 6f, t => (Low(0.16f) * 0.9f + (Noise() - Low(0.2f)) * 0.05f) * (0.8f + 0.12f * Mathf.Sin(t * 1.047f * 2f) + 0.08f * Mathf.Sin(t * 5.236f)));
+        public static AudioClip Roar => Get("roar", 4.5f, t => (Low(0.22f) * 1.9f + (Noise() - Low(0.3f)) * 0.16f) * Mathf.Clamp01(t * 5f) * Mathf.Exp(-t * 0.55f) * (0.85f + 0.15f * Mathf.Sin(t * 31f)));
         public static AudioClip Wind => Loop("wind", 8f, t => Low(0.05f + 0.035f * Mathf.Sin(t * 0.125f * 6.283185f)) * (1.4f + 0.6f * Mathf.Sin(t * 0.25f * 6.283185f)));
         public static AudioClip Hum => Loop("hum", 2f, t => (Mathf.Sin(t * 50f * 6.283185f) * 0.4f + Mathf.Sin(t * 100f * 6.283185f) * 0.25f + Mathf.Sin(t * 150f * 6.283185f) * 0.1f) * 0.4f + Low(0.1f) * 0.2f);
         public static AudioClip Cave => Loop("cave", 8f, t => Low(0.025f) * 1.6f + Mathf.Sin(t * 36.5f * 6.283185f) * 0.09f);

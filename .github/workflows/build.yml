@@ -223,7 +223,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: # side by side, so it's over sooner
-        part: ["pc", "page", "sandbox", "mine", "monsters", "vr", "vr:quest2", "vrplay", "vrbeasts:0", "vrbeasts:1", "vrroulette", "vrleap","vrpeople", "vrguns", "vrrides:0", "vrrides:1", "vrrides:2", "life", "online", "maps:0", "maps:1", "maps:2", "maps:3", "modes:0", "modes:1", "modes:2", "story"]
+        part: ["pc", "page", "sandbox", "mine", "monsters", "vr", "vr:quest2", "vrplay", "vrbeasts:0", "vrbeasts:1", "vrroulette", "vrleap","vrpeople", "vrguns", "vrrides:0", "vrrides:1", "vrrides:2", "vrsport:0", "vrsport:1", "life", "online", "maps:0", "maps:1", "maps:2", "maps:3", "modes:0", "modes:1", "modes:2", "story"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

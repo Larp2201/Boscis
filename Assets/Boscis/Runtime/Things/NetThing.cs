@@ -252,6 +252,7 @@ namespace Boscis
             bool armed = (Anim & Mood.Armed) != 0 && Avatar.Has(BodyPart.RightHand);
             ShowGun(armed ? ((int)(Anim & (Mood.Weapon1 | Mood.Weapon2 | Mood.Weapon4 | Mood.Weapon8)) >> 4) : 0);
             if (_acting == null) _acting = new Acting(Id);
+            if (Avatar.Shoes == Footwear.Skis) { OnSkis(); return; }
             _acting.Animate(Avatar, transform, Speed, (Anim & Mood.Angry) != 0, armed, Act);
             if (Kind != Runner) return;
             if (_habits == null) _habits = new Habits(Avatar, transform);
@@ -259,6 +260,23 @@ namespace Boscis
             bool playing = Game.Instance.Playing.HasValue && Game.Instance.Playing != GameMode.Sandbox;
             _habits.Tick(Speed > 0.4f ? Gesture.None : Act, armed || playing && Act != Gesture.Cheer && Act != Gesture.Wave || Act == Gesture.Scared);
         }
+
+        /// <summary>Knees bent (well), both skis on the snow, leaning into the turn.</summary>
+        void OnSkis()
+        {
+            var t = transform;
+            float yaw = t.eulerAngles.y, dt = Mathf.Max(1e-4f, Time.deltaTime);
+            _lean = Mathf.Lerp(_lean, Mathf.Clamp(Mathf.DeltaAngle(_leanYaw, yaw) / dt * 0.25f, -22f, 22f), 1f - Mathf.Exp(-5f * dt));
+            _leanYaw = yaw;
+            bool up = Act == Gesture.Cheer;
+            var q = t.rotation * Quaternion.Euler(0, 0, -_lean);
+            Vector3 head = t.position + q * new Vector3(0, up ? 0.62f : 0.54f, 0.08f);
+            float lift = up ? 0.75f + 0.12f * Mathf.Sin(Time.time * 8f + Id) : 0.06f;
+            Vector3 l = t.TransformPoint(new Vector3(-0.17f, lift, up ? 0.1f : 0.2f)), r = t.TransformPoint(new Vector3(0.17f, lift, up ? 0.1f : 0.2f));
+            Quaternion hands = up ? t.rotation * Quaternion.Euler(-50f, 0, 0) : t.rotation;
+            Avatar.Pose(head, q * Quaternion.Euler(up ? -10f : 12f, 0, 0), l, hands, r, hands, Curl.Fist, Curl.Fist);
+        }
+        float _lean, _leanYaw;
 
         Habits _habits;
         Vector3 _swingL, _swingR, _speedL, _speedR;
@@ -497,7 +515,7 @@ namespace Boscis
                     if (t != null && t.Kind == _expectKind && (t.HeldBy < 0 || t.Kind == NetThing.Runner && t.HeldBy == Game.Instance.MyId) && t.CanGrab && (t.transform.position - transform.position).sqrMagnitude < 0.8f && t.Mine == null) { Hold(t); _expect = 0f; break; }
 
             // No hand, no holding.
-            bool handless = !_rig.Avatar.Has(Left ? BodyPart.LeftHand : BodyPart.RightHand);
+            bool handless = _rig.Shod || !_rig.Avatar.Has(Left ? BodyPart.LeftHand : BodyPart.RightHand);
             if (Holding && handless) Drop();
             if (handless || _rig.Dead) Untie();
             // The host didn't let you have it.

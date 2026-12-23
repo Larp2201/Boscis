@@ -31,6 +31,8 @@ namespace Boscis
         /// <summary>That arm is off: there's nothing to push with on that side.</summary>
         public bool LeftGone { get; set; }
         public bool RightGone { get; set; }
+        /// <summary>On skis: PlayerRig.Ski does everything.</summary>
+        public bool Sliding { get; set; }
 
         /// <summary>Where the hands really are (stopped at surfaces). Visual hands go here.</summary>
         public Vector3 LeftHand => _lastLeft;
@@ -136,6 +138,7 @@ namespace Boscis
         void Update()
         {
             if (!_initialised || Head == null) return;
+            if (Sliding) { Snap(); return; }
             if (Frozen) { HoldStill(Time.deltaTime); return; }
 
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);

@@ -12,7 +12,7 @@ namespace Boscis
     /// Used for you, for other players and for bots. Everything is placed from one head and two hands (<see cref="Pose"/>).
     /// Models face +Z, stand along +Y; the hand model is a right hand with the palm down and the fingers along +Z.
     /// </summary>
-    public class MonkeyAvatar : MonoBehaviour
+    public partial class MonkeyAvatar : MonoBehaviour
     {
         public static readonly Vector3 ShoulderLeft = new Vector3(-0.125f, -0.205f, -0.04f);
         public static readonly Vector3 ShoulderRight = new Vector3(0.125f, -0.205f, -0.04f);
@@ -480,7 +480,9 @@ namespace Boscis
                 a.Upper.gameObject.SetActive(arm);
                 a.Lower.gameObject.SetActive(arm);
                 a.Hand.gameObject.SetActive(arm || _own);
-                if (a.Fingers != null) foreach (var r in a.Fingers.Renderers) if (r != null) r.enabled = hand;
+                if (a.Fingers != null) foreach (var r in a.Fingers.Renderers) if (r != null) r.enabled = hand && Shoes == Footwear.None;
+                var shoe = _shoes[a.Left ? 0 : 1];
+                if (shoe != null) shoe.SetActive(hand);
                 if (a.ArmSpot != null) a.ArmSpot.SetActive(arm);
                 if (a.HandSpot != null) a.HandSpot.SetActive(hand);
             }

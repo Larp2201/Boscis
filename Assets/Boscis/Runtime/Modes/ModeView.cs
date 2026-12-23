@@ -23,6 +23,7 @@ namespace Boscis
         Renderer _red;
         WorldBoard _picker;
         RouletteTable _table;
+        BootWork _boots;
         readonly List<Transform> _marks = new List<Transform>();
         readonly StringBuilder _sb = new StringBuilder();
 
@@ -32,6 +33,7 @@ namespace Boscis
             v._world = w;
             v._mode = w.Mode < 0 ? (GameMode?)null : (GameMode)w.Mode;
             v._hazard = v.G.Map.WaterFrom;
+            if (v._mode == GameMode.Football) v._boots = v.gameObject.AddComponent<BootWork>();
             if (v._mode == GameMode.RussianRoulette) v._table = RouletteTable.Create(v.transform);
             return v;
         }
@@ -46,6 +48,7 @@ namespace Boscis
             {
                 var av = G.AvatarOf(a.Id);
                 if (av == null) continue;
+                Kit(a, av);
                 bool dead = (a.Flags & ActorFlags.Dead) != 0;
                 // A dead bot is its own body. Not on a chess board, though, and not when it was pretending to be a barrel.
                 bool body = dead && (a.Flags & ActorFlags.Bot) != 0 && a.Look == 0 && _mode != GameMode.ChessBattle;
@@ -57,9 +60,25 @@ namespace Boscis
             }
             if (_mode == GameMode.Blackout && r.Phase == RoundPhase.Over && r.Extra == 1 && !_lit) { _lit = true; G.Map.Lights.Flicker(0.6f); G.Map.Lights.Set(1f, 1f, false, false); Sfx.Play(Sfx.Power, G.Player.HeadPosition); }
             if (_table != null) _table.Hear(r);
+            if (_boots != null) { _boots.Hear(r); _boots.Heard(); }
             Marks();
             if (turn) _text = 0f;
         }
+
+        /// <summary>What this mode puts on you: boots and a shirt, or skis.</summary>
+        void Kit(ActorInfo a, MonkeyAvatar av)
+        {
+            if (_mode == GameMode.Football)
+            {
+                var c = FootballMode.Shirts[a.Team & 1];
+                av.PutOn(Footwear.Boots, a.Team == 0 ? new Color(0.95f, 0.78f, 0.1f) : new Color(0.95f, 0.45f, 0.1f));
+                av.Jacket("Jersey", c);
+            }
+            else if (_mode == GameMode.Skiing) av.PutOn(Footwear.Skis, Color.HSVToRGB(a.Id * 0.173f % 1f, 0.8f, 0.9f));
+            else return;
+            if (a.Id == G.MyId) _dressed = true;
+        }
+        bool _dressed;
 
         /// <summary>You got hit: a flash of red.</summary>
         public void Hurt()
@@ -73,7 +92,11 @@ namespace Boscis
             _red.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        void OnDestroy() { if (_red != null) Destroy(_red.gameObject); }
+        void OnDestroy()
+        {
+            if (_red != null) Destroy(_red.gameObject);
+            if (_dressed && G != null && G.Player != null) { G.Player.Avatar.PutOn(Footwear.None, Color.white); G.Player.Avatar.Jacket("", Color.white); G.Player.ApplyLook(); }
+        }
 
         ActorInfo? Me => G.InfoOf(G.MyId);
 
@@ -121,6 +144,7 @@ namespace Boscis
                 if (clock) _sb.Append(Mathf.CeilToInt(_time) / 60).Append(':').Append((Mathf.CeilToInt(_time) % 60).ToString("00"));
                 if (fresh || clock) _sb.Append('\n');
             }
+            if (_mode == GameMode.Football && _info.Phase == RoundPhase.Playing) _sb.Append("Reds ").Append(_info.Extra / 100).Append(" - ").Append(_info.Extra % 100).Append(" Blues\n");
             if (goal && !string.IsNullOrEmpty(_info.Goal)) _sb.Append(_info.Goal).Append('\n');
             var me = Me;
             if (me.HasValue && _mode.HasValue && _info.Phase != RoundPhase.None)
@@ -135,7 +159,7 @@ namespace Boscis
                 if (_mode == GameMode.ChessBattle && _info.Phase == RoundPhase.Playing)
                     _sb.Append(_info.Extra == m.Team ? "YOUR TURN " : "Their turn, keep shooting ").Append(Mathf.Max(0, Mathf.CeilToInt(_turnTime))).Append('\n');
             }
-            if (_mode == GameMode.PvP || _mode == GameMode.KingOfTheHill || _mode == GameMode.PvE)
+            if (_mode == GameMode.PvP || _mode == GameMode.KingOfTheHill || _mode == GameMode.PvE || _mode == GameMode.Skiing)
                 foreach (var a in _info.Actors.OrderByDescending(x => x.Score).Take(3)) _sb.Append(a.Score).Append("  ").Append(a.Name).Append(a.Id == G.MyId ? " (you)" : "").Append('\n');
             G.SetObjective(_sb.ToString());
         }
@@ -213,13 +237,14 @@ namespace Boscis
         void Picker()
         {
             bool before = _info.Phase == RoundPhase.Countdown && _time > 0.6f && Me.HasValue;
-            bool chess = before && _mode == GameMode.ChessBattle && Me.Value.Look >= 100, vote = before && _mode == GameMode.Blackout && _info.Extra == BlackoutMode.Voting;
+            bool chess = before && _mode == GameMode.ChessBattle && Me.Value.Look >= 100, vote = before && _mode == GameMode.Blackout && _info.Extra == BlackoutMode.Voting, run = before && _mode == GameMode.Skiing && _info.Extra == SkiMode.Voting;
             bool enough = _info.OnlyBots && Me.HasValue && (Me.Value.Flags & ActorFlags.Dead) != 0;
             if (_picker != null && enough != _enough) { _picker.Shut(); _picker = null; }
             _enough = enough;
             if (enough) { EndVote(); return; }
-            if (!chess && !vote) { if (_picker != null) { _picker.Shut(); _picker = null; } return; }
+            if (!chess && !vote && !run) { if (_picker != null) { _picker.Shut(); _picker = null; } return; }
             if (vote) { MonsterVote(); return; }
+            if (run) { RunVote(); return; }
             if (_picker != null) return;
             _picker = Close("PICK YOUR PIECE", new Vector2(2.9f, 1.5f));
             for (int i = 0; i < 6; i++)
@@ -244,6 +269,20 @@ namespace Boscis
                 }
             }
             Tally("ONE OF US", "A BOT");
+        }
+        /// <summary>Skiing: which way down?</summary>
+        void RunVote()
+        {
+            if (_picker == null)
+            {
+                _picker = Close("WHERE TO?", new Vector2(2.7f, 1.2f));
+                for (int i = 0; i < 2; i++)
+                {
+                    string what = i == 0 ? "mountain" : "endless";
+                    _choice[i] = _picker.AddButton("", new Vector2(-0.64f + i * 1.28f, -0.12f), new Vector2(1.18f, 0.52f), () => G.Do(new NetAct { Kind = ActKind.Vote, S = what }));
+                }
+            }
+            Tally("THE MOUNTAIN", "NEVER-ENDING RUN");
         }
         readonly PokeButton[] _choice = new PokeButton[2];
         bool _enough;

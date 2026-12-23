@@ -432,12 +432,12 @@ await part('maps', async () => {
     rooftops: ['', '-20,3,-20,40'], pirateship: ['', '20,0.6,-9,300', '70,0.7,2,0', '-25,6.3,-8,60'], chessboard: ['', '-14,0,-14,45'], saloon: ['', '4,0,-5,320', '0,0,-34,0'],
     paris: ['', '0,0.1,-72,0', '-14,0.1,-14,45', '9,19.1,-9,315', '0,78.1,-3,180', '-39,0.1,-60,20', '0,0.8,54,180'], newyork: ['', '0,0.2,-12,0', '-20,0.2,-30,30', '0,-5,-40,200', '14,0,0,270', '0,5.2,49,180'],
     glasgow: ['', '-52,0.1,0,80', '-24,0.1,30,150', '18,6.8,-14,300', '-82,9.3,-5,90', '62,0.1,0,40'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
-    raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'],
+    raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'], stadium: ['', '-22,0.1,-10,60', '0,0.1,14,180'], mountain: ['', '0,230.2,-396,0', '9,0.5,352,30', '-2,30,180,180', '0,3,346,0'],
   };
   const photos = {
     school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['0,0.1,-14,0', -3]],
     pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['-6,0.1,-12.6,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]],
-    paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-50,0.1,-2,82', -4]], egypt: [['-34,0.1,-52,42', -6]], raceway: [['-34,0.1,-37,65', -2]],
+    paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-50,0.1,-2,82', -4]], egypt: [['-34,0.1,-52,42', -6]], raceway: [['-34,0.1,-37,65', -2]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
   };
   for (const [map, at] of share('maps', 4)(Object.entries(views))) {
     await p.send('DevMap', map);
@@ -457,7 +457,7 @@ await part('maps', async () => {
 
 await part('modes', async () => {
   const p = await getPc();
-  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Race,raceway', 'Story'];
+  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Race,raceway', 'Football,stadium', 'Skiing,mountain', 'Story'];
   for (const m of share('modes', 3)(list)) {
     if (m === 'Story') await p.send('DevStory', 1); else await p.send('DevMode', m);
     const [mode, map] = m.split(',');
@@ -1014,6 +1014,104 @@ await part('vrleap', async () => {
   check('a monkey leaps', monkey.up > 0.2 && monkey.far > 0.8, JSON.stringify(monkey));
   check('the bigger, the bouncier', crawler.up < gnash.up && gnash.up < brute.up && brute.up > monkey.up * 1.6, leaps.map((l) => `${l.name} ${l.up.toFixed(2)}`).join(', '));
   check('the bigger, the faster', crawler.far < gnash.far && gnash.far < brute.far && brute.far > monkey.far * 2, leaps.map((l) => `${l.name} ${l.far.toFixed(2)}`).join(', '));
+});
+
+// Boots and skis instead of hands.
+await part('vrsport', async () => {
+  const [p, r0] = await putOnHeadset('vrs');
+  if (!check('VR starts', r0.vr)) return;
+  const which = share('vrsport', 2)(['football', 'skiing']);
+  const button = (w, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [w, b, v]);
+  const stick = (w, x, y) => p.page.evaluate(([w, x, y]) => xr.controllers[w].updateAxes('thumbstick', x, y), [w, x, y]);
+  const pose = (y, z, turn = 0) => p.page.evaluate(([y, z, a]) => { for (const [h, x] of [['left', -0.18], ['right', 0.18]]) hand(h, x, y, z, [0, Math.sin(-a / 2), 0, Math.cos(a / 2)]); }, [y, z, turn * Math.PI / 180]);
+  const go = async (n, ok) => { let r; const f0 = (await p.report()).frame; do { await p.rest(40, 1); r = await p.report(); } while (!ok(r) && r.frame - f0 < n); return r; };
+  await p.send('DevUnlock');
+  if (which.includes('football')) {
+    await pose(0.95, -0.25);
+    await p.send('DevMode', 'Football,stadium');
+    let r = await p.until('football starts', (x) => x.mode >= 0 && x.map === 'stadium' && x.ball, 90000);
+    await p.rest(1500);
+    r = await p.report();
+    check('you wear boots', r.shoes === 'Boots', r.shoes);
+    await pose(0.7, -0.25); await p.rest(800);
+    r = await p.report();
+    check('boots stand on the grass, not in it', Math.abs(r.left[1] - 0.052) < 0.03 && Math.abs(r.right[1] - 0.052) < 0.03, `${r.left} ${r.right}`);
+    await p.shot('football-start');
+    await pose(1.1, -0.45); await p.rest(600); await p.shot('football-boots');
+    await p.send('DevSkip');
+    await p.until('kick off', (x) => x.phase === 'Playing');
+    r = await p.report();
+    const from = r.head;
+    await p.send('DevFrames', 30);
+    await stick('left', 0, 1); await p.rest(1, 20); await stick('left', 0, 0);
+    r = await p.report();
+    check('the stick runs', Math.hypot(r.head[0] - from[0], r.head[2] - from[2]) > 1.5, `${from} -> ${r.head}`);
+    let hard = 0, moved = 0;
+    for (let i = 0; i < 8 && hard < 4; i++) {
+      await pose(0.92, 0.1); await p.rest(1, 2);
+      r = await p.report();
+      if (!r.ball || Math.abs(r.ball[0]) > 24) { await p.rest(1, 60); continue; }
+      const [x, , z] = r.ball;
+      await p.send('DevTeleport', `${x - 0.75},0.05,${z + 0.18},90`); await p.rest(1, 1);
+      await p.page.evaluate(() => { const s = []; for (let i = 0; i <= 9; i++) s.push([0.94, 0.1 - 0.09 * i]); window.swing = s; });
+      await p.rest(1, 14);
+      const e = await p.report();
+      hard = e.kick; moved = e.ball ? Math.hypot(e.ball[0] - x, e.ball[2] - z) : 9;
+      if (i === 0) await p.shot('football-kick');
+    }
+    check('swinging a boot kicks the ball', hard > 4 && moved > 0.8, `${hard} m/s, ${moved} m`);
+    await p.send('DevTeleport', '-14,3.2,-19.3,45'); await p.rest(1, 40); await p.shot('football-match');
+    // The bots play by themselves: somebody should get near a goal in a minute and a half.
+    let far = 0, goals = 0; const places = new Set();
+    for (let i = 0; i < 45; i++) { await p.rest(1, 60); r = await p.report(); if (r.ball) { far = Math.max(far, Math.abs(r.ball[0])); places.add(Math.round(r.ball[0] / 4)); } goals = r.extra; if (r.phase !== 'Playing') break; }
+    console.log(`      score ${goals}, ball got to x ${far}, ${places.size} places`);
+    check('the bots really play', far > 14 && places.size > 4, `${far} ${places.size}`);
+    await p.send('DevFrames', 0);
+    await p.send('DevTeleport', '-24,0.1,0,90'); await p.rest(1000); await p.shot('football-goal');
+  }
+  if (which.includes('skiing')) for (const way of ['mountain', 'endless']) {
+    await pose(0.9, -0.2);
+    await p.send('DevMode', 'Skiing,mountain');
+    let r = await p.until('skiing starts', (x) => x.mode >= 0 && x.map === 'mountain' && x.extra === 10, 90000);
+    await p.rest(1200); await p.shot('ski-vote-' + way);
+    await p.send('DevVote', way);
+    r = await p.until(`the vote says ${way}`, (x) => x.extra !== 10 && (way === 'endless' ? x.head[0] > 2000 : x.head[1] > 200), 60000);
+    check(`you're put at the start (${way})`, way === 'endless' ? r.extra === 1 && r.head[0] > 2000 : r.head[1] > 200, `${r.extra} ${r.head}`);
+    await p.rest(1500);
+    r = await p.report();
+    check('you wear skis', r.shoes === 'Skis', r.shoes);
+    await p.shot('ski-top-' + way);
+    await p.send('DevSkip');
+    await p.until('go', (x) => x.phase === 'Playing');
+    await p.send('DevFrames', 30);
+    const from = (await p.report()).head;
+    await button('right', 'trigger', 1);
+    let top = 0;
+    for (let i = 0; i < 9; i++) { r = await go(14, () => false); top = Math.max(top, r.ski); if (i === 3 || i === 7) await p.shot(`ski-${way}-${i}`); }
+    check(`the trigger goes, unnecessarily fast (${way})`, top > 24, `${top} m/s, at ${r.head}`);
+    check('and that is downhill', from[1] - r.head[1] > 12 && r.head[2] - from[2] > 40, `${from} -> ${r.head}`);
+    // Turn both skis: that's where you go.
+    const a = await p.report(); await go(5, () => false); const b = await p.report();
+    await pose(0.9, -0.2, 40); await go(22, () => false);
+    const c = await p.report(); await go(5, () => false); const d = await p.report();
+    const yaw = (u, v) => Math.atan2(v.head[0] - u.head[0], v.head[2] - u.head[2]) * 180 / Math.PI;
+    check(`turning your skis turns you (${way})`, yaw(c, d) - yaw(a, b) > 14, `${yaw(a, b).toFixed(0)} -> ${yaw(c, d).toFixed(0)} degrees, ${d.ski} m/s`);
+    await pose(0.9, -0.2);
+    await button('right', 'a-button', 1); r = await go(8, (x) => x.air > 0.1); await button('right', 'a-button', 0);
+    check('A jumps', r.air > 0.05, `${r.air}`);
+    // Let it run for a while: you never fall through, and never stand still for good.
+    let low = 0;
+    for (let i = 0; i < 14; i++) { r = await go(45, () => false); if (i % 5 === 2) await p.shot(`ski-${way}-later-${i}`); low += r.ski < 3 ? 1 : 0; }
+    console.log(`      ${way}: at ${r.head}, ${r.score} points, slow ${low} of 14 times`);
+    check(`you keep going (${way})`, way === 'endless' ? r.head[2] > 500 : r.head[2] > 100, `${r.head}`);
+    await button('right', 'trigger', 0);
+    await button('right', 'b-button', 1); await go(4, () => false); await button('right', 'b-button', 0);
+    r = await p.report();
+    if (way === 'mountain') check('B: back to the top', r.head[1] > 200, `${r.head}`);
+    check('points', r.score > 0, `${r.score}`);
+    await p.send('DevFrames', 0);
+  }
+  await p.page.context().close();
 });
 
 await part('vrpeople', async () => {

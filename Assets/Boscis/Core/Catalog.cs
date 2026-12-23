@@ -42,6 +42,8 @@ namespace Boscis.Core
             new ModeInfo(GameMode.HideAndSeek, "Hide & Seek", "Hide, or turn into a crate. Don't move."),
             new ModeInfo(GameMode.KingOfTheHill, "King of the Hill", "Hold the glowing hill to score."),
             new ModeInfo(GameMode.Race, "Race", "Go-karts. Three laps, green arrows, no brakes."),
+            new ModeInfo(GameMode.Football, "Football", "Boots instead of hands. Five a side, first to 5."),
+            new ModeInfo(GameMode.Skiing, "Skiing", "Skis instead of hands, and far too fast."),
             new ModeInfo(GameMode.Sandbox, "Sandbox", "Spawn, weld, spin, explode.", allowedInPublic: false),
         };
 
@@ -114,6 +116,8 @@ namespace Boscis.Core
             new MapInfo("newyork", "New York", true, Tall),
             new MapInfo("glasgow", "Duke Street", true, Tall.Where(m => m != GameMode.DontSplash).ToArray()),
             new MapInfo("egypt", "Pyramids", true, Tall),
+            new MapInfo("stadium", "Banana Stadium", true, GameMode.Football),
+            new MapInfo("mountain", "Mount Nose", true, GameMode.Skiing),
             new MapInfo("raceway", "Raceway", true, GameMode.Race),
             new MapInfo("saloon", "Banana Saloon", true, GameMode.RussianRoulette, GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.Infection, GameMode.PvP, GameMode.PvE,
                 GameMode.HideAndSeek, GameMode.KingOfTheHill, GameMode.Blackout),

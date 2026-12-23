@@ -82,6 +82,9 @@ namespace Boscis
                 case "egypt":
                     Circling(5, mid + Vector3.up * 44f, 26f, 0.4f, 0.6f, "#4A3626", "#2E2018"); Butterflies(5, spots, 1.1f);
                     break;
+                case "mountain":
+                    Circling(5, mid + Vector3.up * 60f, 60f, 0.3f, 0.7f, "#3A3A44", "#2B2B33");
+                    break;
                 case "raceway":
                     Circling(8, mid + Vector3.up * 24f, 40f, 0.5f, 0.3f, "#3A3A44", "#2B2B33"); Butterflies(8, spots, 1.1f); Calls(() => Sfx.Chirp, 6f);
                     break;

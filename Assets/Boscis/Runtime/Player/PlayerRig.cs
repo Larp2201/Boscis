@@ -16,7 +16,7 @@ namespace Boscis
     /// Owns the camera, your monkey (you see your arms, mirrors show the rest), grabbing, tools, guns and abilities.
     /// </summary>
     [DefaultExecutionOrder(-50)]
-    public class PlayerRig : MonoBehaviour
+    public partial class PlayerRig : MonoBehaviour
     {
         public Camera Camera { get; private set; }
         public GorillaMover Mover { get; private set; }
@@ -261,6 +261,8 @@ namespace Boscis
             string hint = InVR || Dead ? "" : RightGrab.Hint();
             if (_hint.text != hint) _hint.text = hint;
             Abilities();
+            if (Shoes == Footwear.Skis) SkiButtons();
+            Rush();
             if (Game.Instance != null && Game.Instance.Map != null && HeadPosition.y < Game.Instance.Map.FallY) Game.Instance.Fell();
         }
 
@@ -356,8 +358,9 @@ namespace Boscis
             Mover.Frozen = Frozen;
             Mover.Hanging = Dead || Mods.Fly || Flying || Driving || Captive;
             Remember(dt);
-            Mover.LeftGone = !floats && !Avatar.Has(BodyPart.LeftArm);
-            Mover.RightGone = !floats && !Avatar.Has(BodyPart.RightArm);
+            Mover.LeftGone = Shod || !floats && !Avatar.Has(BodyPart.LeftArm);
+            Mover.RightGone = Shod || !floats && !Avatar.Has(BodyPart.RightArm);
+            Mover.Sliding = Shoes == Footwear.Skis && !Dead;
             Embody(AsMonster);
 
             // Torch: T on PC, the button on phones, press the left stick in VR.
@@ -493,6 +496,7 @@ namespace Boscis
         {
             Pin();
             if (Body.isKinematic) return;
+            if (Shoes == Footwear.Skis && !Dead) { Ski(); return; }
             Glide();
             Vector3 thrust;
             if (Thrust(out thrust))
@@ -523,6 +527,7 @@ namespace Boscis
                 Body.linearVelocity = Frozen ? Vector3.zero : Vector3.MoveTowards(Body.linearVelocity, go, Mathf.Max(20f, Save.Data.FlySpeed * 4f) * Time.fixedDeltaTime);
             }
             // Stop sliding: on the ground with no hands pushing, bleed off sideways speed quickly.
+            else if (InVR && Shod) Run();
             else if (InVR && Grounded() && !Mover.LeftTouching && !Mover.RightTouching)
             {
                 var v = Body.linearVelocity;
@@ -580,6 +585,7 @@ namespace Boscis
             _head.localPosition = new Vector3(0, Mathf.MoveTowards(_head.localPosition.y, Eye, Time.deltaTime * 4f), 0);
             _head.localRotation = Quaternion.Euler(_pitch, 0, 0);
 
+            if (Shoes == Footwear.Skis && !Dead) { Hands(false, Vector3.zero); return; }
             Vector2 move = Controls.Move;
             if (busy) move = Vector2.zero;
             bool fly = Mods.Fly || Dead || Flying;
@@ -646,6 +652,13 @@ namespace Boscis
             else if (tool) _right.rotation = Fist.HandFor(_head.rotation * Quaternion.Euler(-Tools.Kick * 14f, 0, 0), false);
             else _right.rotation = rest * Quaternion.Euler(0, -14f, 0);
             if (Using(Core.Ability.IronBoscis)) _right.rotation = _head.rotation * Quaternion.Euler(-68f, -8f, 0); // palm out
+            if (Shod)
+            {
+                Quaternion lq = Quaternion.identity, rq = lq;
+                ShoePose(ref l, ref r, ref lq, ref rq, jab, swing);
+                _left.SetPositionAndRotation(l, lq);
+                _right.SetPositionAndRotation(r, rq);
+            }
             LeftFist = false;
             RightFist = tool || holding || _punch > 0.05f;
             LeftCurl = Curl.Open;
@@ -697,6 +710,7 @@ namespace Boscis
                 r = OnSurface(Mover.RightTouching, Mover.RightHand, Mover.RightNormal, _right, RightFist, step, ref _rightLay, ref rr);
                 OnRim(true, _gripL, ref l);
                 OnRim(false, _gripR, ref r);
+                if (Shod) { Shoe(ref l, ref lr); Shoe(ref r, ref rr); }
                 // The hand with a gun or a pickaxe in it closes around that.
                 if (Tools.HandBusy(XRNode.LeftHand)) lr = Holding(XRNode.LeftHand);
                 if (Tools.HandBusy(XRNode.RightHand)) rr = Holding(XRNode.RightHand);

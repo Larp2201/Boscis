@@ -45,6 +45,8 @@ namespace Boscis
         public float Wide { get; private set; } = 60f;
         public float High { get; protected set; } = 55f;
         protected float PlaneRoom = 45f;
+        /// <summary>How far you can see.</summary>
+        protected float Far = 400f;
         void Measure()
         {
             var b = new Bounds(Spawn.position, Vector3.one * 10f);
@@ -148,7 +150,7 @@ namespace Boscis
             bool black = Lights != null && Lights.Black;
             System.Func<Color, float, Color> dark = (c, k) => new Color(c.r * k * Mathf.Lerp(0.8f, 1f, k), c.g * k * Mathf.Lerp(0.88f, 1f, k), c.b * k, c.a);
             Color sky = dark(Sky, day), fog = dark(FogColor, day), amb0 = dark(Ambient, day);
-            if (cam != null) cam.backgroundColor = sky;
+            if (cam != null) { cam.backgroundColor = sky; if (cam.GetComponentInParent<PlayerRig>() != null) cam.farClipPlane = Far; }
             if (_sky == null)
             {
                 var shader = Resources.Load<Shader>("Shaders/Sky");
@@ -629,6 +631,8 @@ namespace Boscis
                 case "newyork": map = go.AddComponent<NewYorkMap>(); break;
                 case "glasgow": map = go.AddComponent<GlasgowMap>(); break;
                 case "egypt": map = go.AddComponent<EgyptMap>(); break;
+                case "stadium": map = go.AddComponent<StadiumMap>(); break;
+                case "mountain": map = go.AddComponent<MountainMap>(); break;
                 case "raceway": map = go.AddComponent<RacewayMap>(); break;
                 case "saloon": map = go.AddComponent<SaloonMap>(); break;
                 default: map = go.AddComponent<HubMap>(); break;

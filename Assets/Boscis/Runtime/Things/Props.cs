@@ -7,7 +7,7 @@ namespace Boscis
     public enum SpawnItem : byte
     {
         Crate, Barrel, Cone, Ball, Car, Bench, Tree, Lamp, Boulder, Table, Banana, Plank, Bomb, Cannon, Fern, Balloon,
-        GoKart, Skateboard, Ebike, Escooter, Plane,
+        GoKart, Skateboard, Ebike, Escooter, Plane, Football,
         Monkey = 40, Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra,
     }
 
@@ -77,7 +77,16 @@ namespace Boscis
             else
             {
                 var ball = Make.Shape(PrimitiveType.Sphere, go.transform, "Ball", new Vector3(0, 0.25f, 0), Vector3.one * 0.5f, item == SpawnItem.Bomb ? "Black" : "Red", true);
-                if (item == SpawnItem.Ball) ball.GetComponent<Collider>().sharedMaterial = Rubber;
+                if (item == SpawnItem.Football)
+                {
+                    ball.GetComponent<MeshRenderer>().enabled = false;
+                    ball.transform.localPosition = new Vector3(0, StadiumMap.Ball, 0);
+                    ball.transform.localScale = Vector3.one * StadiumMap.Ball * 2f;
+                    var skin = Make.Model("Football", go.transform);
+                    if (skin != null) skin.transform.localPosition += new Vector3(0, StadiumMap.Ball, 0);
+                    mass = 0.45f;
+                }
+                if (item == SpawnItem.Ball || item == SpawnItem.Football) ball.GetComponent<Collider>().sharedMaterial = Rubber;
                 if (item == SpawnItem.Bomb)
                 {
                     Make.Shape(PrimitiveType.Cylinder, ball.transform, "Fuse", new Vector3(0, 0.56f, 0), new Vector3(0.12f, 0.1f, 0.12f), "Rope");
@@ -96,7 +105,7 @@ namespace Boscis
             if (t.Kind == NetThing.Prop) return FitsProp((SpawnItem)t.Variant);
             return t.Kind == NetThing.Part && FitsPart(t.Variant);
         }
-        public static bool FitsProp(SpawnItem i) => i == SpawnItem.Ball || i == SpawnItem.Banana || i == SpawnItem.Bomb || i == SpawnItem.Cone || i == SpawnItem.Fern || i == SpawnItem.Crate || i == SpawnItem.Plank;
+        public static bool FitsProp(SpawnItem i) => i == SpawnItem.Ball || i == SpawnItem.Football || i == SpawnItem.Banana || i == SpawnItem.Bomb || i == SpawnItem.Cone || i == SpawnItem.Fern || i == SpawnItem.Crate || i == SpawnItem.Plank;
         public static Piece PieceOf(ushort variant) => (Piece)(variant & 7);
         public static bool FitsPart(ushort variant) { if (Limbs.IsPiece(variant)) return MonsterPiece.Pocket(variant); var p = (Piece)(variant & 7); return p != Piece.Bottom && p != Piece.Top; }
 
