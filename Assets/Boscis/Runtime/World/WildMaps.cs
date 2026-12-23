@@ -374,29 +374,17 @@ namespace Boscis
             Module(22, 0, 90);
             Module(-22, 0, 270);
             LightPanel(new Vector3(0, 4.9f, 0), new Vector3(4, 0.08f, 4), new Color(0.75f, 0.9f, 1f), true, 16f, 1.6f);
-            Box("Console", new Vector3(-2f, 0, -0.8f), new Vector3(2f, 0.9f, 0.8f), "HullDark");
-            Deco("Screen", new Vector3(0, 1.35f, 0), new Vector3(2.4f, 0.8f, 0.08f), "NeonBlue");
+            NoNav(Prop("MoonDesk", new Vector3(0, 0.05f, 0), 0));
             Sign("BASE BANANA", new Vector3(0, 3.7f, -8.2f), 180f, 0.55f, new Color(1f, 0.85f, 0.3f));
 
             // Outside: rocket on its pad, solar panels, dish
             Vector3 pad = new Vector3(24, 0, -26);
             Round("Pad", pad + Vector3.up * 0.2f, 6f, 0.4f, "HullDark", true, true);
-            Round("Rocket", pad + Vector3.up * 5.6f, 1.5f, 9f, "Hull");
-            Make.Shape(PrimitiveType.Sphere, Geo, "RocketNose", pad + Vector3.up * 10.1f, new Vector3(3f, 6f, 3f), "Red", true);
-            Round("RocketBand", pad + Vector3.up * 7f, 1.54f, 0.5f, "Red", false);
-            Make.Shape(PrimitiveType.Sphere, Geo, "RocketWindow", pad + new Vector3(0, 8.4f, 1.3f), new Vector3(1f, 1f, 0.6f), "Glow");
-            for (int i = 0; i < 4; i++) BoxAt("Fin", pad + Quaternion.Euler(0, 45 + i * 90, 0) * new Vector3(0, 1.9f, 1.9f), new Vector3(0.2f, 3f, 1.4f), 45 + i * 90, "Red", false);
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 p = new Vector3(-26 + i * 5.4f, 0, -26);
-                Box("SolarLeg", p + new Vector3(-0.1f, 0, -0.1f), p + new Vector3(0.1f, 1.6f, 0.1f), "Metal", false);
-                var s = Make.Box(Geo, "Solar", p + Vector3.up * 1.8f, new Vector3(4.4f, 0.1f, 2.6f), "PaintBlue");
-                s.transform.localRotation = Quaternion.Euler(-28f, 0, 0);
-                NoNav(s);
-            }
-            Round("DishPost", new Vector3(30, 1.5f, 14), 0.3f, 3f, "Metal");
-            var dish = Make.Shape(PrimitiveType.Sphere, Geo, "Dish", new Vector3(30, 4f, 14), new Vector3(5f, 1f, 5f), "Hull", true);
-            dish.transform.localRotation = Quaternion.Euler(35f, 60f, 0);
+            NoNav(Prop("MoonRocket", pad + Vector3.up * 0.4f, 20f));
+            for (int i = 0; i < 4; i++) NoNav(Prop("SolarPanel", new Vector3(-26 + i * 5.4f, 0, -26), 180f));
+            NoNav(Prop("MoonDish", new Vector3(30, 0, 14), 60f));
+            NoNav(Prop("Rover", new Vector3(11, 0, -11.5f), 215f));
+            Prop("MoonFlag", new Vector3(-3.4f, 0, -10.5f), 170f);
             for (int i = 0; i < 9; i++) Solid("Boulder", new Vector3(rng.Next(-38, 38), -0.1f, i % 2 == 0 ? rng.Next(-20, -12) : rng.Next(32, 40)), rng.Next(360), 1.2f + (float)rng.NextDouble() * 1.4f);
             // Home
             Make.Shape(PrimitiveType.Sphere, Geo, "Earth", new Vector3(-130, 120, 170), Vector3.one * 44f, "Blue");
@@ -420,7 +408,28 @@ namespace Boscis
             WallZ("Hull", x + half, z - half, z + half, h, "Hull", e ? new[] { door + Vector3.right * z } : none);
             WallZ("Hull", x - half, z - half, z + half, h, "Hull", w ? new[] { door + Vector3.right * z } : none);
             NoNav(Box("RoomRoof", new Vector3(x - half - 0.3f, h, z - half - 0.3f), new Vector3(x + half + 0.3f, h + 0.3f, z + half + 0.3f), "HullDark"));
-            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Box("Corner", new Vector3(x + a * half - 0.35f, 0, z + b * half - 0.35f), new Vector3(x + a * half + 0.35f, h + 0.5f, z + b * half + 0.35f), "HullDark", false);
+            NoNav(Prop(half > 7f ? "MoonRoofBig" : "MoonRoof", new Vector3(x, h + 0.28f, z), 0));
+            foreach (int a in new[] { -1, 1 })
+                foreach (int b in new[] { -1, 1 })
+                {
+                    Round("Corner", new Vector3(x + a * half, h * 0.5f + 0.2f, z + b * half), 0.55f, h + 0.4f, "HullDark");
+                    Make.Shape(PrimitiveType.Sphere, Geo, "Cap", new Vector3(x + a * half, h + 0.4f, z + b * half), new Vector3(1.1f, 0.8f, 1.1f), "Hull", true);
+                }
+            // Doors, portholes, and a pipe along the foot of the walls.
+            for (int k = 0; k < 4; k++)
+            {
+                var q = Quaternion.Euler(0, k * 90f, 0);
+                bool open = k == 0 ? n : k == 1 ? e : k == 2 ? s : w;
+                Vector3 mid = new Vector3(x, 0, z) + q * new Vector3(0, 0, half);
+                if (open) Prop("MoonDoor", mid, k * 90f);
+                foreach (int a in new[] { -1, 1 })
+                {
+                    float side = half * 0.5f + 0.95f;
+                    Prop("MoonWindow", mid + q * new Vector3(a * side, h * 0.5f + 0.2f, 0), k * 90f);
+                    var pipe = Round("Pipe", mid + q * new Vector3(a * (half + 2.1f) * 0.5f, 0.34f, 0.32f), 0.13f, half - 2.5f, "Metal");
+                    pipe.transform.localRotation = q * Quaternion.Euler(0, 0, 90f);
+                }
+            }
         }
 
         /// <summary>A side module with its corridor. <paramref name="yaw"/>: which way it lies from the hub.</summary>
@@ -435,6 +444,7 @@ namespace Boscis
                 Box("CorridorFloor", new Vector3(-1.9f, 0, a), new Vector3(1.9f, 0.05f, b), "LabFloor");
                 WallZ("Corridor", -1.9f, a, b, 3.4f, "Hull"); WallZ("Corridor", 1.9f, a, b, 3.4f, "Hull");
                 NoNav(Box("CorridorRoof", new Vector3(-2.1f, 3.4f, a), new Vector3(2.1f, 3.6f, b), "HullDark"));
+                NoNav(Prop("MoonTube", new Vector3(0, 3.5f, (a + b) * 0.5f), 90f));
             }
             else
             {
@@ -442,11 +452,13 @@ namespace Boscis
                 Box("CorridorFloor", new Vector3(a, 0, -1.9f), new Vector3(b, 0.05f, 1.9f), "LabFloor");
                 WallX("Corridor", -1.9f, a, b, 3.4f, "Hull"); WallX("Corridor", 1.9f, a, b, 3.4f, "Hull");
                 NoNav(Box("CorridorRoof", new Vector3(a, 3.4f, -2.1f), new Vector3(b, 3.6f, 2.1f), "HullDark"));
+                NoNav(Prop("MoonTube", new Vector3((a + b) * 0.5f, 3.5f, 0), 0));
             }
             LightPanel(new Vector3(x, 4.1f, z), new Vector3(2.4f, 0.08f, 2.4f), yaw == 90 ? new Color(1f, 0.7f, 0.85f) : new Color(0.8f, 1f, 0.9f), true, 12f, 1.5f);
-            string m = yaw == 0 ? "Green" : yaw == 90 ? "Red" : "PaintBlue";
-            Box("Bunk", new Vector3(x - 5.6f, 0.05f, z + 2.6f), new Vector3(x - 2.4f, 0.7f, z + 5.6f), m);
-            Box("Locker", new Vector3(x + 3.4f, 0.05f, z + 4.6f), new Vector3(x + 5.7f, 2.2f, z + 5.7f), "Metal");
+            var cloth = yaw == 0 ? new Color(0.2f, 0.55f, 0.25f) : yaw == 90 ? new Color(0.75f, 0.16f, 0.14f) : new Color(0.15f, 0.32f, 0.75f);
+            NoNav(Prop("MoonBunk", new Vector3(x - 4.95f, 0.05f, z + 4.55f), 180f, true, null, "Green", cloth));
+            NoNav(Prop("MoonBunk", new Vector3(x - 2.9f, 0.05f, z + 4.55f), 180f, true, null, "Green", cloth));
+            Prop("Lockers", new Vector3(x + 4.4f, 0.05f, z + 5.45f), 180f);
             Prop("Crate", new Vector3(x + 4.6f, 0.05f, z - 4.6f), 20);
             Prop("Crate", new Vector3(x + 4f, 0.05f, z - 5f), 60);
             Prop("Barrel", new Vector3(x - 5f, 0.05f, z - 5f), 0);

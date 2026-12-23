@@ -208,7 +208,7 @@ namespace Boscis
             Sign("DINER", V(X0 - 0.56f, H + 1.45f, 0), 270f, 1.6f, new Color(0.5f, 0.85f, 1f)); Deco("NeonLine", V(X0 - 0.84f, H + 0.16f, 0), V(0.06f, 0.08f, 17f), "NeonBlue");
             // Counter and stools
             Box("Counter", V(40f, 0, -5.6f), V(41f, 1.05f, 5.4f), "Red"); Box("CounterTop", V(39.8f, 1.05f, -5.7f), V(41.2f, 1.12f, 5.5f), "Metal");
-            for (int i = 0; i < 6; i++) { Round("Stool", V(39f, 0.38f, -4.8f + i * 1.9f), 0.26f, 0.64f, "Metal"); Round("StoolTop", V(39f, 0.74f, -4.8f + i * 1.9f), 0.32f, 0.12f, "Red"); if (i % 2 == 0) { Small(Make.Shape(PrimitiveType.Cylinder, Geo, "Cup", V(40.3f, 1.18f, -4.7f + i * 1.9f), V(0.14f, 0.06f, 0.14f), "White")); Small(Deco("Plate", V(40.35f, 1.13f, -4.3f + i * 1.9f), V(0.34f, 0.02f, 0.34f), "White")); } }
+            for (int i = 0; i < 6; i++) { { var st = Prop("BarStool", V(39f, 0.06f, -4.8f + i * 1.9f), 0, true, null, "Leather", new Color(0.78f, 0.1f, 0.1f)); st.transform.localScale = V(1.2f, 1.06f, 1.2f); NoNav(st); } if (i % 2 == 0) { Small(Make.Shape(PrimitiveType.Cylinder, Geo, "Cup", V(40.3f, 1.18f, -4.7f + i * 1.9f), V(0.14f, 0.06f, 0.14f), "White")); Small(Deco("Plate", V(40.35f, 1.13f, -4.3f + i * 1.9f), V(0.34f, 0.02f, 0.34f), "White")); } }
             // Booths
             foreach (float z in new[] { -6.2f, 6.2f }) for (int i = 0; i < 2; i++)
             {

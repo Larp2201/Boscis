@@ -374,9 +374,9 @@ namespace Boscis
             {
                 float t = (i + 0.5f) / 4f;
                 if ((i + n) % 3 == 0) continue;
-                Deco("Window", new Vector3(Mathf.Lerp(x0, x1, t), top - 2.4f, z0 + 0.06f), new Vector3(1.4f, 1.6f, 0.05f), "NightGlow");
-                Deco("Window", new Vector3(x1 - 0.06f, top - 2.4f, Mathf.Lerp(z0, z1, t)), new Vector3(0.05f, 1.6f, 1.4f), "NightGlow");
-                Deco("Window", new Vector3(x0 + 0.06f, top - 2.4f, Mathf.Lerp(z0, z1, t)), new Vector3(0.05f, 1.6f, 1.4f), "NightGlow");
+                Deco("Window", new Vector3(Mathf.Lerp(x0, x1, t), top - 2.4f, z0 + 0.06f), new Vector3(1.4f, 1.6f, 0.05f), "NightGlow"); Prop("NightWindow", new Vector3(Mathf.Lerp(x0, x1, t), top - 2.4f, z0 + 0.05f), 180f, false);
+                Deco("Window", new Vector3(x1 - 0.06f, top - 2.4f, Mathf.Lerp(z0, z1, t)), new Vector3(0.05f, 1.6f, 1.4f), "NightGlow"); Prop("NightWindow", new Vector3(x1 - 0.05f, top - 2.4f, Mathf.Lerp(z0, z1, t)), 90f, false);
+                Deco("Window", new Vector3(x0 + 0.06f, top - 2.4f, Mathf.Lerp(z0, z1, t)), new Vector3(0.05f, 1.6f, 1.4f), "NightGlow"); Prop("NightWindow", new Vector3(x0 + 0.05f, top - 2.4f, Mathf.Lerp(z0, z1, t)), 270f, false);
             }
         }
 
@@ -549,6 +549,8 @@ namespace Boscis
     /// <summary>The Banana Saloon: ten stools round a card table (the gun on it is in RouletteTable), two floors, and the street outside.</summary>
     public class SaloonMap : GameMap
     {
+        static readonly Color[] Drinks = { new Color(0.12f, 0.4f, 0.16f), new Color(0.8f, 0.36f, 0.08f), new Color(0.85f, 0.7f, 0.15f), new Color(0.12f, 0.25f, 0.6f), new Color(0.6f, 0.08f, 0.08f) };
+
         protected override void BuildGeometry()
         {
             Id = "saloon";
@@ -599,17 +601,17 @@ namespace Boscis
             for (int r = 0; r < 3; r++)
             {
                 Deco("Shelf", new Vector3(0, 1.3f + r * 0.75f, 11.65f), new Vector3(9f, 0.06f, 0.4f), "Wood");
-                for (int i = 0; i < 14; i++) Round("Bottle", new Vector3(-4f + i * 0.61f, 1.5f + r * 0.75f, 11.65f), 0.07f + (i % 3) * 0.015f, 0.34f, new[] { "Green", "Orange", "Banana", "Blue", "Red" }[(i * 3 + r) % 5], false);
+                for (int i = 0; i < 14; i++) Prop("Bottle", new Vector3(-4f + i * 0.61f, 1.335f + r * 0.75f, 11.65f), i * 50f, false, null, "Green", Drinks[(i * 3 + r) % Drinks.Length]).transform.localScale = Vector3.one * (1f + i % 3 * 0.12f);
             }
             Deco("Mirror", new Vector3(0, 5.2f, 7.86f), new Vector3(6.4f, 1.1f, 0.05f), "Gold");
             Sign("THE BANANA SALOON", new Vector3(0, 5.2f, 7.81f), 180f, 0.6f, new Color(0.35f, 0.12f, 0.05f));
-            for (int i = 0; i < 5; i++) Round("BarStool", new Vector3(-4 + i * 2f, 0.35f, 7.7f), 0.26f, 0.7f, "Leather");
+            for (int i = 0; i < 5; i++) NoNav(Prop("BarStool", new Vector3(-4 + i * 2f, 0, 7.7f), i * 40f));
             // Piano, tables, barrels
             Prop("Piano", V(-13.9f, 0, 4.6f), 90);
             foreach (var p in new[] { V(-7.6f, 0, -6.4f), V(7.6f, 0, -6.4f), V(-7.8f, 0, 3.4f), V(8f, 0, 3.6f), V(-12.6f, 0, -9.6f) })
             {
                 Prop("Table", p, p.x * 9f);
-                for (int i = 0; i < 3; i++) Round("Stool", p + Quaternion.Euler(0, i * 120f + p.z * 20f, 0) * V(0, 0.25f, 1.7f), 0.28f, 0.5f, "Leather");
+                for (int i = 0; i < 3; i++) { var st = Prop("Stool", p + Quaternion.Euler(0, i * 120f + p.z * 20f, 0) * V(0, 0, 1.7f), i * 50f); st.transform.localScale = V(0.8f, 1.5f, 0.8f); NoNav(st); }
                 Small(Deco("Cards", p + V(0.2f, 0.93f, 0.1f), V(0.1f, 0.01f, 0.14f), "White", 30f)); Small(Deco("Cards", p + V(-0.25f, 0.93f, 0.2f), V(0.1f, 0.01f, 0.14f), "Red", 75f));
             }
             Prop("Barrel", V(-14.2f, 0, 10.8f), 0); Prop("Barrel", V(-13.3f, 0, 11.2f), 0); Prop("Barrel", V(-13.8f, 0.88f, 11f), 0);
@@ -627,7 +629,8 @@ namespace Boscis
                 // As close to the table as a belly allows: the gun on it has to be in reach.
                 var q = Quaternion.Euler(0, (i + 0.5f) * 360f / NetSession.MaxPlayers, 0);
                 Vector3 p = q * new Vector3(0, 0, -1.98f);
-                Round("Stool", p + Vector3.up * 0.16f, 0.36f, 0.32f, "Leather", true, true);
+                Round("Stool", p + Vector3.up * 0.16f, 0.36f, 0.32f, "Leather", true, true).GetComponent<Renderer>().enabled = false;
+                Prop("Stool", p, i * 36f, false);
                 Seats.Add(new Pose(p + Vector3.up * 0.33f, q));
             }
             // Wagon-wheel lamp
