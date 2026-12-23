@@ -763,7 +763,8 @@ await part('vrplay', async () => {
   await p.shot('computer-typed');
   await hang();
   // The toys: a finger on the drums and on the marimba, a fist in the punch bag.
-  const tap = async (at) => { const r = await p.report(); await reach('right', r, [at[0], at[1] + 0.18, at[2] - 0.1]); await p.rest(400, 2); await reach('right', r, [at[0], at[1] + 0.02, at[2] - 0.1]); await p.rest(500, 2); const n = await p.report(); await reach('right', r, [at[0], at[1] + 0.18, at[2] - 0.1]); await p.rest(300, 2); return n; };
+  // A real hit goes on past the skin: your hand stops there by itself.
+  const tap = async (at) => { const r = await p.report(); await reach('right', r, [at[0], at[1] + 0.18, at[2] - 0.1]); await p.rest(400, 2); await reach('right', r, [at[0], at[1] - 0.06, at[2] - 0.1]); await p.rest(500, 2); const n = await p.report(); await reach('right', r, [at[0], at[1] + 0.18, at[2] - 0.1]); await p.rest(300, 2); return n; };
   await p.send('DevTeleport', '-8.5,0,4.05,0'); await p.rest(1500);
   let toy = await tap([-8.5, 0.498, 4.55]);
   check('a drum sounds when you hit it', toy.toy.startsWith('Bongos'), `${toy.toy} hand ${toy.right}`);

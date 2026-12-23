@@ -166,7 +166,9 @@ namespace Boscis
 
         // ---------------------------------------------------------------- every frame
 
-        void Update()
+        // Late: the rig has put your hands where they belong by then. In between they've moved along with your body,
+        // and with your other hand on the floor a clean hit looked like a slow slide that never counted.
+        void LateUpdate()
         {
             if (G == null || G.Player == null || G.Map == null) return;
             float dt = Mathf.Min(0.05f, Time.deltaTime);
@@ -251,7 +253,7 @@ namespace Boscis
         static bool Struck(Pad pad, Vector3 was, Vector3 now)
         {
             float top = pad.On.TransformPoint(pad.At).y + 0.04f;
-            if (was.y <= top || now.y > top || was.y - now.y < 0.002f) return false;
+            if (was.y <= top || now.y > top || was.y - now.y < 0.0005f) return false;
             Vector3 p = pad.On.InverseTransformPoint(Vector3.Lerp(was, now, (was.y - top) / (was.y - now.y))) - pad.At;
             return pad.Half.y > 0f ? Mathf.Abs(p.x) <= pad.Half.x && Mathf.Abs(p.z) <= pad.Half.y : p.x * p.x + p.z * p.z <= pad.Half.x * pad.Half.x;
         }
