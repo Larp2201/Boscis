@@ -120,7 +120,7 @@ jobs:
           if-no-files-found: error
 
   web:
-    name: Browser version (PC + Quest browser)
+    name: Browser version (Quest browser)
     if: ${{ !inputs.site_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -223,7 +223,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: # side by side, so it's over sooner
-        part: ["pc", "phone", "sandbox", "mine", "monsters", "vr", "vr:quest2", "vrplay", "vrbeasts:0", "vrbeasts:1", "vrroulette", "vrleap","vrpeople", "vrguns", "life", "online", "maps:0", "maps:1", "modes:0", "modes:1", "modes:2", "story"]
+        part: ["pc", "page", "sandbox", "mine", "monsters", "vr", "vr:quest2", "vrplay", "vrbeasts:0", "vrbeasts:1", "vrroulette", "vrleap","vrpeople", "vrguns", "life", "online", "maps:0", "maps:1", "modes:0", "modes:1", "modes:2", "story"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -240,7 +240,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
-      - name: Play it (PC, phone, VR, two players)
+      - name: Play it (keyboard, VR, two players)
         env:
           PRINT_SHOTS: "1"
         run: node tools/playtest/playtest.mjs site '${{ matrix.part }}'
@@ -291,8 +291,8 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.${{ github.run_number }}
-          name: Boscis v0.2.${{ github.run_number }}
+          tag_name: v0.5.${{ github.run_number }}
+          name: Boscis v0.5.${{ github.run_number }}
           body: |
             Boscis for Meta Quest 2 / 3.
 
@@ -302,7 +302,7 @@ jobs:
             3. Download **Boscis.apk** below and drag it onto SideQuest.
             4. On the Quest: Library > Unknown Sources > Boscis.
 
-            **Or play without installing:** https://larp2201.github.io/Boscis/ (Quest browser, PC or phone)
+            **Or play without installing:** https://larp2201.github.io/Boscis/ (open it in the Quest browser)
 
             By: Jay Mccue/Larpfx
           files: apk/*.apk

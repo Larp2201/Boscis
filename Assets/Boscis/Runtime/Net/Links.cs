@@ -345,7 +345,6 @@ namespace Boscis
         public const bool Here = true;
         /// <summary>Tell the page that the buttons may work now.</summary>
         public static void Ready() => BoscisReady();
-        /// <summary>Show or hide one of the phone buttons.</summary>
         public static void MicStart() => BoscisMicStart();
         public static void MicStop() => BoscisMicStop();
         public static int MicRead(float[] into) => BoscisMicRead(into, into.Length);

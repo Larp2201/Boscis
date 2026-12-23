@@ -2,7 +2,7 @@
 //   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrbeasts,vrroulette,vrpeople,vrguns,life,online,live, or a share like maps:0]
 // Pictures land in tools/.out/playtest. With PRINT_SHOTS=1 they're also printed into the log as text (IMG lines), so they
 // can be looked at from places that can only read the log: see tools/playtest/shots.py.
-import { chromium, devices } from 'playwright';
+import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,7 +87,7 @@ class Player {
     return this.report();
   }
   async open(button) {
-    await this.page.goto(url);
+    await this.page.goto(button === 'pc' ? url + '?test' : url); // the way in without a headset is only for this test
     await this.page.waitForFunction((b) => window.unityInstance && !document.getElementById(b).disabled, button, { timeout: 240000 });
     if (this.shotMenu) await this.shot('menu');
     // This machine is far too slow for AUTO, which would turn everything down; the pictures should show the real thing.
@@ -218,9 +218,11 @@ await part('pc', async () => {
     await p.send('DevTeleport', '0,0,9,0'); await p.rest(400);
   }
   // Pick a mode and a map on the big screen, no bots, START.
-  // Two switches say OFF: the nearest is the flashlights', the bots' is right above it.
+  // Several switches say OFF, all above each other: the bots' is right under the word BOTS.
   await p.send('DevTeleport', '7.7,0,13,0'); await p.rest(600); await p.send('DevFind', 'OFF');
-  const off = (await p.report()).found, above = off[1] + 0.98;
+  const off = (await p.report()).found;
+  await p.send('DevFind', 'BOTS');
+  const above = (await p.report()).found[1] - 0.23;
   let g = await click(off[0], above, off[2], `7.7,0,13,${Math.atan2(off[0] - 7.7, off[2] - 13) * 180 / Math.PI}`);
   check('the board switches bots off', (g.rules & 1) === 0, String(g.rules));
   await p.press('King of the Hill', '-2.6,0,11.6');
@@ -528,33 +530,21 @@ await part('life', async () => {
   await p.page.context().close();
 });
 
-await part('phone', async () => {
-  const ctx = await browser.newContext({ ...devices['Pixel 7 landscape'] });
-  const p = new Player(await ctx.newPage(), 'phone');
-  p.shotMenu = true;
-  await p.open('phone');
-  const cdp = await ctx.newCDPSession(p.page);
-  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
-  await p.send('DevTeleport', '-3,0,-9,0'); await wait(1000);
-  const a = await p.report();
-  const s = await p.page.locator('#stick').boundingBox(), cx = s.x + s.width / 2, cy = s.y + s.height / 2;
-  await touch('touchStart', [[cx, cy, 1]]); await touch('touchMove', [[cx, cy - 55, 1]]); await wait(2500);
-  await p.shot('walking');
-  await touch('touchEnd', []);
-  const b = await p.report();
-  check('the thumb stick walks', b.head[2] - a.head[2] > 1.5, `${a.head} -> ${b.head}`);
-  await touch('touchStart', [[500, 200, 2]]);
-  for (let i = 1; i <= 8; i++) await touch('touchMove', [[500 + i * 20, 200, 2]]);
-  await touch('touchEnd', []); await wait(700);
-  const c = await p.report();
-  check('dragging looks around', dist(b.aim, c.aim) > 0.3, `${b.aim} -> ${c.aim}`);
-  const j = await p.page.locator('.jump').boundingBox();
-  await touch('touchStart', [[j.x + 30, j.y + 30, 3]]); await wait(250);
-  let top = -9;
-  for (let i = 0; i < 40 && top - c.head[1] < 0.2; i++) { top = Math.max(top, (await p.report()).head[1]); await wait(100); } // slow machine: give it a few frames
-  await touch('touchEnd', []);
-  check('JUMP jumps', top - c.head[1] > 0.15, `${c.head[1]} -> ${top}`);
-  await ctx.close();
+// What somebody without a headset sees: the page itself, and no way in.
+await part('page', async () => {
+  for (const [tag, size] of [['wide', { width: 1280, height: 720 }], ['phone', { width: 400, height: 800 }]]) {
+    const ctx = await browser.newContext({ viewport: size }), page = await ctx.newPage(), p = new Player(page, 'page-' + tag);
+    await page.goto(url);
+    await wait(1500); await p.shot('loading');
+    await page.waitForFunction(() => /Play in VR/.test(document.getElementById('vr').textContent), null, { timeout: 240000 });
+    const s = await page.evaluate(() => ({ vr: document.getElementById('vr').disabled, pc: document.getElementById('pc').offsetWidth, text: document.getElementById('note').textContent, wide: document.documentElement.scrollWidth <= innerWidth,
+      out: [...document.querySelectorAll('.glass')].filter((e) => e.offsetWidth).some((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || r.top < 0; }) }));
+    check(`the page says you need a headset (${tag})`, s.vr && /Quest/.test(s.text), JSON.stringify(s));
+    check(`there's no other way in (${tag})`, s.pc === 0);
+    check(`everything on the page fits (${tag})`, s.wide && !s.out, JSON.stringify(s));
+    await wait(1200); await p.shot('ready');
+    await ctx.close();
+  }
 });
 
 /** Puts a pretend headset on. window.hand(which, x, y, z, quaternion) moves a controller; the headset starts at 1.5 m. */

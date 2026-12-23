@@ -232,7 +232,6 @@ namespace Boscis
 
         void Update()
         {
-            Controls.NewFrame(InVR ? null : Camera);
             bool vr = XRInputs.VRActive;
             if (vr != InVR) SwitchMode(vr);
             Condition();
@@ -284,6 +283,25 @@ namespace Boscis
             Mover.Snap();
         }
 
+        float _holding = -1f;
+        /// <summary>The Hollow: a short press screams, holding the button folds you back up into Bun-Bun.</summary>
+        void Shift(bool held)
+        {
+            if (held && _holding < 0f) _holding = 0f;
+            else if (held && _holding < 90f)
+            {
+                _holding += Time.deltaTime;
+                if (_holding < 0.9f) return;
+                _holding = 99f;
+                if (!Stunned) Game.Instance.Do(new NetAct { Kind = ActKind.Perk, A = 1, Q = Num.N(AimRay.direction) });
+            }
+            else if (!held)
+            {
+                if (_holding >= 0f && _holding < 90f && !Stunned) Game.Instance.Do(new NetAct { Kind = ActKind.Perk, Q = Num.N(AimRay.direction) });
+                _holding = -1f;
+            }
+        }
+
         void Abilities()
         {
             Ability.Tick(Time.deltaTime);
@@ -291,7 +309,10 @@ namespace Boscis
             _wasIron = Using(Core.Ability.IronBoscis);
             Avatar.Effects.Show(Doing);
             Suit();
-            bool press = InVR ? _abilityButton.Pressed(XRInputs.Primary(XRNode.RightHand)) : Controls.Ability && !Tools.MenuOpen;
+            bool held = InVR ? XRInputs.Primary(XRNode.RightHand) : Controls.AbilityHeld && !Tools.MenuOpen;
+            bool press = InVR ? _abilityButton.Pressed(held) : Controls.Ability && !Tools.MenuOpen;
+            if (AsMonster == MonsterKind.Hollow && Game.Instance.Playing.HasValue && !Dead) { Shift(held); return; }
+            _holding = -1f;
             if (!press || Dead) return;
             if (AsMonster.HasValue && Game.Instance.Playing.HasValue)
             {

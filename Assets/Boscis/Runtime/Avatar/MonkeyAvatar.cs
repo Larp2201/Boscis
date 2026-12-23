@@ -660,32 +660,33 @@ namespace Boscis
             if (a.Fingers != null) a.Fingers.Set(fingers);
             // A monster's arms start where its own shoulders are, and are as thick as they should be.
             float size = _body != null ? Mathf.Max(1f, _body.Size) : 1f, thick = _body != null ? _body.Thick : 1f;
+            float k = Mathf.Max(0.001f, Mathf.Abs(Body.lossyScale.x)); // a small one, in a menu, has short arms
             Vector3 s = Body.TransformPoint(shoulderLocal * size);
             Vector3 w = palm - rot * Vector3.forward * WristBack * Mathf.Abs(a.Hand.lossyScale.y);
             Vector3 d = w - s;
-            float dist = Mathf.Max(0.02f, d.magnitude);
+            float dist = Mathf.Max(0.02f * k, d.magnitude);
             // Long monkey arms: they bend at the elbow when the hand is close and stretch when it's far.
             // Only part of the spare length goes into the bend, or the elbows would stick out like chicken wings.
-            float half = Mathf.Max(Mathf.Lerp(dist, ArmLength * size, 0.55f), dist * 1.015f) * 0.5f;
+            float half = Mathf.Max(Mathf.Lerp(dist, ArmLength * size * k, 0.55f), dist * 1.015f) * 0.5f;
             float bend = Mathf.Sqrt(Mathf.Max(0f, half * half - dist * dist * 0.25f));
             Vector3 dir = d / dist;
             Vector3 pole = Body.TransformDirection(new Vector3(a.Left ? -0.45f : 0.45f, -0.8f, -0.4f));
             pole = Vector3.ProjectOnPlane(pole, dir);
             pole = pole.sqrMagnitude > 1e-5f ? pole.normalized : Vector3.down;
             Vector3 elbow = (s + w) * 0.5f + pole * bend;
-            Bone(a.Upper, s, elbow, 0.105f * thick);
-            Bone(a.Lower, elbow, w, 0.088f * thick);
-            if (a.ArmSpot != null) { a.ArmSpot.transform.SetPositionAndRotation((s + w) * 0.25f + elbow * 0.5f, Quaternion.LookRotation(dir)); a.ArmCap.height = dist * 0.9f; a.HandSpot.transform.position = palm; }
+            Bone(a.Upper, s, elbow, 0.105f * thick, k);
+            Bone(a.Lower, elbow, w, 0.088f * thick, k);
+            if (a.ArmSpot != null) { a.ArmSpot.transform.SetPositionAndRotation((s + w) * 0.25f + elbow * 0.5f, Quaternion.LookRotation(dir)); a.ArmCap.height = dist * 0.9f / k; a.HandSpot.transform.position = palm; }
         }
 
-        static void Bone(Transform t, Vector3 from, Vector3 to, float thick)
+        static void Bone(Transform t, Vector3 from, Vector3 to, float thick, float scale)
         {
             Vector3 d = to - from;
-            float len = Mathf.Max(0.01f, d.magnitude);
+            float len = Mathf.Max(0.01f * scale, d.magnitude);
             t.position = from;
             t.rotation = Quaternion.LookRotation(d / len, Mathf.Abs(d.y / len) > 0.98f ? Vector3.forward : Vector3.up);
-            // World thickness, whatever the avatar's own scale is.
-            t.localScale = new Vector3(thick, thick, len + 0.015f);
+            // The points are in the world, the size is the avatar's own.
+            t.localScale = new Vector3(thick, thick, len / scale + 0.015f);
         }
 
         void Update()

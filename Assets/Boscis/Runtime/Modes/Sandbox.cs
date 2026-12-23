@@ -40,7 +40,7 @@ namespace Boscis
         {
             a.Give(WeaponId.None, true); // abilities work here too
             a.Teleport(Map.Spawn.position + new Vector3(Random.Range(-1.5f, 1.5f), 0, 0), 0f);
-            a.Hud("SANDBOX\n" + "Menu: Tab (PC), Y (VR), ITEMS (phone).\nThings, monsters, tools and guns!", 5f);
+            a.Hud("SANDBOX\n" + "Menu: Y on your left hand.\nThings, monsters, tools and guns!", 5f);
         }
 
         public override void Request(Actor who, NetAct a)
@@ -48,7 +48,7 @@ namespace Boscis
             if (a.Kind == ActKind.Spawn) Spawn(who, (SpawnItem)a.A, Num.U(a.P), a.F);
             else if (a.Kind == ActKind.Tool && a.A == (int)SandTool.BeMonster) Become(who, Core.Monsters.Clamp(a.B));
             else if (a.Kind == ActKind.Tool) Tool(who, (SandTool)a.A, NetThing.Get(a.B), Num.U(a.P));
-            else if (a.Kind == ActKind.Perk && Perks.IsMonster(who)) UsePerk(who, (MonsterKind)(who.Look - 1), Num.U(a.Q));
+            else if (a.Kind == ActKind.Perk && Perks.IsMonster(who)) UsePerk(who, (MonsterKind)(who.Look - 1), Num.U(a.Q), a.A == 1);
         }
 
         void Spawn(Actor who, SpawnItem item, Vector3 at, float yaw)
@@ -72,7 +72,8 @@ namespace Boscis
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 0, P = Num.N(at) });
         }
 
-        protected override void Hatch(Actor who) { Burst(who); Become(who, MonsterKind.Hollow); }
+        protected override void Hatch(Actor who) { Burst(who); Become(who, MonsterKind.Hollow); who.Hud("THE HOLLOW IS OUT!\nHold the ability button to be a bunny again", 3.5f); }
+        protected override bool FoldUp(Actor who) { Burst(who); Become(who, MonsterKind.BunBun); who.PerkAt = Time.time + 1.5f; return true; }
 
         void Touched(MonsterBot m, Actor a)
         {

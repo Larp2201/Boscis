@@ -48,6 +48,7 @@ namespace Boscis
         public static bool Grab => (MouseIn && Keys.MouseDown(1)) || Key(KeyCode.F);
         public static bool GrabHeld => (MouseIn && Keys.MouseHeld(1)) || KeyHeld(KeyCode.F);
         public static bool Ability => Key(KeyCode.Q);
+        public static bool AbilityHeld => KeyHeld(KeyCode.Q);
         public static bool Menu => Key(KeyCode.Tab);
         public static bool NextTool => Key(KeyCode.R);
         public static bool RipSelf => Key(KeyCode.X);

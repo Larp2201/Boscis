@@ -360,8 +360,6 @@ namespace Boscis
                 if (Controls.Menu && SpawnGunAllowed) { DrawSpawnGun(); _spawner.ToggleMenu(); }
             }
 
-            Ray tap;
-            if (!vr && Controls.Tap(out tap) && PressButton(tap, 6f)) return;
             if (_rig.Driving && Current == ToolKind.Hands || _rig.Stunned) return;
             bool held = vr ? XRInputs.Trigger(Node) > 0.55f : Controls.UseHeld;
             bool use = vr ? _use.Pressed(held) : Controls.Use;
@@ -537,7 +535,7 @@ namespace Boscis
             if (on) { _dot.position = hit.point; _dot.localScale = Vector3.one * (0.018f + hit.distance * 0.007f); }
         }
 
-        /// <summary>PC: click/E on a board button you're looking at. Phone: tap it.</summary>
+        /// <summary>PC: click/E on a board button you're looking at.</summary>
         bool PressButton(Ray ray, float range)
         {
             RaycastHit hit;

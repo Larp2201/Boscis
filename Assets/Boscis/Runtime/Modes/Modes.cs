@@ -139,7 +139,17 @@ namespace Boscis
             _bun = null;
             Burst(_hunter);
             Become(MonsterKind.Hollow);
-            _hunter.Hud("THE HOLLOW IS OUT!", 2f);
+            _hunter.Hud("THE HOLLOW IS OUT!\nHold the ability button to be a bunny again", 3.5f);
+        }
+
+        protected override bool FoldUp(Actor who)
+        {
+            if (_kind != MonsterKind.Hollow) return false;
+            Burst(_hunter);
+            Become(MonsterKind.BunBun);
+            _hunter.PerkAt = Time.time + 4f;
+            _hunter.Hud("Just a bunny. Nobody's scared of a bunny.", 2.5f);
+            return true;
         }
 
         static bool Sees(Actor a, Actor b)
@@ -150,7 +160,7 @@ namespace Boscis
 
         public override void Request(Actor who, NetAct a)
         {
-            if (a.Kind == ActKind.Perk && who == _hunter && Playing) UsePerk(who, _kind, Num.U(a.Q));
+            if (a.Kind == ActKind.Perk && who == _hunter && Playing) UsePerk(who, _kind, Num.U(a.Q), a.A == 1);
         }
 
         protected override void OnKill(Actor by, Actor target)

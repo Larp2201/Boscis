@@ -78,3 +78,5 @@ Larp, while it was being built: "do everything in this one update, we have like 
 - Pictures of what Bun-Bun and the Mimic look like transformed.
 - Bun-Bun: a way to turn back into a bunny.
 - Website menu: black background, half see-through liquid glass buttons, the glitching proboscis head from the loading screen big behind them. Preview as an artifact.
+- Sandbox: a vote (DESTRUCTION on/off) so buildings can be blown up. A shot knocks a chunk out of a wall; blowing up a house brings it down in chunks: not square, not too big. Must run on a Quest 2 without big frame drops (cap the loose chunks, only rebuild the wall that was hit). Planes never damage buildings (my call, told Larp).
+  Plan: a hit box is cut into uneven convex cells around the hit (small near it, big far away); cells in the blast fly off as chunks, the rest becomes one mesh; its triangles are blanked out in the melted map piece (Stills). What has nothing under it any more falls too.

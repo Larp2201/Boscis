@@ -31,7 +31,7 @@ namespace Boscis.EditorTools
         const string SettingsFolder = "Assets/Boscis/Settings";
         const string MaterialFolder = "Assets/Boscis/Resources/Materials";
         const string AppId = "com.larpfx.boscis";
-        const string WebTemplate = "Boscis"; // Assets/WebGLTemplates/Boscis: our own page (VR / PC / phone)
+        const string WebTemplate = "Boscis"; // Assets/WebGLTemplates/Boscis: our own page
 
         [MenuItem("Boscis/Build Quest APK")]
         public static void BuildQuest() => Build(BuildTarget.Android, BuildTargetGroup.Android, "build/Android/Boscis.apk");
@@ -87,7 +87,10 @@ namespace Boscis.EditorTools
             PlayerSettings.companyName = "Larpfx";
             PlayerSettings.productName = "Boscis";
             string run = BuildNumber();
-            PlayerSettings.bundleVersion = "0.2." + run;
+            PlayerSettings.bundleVersion = "0.5." + run;
+            // No Unity logo: the game shows its own head while it loads (Loading.cs).
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.colorSpace = ColorSpace.Linear;
             QualitySettings.vSyncCount = 0;
             QualitySettings.shadows = UnityEngine.ShadowQuality.HardOnly;
@@ -361,8 +364,19 @@ namespace Boscis.EditorTools
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith("Assets/Boscis/Resources/Textures")) return;
             var importer = (TextureImporter)assetImporter;
+            if (assetPath.StartsWith("Assets/Boscis/Resources/Loading"))
+            {
+                // Fat pixels stay fat pixels.
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Point;
+                importer.mipmapEnabled = false;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.alphaIsTransparency = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                return;
+            }
+            if (!assetPath.StartsWith("Assets/Boscis/Resources/Textures")) return;
             importer.wrapMode = TextureWrapMode.Repeat;
             importer.filterMode = FilterMode.Trilinear;
             importer.anisoLevel = 4;

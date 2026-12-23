@@ -14,8 +14,6 @@ var BoscisLib = {
   // The first frame is done: the page may let people in now.
   BoscisReady: function () { window.boscisReady = true; document.dispatchEvent(new CustomEvent('boscisReady')); },
 
-  BoscisPadButton: function (id, on) { var b = document.getElementById(UTF8ToString(id)); if (b) b.hidden = !on; },
-
   // ---- multiplayer: one web socket to the matchmaker, and a direct WebRTC line to every player (see Wires.cs)
   $BosPut: function (kind, id, data) {
     if (typeof data === 'string') data = new TextEncoder().encode(data);

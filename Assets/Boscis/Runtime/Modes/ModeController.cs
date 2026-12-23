@@ -310,18 +310,21 @@ namespace Boscis
         }
 
         /// <summary>The ability button of somebody who's a monster.</summary>
-        protected void UsePerk(Actor who, MonsterKind kind, Vector3 aim)
+        protected void UsePerk(Actor who, MonsterKind kind, Vector3 aim, bool held = false)
         {
             if (!who.Alive) return;
             var info = Core.Monsters.Get(kind);
             if (kind == MonsterKind.Statue) { who.Hud("You're faster while nobody looks at you", 1.5f); return; }
             if (Time.time < who.PerkAt) { who.Hud($"{info.Perk} ready in {Mathf.CeilToInt(who.PerkAt - Time.time)}s", 1f); return; }
             if (kind == MonsterKind.BunBun) { Hatch(who); return; }
+            if (held && kind == MonsterKind.Hollow && FoldUp(who)) return;
             if (Perks.Use(this, Perks.User.Of(who), kind, aim)) who.PerkAt = Time.time + info.PerkWait;
         }
 
         /// <summary>Bun-Bun's perk: something else comes out.</summary>
         protected virtual void Hatch(Actor who) { }
+        /// <summary>The Hollow becomes a harmless little bunny again. False: not in this mode.</summary>
+        protected virtual bool FoldUp(Actor who) => false;
         protected void Burst(Actor who)
         {
             G.Emit(new NetAct { Kind = ActKind.Fx, A = 3, P = Num.N(who.Body) });

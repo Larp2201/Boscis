@@ -89,14 +89,18 @@ namespace Boscis
             _hud.gameObject.layer = _objective.gameObject.layer = Layers.HudOnly;
             Make.AlwaysOnTop(_hud);
             Make.AlwaysOnTop(_objective);
-            GoHub();
-            ShowHud("Welcome to Boscis!\n" + (Player.InVR ? "Push the ground with your hands to move." : "Click to play. WASD + mouse. Esc frees the mouse."), 6f);
-            StartCoroutine(SayReady());
+            StartCoroutine(Begin());
         }
 
         /// <summary>The web page keeps its buttons off until the first picture is on screen: before that nothing here (or in WebXR) can take orders.</summary>
-        System.Collections.IEnumerator SayReady()
+        System.Collections.IEnumerator Begin()
         {
+            // The browser has its own page with the head while it loads; the headset gets it here, before the lab is built.
+            float show = Page.Here ? 0.1f : 1.5f;
+            Loading.Show(Player.Camera.transform, show, true);
+            for (float t = 0f; t < show; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f)) yield return null;
+            GoHub();
+            ShowHud("Welcome to Boscis!\nPush the ground with your hands to move.", 6f);
             yield return null;
             yield return null;
             Debug.Log("[Boscis] ready");
@@ -175,6 +179,7 @@ namespace Boscis
             Net.WorldChanged();
             View = ModeView.Create(info);
             if (info.Map == "hub") HubBoards.Build(Map);
+            Loading.Show(Player.Camera.transform, 0.45f, false); // while the new map settles
             Debug.Log($"[Boscis] world {info.Map} mode {info.Mode}");
         }
 
@@ -451,7 +456,7 @@ namespace Boscis
             }
             _leaveAsk -= Time.deltaTime;
 
-            // Back to the hub: H on PC, the button on phones, hold X for a second and a half in VR
+            // Back to the hub: hold X for a second and a half in VR
             // (with the rest of that hand open: X also closes a finger, and a fist shouldn't send you home).
             bool hub = !Player.InVR && Controls.Hub;
             if (Player.InVR && XRInputs.Primary(XRNode.LeftHand) && XRInputs.Grip(XRNode.LeftHand) < 0.3f && XRInputs.Trigger(XRNode.LeftHand) < 0.3f)
@@ -474,10 +479,6 @@ namespace Boscis
             else if (World.Map != "hub") GoHub();
             else Respawn();
         }
-
-        // ------------------------------------------------------------ from the web page
-
-        /// <summary>"phone" or "pc": which kind of screen the page decided this is.</summary>
 
         // ------------------------------------------------------------ testing helpers
         // Only reachable from the browser's developer console, e.g.
