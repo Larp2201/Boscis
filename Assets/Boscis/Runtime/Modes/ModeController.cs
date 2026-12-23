@@ -758,6 +758,24 @@ namespace Boscis
             gnash.Cares = a => a.Body.z < -32f && !a.IsBot;
         }
 
+        NetThing _ball;
+        float _ballCheck;
+
+        /// <summary>The ball by the hoop. Gone down the mine or into the shop for good? Then there's another one.</summary>
+        void Ball(float dt)
+        {
+            _ballCheck -= dt;
+            if (_ballCheck > 0f) return;
+            _ballCheck = 5f;
+            Vector3 home = new Vector3(11.6f, 0.05f, 6.9f);
+            if (_ball != null && (_ball.HeldBy >= 0 || _ball.transform.position.y > -2f && (_ball.transform.position - home).sqrMagnitude < 22f * 22f)) return;
+            if (_ball != null) Object.Destroy(_ball.gameObject);
+            var go = Props.Build(SpawnItem.Ball, home, 0f);
+            go.transform.SetParent(GameMap.Loose, true);
+            _ball = NetThing.Host(go, NetThing.Prop, (ushort)SpawnItem.Ball);
+            _ball.Body = go.GetComponent<Rigidbody>();
+        }
+
         void Caught(MonsterBot gnash, Actor who)
         {
             Scare(who, MonsterKind.Gnash);
@@ -780,6 +798,7 @@ namespace Boscis
         protected override void Tick(float dt)
         {
             if (World.Map != "hub") return;
+            Ball(dt);
             if (!G.Net.Public)
             {
                 if (_wait < 0f) return;

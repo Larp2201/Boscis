@@ -15,8 +15,12 @@ namespace Boscis
         static readonly Dictionary<string, Mesh> Shells = new Dictionary<string, Mesh>();
         static Mesh _egg;
 
-        /// <summary>You go straight through leaves.</summary>
-        static bool Leafy(MeshFilter f) => f.name.StartsWith("Leaf") || f.name.StartsWith("Jungle") || f.sharedMesh.name.StartsWith("Leaf") || f.sharedMesh.name.StartsWith("Jungle");
+        /// <summary>You go straight through leaves and water.</summary>
+        static bool Leafy(MeshFilter f)
+        {
+            string a = f.name, b = f.sharedMesh.name;
+            return a.StartsWith("Leaf") || a.StartsWith("Jungle") || a.StartsWith("Water") || b.StartsWith("Leaf") || b.StartsWith("Jungle") || b.StartsWith("Water");
+        }
 
         /// <summary>The whole model as one shape, for something that stays where it is. Null when there's nothing solid about it.</summary>
         public static Mesh Shell(string model, Transform holder)

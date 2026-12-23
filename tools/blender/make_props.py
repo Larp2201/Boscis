@@ -823,27 +823,27 @@ def Robo():
 
 def Rat():
     """Runs towards -Y; 30 cm with its tail."""
-    reset(); b = fuse([ball((0, .02, .045), (.040, .075, .040)), ball((0, -.045, .043), (.030, .045, .029)), ball((0, -.092, .036), (.016, .028, .016))] + [ball((s * .024, y, .016), (.012, .022, .016)) for s in (1, -1) for y in (-.05, .05)], "Rat_Body", .008, 4, 700)
-    ears = [ball((s * .022, -.052, .074), (.014, .006, .016), sub=2) for s in (1, -1)]; tail = [tube([(0, .085, .035), (.01, .14, .018), (-.012, .20, .010), (.008, .26, .008)], [.008, .006, .004, .002], 6)]
+    reset(); b = fuse([ball((0, .02, .045), (.040, .075, .040)), ball((0, -.045, .043), (.030, .045, .029)), ball((0, -.092, .036), (.016, .028, .016))] + [ball((s * .024, y, .016), (.012, .022, .016)) for s in (1, -1) for y in (-.05, .05)], "Rat_Body", .008, 4, 260)
+    ears = [ball((s * .022, -.052, .074), (.014, .006, .016), sub=1) for s in (1, -1)]; tail = [tube([(0, .085, .035), (.01, .14, .018), (-.012, .20, .010), (.008, .26, .008)], [.008, .006, .004, .002], 4)]
     done("Rat", [b, join(ears + tail + [ball((0, -.121, .037), .006, sub=1)], "Nose_Bits"), join([ball((s * .015, -.088, .048), .0055, sub=1) for s in (1, -1)], "Eye_Eyes")], {"Rat_Body": speck(.25, 40)}, ao=.4, dist=.05, sharp=False)
 
 def Bird():
     """Flies towards -Y; 30 cm long. World/Critters.cs flaps the wings (hinge at x = .035) and gives it its colours."""
-    reset(); b = fuse([ball((0, .0, 0), (.048, .092, .046)), ball((0, -.072, .040), (.031, .034, .032)), ball((0, -.045, .022), (.033, .040, .036)), ball((0, .085, .004), (.026, .045, .018))], "White_Body", .008, 4, 420)
-    tail = [box((s * .016, .150, .006), (.030, .085, .006), (0, 0, s * -9), .002) for s in (-1, 0, 1)]
+    reset(); b = fuse([ball((0, .0, 0), (.048, .092, .046)), ball((0, -.072, .040), (.031, .034, .032)), ball((0, -.045, .022), (.033, .040, .036)), ball((0, .085, .004), (.026, .045, .018))], "White_Body", .008, 4, 210)
+    tail = [box((s * .016, .150, .006), (.030, .085, .006), (0, 0, s * -9), 0) for s in (-1, 0, 1)]
     def wing(s):
         pts = [(s * .035, -.045), (s * .125, -.062), (s * .215, -.030), (s * .285, .030), (s * .225, .032), (s * .185, .046), (s * .120, .058), (s * .035, .052)]
         me = bpy.data.meshes.new("w"); n = len(pts); zs = [.018, .020, .014, .006, .008, .009, .012, .016]
         v = [(x, y, z + .004) for (x, y), z in zip(pts, zs)] + [(x, y, z - .003) for (x, y), z in zip(pts, zs)]; me.from_pydata(v, [], [tuple(range(n)) if s < 0 else tuple(range(n))[::-1], tuple(range(n, 2 * n))[::-1] if s < 0 else tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
         me.validate(); o = bpy.data.objects.new("w", me); bpy.context.collection.objects.link(o); _only(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT'); return o
     wl, wr = join([wing(1)], "White_WingA"), join([wing(-1)], "White_WingB")
-    done("Bird", [join([b] + tail, "White_Body"), wl, wr, join([cone((0, -.100, .036), (0, -.128, .030), .010, .001, 8)] + [tube([(s * .016, .01, -.035), (s * .018, .012, -.075), (s * .018, -.010, -.077)], [.004, .003, .003], 5) for s in (1, -1)], "Orange_Beak"), join([ball((s * .0255, -.084, .049), .0065, sub=1) for s in (1, -1)], "Black_Eyes")], ao=.3, dist=.05, sharp=False)
+    done("Bird", [join([b] + tail, "White_Body"), wl, wr, join([cone((0, -.100, .036), (0, -.128, .030), .010, .001, 5)] + [tube([(s * .016, .01, -.035), (s * .018, .012, -.075), (s * .018, -.010, -.077)], [.004, .003, .003], 3) for s in (1, -1)], "Orange_Beak"), join([ball((s * .0255, -.084, .049), .0065, sub=1) for s in (1, -1)], "Black_Eyes")], ao=.3, dist=.05, sharp=False)
 
 def Fish():
     """Swims towards -Y; 16 cm. The tail (hinge at y = .055) is waved by World/Critters.cs."""
-    reset(); b = fuse([ball((0, -.012, 0), (.019, .062, .038)), ball((0, .04, 0), (.009, .03, .017))], "White_Body", .006, 4, 300)
-    fin = [box((0, .0, .041), (.004, .05, .020), (18, 0, 0), .001), box((0, .015, -.036), (.004, .026, .014), (-20, 0, 0), .001)] + [box((s * .022, -.012, -.010), (.022, .018, .003), (0, s * 35, 0), .001) for s in (1, -1)]
-    done("Fish", [join([b] + fin, "White_Body"), join([box((0, .080, .013), (.004, .042, .022), (28, 0, 0), .001), box((0, .080, -.013), (.004, .042, .022), (-28, 0, 0), .001)], "White_Tail"), join([ball((s * .0155, -.048, .008), .0062, sub=1) for s in (1, -1)], "Black_Eyes")], ao=.3, dist=.03, sharp=False)
+    reset(); b = fuse([ball((0, -.012, 0), (.019, .062, .038)), ball((0, .04, 0), (.009, .03, .017))], "White_Body", .006, 4, 130)
+    fin = [box((0, .0, .041), (.004, .05, .020), (18, 0, 0), 0), box((0, .015, -.036), (.004, .026, .014), (-20, 0, 0), 0)] + [box((s * .022, -.012, -.010), (.022, .018, .003), (0, s * 35, 0), 0) for s in (1, -1)]
+    done("Fish", [join([b] + fin, "White_Body"), join([box((0, .078, .011), (.003, .050, .020), (28, 0, 0), 0), box((0, .078, -.011), (.0022, .050, .020), (-28, 0, 0), 0)], "White_Tail"), join([ball((s * .0155, -.048, .008), .0062, sub=1) for s in (1, -1)], "Black_Eyes")], ao=.3, dist=.03, sharp=False)
 
 ALL = [v for k, v in list(globals().items()) if callable(v) and k[0].isupper() and getattr(v, "__module__", "") == "__main__" and k not in ("BananaShape",)]
 if __name__ == "__main__":

@@ -353,10 +353,19 @@ namespace Boscis
         }
         static ParticleSystem _fire, _water;
 
+        static ParticleSystem Wet() => _water != null ? _water : (_water = MakeSystem("Glass", 1.2f, 2f, 5f, Drops(), true, 1.4f));
+
+        /// <summary>One drop of water on its way.</summary>
+        public static void Water(Vector3 from, Vector3 way, float seconds)
+        {
+            var e = new ParticleSystem.EmitParams { position = from, velocity = way, startSize = Random.Range(0.02f, 0.05f), startLifetime = seconds };
+            Wet().Emit(e, 1);
+        }
+
         /// <summary>Something fell in the water.</summary>
         public static void Splash(Vector3 pos)
         {
-            var ps = _water != null ? _water : (_water = MakeSystem("Glass", 1.2f, 2f, 5f, Drops(), true, 1.4f));
+            var ps = Wet();
             ps.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(Vector3.up));
             ps.Emit(45);
         }

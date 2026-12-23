@@ -176,10 +176,10 @@ namespace Boscis
                     break;
                 }
                 case Gesture.Drum:
-                    s.Head.y += Mathf.Abs(Mathf.Sin(t * 7f)) * 0.02f;
+                    s.Head.y += 0.08f + Mathf.Abs(Mathf.Sin(t * 7f)) * 0.02f;
                     s.Look = Quaternion.Euler(12f + Mathf.Sin(t * 14f) * 6f, Mathf.Sin(t * 3.5f) * 10f, 0);
-                    s.Left = new Vector3(-0.15f, 0.36f + Mathf.Max(0f, Mathf.Sin(t * 14f)) * 0.2f, 0.37f);
-                    s.Right = new Vector3(0.15f, 0.36f + Mathf.Max(0f, -Mathf.Sin(t * 14f)) * 0.2f, 0.37f);
+                    s.Left = new Vector3(-0.15f, 0.46f + Mathf.Max(0f, Mathf.Sin(t * 14f)) * 0.2f, 0.37f);
+                    s.Right = new Vector3(0.15f, 0.46f + Mathf.Max(0f, -Mathf.Sin(t * 14f)) * 0.2f, 0.37f);
                     s.LeftRot = s.RightRot = Quaternion.Euler(8f, 0, 0);
                     s.LeftCurl = s.RightCurl = Curl.Open;
                     break;

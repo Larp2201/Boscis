@@ -109,12 +109,17 @@ namespace Boscis
             Prop("Bench", new Vector3(-6.4f, 0, -8.6f), 90, true);
             Prop("Bench", new Vector3(6.4f, 0, -11f), -90, true);
 
-            // Things to climb: it's a monkey facility.
-            Box("TestBlockA", new Vector3(6.2f, 0, 4.2f), new Vector3(8.6f, 1.1f, 6.6f), "HullDark");
-            Box("TestBlockB", new Vector3(6.9f, 1.1f, 4.9f), new Vector3(8.3f, 2.4f, 6.3f), "Hull");
-            Box("TestBlockC", new Vector3(-8.6f, 0, 5.4f), new Vector3(-6.8f, 1.6f, 7.2f), "HullDark");
-            Pipe(new Vector3(-7.7f, 2.9f, 6.3f), new Vector3(7.6f, 2.9f, 5.6f), 0.09f, "Yellow");
-            foreach (float x in new[] { -7.7f, 7.6f }) Pipe(new Vector3(x, 0, x < 0 ? 6.3f : 5.6f), new Vector3(x, 2.9f, x < 0 ? 6.3f : 5.6f), 0.09f, "HullDark");
+            // Things to climb: it's a monkey facility. A tree that grew too big for its pot, and a tightrope from it to the reactor.
+            Round("Planter", new Vector3(Tree.x, 0.14f, Tree.z), 1.35f, 0.3f, "Planter");
+            Round("Soil", new Vector3(Tree.x, 0.27f, Tree.z), 1.24f, 0.08f, "Dirt", false);
+            Solid("PlayTree", Tree + Vector3.up * 0.2f, 0f, 1f);
+            Pipe(new Vector3(7.3f, 3.35f, 5.2f), new Vector3(3.95f, 3.3f, 2.7f), 0.045f, "Rope");
+            Pipe(new Vector3(3.95f, 3.3f, 2.7f), new Vector3(0.95f, 3.95f, 0.45f), 0.045f, "Rope");
+            // Drums, a punch bag, a hoop (Hub/Toys.cs makes them do something).
+            Solid("Marimba", Keys, 90f, Small8);
+            Solid("Bongos", Drums, 90f, Small8);
+            Solid("PunchStand", Bag, 150f, 1f);
+            Hoop();
 
             Spawn = new Pose(new Vector3(0, 0, 6.2f), Quaternion.identity);
             RunnerSpawns.AddRange(new[] { new Vector3(-5, 0, 2.5f), new Vector3(5.5f, 0, 2), new Vector3(-8.5f, 0, -9), new Vector3(9, 0, -7), new Vector3(4f, 0, 9), new Vector3(-4, 0, -15) });
@@ -194,11 +199,71 @@ namespace Boscis
             Prop("Banana", new Vector3(-11.75f, 0.41f, -2.4f), 30f, false);
             Prop("Fern", new Vector3(-14.9f, 0, 1.9f), 0f, false);
             Prop("Fern", new Vector3(-14.9f, 0, -6.6f), 60f, false);
-            // The window: hills outside, behind thick glass.
-            Deco("WindowSky", new Vector3(-15.83f, 3.1f, -2.5f), new Vector3(0.05f, 2.3f, 6.2f), "Window");
-            for (int i = 0; i < 5; i++) Deco("Hills", new Vector3(-15.8f, 2.1f + i % 2 * 0.12f, -5.1f + i * 1.3f), new Vector3(0.05f, 0.5f + i % 3 * 0.18f, 1.45f), i % 2 == 0 ? "Jungle" : "Leaf");
-            foreach (float z in new[] { -5.65f, -2.5f, 0.65f }) Deco("WindowBar", new Vector3(-15.74f, 3.1f, z), new Vector3(0.14f, 2.5f, 0.14f), "HullDark");
-            foreach (float y in new[] { 1.9f, 4.3f }) Deco("WindowBar", new Vector3(-15.74f, y, -2.5f), new Vector3(0.14f, 0.14f, 6.5f), "HullDark");
+            FishTank();
+            // What the locals do all day.
+            var lazy = new[] { Gesture.Sit, Gesture.Sit, Gesture.Eat, Gesture.Nose, Gesture.Scratch, Gesture.Sleep };
+            foreach (float s in new[] { -1.2f, 0.9f }) Seat(new Vector3(-14.7f, 0, -2.5f), 90f, s, lazy);
+            foreach (float s in new[] { -0.8f, 0.8f }) { Seat(new Vector3(-11.6f, 0, -5.9f), 0f, s, lazy); Seat(new Vector3(-11.6f, 0, 0.9f), 180f, s, lazy); }
+            Spot(new Vector3(-9.9f, 0, -2.7f), new Vector3(-11.4f, 0, -2.7f), Gesture.Dance, Gesture.Dance, Gesture.Clap);
+            Spot(new Vector3(-13.9f, 0, 7.6f), new Vector3(-16f, 0, 7.8f), Gesture.Dance, Gesture.ChestBeat, Gesture.Nose, Gesture.Scratch, Gesture.Wave);
+            Spot(new Vector3(-9.2f, 0, -13.6f), new Vector3(-9.2f, 0, -15f), Gesture.Reach, Gesture.Scratch, Gesture.Nose);
+            Spot(new Vector3(9.2f, 0, -13.6f), new Vector3(9.2f, 0, -15f), Gesture.Reach, Gesture.Scratch, Gesture.Eat);
+            // Right behind the drums: they hop up to exactly there.
+            foreach (var at in new[] { Keys, Drums })
+                Pastimes.Add(new Pastime { Stand = at + new Vector3(0.95f, 0, 0), Seat = at + new Vector3(0.38f, 0, 0), Face = at + Vector3.left, Does = new[] { Gesture.Drum } });
+        }
+
+        void Seat(Vector3 sofa, float yaw, float along, Gesture[] does)
+        {
+            var q = Quaternion.Euler(0, yaw, 0);
+            Pastimes.Add(new Pastime { Stand = sofa + q * new Vector3(along, 0, 0.95f), Seat = sofa + q * new Vector3(along, 0.39f, 0.12f), Face = sofa + q * new Vector3(along * 0.5f, 0, 4f), Does = does });
+        }
+
+        void Spot(Vector3 at, Vector3 face, params Gesture[] does) => Pastimes.Add(new Pastime { Stand = at, Face = face, Does = does });
+
+        static readonly Vector3 Tree = new Vector3(7.4f, 0, 5.4f), Keys = new Vector3(-8.6f, 0, 6.9f), Drums = new Vector3(-8.5f, 0, 4.7f), Bag = new Vector3(-13.2f, 0, 13.4f), Rim = new Vector3(14.6f, 2.35f, 6.6f);
+        const float Small8 = 0.8f;
+        static readonly Bounds Water = new Bounds(new Vector3(-15.46f, 2.2f, -2.5f), new Vector3(0.62f, 1.8f, 5.7f));
+
+        /// <summary>A fish tank as long as the wall, over the sofa.</summary>
+        void FishTank()
+        {
+            Vector3 lo = Water.min, hi = Water.max;
+            Deco("TankBack", new Vector3(lo.x - 0.01f, Water.center.y, Water.center.z), new Vector3(0.03f, Water.size.y, Water.size.z), "TankBack");
+            Box("TankBase", new Vector3(-16f, lo.y - 0.16f, lo.z - 0.06f), new Vector3(hi.x + 0.05f, lo.y, hi.z + 0.06f), "HullDark", false);
+            Box("TankLid", new Vector3(-16f, hi.y, lo.z - 0.06f), new Vector3(hi.x + 0.05f, hi.y + 0.2f, hi.z + 0.06f), "HullDark", false);
+            foreach (float z in new[] { lo.z, hi.z }) Box("TankEnd", new Vector3(-16f, lo.y, z - 0.05f), new Vector3(hi.x + 0.03f, hi.y, z + 0.05f), "HullDark", false);
+            NoNav(Box("TankGlass", new Vector3(hi.x - 0.02f, lo.y, lo.z), new Vector3(hi.x + 0.01f, hi.y, hi.z), "Glass"));
+            Deco("TankSand", new Vector3(Water.center.x, lo.y + 0.05f, Water.center.z), new Vector3(Water.size.x - 0.04f, 0.1f, Water.size.z - 0.1f), "Sand");
+            Deco("TankLight", new Vector3(Water.center.x, hi.y - 0.02f, Water.center.z), new Vector3(0.12f, 0.03f, Water.size.z - 0.5f), "Light");
+            for (int i = 0; i < 6; i++)
+            {
+                float z = lo.z + 0.45f + i * 0.95f;
+                if (i % 3 != 1) Prop("Fern", new Vector3(-15.55f, lo.y + 0.08f, z), i * 70f, false).transform.localScale = new Vector3(0.38f, 0.75f + i % 2 * 0.4f, 0.38f);
+                else Prop("Boulder", new Vector3(-15.5f, lo.y + 0.06f, z), i * 50f, false).transform.localScale = Vector3.one * 0.3f;
+            }
+            Lamp(new Vector3(-14.7f, 2.4f, -2.5f), new Color(0.35f, 0.8f, 1f), 5.5f, 0.9f);
+        }
+
+        /// <summary>A bit bigger than a real one, for a ball that's half as big as you. The net is only to look at: the ball goes through.</summary>
+        void Hoop()
+        {
+            const float size = 1.35f;
+            Prop("Hoop", Rim, -90f, false).transform.localScale = Vector3.one * size;
+            var ring = new GameObject("Rim");
+            ring.transform.SetParent(transform, false);
+            ring.transform.localPosition = Rim;
+            for (int i = 0; i < 14; i++)
+            {
+                var part = new GameObject("RimPart");
+                part.transform.SetParent(ring.transform, false);
+                part.transform.localRotation = Quaternion.Euler(0, i * 360f / 14f, 0);
+                part.transform.localPosition = part.transform.localRotation * Vector3.forward * 0.225f * size;
+                part.AddComponent<BoxCollider>().size = new Vector3(0.14f, 0.035f, 0.035f);
+            }
+            NoNav(ring);
+            Barrier(Rim + new Vector3(0.4f * size, -0.21f * size, -0.9f * size), Rim + new Vector3(0.44f * size, 0.85f * size, 0.9f * size));
+            Barrier(Rim + new Vector3(0.22f * size, -0.02f, -0.06f * size), Rim + new Vector3(0.42f * size, 0.02f, 0.06f * size));
         }
 
         void Sofa(Vector3 at, float yaw, float wide)
@@ -480,6 +545,21 @@ namespace Boscis
 
         public override bool InCave(Vector3 at) => at.z < -24.6f;
 
-        protected override void AfterBuild() => Dynamic.gameObject.AddComponent<Mine>().Init(this);
+        protected override void AfterBuild()
+        {
+            Dynamic.gameObject.AddComponent<Mine>().Init(this);
+            var toys = Toys.Create(Dynamic);
+            toys.Marimba(Keys, 90f, Small8);
+            toys.Bongos(Drums, 90f, Small8);
+            var turn = Quaternion.Euler(0, 150f, 0);
+            toys.Bag(Bag + Vector3.up * 2.05f, Bag + turn * new Vector3(0, 2.75f, -0.1f), 150f);
+            toys.Tyre(Tree + new Vector3(0.96f, 3.12f, 1.62f), 25f);
+            toys.Hoop(Rim, Rim + new Vector3(0.53f, 1.42f, 0), -90f);
+            toys.Radio(new Vector3(-11.4f, 0.4f, -2.75f), 70f);
+            toys.Robo(new Vector3(-3f, 0, -8f));
+            toys.Bubbles(Water);
+            var swim = new Bounds(Water.center + Vector3.up * 0.05f, Water.size - new Vector3(0.3f, 0.45f, 0.7f));
+            Life.Fishes(swim, "#FF7A1A", "#FFD23A", "#4FB3FF");
+        }
     }
 }

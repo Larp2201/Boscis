@@ -137,6 +137,8 @@ namespace Boscis
             { "Deck", new Entry("#9A6A3C", texture: "deck", tile: 2f, smooth: 0.15f) },
             { "ShipHull", new Entry("#5B3A22", texture: "planks", tile: 2.4f, smooth: 0.15f) },
             { "Sail", new Entry("#EFE6CF", texture: "carpet", tile: 0.7f, smooth: 0.02f) },
+            { "TankBack", new Entry("#1C6E9C", Kind.Unlit) },
+            { "Planter", new Entry("#A9532F", smooth: 0.15f) },
             { "Rope", new Entry("#B99A62", texture: "carpet", tile: 0.3f, smooth: 0.02f) },
             { "Tarmac", new Entry("#33363F", texture: "tarmac", tile: 4f, smooth: 0.2f) },
             { "NightWall", new Entry("#3B4258", texture: "nightbrick", tile: 2f) },

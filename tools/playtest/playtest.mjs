@@ -400,13 +400,13 @@ await part('monsters', async () => {
 await part('maps', async () => {
   const p = await getPc();
   const views = {
-    school: ['', '0,0,-20,0', '0,0,4,0'], parkinglot: ['', '30,0.1,0,60', '14,0,-24,140', '-47.6,0.1,-1.6,250'], backrooms: ['', ''], town: ['', '0,0,-12,30'],
+    school: ['', '0,0,-20,0', '0,0,4,0'], parkinglot: ['', '30,0.1,0,60', '14,0,-24,140', '-47.6,0.1,-1.6,250'], backrooms: ['', ''], town: ['', '-6,0.1,-12.6,30', '-20,0,-18,0', '-7.4,0,28,180', '7.4,0.1,33.5,215', '-32,0.1,-7,30'],
     mineshaft: ['', '-31,5,-5,90', '29,0,1,270'], mall: ['', '-20,0,0,90', '30,4.5,6,250'], moonbase: ['14,0,-22,320', ''], treehouse: ['', '17,6.4,3,300'],
     rooftops: ['', '-20,3,-20,40'], pirateship: ['', '20,0.6,-9,300', '70,0.7,2,0', '-25,6.3,-8,60'], chessboard: ['', '-14,0,-14,45'], saloon: ['', '4,0,-5,320', '0,0,-34,0'],
   };
   const photos = {
     school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['-20,3.4,-20,40', 4]],
-    pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['0,0,-12,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]],
+    pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['-6,0.1,-12.6,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]],
   };
   for (const [map, at] of share('maps', 2)(Object.entries(views))) {
     await p.send('DevMap', map);
@@ -479,6 +479,38 @@ await part('story', async () => {
   await p.until('back to the hub', (x) => x.map === 'hub');
 });
 if (pc) { await pc.page.context().close(); pc = null; }
+
+// Is there life in it? What the bots do with nobody around, the toys in the hall, the animals on the maps.
+await part('life', async () => {
+  const p = await getPc();
+  await p.rest(1500);
+  for (const [n, at] of [['tree', '2.5,0,2,57'], ['drums', '-4.6,0,5.6,272'], ['bag', '-10.8,0,9.6,327'], ['tank', '-9.2,0,-2.5,270'], ['hoop', '9.4,0,8.4,105'], ['lounge', '-6.4,0,-6.4,300'], ['hall', '-1.5,0,-13,10'], ['robo', '-3,0,-10,0']]) {
+    await p.send('DevTeleport', at); await p.rest(1200); await p.shot('life-' + n);
+  }
+  // Give them a minute: they have to find something to do by themselves, not only run around.
+  await p.send('DevTeleport', '-4,0,-2.5,285');
+  const acts = new Set(); let sat = false;
+  for (let i = 0; i < 90 && (acts.size < 4 || !sat); i++) {
+    for (const [act, at] of (await p.report()).locals) { if (act !== 'None') acts.add(act); if (at[1] > 0.3 && at[1] < 0.5 && at[0] < -10) sat = true; }
+    await wait(700); if (i % 30 === 29) await p.shot('life-locals' + i);
+  }
+  check('the locals find something to do', acts.size >= 3, [...acts].join(' '));
+  check('somebody sits on a sofa', sat, [...acts].join(' '));
+  await p.shot('life-locals');
+  // A ball through the hoop.
+  await p.send('DevTeleport', '14.5,0.1,6.6,90'); await p.rest(300);
+  let r = await p.report();
+  check('there is a ball by the hoop', r.things >= 5, `${r.things} things`);
+  for (const [map, views] of [['town', ['', '-6,0.1,-12.6,30']], ['treehouse', ['', '17,6.4,3,300']], ['rooftops', ['', '-20,3,-20,40']], ['pirateship', ['', '20,0.6,-9,300']], ['mall', ['']], ['parkinglot', ['']], ['mineshaft', ['']], ['saloon', ['']], ['school', ['']], ['chessboard', ['']]]) {
+    await p.send('DevMap', map); await p.until(map + ' loads', (x) => x.map === map); await p.rest(1500);
+    for (const at of views) {
+      if (at) { await p.send('DevTeleport', at); await p.rest(1200); }
+      await p.send('DevLook', at ? -14 : 6); await p.rest(400);
+      await p.shot(`life-${map}${at ? '-2' : ''}`);
+    }
+  }
+  await p.page.context().close();
+});
 
 await part('phone', async () => {
   const ctx = await browser.newContext({ ...devices['Pixel 7 landscape'] });
@@ -685,6 +717,21 @@ await part('vrplay', async () => {
   check('you can type on the computer with your finger', mixed[2] === 9, `${start} -> ${mixed}`);
   await p.shot('computer-typed');
   await hang();
+  // The toys: a finger on the drums and on the marimba, a fist in the punch bag.
+  const tap = async (at) => { const r = await p.report(); await reach('right', r, [at[0], at[1] + 0.18, at[2] - 0.1]); await p.rest(400, 2); await reach('right', r, [at[0], at[1] + 0.02, at[2] - 0.1]); await p.rest(500, 2); const n = await p.report(); await reach('right', r, [at[0], at[1] + 0.18, at[2] - 0.1]); await p.rest(300, 2); return n; };
+  await p.send('DevTeleport', '-8.5,0,4.05,0'); await p.rest(1500);
+  let toy = await tap([-8.5, 0.498, 4.55]);
+  check('a drum sounds when you hit it', toy.toy.startsWith('Bongos'), `${toy.toy} hand ${toy.right}`);
+  await p.shot('toy-drums');
+  await p.send('DevTeleport', '-8.6,0,6.05,0'); await p.rest(1500);
+  toy = await tap([-8.6, 0.512, 6.58]);
+  check('a marimba bar sounds when you hit it', toy.toy.startsWith('Marimba'), `${toy.toy} hand ${toy.right}`);
+  await p.shot('toy-marimba');
+  await p.send('DevTeleport', '-13.2,0,12.55,0'); await p.rest(1500);
+  { const r = await p.report(); await reach('right', r, [-13.2, 0.95, 12.95]); await p.rest(500, 2); await reach('right', r, [-13.2, 0.95, 13.4]); await p.rest(600, 2); toy = await p.report(); }
+  check('the punch bag feels your fist', toy.toy === 'PunchBag', `${toy.toy} hand ${toy.right}`);
+  await p.shot('toy-bag');
+  await hang();
   // A monster that stands still. Take it apart with your hands.
   await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1200);
   await p.send('DevSafe', 1);
@@ -823,14 +870,15 @@ await part('vrpeople', async () => {
     await p.send('DevTeleport', '0.1,0,16.35,180'); await p.rest(900); await p.shot(`hole-${name}-back`);
     await p.send('DevTeleport', '0,0,14,0'); await p.rest(500);
   }
-  await p.send('DevBot', '0.1,0,34,180'); await p.send('DevGun', 4); await p.rest(900);
+  // Twenty metres of free plaza: past the ramps, the rail and the fountain.
+  await p.send('DevTeleport', '7,0.1,-12,0'); await p.send('DevBot', '7.1,0.1,8,180'); await p.send('DevGun', 4); await p.rest(1100);
   m = await p.report(); await p.shot('scope-down');
   check('the scope is off while you hold the gun down', !m.scope);
   // The eyepiece eight centimetres in front of the right eye.
   await put('right', [m.head[0] + 0.032, m.head[1] - 0.10, m.head[2] + 0.13]); await p.rest(1200);
   m = await p.report(); await p.shot('scope');
   check('bring it to your eye and the scope is on', m.scope, `head ${m.head} right ${m.right}`);
-  await p.send('DevBot', `${m.right[0]},0,34,180`); await p.rest(900); await p.shot('scope-target');
+  await p.send('DevBot', `${m.right[0]},0.1,8,180`); await p.rest(900); await p.shot('scope-target');
   await fire(); await p.rest(600);
   m = await p.report(); await p.shot('scope-shot');
   check('what is in the cross gets hit', m.holes > 0, `${m.holes} holes, bot at ${m.botAt}`);

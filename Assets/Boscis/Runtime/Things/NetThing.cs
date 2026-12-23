@@ -232,14 +232,20 @@ namespace Boscis
 
         void Animate()
         {
-            if (Limp) { Floppy(); return; }
+            if (Limp) { if (_habits != null) _habits.Drop(); Floppy(); return; }
             _swings = false;
             bool armed = (Anim & Mood.Armed) != 0 && Avatar.Has(BodyPart.RightHand);
             ShowGun(armed ? ((int)(Anim & (Mood.Weapon1 | Mood.Weapon2 | Mood.Weapon4)) >> 4) : 0);
             if (_acting == null) _acting = new Acting(Id);
             _acting.Animate(Avatar, transform, Speed, (Anim & Mood.Angry) != 0, armed, Act);
+            if (Kind != Runner) return;
+            if (_habits == null) _habits = new Habits(Avatar, transform);
+            // In a round they keep their mouths shut, except to show off: you'd hear where everybody is.
+            bool playing = Game.Instance.Playing.HasValue && Game.Instance.Playing != GameMode.Sandbox;
+            _habits.Tick(Speed > 0.4f ? Gesture.None : Act, armed || playing && Act != Gesture.Cheer && Act != Gesture.Wave || Act == Gesture.Scared);
         }
 
+        Habits _habits;
         Vector3 _swingL, _swingR, _speedL, _speedR;
         bool _swings;
 

@@ -1,0 +1,419 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+using Boscis.Core;
+
+namespace Boscis
+{
+    /// <summary>
+    /// Things in the hall to mess around with: a marimba and bongos, a punch bag, a tyre on a rope, a hoop, a radio, and a little
+    /// robot that cleans the floor. They answer to every hand in the room, yours, other people's and the bots', on each machine by itself
+    /// (only the ball is a real thing that's the same for everybody: FreeRoam puts it there).
+    /// </summary>
+    public sealed class Toys : MonoBehaviour
+    {
+        /// <summary>Somebody's hand: where it was a moment ago, where it is, and for your own the fingertip.</summary>
+        struct Paw { public int Id; public bool Left, Bot; public Vector3 Was, At, WasTip, Tip, V; }
+        struct Seen { public Vector3 At, Tip; public int Frame; }
+
+        sealed class Pad
+        {
+            public Transform On;
+            public Vector3 At;                   // the middle of its top, in the space of On
+            public Vector2 Half;                 // how far it goes; round when y is 0
+            public System.Func<AudioClip> Clip;
+            public float Pitch = 1f, Volume = 1f, Flash, Rest;
+            public Transform Glow;
+        }
+
+        sealed class Swinger
+        {
+            public Transform Hang;
+            public float Length, Radius, Drag, Mass, Yaw;
+            public Vector2 Lean, Speed;          // radians, along x and z
+            public System.Action<Paw, float> Hit;
+            public float Rest;
+        }
+
+        static Game G => Game.Instance;
+        /// <summary>What was touched last (the playtest looks at this).</summary>
+        public static string Last = "";
+        readonly List<Paw> _paws = new List<Paw>();
+        readonly Dictionary<int, Seen> _seen = new Dictionary<int, Seen>();
+        readonly List<Pad> _pads = new List<Pad>();
+        readonly List<Swinger> _swings = new List<Swinger>();
+        static readonly int[] Scale = { 0, 2, 4, 7, 9, 12, 14, 16 }; // C D E G A C D E: whatever you hit, it sounds all right
+
+        /// <summary>Fills the hall. Fixed things (the tree, stands, tables) are the map's own.</summary>
+        public static Toys Create(Transform parent)
+        {
+            var go = new GameObject("Toys");
+            go.transform.SetParent(parent, false);
+            return go.AddComponent<Toys>();
+        }
+
+        // ---------------------------------------------------------------- putting them there
+
+        /// <summary>The bars of a marimba that stands here.</summary>
+        public void Marimba(Vector3 at, float yaw, float scale)
+        {
+            var on = Spot("Marimba", at, yaw, scale);
+            for (int k = 0; k < 8; k++)
+            {
+                float x = -(k - 3.5f) * 0.115f, length = 0.46f - k * 0.026f;
+                _pads.Add(new Pad { On = on, At = new Vector3(x, 0.64f, 0), Half = new Vector2(0.055f, length * 0.5f), Clip = () => Sfx.Marimba, Pitch = Mathf.Pow(2f, Scale[k] / 12f), Volume = 0.75f,
+                    Glow = Lit(on, PrimitiveType.Cube, new Vector3(x, 0.642f, 0), new Vector3(0.09f, 0.004f, length * 0.96f)) });
+            }
+        }
+
+        public void Bongos(Vector3 at, float yaw, float scale)
+        {
+            var on = Spot("Bongos", at, yaw, scale);
+            _pads.Add(new Pad { On = on, At = new Vector3(0.185f, 0.622f, 0), Half = new Vector2(0.16f, 0), Clip = () => Sfx.BongoLow, Glow = Lit(on, PrimitiveType.Cylinder, new Vector3(0.185f, 0.624f, 0), new Vector3(0.27f, 0.002f, 0.27f)) });
+            _pads.Add(new Pad { On = on, At = new Vector3(-0.165f, 0.622f, 0), Half = new Vector2(0.135f, 0), Clip = () => Sfx.BongoHigh, Glow = Lit(on, PrimitiveType.Cylinder, new Vector3(-0.165f, 0.624f, 0), new Vector3(0.22f, 0.002f, 0.22f)) });
+        }
+
+        /// <summary>A bag to punch. How hard is on the sign: the last one, and the best one yet.</summary>
+        public void Bag(Vector3 hook, Vector3 sign, float signYaw)
+        {
+            var hang = Hang("PunchBag", hook, 0f);
+            var said = Make.Text(transform, "", sign, 0.34f, new Color(1f, 0.75f, 0.2f));
+            var top = Make.Text(transform, "", sign + Vector3.down * 0.26f, 0.13f, new Color(1f, 0.9f, 0.7f));
+            said.transform.localRotation = top.transform.localRotation = Quaternion.Euler(0, signYaw + 180f, 0);
+            int best = 0;
+            _swings.Add(new Swinger { Hang = hang, Length = 1.0f, Radius = 0.185f, Drag = 0.9f, Mass = 1.5f, Hit = (p, speed) =>
+            {
+                Sfx.Play(speed > 4.5f ? Sfx.Slam : Sfx.Hit, p.At, Mathf.Clamp(speed / 5f, 0.4f, 1f));
+                int score = Mathf.RoundToInt(Mathf.Min(speed * 13f, 999f));
+                if (score > best) best = score;
+                said.text = score.ToString();
+                top.text = "BEST " + best;
+            } });
+        }
+
+        public void Tyre(Vector3 hook, float yaw)
+        {
+            _swings.Add(new Swinger { Hang = Hang("TyreSwing", hook, yaw), Length = 2.05f, Radius = 0.4f, Drag = 0.22f, Mass = 1.2f, Yaw = yaw, Hit = (p, speed) => Sfx.Play(Sfx.Creak, hook, 0.35f) });
+        }
+
+        Transform _radio;
+        AudioSource _tune;
+        float _slap;
+        public void Radio(Vector3 at, float yaw)
+        {
+            _radio = Spot("Radio", at, yaw, 1f);
+            Make.Model("Radio", _radio);
+            Relayer(_radio.gameObject);
+            _tune = Sfx.Looped(_radio.gameObject, Sfx.Radio, 0.16f, false);
+            _tune.minDistance = 1.2f;
+            _tune.maxDistance = 11f;
+            _tune.rolloffMode = AudioRolloffMode.Linear;
+        }
+
+        Transform _robo;
+        Vector3 _roboGoal;
+        float _roboThink, _roboSpin, _roboHello;
+        public void Robo(Vector3 at)
+        {
+            _robo = Spot("Robo", at, 0f, 1f);
+            _roboGoal = at;
+            Make.Model("Robo", _robo);
+            Relayer(_robo.gameObject);
+        }
+
+        Vector3 _rim;
+        bool _hoop;
+        int _points;
+        TextMesh _score;
+        readonly Dictionary<int, float> _ballWas = new Dictionary<int, float>();
+        /// <summary>The middle of the rim, and where the count is.</summary>
+        public void Hoop(Vector3 rim, Vector3 sign, float signYaw)
+        {
+            _rim = rim;
+            _hoop = true;
+            _score = Make.Text(transform, "0", sign, 0.4f, new Color(1f, 0.55f, 0.15f));
+            _score.transform.localRotation = Quaternion.Euler(0, signYaw + 180f, 0);
+        }
+
+        Transform Spot(string name, Vector3 at, float yaw, float scale)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(transform, false);
+            t.localPosition = at;
+            t.localRotation = Quaternion.Euler(0, yaw, 0);
+            t.localScale = Vector3.one * scale;
+            return t;
+        }
+
+        Transform Hang(string model, Vector3 hook, float yaw)
+        {
+            var t = Spot(model, hook, yaw, 1f);
+            Make.Model(model, t);
+            Relayer(t.gameObject);
+            return t;
+        }
+
+        static void Relayer(GameObject go) => Layers.SetRecursive(go, Layers.Actor);
+
+        /// <summary>The bit that lights up when you hit it.</summary>
+        static Transform Lit(Transform on, PrimitiveType shape, Vector3 at, Vector3 size)
+        {
+            var go = Make.Shape(shape, on, "Lit", at, size, "Glow");
+            go.layer = Layers.Actor;
+            go.SetActive(false);
+            return go.transform;
+        }
+
+        // ---------------------------------------------------------------- every frame
+
+        void Update()
+        {
+            if (G == null || G.Player == null || G.Map == null) return;
+            float dt = Mathf.Min(0.05f, Time.deltaTime);
+            // Nobody in the hall? (You're in the mine.)
+            Vector3 me = G.Player.HeadPosition;
+            bool here = me.z > -26f;
+            if (_tune != null) { float loud = here && _on ? 0.16f : 0f; _tune.volume = Mathf.MoveTowards(_tune.volume, loud, dt * 0.5f); }
+            if (!here) return;
+            Look(Mathf.Max(Time.deltaTime, 1e-4f));
+            foreach (var p in _pads) Play(p, dt);
+            foreach (var s in _swings) Swing(s, dt);
+            if (_radio != null) Listen(dt);
+            if (_robo != null) Clean(me, dt);
+            if (_hoop) Watch();
+            if (_bubbles != null) Rise();
+        }
+
+        /// <summary>Every hand in the room.</summary>
+        void Look(float dt)
+        {
+            _paws.Clear();
+            var rig = G.Player;
+            if (!rig.Dead)
+            {
+                See(G.MyId, true, false, rig.LeftHandVisual, PokeButton.Tip(rig.LeftHandVisual, rig.LeftFist), dt);
+                See(G.MyId, false, false, rig.RightHandVisual, PokeButton.Tip(rig.RightHandVisual, rig.RightFist), dt);
+            }
+            foreach (var r in G.Net.Remotes) if (r != null && r.Avatar != null) Both(r.Id, false, r.Avatar, dt);
+            foreach (var t in NetThing.All.Values) if (t != null && t.Kind == NetThing.Runner && t.Avatar != null && !t.Limp) Both(t.Id, true, t.Avatar, dt);
+        }
+
+        void Both(int id, bool bot, MonkeyAvatar a, float dt)
+        {
+            if (a.Arms == 0) return;
+            See(id, true, bot, a.LeftHand, a.LeftHand.position + a.LeftHand.forward * 0.08f, dt);
+            See(id, false, bot, a.RightHand, a.RightHand.position + a.RightHand.forward * 0.08f, dt);
+        }
+
+        void See(int id, bool left, bool bot, Transform hand, Vector3 tip, float dt)
+        {
+            if (hand == null) return;
+            int key = id * 2 + (left ? 0 : 1);
+            Seen was;
+            Vector3 at = hand.position;
+            bool known = _seen.TryGetValue(key, out was) && Time.frameCount - was.Frame < 4 && (was.At - at).sqrMagnitude < 1f;
+            _seen[key] = new Seen { At = at, Tip = tip, Frame = Time.frameCount };
+            if (!known) return;
+            _paws.Add(new Paw { Id = id, Left = left, Bot = bot, Was = was.At, At = at, WasTip = was.Tip, Tip = tip, V = (at - was.At) / dt });
+        }
+
+        void Feel(Paw p, float strength) { if (p.Id == G.MyId) XRInputs.Buzz(p.Left ? UnityEngine.XR.XRNode.LeftHand : UnityEngine.XR.XRNode.RightHand, Mathf.Clamp01(strength), 0.05f); }
+
+        void Play(Pad pad, float dt)
+        {
+            pad.Rest -= dt;
+            if (pad.Flash > 0f)
+            {
+                pad.Flash -= dt * 5f;
+                if (pad.Flash <= 0f) pad.Glow.gameObject.SetActive(false);
+            }
+            if (pad.Rest > 0f) return;
+            foreach (var p in _paws)
+            {
+                if ((p.At - pad.On.position).sqrMagnitude > 2.2f) continue;
+                if (!Struck(pad, p.WasTip, p.Tip) && !Struck(pad, p.Was, p.At)) continue;
+                var on = pad;
+                // A bot hits about the same spot every time. It means well: give it a tune.
+                if (p.Bot && pad.Half.y > 0f) { on = _pads[Random.Range(0, 8)]; if (on.Rest > 0f || on.Half.y <= 0f) on = pad; }
+                on.Rest = 0.07f;
+                pad.Rest = Mathf.Max(pad.Rest, 0.07f);
+                float hard = Mathf.Clamp(-p.V.y / 2.2f, 0.35f, 1f);
+                Sfx.Note(on.Clip(), on.On.TransformPoint(on.At), on.Volume * hard * (p.Bot ? 0.45f : 1f), on.Pitch);
+                on.Flash = 1f;
+                on.Glow.gameObject.SetActive(true);
+                Feel(p, 0.25f + hard * 0.5f);
+                if (!p.Bot) Last = on.On.name + " " + on.Pitch.ToString("0.00");
+                return;
+            }
+        }
+
+        /// <summary>From above to on it, in this frame. A hand stops two centimetres over whatever it lies on.</summary>
+        static bool Struck(Pad pad, Vector3 was, Vector3 now)
+        {
+            float top = pad.On.TransformPoint(pad.At).y + 0.04f;
+            if (was.y <= top || now.y > top || was.y - now.y < 0.002f) return false;
+            Vector3 p = pad.On.InverseTransformPoint(Vector3.Lerp(was, now, (was.y - top) / (was.y - now.y))) - pad.At;
+            return pad.Half.y > 0f ? Mathf.Abs(p.x) <= pad.Half.x && Mathf.Abs(p.z) <= pad.Half.y : p.x * p.x + p.z * p.z <= pad.Half.x * pad.Half.x;
+        }
+
+        void Swing(Swinger s, float dt)
+        {
+            s.Rest -= dt;
+            Vector3 hook = s.Hang.position, down = s.Hang.rotation * Vector3.down;
+            foreach (var p in _paws)
+            {
+                Vector3 d = p.At - hook;
+                float along = Vector3.Dot(d, down);
+                if (along < s.Length - 0.62f || along > s.Length + 0.62f) continue;
+                Vector3 off = d - down * along;
+                off.y = 0;
+                float r = s.Radius + 0.05f, dist = off.magnitude;
+                if (dist > r || dist < 0.001f) continue;
+                Vector3 away = -off / dist;
+                float speed = Vector3.Dot(p.V, away);
+                // It gives way to your hand, and takes some of its speed along.
+                float push = (r - dist) / along;
+                s.Lean += new Vector2(away.x, away.z) * push;
+                float have = Vector2.Dot(s.Speed, new Vector2(away.x, away.z)) * along, more = Mathf.Max(0f, speed - have) / (along * s.Mass);
+                s.Speed += new Vector2(away.x, away.z) * more;
+                if (s.Rest > 0f || speed - have < 1.1f) continue;
+                s.Rest = 0.22f;
+                s.Hit(p, speed - have);
+                if (!p.Bot) Last = s.Hang.name;
+                Feel(p, speed / 5f);
+            }
+            s.Lean = Vector2.ClampMagnitude(s.Lean, 1.05f);
+            s.Speed -= s.Lean * (9.81f / s.Length) * dt;
+            s.Speed *= Mathf.Exp(-s.Drag * dt);
+            s.Speed = Vector2.ClampMagnitude(s.Speed, 7f);
+            s.Lean += s.Speed * dt;
+            if (s.Lean.sqrMagnitude < 1e-7f && s.Speed.sqrMagnitude < 1e-6f) return;
+            Vector3 way = new Vector3(Mathf.Sin(s.Lean.x), 0, Mathf.Sin(s.Lean.y));
+            way.y = -Mathf.Sqrt(Mathf.Max(0.05f, 1f - way.x * way.x - way.z * way.z));
+            s.Hang.rotation = Quaternion.FromToRotation(Vector3.down, way) * Quaternion.Euler(0, s.Yaw, 0);
+        }
+
+        // ---------------------------------------------------------------- the radio
+
+        bool _on = true;
+        void Listen(float dt)
+        {
+            _slap -= dt;
+            float beat = Time.time * 108f / 60f % 1f, bump = _on ? Mathf.Exp(-beat * 6f) * 0.05f : 0f;
+            _radio.localScale = new Vector3(1f + bump * 0.5f, 1f + bump, 1f + bump * 0.5f);
+            if (_slap > 0f) return;
+            foreach (var p in _paws)
+            {
+                if (p.Bot || (p.At - _radio.position - Vector3.up * 0.12f).sqrMagnitude > 0.05f || p.V.sqrMagnitude < 0.5f) continue;
+                _slap = 0.9f;
+                _on = !_on;
+                Sfx.Play(Sfx.Click, _radio.position, 0.8f);
+                Last = _on ? "Radio on" : "Radio off";
+                Feel(p, 0.6f);
+                return;
+            }
+        }
+
+        // ---------------------------------------------------------------- the robot
+
+        /// <summary>Straight lines over the floor. Come close and it stops to look up at you; slap it and it gets dizzy.</summary>
+        void Clean(Vector3 me, float dt)
+        {
+            Vector3 at = _robo.position, to = _roboGoal - at, you = me - at;
+            to.y = you.y = 0;
+            _roboHello -= dt;
+            if (_roboSpin <= 0f)
+                foreach (var p in _paws)
+                {
+                    if (p.Bot || (p.At - at - Vector3.up * 0.1f).sqrMagnitude > 0.09f || p.V.sqrMagnitude < 1f) continue;
+                    _roboSpin = 1.6f;
+                    Last = "Robo";
+                    Sfx.Play(Sfx.Bleep, at, 1f);
+                    Feel(p, 0.5f);
+                    break;
+                }
+            if (_roboSpin > 0f)
+            {
+                _roboSpin -= dt;
+                _robo.Rotate(0, 900f * Mathf.Clamp01(_roboSpin) * dt, 0);
+                _roboGoal = at;
+                return;
+            }
+            if (you.sqrMagnitude < 2.2f)
+            {
+                if (_roboHello <= 0f) { _roboHello = Random.Range(5f, 9f); Sfx.Play(Sfx.Bleep, at, 0.7f); }
+                Turn(you, dt);
+                return;
+            }
+            if (to.sqrMagnitude > 0.01f)
+            {
+                if (Turn(to, dt) < 12f) _robo.position = Vector3.MoveTowards(at, _roboGoal, 0.55f * dt);
+                return;
+            }
+            _roboThink -= dt;
+            if (_roboThink > 0f) return;
+            _roboThink = Random.Range(0.3f, 1.5f);
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 p;
+                NavMeshHit hit;
+                if (!GameMap.NavPoint(at + Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward * Random.Range(2f, 6f), 1f, out p) || p.y > 0.3f || p.z < -15f || Mathf.Abs(p.x) > 15f || NavMesh.Raycast(at, p, out hit, NavMesh.AllAreas)) continue;
+                _roboGoal = p;
+                return;
+            }
+        }
+
+        float Turn(Vector3 to, float dt)
+        {
+            var want = Quaternion.LookRotation(to);
+            _robo.rotation = Quaternion.RotateTowards(_robo.rotation, want, 200f * dt);
+            return Quaternion.Angle(_robo.rotation, want);
+        }
+
+        // ---------------------------------------------------------------- bubbles
+
+        Transform[] _bubbles;
+        Bounds _tank;
+        public void Bubbles(Bounds tank)
+        {
+            _tank = tank;
+            _bubbles = new Transform[8];
+            for (int i = 0; i < _bubbles.Length; i++)
+            {
+                var b = Make.Shape(PrimitiveType.Sphere, transform, "Bubble", tank.center, Vector3.one * (0.018f + i % 3 * 0.008f), "Glass");
+                b.layer = Layers.Actor;
+                _bubbles[i] = b.transform;
+            }
+        }
+
+        /// <summary>Two strings of them, from the same two spots in the sand.</summary>
+        void Rise()
+        {
+            for (int i = 0; i < _bubbles.Length; i++)
+            {
+                float k = Mathf.Repeat(Time.time * 0.32f + i * 0.27f, 1f);
+                _bubbles[i].localPosition = new Vector3(_tank.center.x + Mathf.Sin(Time.time * 5f + i * 2f) * 0.02f, _tank.min.y + 0.1f + k * (_tank.size.y - 0.14f), _tank.center.z + (i % 2 == 0 ? -1.9f : 1.35f) + Mathf.Cos(Time.time * 4f + i) * 0.02f);
+            }
+        }
+
+        // ---------------------------------------------------------------- the hoop
+
+        void Watch()
+        {
+            foreach (var t in NetThing.All.Values)
+            {
+                if (t == null || t.Kind != NetThing.Prop || t.Variant != (ushort)SpawnItem.Ball) continue;
+                Vector3 c = t.transform.TransformPoint(0, 0.25f, 0) - _rim;
+                float was;
+                bool known = _ballWas.TryGetValue(t.Id, out was);
+                _ballWas[t.Id] = c.y;
+                if (!known || was <= 0f || c.y > 0f || was - c.y > 1.2f || new Vector2(c.x, c.z).sqrMagnitude > 0.11f) continue;
+                _score.text = (++_points).ToString();
+                Last = "Hoop " + _points;
+                Sfx.Play(Sfx.Bell, _rim, 0.8f);
+                Sfx.Play(Sfx.Monkey, _rim, 1f);
+                Gore.Dust(_rim + Vector3.down * 0.2f, Vector3.down, 24);
+            }
+        }
+    }
+}

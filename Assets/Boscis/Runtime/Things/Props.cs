@@ -21,6 +21,9 @@ namespace Boscis
             return i.ToString();
         }
 
+        static PhysicsMaterial _rubber;
+        static PhysicsMaterial Rubber => _rubber != null ? _rubber : _rubber = new PhysicsMaterial("Rubber") { bounciness = 0.78f, bounceCombine = PhysicsMaterialCombine.Maximum, dynamicFriction = 0.6f, staticFriction = 0.6f };
+
         /// <summary>A loose prop with colliders and physics, not registered with anyone yet.</summary>
         public static GameObject Build(SpawnItem item, Vector3 at, float yaw)
         {
@@ -73,6 +76,7 @@ namespace Boscis
             else
             {
                 var ball = Make.Shape(PrimitiveType.Sphere, go.transform, "Ball", new Vector3(0, 0.25f, 0), Vector3.one * 0.5f, item == SpawnItem.Bomb ? "Black" : "Red", true);
+                if (item == SpawnItem.Ball) ball.GetComponent<Collider>().sharedMaterial = Rubber;
                 if (item == SpawnItem.Bomb)
                 {
                     Make.Shape(PrimitiveType.Cylinder, ball.transform, "Fuse", new Vector3(0, 0.56f, 0), new Vector3(0.12f, 0.1f, 0.12f), "Rope");

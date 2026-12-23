@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Boscis
 {
     /// <summary>
-    /// Sandbox: an open-world town. Streets in a 3x3 grid of blocks with houses, shops, a park with a pond,
-    /// a skate plaza with ramps, a tall climbing tower and parked cars. You spawn in the middle plaza.
+    /// Sandbox: an open-world town. Streets in a 3x3 grid of blocks with houses with gardens, shops, a park with a pond,
+    /// a skate plaza with quarter pipes, a tall climbing tower and parked cars. You spawn in the middle plaza.
     /// </summary>
     public class TownMap : GameMap
     {
@@ -57,71 +57,147 @@ namespace Boscis
                 }
             }
 
+            Country(rng);
             Spawn = new Pose(new Vector3(0, 0, -4f), Quaternion.identity);
             for (int i = 0; i < 8; i++) RunnerSpawns.Add(new Vector3(-10 + i * 3, 0.05f, 10.6f));
             MonsterSpawns.Add(new Vector3(40, 0, 40));
         }
 
+        static readonly Color[] Fronts =
+        {
+            new Color(0.91f, 0.79f, 0.63f), new Color(0.62f, 0.76f, 0.86f), new Color(0.86f, 0.62f, 0.58f), new Color(0.68f, 0.78f, 0.62f),
+            new Color(0.93f, 0.85f, 0.55f), new Color(0.9f, 0.89f, 0.85f), new Color(0.76f, 0.68f, 0.82f),
+        };
+
+        /// <summary>Four plots, two on each street. A house has a garden with a fence round it; a shop stands right at the pavement.</summary>
         void Houses(float x0, float z0, System.Random rng, int seed)
         {
-            string[] walls = { "HouseA", "HouseB", "HouseC", "Brick" };
             for (int i = 0; i < 4; i++)
             {
-                float hx = x0 + 3f + (i % 2) * 15f, hz = z0 + 3f + (i / 2) * 15f;
-                float w = 8f + (float)rng.NextDouble() * 3f, d = 8f + (float)rng.NextDouble() * 3f, h = 3.5f + (float)rng.NextDouble() * 3.5f;
-                string wall = walls[(seed + i) % walls.Length];
-                // Hollow house: 4 walls with a door, floor, roof slab you can climb onto
-                float t = 0.25f;
-                Box("HouseWallS", new Vector3(hx, 0, hz), new Vector3(hx + w / 2 - 0.7f, h, hz + t), wall, false);
-                Box("HouseWallS2", new Vector3(hx + w / 2 + 0.7f, 0, hz), new Vector3(hx + w, h, hz + t), wall, false);
-                Box("HouseLintel", new Vector3(hx + w / 2 - 0.7f, 2.3f, hz), new Vector3(hx + w / 2 + 0.7f, h, hz + t), wall, false);
-                Box("HouseWallN", new Vector3(hx, 0, hz + d - t), new Vector3(hx + w, h, hz + d), wall, false);
-                Box("HouseWallW", new Vector3(hx, 0, hz), new Vector3(hx + t, h, hz + d), wall, false);
-                Box("HouseWallE", new Vector3(hx + w - t, 0, hz), new Vector3(hx + w, h, hz + d), wall, false);
-                Box("HouseRoof", new Vector3(hx - 0.4f, h, hz - 0.4f), new Vector3(hx + w + 0.4f, h + 0.35f, hz + d + 0.4f), "Roof");
-                Box("Chimney", new Vector3(hx + w - 2f, h + 0.35f, hz + d - 2f), new Vector3(hx + w - 1.2f, h + 1.6f, hz + d - 1.2f), "Brick", false);
-                Deco("Door", new Vector3(hx + w / 2, 1.15f, hz - 0.01f), new Vector3(1.3f, 2.25f, 0.04f), "Door");
-                for (int k = 0; k < 2; k++)
-                    Deco("HouseWindow", new Vector3(hx + (k == 0 ? 1.6f : w - 1.6f), 1.8f, hz - 0.01f), new Vector3(1.3f, 1.1f, 0.03f), "Window");
-                Box("HouseFloor", new Vector3(hx + t, 0f, hz + t), new Vector3(hx + w - t, 0.05f, hz + d - t), "Wood");
-                Prop("Crate", new Vector3(hx + 1.5f, 0.05f, hz + d - 1.5f), 0, true);
-                Prop("Tree", new Vector3(hx + w + 1.5f, 0, hz + d + 1.5f), seed * 40 + i * 17, true);
+                bool north = i >= 2;
+                float yaw = north ? 0f : 180f;
+                var q = Quaternion.Euler(0, yaw, 0);
+                // The middle of the plot's edge on the street, and from there: x along it, -z into the plot.
+                var gate = new Vector3(x0 + 7.6f + i % 2 * 14.8f, 0, north ? z0 + Block : z0);
+                System.Func<float, float, float, Vector3> at = (x, y, deep) => gate + q * new Vector3(x, y, -deep);
+                bool shop = (seed * 5 + i * 3) % 8 == 1;
+                if (shop)
+                {
+                    Prop("Store", at(0, 0, 7.4f), yaw);
+                    Sign(Shops[(seed + i) % Shops.Length], at(0, 3.72f, 7.4f - 4.5f - 0.13f), yaw, 0.62f, new Color(0.55f, 0.08f, 0.06f));
+                    Hang(at(2.4f, 3.8f, 7f)); Hang(at(-2.4f, 3.8f, 8f));
+                    Prop("Vending", at(-4.1f, 0, 2.35f), yaw);
+                    Prop("Bench", at(3.4f, 0, 2.2f), yaw);
+                    Prop("Tree", at(-7f, 0, 9f + i), seed * 50);
+                    continue;
+                }
+                // The garden, and the way to the door.
+                Vector3 a = at(-7.1f, -0.01f, 1.9f), b = at(7.1f, 0.035f, 14.6f);
+                Box("Lawn", Vector3.Min(a, b), Vector3.Max(a, b), "Grass");
+                a = at(-0.75f, -0.01f, 1.2f); b = at(0.75f, 0.05f, 4f);
+                Box("Path", Vector3.Min(a, b), Vector3.Max(a, b), "Concrete");
+                bool tall = (seed + i) % 2 == 0;
+                float back = tall ? 9.4f : 9.5f;
+                var paint = Fronts[(seed * 2 + i * 3) % Fronts.Length];
+                Prop(tall ? "Townhouse" : "Cottage", at(0, 0, back), yaw, true, null, "HouseA", paint);
+                foreach (float x in new[] { -5.7f, -3.3f, 3.3f, 5.7f }) Prop("PicketFence", at(x * 0.98f, 0.03f, 1.95f), yaw);
+                foreach (int s in new[] { -1, 1 })
+                    for (int k = 0; k < 3; k++) Prop("PicketFence", at(s * 7.05f, 0.03f, 3.2f + k * 2.4f), yaw + 90f);
+                Prop("Mailbox", at(1.35f, 0, 1.35f), yaw + 90f);
+                foreach (int s in new[] { -1, 1 }) Prop("Bush", at(s * 4.0f, 0.02f, 4.55f), i * 80 + s * 40).transform.localScale = Vector3.one * (0.8f + (float)rng.NextDouble() * 0.35f);
+                Prop("Tree", at(i % 2 == 0 ? -5.9f : 5.9f, 0.03f, 3.5f), seed * 40 + i * 17);
+                Rooms(at, yaw, back, tall, seed + i);
             }
+            Prop("Hydrant", new Vector3(x0 + 15f, 0, z0 + 0.7f), 180f);
+        }
+
+        static readonly string[] Shops = { "BANANAS", "HAIR & FUR", "NOSE JOBS", "HARDWARE", "PIZZA" };
+
+        /// <summary>Somebody lives there.</summary>
+        void Rooms(System.Func<float, float, float, Vector3> at, float yaw, float back, bool tall, int seed)
+        {
+            string[] cloth = { "Blue", "Red", "Trim", "Orange" };
+            string sofa = cloth[seed % 4];
+            var q = Quaternion.Euler(0, yaw, 0);
+            // A sofa along the side wall, looking at the room; the rest along the back.
+            Vector3 s = at(-3.2f, 0.06f, back + 1.9f);
+            BoxAt("Sofa", s + new Vector3(0, 0.2f, 0), new Vector3(0.95f, 0.36f, 2.1f), yaw, sofa);
+            BoxAt("Sofa", s + q * new Vector3(-0.4f, 0.52f, 0), new Vector3(0.24f, 0.6f, 2.1f), yaw, sofa);
+            foreach (int e in new[] { -1, 1 }) BoxAt("Sofa", s + q * new Vector3(0, 0.34f, e * 1.02f), new Vector3(0.95f, 0.5f, 0.22f), yaw, sofa);
+            Deco("Rug", at(-1.5f, 0.067f, back + 1.7f), new Vector3(2.0f, 0.012f, 2.6f), cloth[(seed + 1) % 4], yaw);
+            string[] big = { "LunchTable", "Piano", "Table" };
+            int which = seed % 3;
+            Prop(big[which], which == 1 ? at(3.0f, 0.06f, back + 0.2f) : at(1.9f, 0.06f, back - 1.2f), which == 1 ? yaw - 90f : yaw + 20f);
+            Hang(at(0, tall ? 2.62f : 2.78f, back - 0.4f));
+            Prop("Bookcase", at(0.4f, 0.06f, back + 3.55f), yaw);
+            if (tall)
+            {
+                Prop("OldDesk", at(-2.6f, 2.8f, back + 3.2f), yaw);
+                Prop("Toilet", at(-3.3f, 2.8f, back - 2.9f), yaw + 90f);
+                Hang(at(0, 5.4f, back));
+            }
+            else Prop("Crate", at(-2.8f, 3.0f, back + 2.6f), 30f);
+        }
+
+        /// <summary>A round lamp under the ceiling.</summary>
+        void Hang(Vector3 p)
+        {
+            Make.Shape(PrimitiveType.Sphere, Geo, "Bulb", p - Vector3.up * 0.12f, new Vector3(0.34f, 0.22f, 0.34f), "Light");
+            Lamp(p - Vector3.up * 0.35f, new Color(1f, 0.86f, 0.64f), 7.5f, 1.15f);
         }
 
         void Plaza(Vector3 c)
         {
             Box("PlazaTiles", c + new Vector3(-14, 0f, -14), c + new Vector3(14, 0.05f, 14), "HubFloor");
-            // Skate ramps and a half pipe
-            Wedge(c + new Vector3(-8, 0, 6), 4f, 5f, 1.6f, 0f);
-            Wedge(c + new Vector3(8, 0, 6), 4f, 5f, 1.6f, 180f);
-            Box("FunBox", c + new Vector3(-2, 0, 4), c + new Vector3(2, 0.8f, 8), "Concrete");
+            // Quarter pipes facing each other, a box in between.
+            foreach (int s in new[] { -1, 1 })
+                for (int i = 0; i < 2; i++) Prop("QuarterPipe", c + new Vector3(s * 10f, 0.04f, 4.2f + i * 3.6f), s * -90f);
+            Box("FunBox", c + new Vector3(-1.6f, 0, 4), c + new Vector3(1.6f, 0.8f, 8), "Concrete");
+            foreach (int s in new[] { -1, 1 }) Ramp(c + new Vector3(s * 4.1f, 0.03f, 6), c + new Vector3(s * 1.6f, 0.8f, 6), 4f, "Concrete");
             Box("Rail", c + new Vector3(-6, 0.9f, -6.05f), c + new Vector3(6, 1f, -5.95f), "Metal", false);
             for (int i = -6; i <= 6; i += 4) Box("RailPost", c + new Vector3(i - 0.05f, 0, -6.05f), c + new Vector3(i + 0.05f, 0.9f, -5.95f), "Metal", false);
             Prop("Bench", c + new Vector3(-10, 0.05f, -10), 45, true);
             Prop("Bench", c + new Vector3(10, 0.05f, -10), -45, true);
-            Box("Fountain", c + new Vector3(-2, 0, -12), c + new Vector3(2, 0.6f, -8), "Concrete");
-            Deco("FountainWater", c + new Vector3(0, 0.55f, -10), new Vector3(3.6f, 0.05f, 3.6f), "Water");
-        }
-
-        void Wedge(Vector3 at, float width, float length, float height, float yaw)
-        {
-            float angle = Mathf.Atan2(height, length) * Mathf.Rad2Deg;
-            var go = Make.Box(Geo, "Ramp", at + Quaternion.Euler(0, yaw, 0) * new Vector3(0, height / 2, 0), new Vector3(width, 0.25f, Mathf.Sqrt(length * length + height * height)), "Wood");
-            go.transform.localRotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(-angle, 0, 0);
+            Prop("Fountain", c + new Vector3(0, 0.05f, -10.4f), 0);
+            Spring.Create(Dynamic, c + new Vector3(0, 1.98f, -10.4f));
+            foreach (int s in new[] { -1, 1 })
+            {
+                foreach (float z in new[] { -12.6f, 12.6f }) { Round("Planter", c + new Vector3(s * 12.4f, 0.3f, z), 0.95f, 0.6f, "Planter", true, true); Prop("Tree", c + new Vector3(s * 12.4f, 0.55f, z), z * 9f); }
+                Prop("Bush", c + new Vector3(s * 4.2f, 0.04f, -12.2f), s * 50f);
+            }
         }
 
         void Park(Vector3 c)
         {
             Box("ParkGrass", c + new Vector3(-14.5f, 0f, -14.5f), c + new Vector3(14.5f, 0.06f, 14.5f), "Grass");
-            Deco("Pond", c + new Vector3(3, 0.07f, 3), new Vector3(10f, 0.02f, 8f), "Water");
+            Round("Pond", c + new Vector3(3, 0.07f, 4), 4.8f, 0.02f, "Water", false);
+            for (int i = 0; i < 22; i++)
+            {
+                float a = i * Mathf.PI * 2f / 22f;
+                Prop("Boulder", c + new Vector3(3 + Mathf.Cos(a) * 4.9f, 0.02f, 4 + Mathf.Sin(a) * 4.9f), i * 77f).transform.localScale = Vector3.one * (0.24f + i % 3 * 0.07f);
+            }
             for (int i = 0; i < 9; i++)
-                Prop("Tree", c + new Vector3(-11 + (i % 3) * 5f, 0.06f, -11 + (i / 3) * 4f), i * 33, true);
+                Prop("Tree", c + new Vector3(-11.5f + (i % 3) * 4.2f + i % 2, 0.06f, -11 + (i / 3) * 5.5f + i % 3), i * 33, true);
+            for (int i = 0; i < 6; i++) Prop("Bush", c + new Vector3(-12.6f, 0.05f, 1f + i * 2.1f), i * 65f);
             Prop("Bench", c + new Vector3(3, 0.06f, -3), 0, true);
-            // Playground slide
-            Box("SlideTower", c + new Vector3(8, 0, -10), c + new Vector3(10, 2.2f, -8), "Red");
-            var slide = Make.Box(Geo, "Slide", c + new Vector3(9, 1.1f, -5.5f), new Vector3(1.2f, 0.15f, 4.6f), "Yellow");
-            slide.transform.localRotation = Quaternion.Euler(-28f, 0, 0) * Quaternion.Euler(0, 180f, 0);
+            Prop("Slide", c + new Vector3(9.5f, 0.06f, -10f), 0f);
+        }
+
+        /// <summary>Outside the town: trees, and hills all round.</summary>
+        void Country(System.Random rng)
+        {
+            for (int i = 0; i < 54; i++)
+            {
+                float a = i * 2.39996f, r = 78f + (float)rng.NextDouble() * 52f;
+                var p = new Vector3(Mathf.Cos(a) * r, -0.42f, Mathf.Sin(a) * r);
+                if (Mathf.Abs(p.x) < 72f && Mathf.Abs(p.z) < 72f) continue;
+                Prop(i % 4 == 3 ? "Bush" : "Tree", p, i * 41f).transform.localScale = Vector3.one * (1f + (float)rng.NextDouble() * 0.7f);
+            }
+            for (int i = 0; i < 14; i++)
+            {
+                float a = (i + 0.5f) * Mathf.PI * 2f / 14f, wide = 58f + (float)rng.NextDouble() * 34f, high = 16f + (float)rng.NextDouble() * 22f;
+                Make.Shape(PrimitiveType.Sphere, Geo, "Hill", new Vector3(Mathf.Cos(a) * 172f, -3f, Mathf.Sin(a) * 172f), new Vector3(wide, high, wide * 0.8f), i % 2 == 0 ? "Grass" : "Jungle");
+            }
         }
 
         void Tower(Vector3 c)
