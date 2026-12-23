@@ -1,6 +1,6 @@
 # Boscis
 
-Gorilla Tag-style VR game for Meta Quest 2/3, by Jay Mccue/Larpfx (call the owner "Larp").
+Gorilla Tag-style VR game for Meta Quest 2/3, by Larpfx (call the owner "Larp").
 You play a proboscis monkey (no legs, no tail) that moves by pushing the ground with its hands.
 
 ## How it's built

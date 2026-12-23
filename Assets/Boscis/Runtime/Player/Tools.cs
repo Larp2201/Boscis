@@ -49,6 +49,74 @@ namespace Boscis
         public float Kick { get; private set; }
         /// <summary>It's in your left hand (VR only).</summary>
         public bool Left => _left && _rig.InVR;
+        /// <summary>A pickaxe, a knife, a bat: held like a stick, not like a gun.</summary>
+        public bool OnStick => Current == ToolKind.Pickaxe || Current == ToolKind.Weapon && Weapons.Get(Shooting) != null && Weapons.Get(Shooting).Melee;
+
+        /// <summary>Your other hand is on the barrel (VR): the gun turns slowly and kicks less.</summary>
+        public bool Braced { get; private set; }
+        Quaternion _braceTurn = Quaternion.identity;
+        float _foreAt;
+
+        /// <summary>How far along the gun a second hand fits: from, to. Nothing for a pistol.</summary>
+        static Vector2 ForeRange(WeaponId w)
+        {
+            switch (w)
+            {
+                case WeaponId.Sniper: return new Vector2(0.16f, 0.62f);
+                case WeaponId.Rifle: return new Vector2(0.17f, 0.45f);
+                case WeaponId.Shotgun: return new Vector2(0.17f, 0.40f);
+                case WeaponId.Minigun: return new Vector2(0.10f, 0.40f);
+                case WeaponId.Launcher: return new Vector2(0.12f, 0.36f);
+                case WeaponId.Crossbow: return new Vector2(0.14f, 0.34f);
+                case WeaponId.Smg: return new Vector2(0.12f, 0.24f);
+                default: return Vector2.zero;
+            }
+        }
+
+        /// <summary>The free hand squeezes: is the barrel in it?</summary>
+        bool Brace(bool left)
+        {
+            if (Current != ToolKind.Weapon || Loan != WeaponId.None || _model == null || left == Left) return false;
+            var range = ForeRange(Shooting);
+            if (range.y <= 0f) return false;
+            Vector3 p = _model.transform.InverseTransformPoint(_rig.RealHand(left));
+            float z = Mathf.Clamp(p.z, range.x, range.y);
+            if ((p - new Vector3(0, 0.03f, z)).magnitude > 0.15f) return false;
+            _foreAt = z;
+            Braced = true;
+            _braceTurn = Quaternion.identity;
+            // The gun doesn't jump when you grab it: remember how it lay between your hands.
+            Quaternion now = _model.transform.rotation;
+            _braceTurn = Quaternion.Inverse(Between(now)) * now;
+            XRInputs.Buzz(left ? XRNode.LeftHand : XRNode.RightHand, 0.4f, 0.05f);
+            Sfx.Play(Sfx.Click, _model.transform.position, 0.3f);
+            return true;
+        }
+
+        /// <summary>From the hand on the grip to the hand on the barrel.</summary>
+        Quaternion Between(Quaternion wrist)
+        {
+            Vector3 d = _rig.RealHand(!Left) - _rig.RealHand(Left);
+            return d.sqrMagnitude < 0.0025f ? wrist : Quaternion.LookRotation(d, wrist * Vector3.up);
+        }
+
+        /// <summary>Which way the gun points when both hands hold it.</summary>
+        public Quaternion BothHands(Quaternion wrist) => Between(wrist) * _braceTurn;
+
+        /// <summary>Where the hand on the barrel is, when the other one is here.</summary>
+        public Vector3 Fore(Vector3 hand, Quaternion turn)
+        {
+            Quaternion q = Fist.Gun(turn, Left);
+            return hand + turn * Fist.Palm + q * new Vector3(0, 0.02f, _foreAt);
+        }
+
+        void KeepBrace()
+        {
+            if (!Braced) return;
+            var other = Left ? XRNode.RightHand : XRNode.LeftHand;
+            if (!_rig.InVR || Current != ToolKind.Weapon || ForeRange(Shooting).y <= 0f || XRInputs.Grip(other) < 0.4f || _rig.Dead || (_rig.RealHand(!Left) - _rig.RealHand(Left)).magnitude > 1.1f) Braced = false;
+        }
+
         public XRNode Node => Left ? XRNode.LeftHand : XRNode.RightHand;
 
         PlayerRig _rig;
@@ -250,6 +318,7 @@ namespace Boscis
         /// <summary>This hand just squeezed its grip. True = that was about a slot.</summary>
         public bool GripPressed(bool left)
         {
+            if (Brace(left)) return true;
             Vector3 palm = (left ? _rig.LeftHandVisual : _rig.RightHandVisual).position;
             int slot = _pockets.Near(palm);
             bool busy = HandBusy(left ? XRNode.LeftHand : XRNode.RightHand);
@@ -310,6 +379,9 @@ namespace Boscis
                 case WeaponId.Sniper: return new Vector3(0, 0.056f, 0.88f);
                 case WeaponId.Minigun: return new Vector3(0, 0.062f, 0.66f);
                 case WeaponId.Launcher: return new Vector3(0, 0.128f, 0.53f);
+                case WeaponId.Smg: return new Vector3(0, 0.052f, 0.34f);
+                case WeaponId.Rifle: return new Vector3(0, 0.056f, 0.62f);
+                case WeaponId.Crossbow: return new Vector3(0, 0.062f, 0.40f);
                 default: return new Vector3(0, 0.16f, 0.34f);
             }
         }
@@ -331,8 +403,8 @@ namespace Boscis
             bool show = _rig.InVR || !MenuOpen;
             if (_model.activeSelf != show) _model.SetActive(show);
             var hand = Left ? _rig.LeftHandVisual : _rig.RightHandVisual;
-            var q = _shownKind == ToolKind.Pickaxe ? Fist.Stick(hand.rotation, Left)
-                : _rig.InVR ? Quaternion.LookRotation(_rig.AimRay.direction, Fist.Gun(hand.rotation, Left) * Vector3.up) * Quaternion.Euler(-Kick * 9f, 0, 0) : Fist.Gun(hand.rotation, false);
+            var q = OnStick ? Fist.Stick(hand.rotation, Left)
+                : _rig.InVR ? Quaternion.LookRotation(_rig.AimRay.direction, Fist.Gun(hand.rotation, Left) * Vector3.up) * Quaternion.Euler(-Kick * (Braced ? 3.5f : 9f), 0, 0) : Fist.Gun(hand.rotation, false);
             _model.transform.SetPositionAndRotation(hand.position + hand.rotation * Fist.Palm, q);
             if (_scope != null) _scope.Aim();
         }
@@ -340,6 +412,7 @@ namespace Boscis
         void Update()
         {
             bool vr = _rig.InVR;
+            KeepBrace();
             _wait -= Time.deltaTime;
             _punchWait -= Time.deltaTime;
             Kick = Mathf.MoveTowards(Kick, 0f, Time.deltaTime * 7f);
@@ -384,7 +457,8 @@ namespace Boscis
                     if (use) _spawner.Fire(_rig.AimRay);
                     break;
                 case ToolKind.Weapon:
-                    if (Loan == WeaponId.None) Shoot(use, held);
+                    if (Loan == WeaponId.None && OnStick) { if (vr) Swing(); else if ((use || held) && _wait <= 0f) Stab(); }
+                    else if (Loan == WeaponId.None) Shoot(use, held);
                     else if (use && Trigger != null) Trigger();
                     break;
             }
@@ -561,6 +635,49 @@ namespace Boscis
             if (cart != null) { cart.Push(); return; }
             int id = TargetOf(hit.collider);
             if (id >= 0 && id != Game.Instance.MyId) Land(id, 6f, hit.point, Node, LimbAt(hit.collider));
+        }
+
+        /// <summary>PC and tests: hit what's in front of you.</summary>
+        void Stab()
+        {
+            var w = Weapons.Get(Shooting);
+            _wait = w.Delay;
+            _rig.Punch();
+            Sfx.Play(Sfx.Swish, _rig.HeadPosition, 0.5f);
+            RaycastHit hit;
+            if (!Physics.SphereCast(_rig.AimRay, 0.08f, out hit, w.Range, Layers.AllButPlayer, QueryTriggerInteraction.Collide)) return;
+            Strike(w, hit.collider, hit.point, 6f);
+        }
+
+        /// <summary>VR: the blade itself does it. The faster it goes, the harder.</summary>
+        void Swing()
+        {
+            var w = Weapons.Get(Shooting);
+            if (_model == null) return;
+            Vector3 tip = _model.transform.TransformPoint(new Vector3(0, w.Reach, 0)), root = _model.transform.TransformPoint(new Vector3(0, 0.12f, 0));
+            Vector3 vel = (tip - _lastPick) / Mathf.Max(Time.deltaTime, 1e-4f) - _rig.Mover.Velocity;
+            _lastPick = tip;
+            if (vel.magnitude > 5f && Time.time - _swished > 0.35f) { _swished = Time.time; Sfx.Play(Sfx.Swish, tip, Mathf.Clamp01(vel.magnitude * 0.05f)); }
+            if (_wait > 0f || vel.magnitude < (w.Sharp ? 1.6f : 2.4f)) return;
+            int n = Physics.OverlapCapsuleNonAlloc(root, tip, w.Sharp ? 0.045f : 0.07f, Near, Layers.ActorMask, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
+            {
+                int id = TargetOf(Near[i]);
+                if (id < 0 || id == Game.Instance.MyId) continue;
+                _wait = w.Delay;
+                Strike(w, Near[i], Near[i].ClosestPoint((root + tip * 2f) / 3f), vel.magnitude);
+                return;
+            }
+        }
+        float _swished;
+
+        void Strike(Weapon w, Collider c, Vector3 at, float speed)
+        {
+            int id = TargetOf(c);
+            if (id < 0 || id == Game.Instance.MyId) { Sfx.Play(w.Sharp ? Sfx.Clink : Sfx.Knock, at, 0.5f); if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) c.attachedRigidbody.AddForceAtPosition(_rig.AimRay.direction * 3f, at, ForceMode.Impulse); return; }
+            XRInputs.Buzz(Node, 0.9f, 0.1f);
+            Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = w.Sharp ? 21 : 1, P = Num.N(at) });
+            Game.Instance.Do(new NetAct { Kind = ActKind.Hit, A = id, B = Mathf.RoundToInt(w.Damage * Mathf.Clamp(speed / 5f, 0.6f, 1f)), P = Num.N(at), Q = Limb(LimbAt(c)), F = (int)w.Id });
         }
 
         void PickaxeSwingVR()

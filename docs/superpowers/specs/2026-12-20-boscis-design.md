@@ -1,6 +1,6 @@
 # Boscis — Design
 
-By: Jay Mccue/Larpfx
+By: Larpfx
 
 ## Intent
 

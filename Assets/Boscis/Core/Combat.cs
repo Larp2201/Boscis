@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace Boscis.Core
 {
-    public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun }
+    public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun, Smg, Rifle, Crossbow, Knife, Bat, Katana }
 
     public sealed class Weapon
     {
@@ -19,8 +19,11 @@ namespace Boscis.Core
         public float Range { get; }
         public bool Auto { get; }
         public float Splash { get; }     // explosion radius, 0 = bullet
-        public Weapon(WeaponId id, string name, int damage, float delay, float spread, float range, int pellets = 1, bool auto = false, float splash = 0f)
-        { Id = id; Name = name; Model = id.ToString(); Damage = damage; Delay = delay; Spread = spread; Range = range; Pellets = pellets; Auto = auto; Splash = splash; }
+        public float Reach { get; }      // a blade or a bat: how far it sticks out of your fist, 0 = it shoots
+        public bool Melee => Reach > 0f;
+        public bool Sharp => Melee && Id != WeaponId.Bat;
+        public Weapon(WeaponId id, string name, int damage, float delay, float spread, float range, int pellets = 1, bool auto = false, float splash = 0f, float reach = 0f)
+        { Id = id; Name = name; Model = id.ToString(); Damage = damage; Delay = delay; Spread = spread; Range = range; Pellets = pellets; Auto = auto; Splash = splash; Reach = reach; }
     }
 
     public static class Weapons
@@ -34,6 +37,12 @@ namespace Boscis.Core
             new Weapon(WeaponId.Minigun, "Minigun", 7, 0.06f, 3.2f, 50f, auto: true),
             new Weapon(WeaponId.Launcher, "Launcher", 70, 1.5f, 0.5f, 80f, splash: 3f),
             new Weapon(WeaponId.BananaGun, "Banana Gun", 14, 0.16f, 2.2f, 45f, auto: true),
+            new Weapon(WeaponId.Smg, "SMG", 11, 0.085f, 2.4f, 40f, auto: true),
+            new Weapon(WeaponId.Rifle, "Rifle", 17, 0.12f, 1.1f, 90f, auto: true),
+            new Weapon(WeaponId.Crossbow, "Crossbow", 65, 1.1f, 0f, 60f),
+            new Weapon(WeaponId.Knife, "Knife", 35, 0.32f, 0f, 2.1f, reach: 0.27f),
+            new Weapon(WeaponId.Bat, "Bat", 30, 0.45f, 0f, 2.4f, reach: 0.72f),
+            new Weapon(WeaponId.Katana, "Katana", 60, 0.5f, 0f, 2.6f, reach: 0.95f),
         };
         public static Weapon Get(WeaponId id) => All.FirstOrDefault(w => w.Id == id);
 

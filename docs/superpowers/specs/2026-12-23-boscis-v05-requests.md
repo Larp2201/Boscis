@@ -101,3 +101,12 @@ at night roadman monkeys go about, you also get the vehicle ability you choose w
 
 ## Added 2026-12-23, late evening
 - Better gun models (all of them) and more weapons ("also please make the gun models better and add more weapons"). The new ones are also sold in the gun shop.
+- Shooting: no yellow line any more; a bang and a small muzzle flash at the end of the gun.
+- Sniper easier to control: grab the barrel with your other hand and the aim (your hands' movement) slows down, so you hit from far away.
+- Golden revolver: a straight handle.
+- **Siege** (like the well-known one, own names, no logos), attackers against defenders, on any map:
+  - Bomb: attackers find and disarm the bombs, defenders stop them.
+  - Hostage: defenders hide a hostage first; attackers find them and take them to a safe spot. Attackers can rappel up and down walls.
+- **Agent mode**: blend in with the monkeys, suppressed guns.
+- **Helper of the monster** (variant of Be The Monster): work with the monster, ping where monkeys are or taze them.
+- Website first, before everything else (asked 2026-12-24 just after midnight). Wanted ready for 3 pm on 24 December; more ideas may come.

@@ -13,7 +13,7 @@ namespace Boscis
         public const int Goal = 10;
         protected override float Length => 300f;
         protected override bool Combat => true;
-        static readonly WeaponId[] Guns = { WeaponId.Pistol, WeaponId.Revolver, WeaponId.Shotgun, WeaponId.Sniper, WeaponId.Minigun, WeaponId.Launcher };
+        static readonly WeaponId[] Guns = { WeaponId.Pistol, WeaponId.Revolver, WeaponId.Shotgun, WeaponId.Sniper, WeaponId.Minigun, WeaponId.Launcher, WeaponId.Smg, WeaponId.Rifle, WeaponId.Crossbow };
         float _think;
 
         protected override void Setup()
@@ -89,7 +89,7 @@ namespace Boscis
         protected override float CountdownTime => 8f;
         protected override bool Combat => true;
         protected override bool CanHurt(Actor by, Actor target) => false; // no shooting your friends
-        static readonly WeaponId[] Guns = { WeaponId.Pistol, WeaponId.Shotgun, WeaponId.Revolver, WeaponId.Sniper, WeaponId.Launcher, WeaponId.Minigun };
+        static readonly WeaponId[] Guns = { WeaponId.Pistol, WeaponId.Shotgun, WeaponId.Smg, WeaponId.Rifle, WeaponId.Launcher, WeaponId.Minigun };
         int _wave;
         float _rest, _think, _drip;
         readonly Queue<MonsterKind> _coming = new Queue<MonsterKind>();

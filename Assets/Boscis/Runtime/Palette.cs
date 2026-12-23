@@ -207,6 +207,8 @@ namespace Boscis
             { "Skin", new Entry("#A87A66", smooth: 0.3f) }, // painted over with whatever its owner is covered in
             { "Features", new Entry("#FFFFFF", smooth: 0.6f) }, // eyes, lids, brows, mouth: painted into the mesh (Face.cs)
             { "Meat", new Entry("#FFFFFF", smooth: 0.8f) }, // the colours are painted into the mesh (Gore.Merged)
+            { "MuzzleHot", new Entry("#FFF4C4", Kind.Unlit) },
+            { "MuzzleRed", new Entry("#FF9A34", Kind.Unlit) },
             { "BlastCore", new Entry("#FFF3C8", Kind.Unlit) },
             { "Blast", new Entry("#FFA62B", Kind.Unlit) },
             { "Ember", new Entry("#D8400E", Kind.Unlit) },

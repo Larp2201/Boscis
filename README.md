@@ -3,7 +3,7 @@
 A Gorilla Tag-style VR game for Meta Quest 2 and 3. You're a proboscis monkey, you move with your arms only,
 and there are monsters, modes and noses to rip off.
 
-By: Jay Mccue/Larpfx
+By: Larpfx
 
 ## Play in the browser
 

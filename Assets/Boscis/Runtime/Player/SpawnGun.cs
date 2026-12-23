@@ -127,12 +127,12 @@ namespace Boscis
             {
                 int index = i;
                 var g = i < Weapons.All.Count ? Weapons.All[i] : null;
-                _menu.AddButton(g != null ? g.Name : "No guns", At(i, 0.36f), new Vector2(0.84f, 0.3f), () => { _look = index; Fill(); })
+                _menu.AddButton(g != null ? g.Name : "No guns", At(i, 0.29f), new Vector2(0.84f, 0.25f), () => { _look = index; Fill(); })
                     .SetStyle(i == _look ? "Yellow" : g == null ? "ButtonRed" : _rig.Tools.Slots.Find(new Pocket(PocketKind.Gun, (int)g.Id)) >= 0 ? "ButtonOn" : "Button");
             }
             var w = _look < Weapons.All.Count ? Weapons.All[_look] : null;
             var id = w != null ? w.Id : WeaponId.None;
-            _side = SidePanel.Open(_menu, _side, w != null ? w.Name.ToUpperInvariant() : "NO GUNS", w == null ? "Empties your slots." : (w.Auto ? "Hold to keep shooting." : "One shot at a time.") + "\nDamage " + w.Damage, w != null ? Looks.Gun(id, 0.95f) : null,
+            _side = SidePanel.Open(_menu, _side, w != null ? w.Name.ToUpperInvariant() : "NO GUNS", w == null ? "Empties your slots." : (w.Melee ? "Swing it. Faster hurts more." : w.Auto ? "Hold to keep shooting." : w.Id == WeaponId.Sniper ? "Grab the barrel to hold it still." : "One shot at a time.") + "\nDamage " + w.Damage, w != null ? Looks.Gun(id, 0.95f) : null,
                 w != null ? "TAKE IT" : "PUT THEM AWAY", "Yellow", () =>
                 {
                     CloseMenu();

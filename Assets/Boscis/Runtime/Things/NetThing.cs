@@ -14,7 +14,7 @@ namespace Boscis
     {
         /// <summary>Corpse: the body of a monkey, one of the players' or a bot's. A monster's stays the thing it was, only limp.</summary>
         public const byte Runner = 1, Monster = 2, Prop = 3, Item = 4, Part = 5, Corpse = 6;
-        [System.Flags] public enum Mood : byte { None = 0, Limp = 1, Armed = 2, Angry = 4, Asleep = 8, Weapon1 = 16, Weapon2 = 32, Weapon4 = 64 }
+        [System.Flags] public enum Mood : byte { None = 0, Limp = 1, Armed = 2, Angry = 4, Asleep = 8, Weapon1 = 16, Weapon2 = 32, Weapon4 = 64, Weapon8 = 128 }
 
         /// <summary>Everything in the current world by id.</summary>
         public static readonly Dictionary<int, NetThing> All = new Dictionary<int, NetThing>();
@@ -250,7 +250,7 @@ namespace Boscis
             if (Limp) { if (_habits != null) _habits.Drop(); Floppy(); return; }
             _swings = false;
             bool armed = (Anim & Mood.Armed) != 0 && Avatar.Has(BodyPart.RightHand);
-            ShowGun(armed ? ((int)(Anim & (Mood.Weapon1 | Mood.Weapon2 | Mood.Weapon4)) >> 4) : 0);
+            ShowGun(armed ? ((int)(Anim & (Mood.Weapon1 | Mood.Weapon2 | Mood.Weapon4 | Mood.Weapon8)) >> 4) : 0);
             if (_acting == null) _acting = new Acting(Id);
             _acting.Animate(Avatar, transform, Speed, (Anim & Mood.Angry) != 0, armed, Act);
             if (Kind != Runner) return;
@@ -321,12 +321,12 @@ namespace Boscis
             if (w == null || Avatar == null) return;
             _gun = Make.Model(w.Model, Avatar.RightHand);
             if (_gun == null) return;
-            _gun.transform.localRotation = Fist.Gun(Quaternion.identity, false) * _gun.transform.localRotation;
+            _gun.transform.localRotation = (w.Melee ? Fist.Stick(Quaternion.identity, false) : Fist.Gun(Quaternion.identity, false)) * _gun.transform.localRotation;
             _gun.transform.localPosition += Fist.Palm;
             Layers.SetRecursive(_gun, Layers.Actor);
         }
 
-        public Mood WithWeapon(WeaponId w) => (Mood)(((int)w & 7) << 4) | Mood.Armed;
+        public Mood WithWeapon(WeaponId w) => (Mood)(((int)w & 15) << 4) | Mood.Armed;
 
         // ---------------------------------------------------------------- held things (host)
 

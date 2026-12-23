@@ -102,7 +102,7 @@ namespace Boscis
             var g = ToolBelt.BuildTool(ToolKind.Weapon, gun, null);
             if (g == null) return;
             g.transform.SetParent(_set, false);
-            g.transform.SetPositionAndRotation(r + Fist.HandFor(q, false) * Fist.Palm, q);
+            g.transform.SetPositionAndRotation(r + Fist.HandFor(q, false) * Fist.Palm, Weapons.Get(gun).Melee ? q * Quaternion.Euler(35f, 0, 0) : q);
         }
 
         MonsterVisual Beast(MonsterKind k, Vector3 at, float yaw, float scale = 1f, float speed = 3f)

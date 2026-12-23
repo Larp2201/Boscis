@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Boscis.Core;
 
@@ -177,7 +178,7 @@ namespace Boscis
         {
             switch (w)
             {
-                case WeaponId.None: Sfx.Play(Sfx.Pew, from, 0.6f); Tracer.Show(from, to, 0.02f, "Glow"); return;
+                case WeaponId.None: Sfx.Play(Sfx.Pew, from, 0.6f); MuzzleFire.Show(from, to - from, 0.15f, false); return;
                 case WeaponId.Launcher: Sfx.Play(Sfx.Launch, from); Rocket.Launch(from, to); return;
                 case WeaponId.BananaGun:
                     Sfx.Play(Sfx.Pew, from, 0.8f);
@@ -186,12 +187,17 @@ namespace Boscis
                 case WeaponId.Shotgun:
                     Sfx.Play(Sfx.Buckshot, from);
                     float len = Vector3.Distance(from, to);
-                    for (int i = 0; i < 7; i++) Tracer.Show(from, to + Random.insideUnitSphere * len * 0.08f, 0.012f, "NightGlow");
+                    for (int i = 0; i < 5; i++) Gore.Dust(to + Random.insideUnitSphere * len * 0.08f, (from - to).normalized, 2);
                     break;
-                case WeaponId.Sniper: Sfx.Play(Sfx.BigShot, from); Tracer.Show(from, to, 0.035f, "Light"); break;
-                default: Sfx.Play(w == WeaponId.Minigun ? Sfx.Rattle : w == WeaponId.Revolver ? Sfx.Revolver : Sfx.Shot, from, w == WeaponId.Minigun ? 0.55f : 0.9f); Tracer.Show(from, to, 0.014f, "NightGlow"); break;
+                case WeaponId.Sniper: Sfx.Play(Sfx.BigShot, from); break;
+                case WeaponId.Crossbow: Sfx.Play(Sfx.Twang, from); Bolt.Fly(from, to); return;
+                default: Sfx.Play(w == WeaponId.Minigun ? Sfx.Rattle : w == WeaponId.Revolver ? Sfx.Revolver : Sfx.Shot, from, w == WeaponId.Minigun ? 0.55f : 1f); break;
             }
-            Flash.Show(from, 0.22f);
+            // A bang you feel: something low under it, and a flame out of the barrel.
+            bool big = w == WeaponId.Sniper || w == WeaponId.Shotgun || w == WeaponId.Revolver, fast = w == WeaponId.Minigun || w == WeaponId.Smg || w == WeaponId.Rifle;
+            if (!fast) Sfx.Play(Sfx.Thud, from, big ? 0.8f : 0.5f);
+            MuzzleFire.Show(from, to - from, big ? 0.34f : fast ? 0.19f : 0.23f, !fast || Random.value < 0.3f);
+            if (w != WeaponId.Revolver) Casing.Eject(from, to - from, w == WeaponId.Shotgun);
             Gore.Dust(to, (from - to).normalized, 4);
         }
     }
@@ -327,6 +333,159 @@ namespace Boscis
             }
             transform.position = av.Body.position + Vector3.down * 0.2f;
             transform.localScale = Vector3.one * Mathf.Max(0.7f, d * 0.12f) * (1f + 0.15f * Mathf.Sin(_left * 14f));
+        }
+    }
+
+    /// <summary>The flame at the end of a barrel: a spiky tongue and a star around it, gone before you know it, and a bit of smoke.</summary>
+    public class MuzzleFire : MonoBehaviour
+    {
+        static Mesh _flame, _star;
+        static readonly Stack<MuzzleFire> Spare = new Stack<MuzzleFire>();
+        float _t, _size;
+
+        static Mesh Spikes(int n, float inner, float outer, float forward)
+        {
+            // A star that's pulled forward in the middle.
+            var v = new List<Vector3> { new Vector3(0, 0, forward), new Vector3(0, 0, -forward * 0.08f) };
+            var t = new List<int>();
+            for (int i = 0; i < n * 2; i++)
+            {
+                float a = i * Mathf.PI / n, r = i % 2 == 0 ? outer * (i % 4 == 0 ? 1f : 0.62f) : inner;
+                v.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, i % 2 == 0 ? forward * 0.3f : 0f));
+            }
+            for (int i = 0; i < n * 2; i++)
+            {
+                int a = 2 + i, b = 2 + (i + 1) % (n * 2);
+                t.AddRange(new[] { 0, a, b, 1, b, a, 0, b, a, 1, a, b });
+            }
+            var m = new Mesh { name = "MuzzleFire" };
+            m.SetVertices(v);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        static GameObject Part(Transform on, Mesh mesh, string mat, float size)
+        {
+            var go = new GameObject("Fire") { layer = Layers.Actor };
+            go.transform.SetParent(on, false);
+            go.transform.localScale = Vector3.one * size;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = Palette.Mat(mat);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return go;
+        }
+
+        public static void Show(Vector3 at, Vector3 way, float size, bool smoke)
+        {
+            var p = Game.Instance.Player;
+            float d = p != null ? (p.HeadPosition - at).magnitude : 0f;
+            if (d > 90f) return;
+            if (_flame == null) { _flame = Spikes(5, 0.07f, 0.2f, 1f); _star = Spikes(7, 0.13f, 0.52f, 0.22f); }
+            MuzzleFire f = null;
+            while (Spare.Count > 0 && f == null) f = Spare.Pop();
+            if (f == null)
+            {
+                f = new GameObject("MuzzleFire") { layer = Layers.Actor }.AddComponent<MuzzleFire>();
+                DontDestroyOnLoad(f.gameObject);
+                Part(f.transform, _star, "MuzzleRed", 1f);
+                Part(f.transform, _flame, "MuzzleRed", 1f);
+                Part(f.transform, _star, "MuzzleHot", 0.55f);
+                Part(f.transform, _flame, "MuzzleHot", 0.72f);
+            }
+            f.gameObject.SetActive(true);
+            f._t = 0f;
+            f._size = size * Random.Range(0.85f, 1.2f) * (1f + d * 0.02f);
+            f.transform.SetPositionAndRotation(at, (way.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(way) : Quaternion.identity) * Quaternion.Euler(0, 0, Random.Range(0, 360f)));
+            f.transform.localScale = Vector3.one * f._size;
+            if (smoke && d < 20f) Gore.Dust(at + way.normalized * 0.06f, way.normalized + Vector3.up * 0.4f, 2);
+        }
+
+        void Update()
+        {
+            // At least two pictures long, or half of them would never be seen.
+            _t += Mathf.Min(Time.deltaTime, 0.034f);
+            if (_t > 0.065f) { gameObject.SetActive(false); Spare.Push(this); return; }
+            float k = _t / 0.065f;
+            transform.localScale = new Vector3(1f + k * 0.4f, 1f + k * 0.4f, 1f - k * 0.45f) * _size;
+        }
+    }
+
+    /// <summary>The empty shell that hops out of a gun.</summary>
+    public class Casing : MonoBehaviour
+    {
+        static int _many;
+        Vector3 _v, _spin;
+        float _t, _floor;
+
+        public static void Eject(Vector3 muzzle, Vector3 way, bool shell)
+        {
+            var p = Game.Instance.Player;
+            if (p == null || _many > 14 || (p.HeadPosition - muzzle).sqrMagnitude > 36f) return;
+            way = way.normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, way).normalized, at = muzzle - way * 0.3f + side * 0.03f;
+            var go = Make.Shape(PrimitiveType.Cylinder, GameMap.Loose, "Casing", Vector3.zero, shell ? new Vector3(0.016f, 0.02f, 0.016f) : new Vector3(0.008f, 0.011f, 0.008f), shell ? "Red" : "Gold");
+            go.transform.SetPositionAndRotation(at, Quaternion.LookRotation(way) * Quaternion.Euler(90f, 0, 0));
+            go.layer = Layers.Small;
+            go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var c = go.AddComponent<Casing>();
+            c._v = side * Random.Range(1.1f, 1.8f) + Vector3.up * Random.Range(1.2f, 2f) - way * 0.3f;
+            c._spin = Random.insideUnitSphere * 900f;
+            RaycastHit hit;
+            c._floor = Physics.Raycast(at + side * 0.4f, Vector3.down, out hit, 4f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? hit.point.y + 0.008f : at.y - 9f;
+        }
+
+        void OnEnable() => _many++;
+        void OnDisable() => _many--;
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            _t += dt;
+            if (_t > 2.5f) { Destroy(gameObject); return; }
+            if (_v.sqrMagnitude < 0.01f) return;
+            _v += Physics.gravity * dt;
+            Vector3 p = transform.position + _v * dt;
+            if (p.y < _floor)
+            {
+                p.y = _floor;
+                if (_v.y < -1f) Sfx.Play(Sfx.Clink, p, 0.12f);
+                _v = _v.y < -0.8f ? new Vector3(_v.x * 0.5f, -_v.y * 0.35f, _v.z * 0.5f) : Vector3.zero;
+            }
+            transform.position = p;
+            transform.Rotate(_spin * dt, Space.Self);
+        }
+    }
+
+    /// <summary>A crossbow's bolt: it flies fast and stays where it lands for a while.</summary>
+    public class Bolt : MonoBehaviour
+    {
+        Vector3 _a, _b;
+        float _t, _time;
+        public static void Fly(Vector3 a, Vector3 b)
+        {
+            var go = new GameObject("Bolt");
+            go.transform.SetParent(GameMap.Loose, false);
+            Make.Shape(PrimitiveType.Cylinder, go.transform, "Shaft", new Vector3(0, 0, -0.14f), new Vector3(0.011f, 0.15f, 0.011f), "Wood").transform.localRotation = Quaternion.Euler(90f, 0, 0);
+            Make.Shape(PrimitiveType.Cylinder, go.transform, "Head", new Vector3(0, 0, 0.01f), new Vector3(0.018f, 0.02f, 0.018f), "Metal").transform.localRotation = Quaternion.Euler(90f, 0, 0);
+            Make.Shape(PrimitiveType.Cube, go.transform, "Fin", new Vector3(0, 0, -0.26f), new Vector3(0.05f, 0.003f, 0.05f), "Red");
+            Layers.SetRecursive(go, Layers.Actor);
+            Vector3 d = b - a;
+            go.transform.rotation = d.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(d) : Quaternion.identity;
+            go.transform.position = a;
+            var f = go.AddComponent<Bolt>();
+            f._a = a; f._b = b; f._time = Mathf.Max(0.02f, d.magnitude / 75f);
+        }
+        void Update()
+        {
+            _t += Time.deltaTime;
+            if (_t > _time + 5f) { Destroy(gameObject); return; }
+            bool was = transform.position == _b;
+            transform.position = Vector3.Lerp(_a, _b, _t / _time);
+            if (!was && _t >= _time) Sfx.Play(Sfx.Knock, _b, 0.6f);
         }
     }
 

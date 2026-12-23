@@ -106,12 +106,16 @@ namespace Boscis
             : new Ray(Camera.transform.position, Camera.transform.forward);
 
         /// <summary>Which way the gun hand points. Through a scope every tremble is five times as big: there it follows small movements slowly.</summary>
-        Quaternion Aiming => Scope.On ? _steady : _tracking.rotation * XRInputs.AimRotation(Tools.Node);
+        Quaternion Aiming => Scope.On || Tools.Braced ? _steady : _tracking.rotation * XRInputs.AimRotation(Tools.Node);
         Quaternion _steady = Quaternion.identity;
         void Steady()
         {
             var to = _tracking.rotation * XRInputs.AimRotation(Tools.Node);
-            _steady = Scope.On ? Quaternion.Slerp(_steady, to, 1f - Mathf.Exp(-Mathf.Lerp(7f, 50f, Quaternion.Angle(_steady, to) / 3f) * Time.deltaTime)) : to;
+            if (Tools.Braced) to = Tools.BothHands(to);
+            if (!Scope.On && !Tools.Braced) { _steady = to; return; }
+            // The other hand on the barrel: small movements turn it slowly, so you can hold it on something far away. Turn it far and it still comes along.
+            float off = Quaternion.Angle(_steady, to), quick = Tools.Braced ? Scope.On ? Mathf.Lerp(1.6f, 14f, (off - 1.5f) / 9f) : Mathf.Lerp(5f, 30f, off / 8f) : Mathf.Lerp(7f, 50f, off / 3f);
+            _steady = Quaternion.Slerp(_steady, to, 1f - Mathf.Exp(-quick * Time.deltaTime));
         }
 
         const float DesktopEye = 0.95f;       // monkey-height eyes on PC
@@ -623,7 +627,7 @@ namespace Boscis
             bool holding = RightGrab.Holding, tool = Tools.Current != ToolKind.Hands;
             Vector3 l = new Vector3(-0.24f, -0.27f + Mathf.Abs(swing) * 0.02f, 0.4f + swing * 0.06f);
             Vector3 r = holding ? new Vector3(0.14f, -0.2f, 0.62f) : tool ? new Vector3(0.2f, -0.2f, 0.4f) : new Vector3(0.24f, -0.27f + Mathf.Abs(swing) * 0.02f, 0.4f - swing * 0.06f);
-            if (Tools.Current == ToolKind.Pickaxe) { r = new Vector3(0.24f, -0.24f + jab * 0.4f, 0.42f + jab * 0.4f); }
+            if (Tools.OnStick) { r = new Vector3(0.24f, -0.24f + jab * 0.4f, 0.42f + jab * 0.4f); }
             else r += new Vector3(-jab * 0.35f, jab * 0.25f, jab);
             if (_monster != null)
             {
@@ -638,14 +642,14 @@ namespace Boscis
             _right.position = _head.TransformPoint(r);
             Quaternion rest = _head.rotation * Quaternion.Euler(12f, 0, 0);
             _left.rotation = rest * Quaternion.Euler(0, 14f, 0);
-            if (Tools.Current == ToolKind.Pickaxe) _right.rotation = Fist.HandForStick(_head.rotation * Quaternion.Euler(-12f + Mathf.Sin(_punch * Mathf.PI) * 75f, 0, 0), false);
+            if (Tools.OnStick) _right.rotation = Fist.HandForStick(_head.rotation * Quaternion.Euler(-12f + Mathf.Sin(_punch * Mathf.PI) * 75f, 0, 0), false);
             else if (tool) _right.rotation = Fist.HandFor(_head.rotation * Quaternion.Euler(-Tools.Kick * 14f, 0, 0), false);
             else _right.rotation = rest * Quaternion.Euler(0, -14f, 0);
             if (Using(Core.Ability.IronBoscis)) _right.rotation = _head.rotation * Quaternion.Euler(-68f, -8f, 0); // palm out
             LeftFist = false;
             RightFist = tool || holding || _punch > 0.05f;
             LeftCurl = Curl.Open;
-            RightCurl = Tools.Current == ToolKind.Pickaxe ? Curl.OnHandle : tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : RightFist ? Curl.Fist : Curl.Open;
+            RightCurl = Tools.OnStick ? Curl.OnHandle : tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : RightFist ? Curl.Fist : Curl.Open;
         }
 
         /// <summary>PC: throw a punch with the right hand (catching, poking, hitting).</summary>
@@ -697,17 +701,25 @@ namespace Boscis
                 if (Tools.HandBusy(XRNode.LeftHand)) lr = Holding(XRNode.LeftHand);
                 if (Tools.HandBusy(XRNode.RightHand)) rr = Holding(XRNode.RightHand);
             }
+            if (InVR && Tools.Braced)
+            {
+                // The other hand holds the barrel, wherever that is.
+                if (Tools.Left) { r = Tools.Fore(l, lr); RightCurl = Curl.OnHandle; } else { l = Tools.Fore(r, rr); LeftCurl = Curl.OnHandle; }
+            }
             Avatar.Pose(_head.position, _head.rotation, l, lr, r, rr, LeftCurl, RightCurl);
         }
+
+        /// <summary>Where your real hand is, before it was put on a wall or a barrel.</summary>
+        public Vector3 RealHand(bool left) => (left ? _left : _right).position;
 
         Quaternion Holding(XRNode node)
         {
             bool left = node == XRNode.LeftHand;
-            return Tools.Current == ToolKind.Pickaxe ? Fist.HandForStick(_tracking.rotation * XRInputs.ToolRotation(node), left) : Fist.HandFor(_tracking.rotation * XRInputs.AimRotation(node), left);
+            return Tools.OnStick ? Fist.HandForStick(_tracking.rotation * XRInputs.ToolRotation(node), left) : Fist.HandFor(Tools.Braced && node == Tools.Node ? _steady : _tracking.rotation * XRInputs.AimRotation(node), left);
         }
 
         /// <summary>Three fingers, three buttons: the trigger closes the first, the grip the second, A (or X) the thumb.</summary>
-        Curl Fingers(XRNode node) => Tools.HandBusy(node) ? Tools.Current == ToolKind.Pickaxe ? Curl.OnHandle : Curl.OnGun(XRInputs.Trigger(node))
+        Curl Fingers(XRNode node) => Tools.HandBusy(node) ? Tools.OnStick ? Curl.OnHandle : Curl.OnGun(XRInputs.Trigger(node))
             : new Curl(Mathf.Lerp(0.06f, 1f, XRInputs.Trigger(node)), Mathf.Lerp(0.08f, 1f, XRInputs.Grip(node)), XRInputs.Primary(node) ? 1f : 0.05f);
 
         /// <summary>In the air a hand is exactly where yours is. On a surface it rests its palm on it.</summary>
@@ -1018,11 +1030,11 @@ namespace Boscis
             if (tool)
             {
                 _right.position = _head.TransformPoint(new Vector3(0.2f, -0.2f, 0.4f));
-                _right.rotation = Tools.Current == ToolKind.Pickaxe ? Fist.HandForStick(_head.rotation * Quaternion.Euler(-12f, 0, 0), false) : Fist.HandFor(_head.rotation * Quaternion.Euler(-Tools.Kick * 14f, 0, 0), false);
+                _right.rotation = Tools.OnStick ? Fist.HandForStick(_head.rotation * Quaternion.Euler(-12f, 0, 0), false) : Fist.HandFor(_head.rotation * Quaternion.Euler(-Tools.Kick * 14f, 0, 0), false);
             }
             LeftFist = RightFist = true;
             LeftCurl = _seat == 0 ? new Curl(0.8f, 0.8f, 0.7f) : Curl.Open;
-            RightCurl = Tools.Current == ToolKind.Pickaxe ? Curl.OnHandle : tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : LeftCurl;
+            RightCurl = Tools.OnStick ? Curl.OnHandle : tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : LeftCurl;
         }
 
         // ---------------------------------------------------------------- in a monster's fist

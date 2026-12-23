@@ -473,7 +473,7 @@ namespace Boscis
             if (model == null) return;
             _held = Make.Model(model, left ? Avatar.LeftHand : Avatar.RightHand);
             if (_held == null) return;
-            _held.transform.localRotation = (model == "Pickaxe" ? Fist.Stick(Quaternion.identity, left) : Fist.Gun(Quaternion.identity, left)) * _held.transform.localRotation;
+            _held.transform.localRotation = (model == "Pickaxe" || w != null && w.Melee ? Fist.Stick(Quaternion.identity, left) : Fist.Gun(Quaternion.identity, left)) * _held.transform.localRotation;
             _held.transform.localPosition += Fist.Palm;
             Layers.SetRecursive(_held, Layers.Actor);
         }

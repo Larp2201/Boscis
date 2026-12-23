@@ -281,12 +281,32 @@ namespace Boscis
                 by.Hud("HEADSHOT", 0.9f);
                 G.Emit(new NetAct { Kind = ActKind.Fx, A = 12, B = target.Id, F = w != null && (w.Pellets > 1 || w.Damage >= 45) ? 1f : 0f, P = Num.N(target.Head), Q = Num.N(way) });
             }
+            bool was = target.Alive;
             Hurt(by, target, damage);
+            if (was && Weapons.Get(with) != null && Weapons.Get(with).Sharp && target.Avatar != null && !Perks.IsMonster(target)) Cut(target, with, at, way);
             var bot = target as BotActor;
             if (bot != null && by != null && !by.IsBot) bot.Bot.Provoke(by, with != WeaponId.None);
         }
 
-        static bool Bullet(WeaponId w) => w != WeaponId.None && w != WeaponId.Launcher;
+        /// <summary>A katana takes off whatever it went through; a knife only does that when it finishes somebody.</summary>
+        void Cut(Actor who, WeaponId with, Vector3 at, Vector3 way)
+        {
+            if (with != WeaponId.Katana && who.Alive) return;
+            var part = BodyPart.LeftArm;
+            float best = float.MaxValue;
+            foreach (var p in who.Alive ? Arms : Pieces)
+            {
+                if (!who.Avatar.Has(p)) continue;
+                float d = (who.Avatar.PartPosition(p) - at).sqrMagnitude;
+                if (d < best) { best = d; part = p; }
+            }
+            if (best > (who.Alive ? 0.09f : 0.6f)) return;
+            TearOff(who, part, at, way * 2f + Vector3.up * 2f);
+        }
+        static readonly BodyPart[] Arms = { BodyPart.LeftHand, BodyPart.RightHand, BodyPart.LeftArm, BodyPart.RightArm }, Pieces = { BodyPart.LeftArm, BodyPart.RightArm, BodyPart.Head, BodyPart.Half };
+
+        static bool Bullet(WeaponId w) => w != WeaponId.None && w != WeaponId.Launcher && !Melee(w);
+        static bool Melee(WeaponId w) { var x = Weapons.Get(w); return x != null && x.Melee; }
 
         /// <summary>Iron Boscis' laser touched somebody. Monsters stand there twitching for five seconds.</summary>
         public void Laser(Actor by, int targetId, Vector3 at)
