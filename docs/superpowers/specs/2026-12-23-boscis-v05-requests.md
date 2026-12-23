@@ -110,3 +110,4 @@ at night roadman monkeys go about, you also get the vehicle ability you choose w
 - **Agent mode**: blend in with the monkeys, suppressed guns.
 - **Helper of the monster** (variant of Be The Monster): work with the monster, ping where monkeys are or taze them.
 - Website first, before everything else (asked 2026-12-24 just after midnight). Wanted ready for 3 pm on 24 December; more ideas may come.
+- **Late addition (23:31):** make the PC (the lab's computer) smaller; on small gadgets (keyboard, the piano/marimba, buttons) let players use their FINGERS.

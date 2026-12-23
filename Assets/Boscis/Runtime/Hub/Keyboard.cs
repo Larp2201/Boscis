@@ -36,6 +36,7 @@ namespace Boscis
         static Material _mat;
         readonly Key[] _under = new Key[2];
         readonly bool[] _was = { true, true };
+        readonly float[] _wait = new float[2];
 
         public static Keyboard Create(Transform parent, Vector3 at, Quaternion turn, float scale)
         {
@@ -163,13 +164,28 @@ namespace Boscis
             if (Pressed != null) Pressed(k.Name);
         }
 
-        void Finger(int i, Transform hand, bool fist, XRNode node)
+        void Fingers(int i, PlayerRig rig)
         {
-            Vector3 p = transform.InverseTransformPoint(PokeButton.Tip(hand, fist));
-            bool over = Mathf.Abs(p.x) < Wide * Unit * 0.5f && Mathf.Abs(p.y) < Deep * Unit * 0.5f && p.z < High + 0.004f && p.z > -0.09f;
-            if (!over) { _under[i] = null; _was[i] = false; return; }
+            bool left = i == 0;
+            if (!rig.Dabs(left)) { _under[i] = null; _was[i] = true; return; }
+            _wait[i] -= Time.deltaTime;
+            Key deepest = null;
+            float deep = High + 0.004f;
+            bool above = false;
+            for (int f = 0; f < 3; f++)
+            {
+                Vector3 p = transform.InverseTransformPoint(rig.Fingertip(left, f));
+                if (Mathf.Abs(p.x) > Wide * Unit * 0.5f || Mathf.Abs(p.y) > Deep * Unit * 0.5f || p.z < -0.09f || p.z > 0.2f) continue;
+                above = true;
+                // Tapping: whatever is under that finger.
+                if (Digits.Tap(left, f)) { var k = Under(p); Press(k, Digits.Node(left)); _under[i] = k; _was[i] = true; _wait[i] = 0.3f; }
+                // Reaching: the finger that gets there first. The thumb hangs lower than the rest, so it only taps.
+                if (f < 2 && p.z < deep) { deep = p.z; deepest = Under(p); }
+            }
+            if (above) rig.Delicate(left);
+            if (deepest == null) { if (_wait[i] <= 0f) { _under[i] = null; _was[i] = false; } return; }
             // One press each time a finger comes down; it can't slide over ten keys at once.
-            if (!_was[i]) { _under[i] = Under(p); Press(_under[i], node); }
+            if (!_was[i]) { _under[i] = deepest; Press(deepest, Digits.Node(left)); }
             _was[i] = true;
             if (_under[i] != null) _under[i].Held = true;
         }
@@ -180,8 +196,8 @@ namespace Boscis
             var player = Game.Instance != null ? Game.Instance.Player : null;
             if (player != null && player.InVR && (player.HeadPosition - transform.position).sqrMagnitude < 9f)
             {
-                Finger(0, player.LeftHandVisual, player.LeftFist, XRNode.LeftHand);
-                Finger(1, player.RightHandVisual, player.RightFist, XRNode.RightHand);
+                Fingers(0, player);
+                Fingers(1, player);
             }
             bool moved = false;
             foreach (var k in Keys)

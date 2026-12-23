@@ -688,8 +688,8 @@ namespace Boscis
             {
                 if (step)
                 {
-                    LeftFist = XRInputs.Grip(XRNode.LeftHand) > 0.5f || Tools.HandBusy(XRNode.LeftHand);
-                    RightFist = XRInputs.Grip(XRNode.RightHand) > 0.5f || Tools.HandBusy(XRNode.RightHand);
+                    LeftFist = XRInputs.Grip(XRNode.LeftHand) > 0.5f && !Fine(true) || Tools.HandBusy(XRNode.LeftHand);
+                    RightFist = XRInputs.Grip(XRNode.RightHand) > 0.5f && !Fine(false) || Tools.HandBusy(XRNode.RightHand);
                     LeftCurl = Fingers(XRNode.LeftHand);
                     RightCurl = Fingers(XRNode.RightHand);
                 }
@@ -718,8 +718,17 @@ namespace Boscis
             return Tools.OnStick ? Fist.HandForStick(_tracking.rotation * XRInputs.ToolRotation(node), left) : Fist.HandFor(Tools.Braced && node == Tools.Node ? _steady : _tracking.rotation * XRInputs.AimRotation(node), left);
         }
 
+        readonly int[] _fine = { -9, -9 };
+        /// <summary>This hand is over something small (keys): its fingers only dip instead of closing, and it doesn't make a fist.</summary>
+        public void Delicate(bool left) => _fine[left ? 0 : 1] = Time.frameCount;
+        bool Fine(bool left) => Time.frameCount - _fine[left ? 0 : 1] < 4;
+        /// <summary>This hand can press little things with its fingers.</summary>
+        public bool Dabs(bool left) => InVR && !Dead && Avatar.Has(left ? BodyPart.LeftHand : BodyPart.RightHand) && Avatar.Has(left ? BodyPart.LeftArm : BodyPart.RightArm) && !Tools.HandBusy(left ? XRNode.LeftHand : XRNode.RightHand);
+        public Vector3 Fingertip(bool left, int finger) => Avatar.Fingertip(left, finger);
+
         /// <summary>Three fingers, three buttons: the trigger closes the first, the grip the second, A (or X) the thumb.</summary>
         Curl Fingers(XRNode node) => Tools.HandBusy(node) ? Tools.OnStick ? Curl.OnHandle : Curl.OnGun(XRInputs.Trigger(node))
+            : Fine(node == XRNode.LeftHand) ? new Curl(Mathf.Lerp(0.02f, 0.4f, XRInputs.Trigger(node)), Mathf.Lerp(0.02f, 0.4f, XRInputs.Grip(node)), XRInputs.Primary(node) ? 0.45f : 0f)
             : new Curl(Mathf.Lerp(0.06f, 1f, XRInputs.Trigger(node)), Mathf.Lerp(0.08f, 1f, XRInputs.Grip(node)), XRInputs.Primary(node) ? 1f : 0.05f);
 
         /// <summary>In the air a hand is exactly where yours is. On a surface it rests its palm on it.</summary>
@@ -1161,6 +1170,21 @@ namespace Boscis
             Body.linearVelocity = Vector3.zero;
             Physics.SyncTransforms();
             LiftHands(feet.y);
+            PlaceBody();
+            Mover.Snap();
+        }
+
+        /// <summary>Everything about you moves along with a lift: what you hold, how you stand, your hands.</summary>
+        public void Shift(System.Func<Vector3, Vector3> to, float turn)
+        {
+            LeftGrab.Drop();
+            RightGrab.Drop();
+            transform.position = to(transform.position);
+            transform.rotation = Quaternion.Euler(0, turn, 0) * transform.rotation;
+            _lastFeet = to(_lastFeet);
+            Body.position = transform.position;
+            Body.rotation = transform.rotation;
+            Physics.SyncTransforms();
             PlaceBody();
             Mover.Snap();
         }

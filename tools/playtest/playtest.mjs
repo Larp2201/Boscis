@@ -243,7 +243,7 @@ await part('sandbox', async () => {
   await p.send('DevMode', 'Sandbox,town'); // it has no rounds, so it gets its own part
   await p.until('sandbox starts', (x) => x.map === 'town' && x.mode >= 0);
   await p.rest(1500);
-  for (const [i, n] of [[0, 'things'], [1, 'alive'], [2, 'tools'], [3, 'guns'], [4, 'become']]) { await p.send('DevMenu', i); await p.rest(900); await p.shot(n + '-menu'); }
+  for (const [i, n] of [[0, 'things'], [1, 'rides'], [2, 'alive'], [3, 'tools'], [4, 'guns'], [5, 'become']]) { await p.send('DevMenu', i); await p.rest(900); await p.shot(n + '-menu'); }
   await p.key('Tab'); await p.rest(500); await p.shot('spawn-gun');
   await p.send('DevGun', 3); await p.rest(700);
   let r = await p.report();
@@ -430,12 +430,16 @@ await part('maps', async () => {
     school: ['', '0,0,-20,0', '0,0,4,0'], parkinglot: ['', '30,0.1,0,60', '14,0,-24,140', '-47.6,0.1,-1.6,250'], backrooms: ['', ''], town: ['', '-6,0.1,-12.6,30', '-20,0,-18,0', '-7.4,0,28,180', '7.4,0.1,33.5,215', '-32,0.1,-7,30'],
     mineshaft: ['', '-31,5,-5,90', '29,0,1,270'], mall: ['', '-20,0,0,90', '30,4.5,6,250'], moonbase: ['14,0,-22,320', ''], treehouse: ['', '17,6.4,3,300'],
     rooftops: ['', '-20,3,-20,40'], pirateship: ['', '20,0.6,-9,300', '70,0.7,2,0', '-25,6.3,-8,60'], chessboard: ['', '-14,0,-14,45'], saloon: ['', '4,0,-5,320', '0,0,-34,0'],
+    paris: ['', '0,0.1,-72,0', '-14,0.1,-14,45', '9,19.1,-9,315', '0,78.1,-3,180', '-39,0.1,-60,20', '0,0.8,54,180'], newyork: ['', '0,0.2,-12,0', '-20,0.2,-30,30', '0,-5,-40,200', '14,0,0,270', '0,5.2,49,180'],
+    glasgow: ['', '-52,0.1,0,80', '-24,0.1,30,150', '18,6.8,-14,300', '-82,9.3,-5,90', '62,0.1,0,40'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
+    raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'],
   };
   const photos = {
     school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['0,0.1,-14,0', -3]],
     pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['-6,0.1,-12.6,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]],
+    paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-50,0.1,-2,82', -4]], egypt: [['-34,0.1,-52,42', -6]], raceway: [['-34,0.1,-37,65', -2]],
   };
-  for (const [map, at] of share('maps', 2)(Object.entries(views))) {
+  for (const [map, at] of share('maps', 4)(Object.entries(views))) {
     await p.send('DevMap', map);
     const r = await p.until(`${map} loads`, (x) => x.map === map);
     await p.rest(1500);
@@ -447,13 +451,13 @@ await part('maps', async () => {
       await p.send('DevPhoto', 0);
     }
     const e = await p.report();
-    check(`${map}: standing on the ground`, Math.abs(e.head[1]) < 30 && e.map === map, String(e.head));
+    check(`${map}: standing on the ground`, Math.abs(e.head[1]) < 95 && e.map === map, String(e.head));
   }
 });
 
 await part('modes', async () => {
   const p = await getPc();
-  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Story'];
+  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Race,raceway', 'Story'];
   for (const m of share('modes', 3)(list)) {
     if (m === 'Story') await p.send('DevStory', 1); else await p.send('DevMode', m);
     const [mode, map] = m.split(',');
@@ -722,7 +726,8 @@ await part('vrrides', async () => {
   const ride = async (n, ok) => { let r; const f0 = (await p.report()).frame; do { await p.rest(60, 1); r = await p.report(); } while (!ok(r) && r.frame - f0 < n); return r; };
   await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1500);
   await p.send('DevSafe', 1);
-  for (const [item, at, fast] of [['GoKart', '-60,-0.3,-98,90', 9], ['Ebike', '-60,-0.3,-98,90', 9], ['Escooter', '-60,-0.3,-98,90', 7], ['Skateboard', '-60,-0.3,-98,90', 6]]) {
+  const mine = share('vrrides', 3)(['GoKart', 'Ebike', 'Plane', 'Skateboard', 'Escooter']);
+  for (const [item, at, fast] of [['GoKart', '-60,-0.3,-98,90', 9], ['Ebike', '-60,-0.3,-98,90', 9], ['Escooter', '-60,-0.3,-98,90', 7], ['Skateboard', '-60,-0.3,-98,90', 6]].filter((x) => mine.includes(x[0]))) {
     let r = await get(item, at);
     if (!r.ride) continue;
     r = await p.report();
@@ -757,7 +762,7 @@ await part('vrrides', async () => {
     await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
     check(`B gets off the ${item}`, !r.ride);
   }
-  let r = await get('Plane', '-70,-0.3,-98,90');
+  let r = mine.includes('Plane') ? await get('Plane', '-70,-0.3,-98,90') : {};
   if (r.ride) {
     await p.shot('ride-Plane');
     await button('right', 'trigger', 1);
@@ -839,7 +844,7 @@ await part('vrplay', async () => {
   await p.page.evaluate(() => hand('left', -0.3, 1.2, -0.2, [0, 0, 0, 1]));
   await p.send('DevTeleport', '-7.8,0,13.5,0'); await p.rest(1500);
   await p.shot('computer');
-  const down = [-0.5, 0, 0, 0.866], start = (await p.report()).color; // pointing at the desk
+  const down = [-0.35, 0, 0, 0.937], start = (await p.report()).color; // pointing at the desk
   for (const key of ['Up', 'Up', '0', 'N4']) {
     await p.send('DevFind', 'key ' + key);
     let r = await p.report();
@@ -847,7 +852,7 @@ await part('vrplay', async () => {
     const want = r.found; let at = [want[0], want[1] + 0.22, want[2] - 0.06];
     for (let i = 0; i < 3; i++) { // where's the finger, and where should it be? 5 cm over the key
       await reach('right', r, at, down); await p.rest(400); const b = await p.report();
-      const tip = b.right.map((v, k) => v + b.rightFingers[k] * 0.1); at = at.map((v, k) => v + want[k] + (k === 1 ? 0.05 : 0) - tip[k]);
+      const tip = b.rightTip; at = at.map((v, k) => v + want[k] + (k === 1 ? 0.05 : 0) - tip[k]);
     }
     await reach('right', r, at, down); await p.rest(400);
     await reach('right', r, [at[0], at[1] - 0.09, at[2]], down); await p.rest(500);
@@ -857,6 +862,13 @@ await part('vrplay', async () => {
   const mixed = (await p.report()).color;
   check('you can type on the computer with your finger', mixed[2] === 9, `${start} -> ${mixed}`);
   await p.shot('computer-typed');
+  // The other way: your hand stays over the keys and the trigger taps with your first finger.
+  await p.send('DevFind', 'key 5');
+  { let r = await p.report(); const want = r.found; let at = [want[0], want[1] + 0.22, want[2] - 0.06];
+    for (let i = 0; i < 3; i++) { await reach('right', r, at, down); await p.rest(400); const b = await p.report(); at = at.map((v, k) => v + want[k] + (k === 1 ? 0.06 : 0) - b.rightTip[k]); }
+    await reach('right', r, at, down); await p.rest(400);
+    await button('right', 'trigger', 1); await p.rest(500, 2); await p.shot('computer-tap'); await button('right', 'trigger', 0); await p.rest(400);
+    const t = (await p.report()).color; check('the trigger taps with your finger', t[2] === 5, `${mixed} -> ${t}`); }
   await hang();
   // The toys: a finger on the drums and on the marimba, a fist in the punch bag.
   // A real hit goes on past the skin: your hand stops there by itself.
@@ -869,6 +881,9 @@ await part('vrplay', async () => {
   toy = await tap([-8.6, 0.512, 6.9]); // the middle of it
   check('a marimba bar sounds when you hit it', toy.toy.startsWith('Marimba'), `${toy.toy} hand ${toy.right}`);
   await p.shot('toy-marimba');
+  await p.send('DevMap', 'saloon'); await p.until('the saloon', (x) => x.map === 'saloon'); await p.send('DevTeleport', '-13.0,0,4.6,270'); await p.rest(1500);
+  await hang(); await p.shot('piano');
+  await p.send('DevHub'); await p.until('back in the hub', (x) => x.map === 'hub');
   await p.send('DevTeleport', '-13.2,0,12.55,0'); await p.rest(1500);
   { const r = await p.report(); await reach('right', r, [-13.2, 0.95, 12.95]); await p.rest(500, 2); await reach('right', r, [-13.2, 0.95, 13.4]); await p.rest(600, 2); toy = await p.report(); }
   check('the punch bag feels your fist', toy.toy === 'PunchBag', `${toy.toy} hand ${toy.right}`);

@@ -223,9 +223,16 @@ namespace Boscis
             _wasInside = inside;
         }
 
-        /// <summary>With your fingertips, or your knuckles when it's a fist.</summary>
+        /// <summary>With the end of your first finger, or your knuckles when it's a fist. (Grip closed and trigger open: you're pointing.)</summary>
         bool Touched(Transform hand, bool fist) => Inside(Tip(hand, fist));
-        public static Vector3 Tip(Transform hand, bool fist) => hand.position + hand.forward * (fist ? 0.045f : 0.1f);
+        public static Vector3 Tip(Transform hand, bool fist)
+        {
+            var rig = Game.Instance != null ? Game.Instance.Player : null;
+            if (rig != null && rig.InVR)
+                foreach (bool left in new[] { true, false })
+                    if (hand == (left ? rig.LeftHandVisual : rig.RightHandVisual) && (left ? rig.LeftCurl : rig.RightCurl).Index < 0.5f && rig.Dabs(left)) return rig.Fingertip(left, 0);
+            return hand.position + hand.forward * (fist ? 0.045f : 0.1f);
+        }
 
         /// <summary>1 = your finger is on it, 0 = more than a hand away, or beside it.</summary>
         float Nearly(Transform hand, bool fist)

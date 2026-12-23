@@ -34,6 +34,7 @@ namespace Boscis
                     else if (a.A == 15) { var board = Car.Of(NetThing.Get(a.B)); if (board != null) board.Show((Trick)Mathf.Clamp((int)a.F, 0, 6)); }
                     else if (a.A == 16) { var plane = Car.Of(NetThing.Get(a.B)); if (plane != null) plane.Scatter(p, q); }
                     else if (a.A == 17) { Sfx.Play(Sfx.Whoosh2, p, 0.9f); var kart = Car.Of(NetThing.Get(a.B)); if (kart != null && Game.Instance.Player.Car == kart) Game.Instance.ShowHud("BOOST!", 0.8f); }
+                    else if (a.A == 18) Lift.Move(a.B, (int)a.F);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }
                     break;

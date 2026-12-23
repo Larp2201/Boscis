@@ -49,6 +49,12 @@ namespace Boscis
         public static AudioClip Bleep => Get("bleep", 0.2f, t => Mathf.Sin(t * (t < 0.1f ? 900f : 1350f) * 6.283f) * Env(t, 0.2f) * 0.2f);
         public static AudioClip BongoLow => Get("bongo_low", 0.4f, t => Mathf.Sin(t * 150f * 6.283f) * Mathf.Exp(-t * 13f) * 0.6f);
         public static AudioClip BongoHigh => Get("bongo_high", 0.3f, t => Mathf.Sin(t * 232f * 6.283f) * Mathf.Exp(-t * 15f) * 0.5f);
+        /// <summary>A C on the piano, 0 = the lowest octave of five.</summary>
+        public static AudioClip PianoKey(int octave)
+        {
+            float f = 65.41f * Mathf.Pow(2f, octave), fade = 1.6f + octave * 0.7f;
+            return Get("piano" + octave, 2.2f, t => (Mathf.Sin(t * f * 6.283f) + 0.5f * Mathf.Sin(t * f * 2.001f * 6.283f) * Mathf.Exp(-t * fade) + 0.28f * Mathf.Sin(t * f * 3.004f * 6.283f) * Mathf.Exp(-t * fade * 1.8f) + 0.14f * Mathf.Sin(t * f * 4.01f * 6.283f) * Mathf.Exp(-t * fade * 2.6f)) * Mathf.Exp(-t * fade) * Mathf.Clamp01(t * 400f) * 0.3f);
+        }
         public static AudioClip Marimba => Get("marimba", 0.9f, t => Mathf.Sin(t * 261.6f * 6.283f) * Mathf.Exp(-t * 5.5f) * 0.5f);
         public static AudioClip Crickets => Loop("crickets", 2f, t => Mathf.Sin(t * 4400f * 6.283185f) * Mathf.Max(0f, Mathf.Sin(t * 30f * 6.283185f)) * 0.04f);
         public static AudioClip Brook => Loop("brook", 5f, t => { float n = Noise(); return (n - Low(0.35f)) * 0.12f * (0.75f + 0.25f * Mathf.Sin(t * 7f) * Mathf.Sin(t * 2.6f)) + Low(0.2f) * 0.18f; });

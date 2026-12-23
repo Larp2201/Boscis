@@ -52,6 +52,7 @@ namespace Boscis
             public Quaternion BendOne, BendTwo;          // all the way closed, in the model's own axes
             public Quaternion HoldOne, HoldTwo, PullOne, PullTwo; // round the grip of a gun; and with the trigger pulled
             public float Now, Hold, Pull;
+            public Vector3 Tip;                          // where it ends, seen from its last part
         }
 
         readonly Finger[] _fingers = new Finger[3];
@@ -99,11 +100,19 @@ namespace Boscis
                 f.HoldTwo = Quaternion.FromToRotation(d2, Quaternion.Inverse(f.HoldOne) * Holds[i, 1].normalized);
                 f.PullOne = Quaternion.FromToRotation(d1, Holds[i, 2].normalized);
                 f.PullTwo = Quaternion.FromToRotation(d2, Quaternion.Inverse(f.PullOne) * Holds[i, 3].normalized);
+                Vector3 end = two.position;
+                var shape = nail != null ? nail.GetComponentInChildren<MeshFilter>(true) : null;
+                if (shape != null && shape.sharedMesh != null) end = shape.transform.TransformPoint(shape.sharedMesh.bounds.center);
+                end += Quaternion.Inverse(inv) * new Vector3(0, -0.010f, 0.009f);
+                f.Tip = two.InverseTransformPoint(end);
                 rig._fingers[i] = f;
             }
             rig.Set(Curl.Open, true);
             return rig;
         }
+
+        /// <summary>The very end of a finger, on the soft side: 0 = first, 1 = second, 2 = thumb.</summary>
+        public Vector3 Tip(int finger) { var f = _fingers[finger]; return f != null ? f.Two.TransformPoint(f.Tip) : Vector3.zero; }
 
         /// <summary>Far away nobody can tell fingers apart: eight fewer things to draw per hand.</summary>
         public void Far(bool far)

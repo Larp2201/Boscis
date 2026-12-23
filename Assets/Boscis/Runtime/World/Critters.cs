@@ -70,6 +70,18 @@ namespace Boscis
                     Circling(7, mid + Vector3.up * 20f, 26f, 0.55f, 0.26f, "#3A3A44", "#2B2B33");
                     Pigeons(8); Butterflies(8, spots, 1.1f); Calls(() => Sfx.Chirp, 4.5f);
                     break;
+                case "paris":
+                    Pigeons(9); Circling(6, mid + Vector3.up * 50f, 24f, 0.55f, 0.3f, "#3A3A44", "#2B2B33"); Butterflies(6, spots, 1.1f); Calls(() => Sfx.Coo, 6f);
+                    break;
+                case "newyork":
+                    Pigeons(10); Calls(() => Sfx.Coo, 8f);
+                    break;
+                case "glasgow":
+                    Pigeons(9); Circling(6, mid + Vector3.up * 22f, 26f, 0.55f, 0.4f, "#F4F4F0", "#B9BEC6"); Calls(() => Sfx.Gull, 8f);
+                    break;
+                case "egypt":
+                    Circling(5, mid + Vector3.up * 44f, 26f, 0.4f, 0.6f, "#4A3626", "#2E2018"); Butterflies(5, spots, 1.1f);
+                    break;
                 case "raceway":
                     Circling(8, mid + Vector3.up * 24f, 40f, 0.5f, 0.3f, "#3A3A44", "#2B2B33"); Butterflies(8, spots, 1.1f); Calls(() => Sfx.Chirp, 6f);
                     break;

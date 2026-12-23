@@ -323,6 +323,7 @@ namespace Boscis
             if (recolor != null && color.HasValue) ov = new Dictionary<string, Material> { { recolor, Shared(recolor, color.Value) } };
             var m = Make.Model(model, holder.transform, ov);
             if (m == null) return holder;
+            if (model == "Piano") holder.AddComponent<Ivory>();
             if (collider)
             {
                 var shell = Shapes.Shell(model, holder.transform);
@@ -624,6 +625,10 @@ namespace Boscis
                 case "rooftops": map = go.AddComponent<RooftopsMap>(); break;
                 case "pirateship": map = go.AddComponent<PirateShipMap>(); break;
                 case "chessboard": map = go.AddComponent<ChessBoardMap>(); break;
+                case "paris": map = go.AddComponent<ParisMap>(); break;
+                case "newyork": map = go.AddComponent<NewYorkMap>(); break;
+                case "glasgow": map = go.AddComponent<GlasgowMap>(); break;
+                case "egypt": map = go.AddComponent<EgyptMap>(); break;
                 case "raceway": map = go.AddComponent<RacewayMap>(); break;
                 case "saloon": map = go.AddComponent<SaloonMap>(); break;
                 default: map = go.AddComponent<HubMap>(); break;

@@ -47,6 +47,13 @@ namespace Boscis
         }
 
         Arm _left, _right;
+        /// <summary>Where a finger ends (0 = first, 1 = second, 2 = thumb).</summary>
+        public Vector3 Fingertip(bool left, int finger)
+        {
+            var a = left ? _left : _right;
+            if (Monster != null || a.Fingers == null) return a.Hand.position + a.Hand.forward * 0.1f + a.Hand.right * ((finger == 1 ? 0.02f : -0.02f) * (left ? -1f : 1f));
+            return a.Fingers.Tip(finger);
+        }
         Transform _hatSlot, _faceSlot, _badgeSlot, _root;
         GameObject _hat, _face, _badge, _maw, _disguise, _crown;
         string _hatId = "", _faceId = "";

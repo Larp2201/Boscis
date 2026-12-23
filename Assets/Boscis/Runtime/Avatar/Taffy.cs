@@ -157,7 +157,7 @@ namespace Boscis
             for (int r = 0; r < Rings; r++)
             {
                 float f = r / (Rings - 1f), hump = Mathf.Sin(f * Mathf.PI), at = f;
-                float thick = _thick[i] * _wide * Mathf.Lerp(1f, neck, Mathf.Sqrt(hump));
+                float thick = _thick[i] * _wide * Mathf.Lerp(1f, neck, Mathf.Sqrt(Mathf.Max(0f, hump)));
                 if (snap > 0f)
                 {
                     // In two: each half jumps back to where it's stuck.

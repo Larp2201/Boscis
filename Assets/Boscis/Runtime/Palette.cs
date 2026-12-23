@@ -207,6 +207,10 @@ namespace Boscis
             { "Skin", new Entry("#A87A66", smooth: 0.3f) }, // painted over with whatever its owner is covered in
             { "Features", new Entry("#FFFFFF", smooth: 0.6f) }, // eyes, lids, brows, mouth: painted into the mesh (Face.cs)
             { "Meat", new Entry("#FFFFFF", smooth: 0.8f) }, // the colours are painted into the mesh (Gore.Merged)
+            { "NeonRed", new Entry("#FF3B3B", Kind.Unlit) },
+            { "NeonPurple", new Entry("#A05BFF", Kind.Unlit) },
+            { "NeonSkin", new Entry("#F0A890", Kind.Unlit) },
+            { "NeonBrown", new Entry("#9A5A2D", Kind.Unlit) },
             { "MuzzleHot", new Entry("#FFF4C4", Kind.Unlit) },
             { "MuzzleRed", new Entry("#FF9A34", Kind.Unlit) },
             { "BlastCore", new Entry("#FFF3C8", Kind.Unlit) },
@@ -347,7 +351,7 @@ namespace Boscis
         // ---- lights out: things that glow by themselves have to go dark along with the lamps
 
         static float _glow = 1f, _paint = 1f;
-        static readonly HashSet<string> Glowing = new HashSet<string> { "Light", "Window", "NightGlow", "NeonPink", "NeonBlue", "NeonGreen", "NeonOrange", "Crystal", "Reactor", "Flame", "FlameCore" };
+        static readonly HashSet<string> Glowing = new HashSet<string> { "Light", "Window", "NightGlow", "NeonPink", "NeonBlue", "NeonGreen", "NeonOrange", "NeonRed", "NeonPurple", "Crystal", "Reactor", "Flame", "FlameCore" };
         static readonly HashSet<string> Painted = new HashSet<string> { "LineWhite", "LineYellow" };
 
         /// <summary><paramref name="glow"/>: lamps, windows and neon. <paramref name="paint"/>: bright paint that's really lit by its surroundings.</summary>

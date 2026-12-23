@@ -26,8 +26,9 @@ namespace Boscis
         static bool _booted;
         static Game G => Game.Instance;
 
-        const float Desk = 0.56f, Big = 1.3f;
-        static readonly Vector3 MonitorAt = new Vector3(0.12f, Desk, 0.02f), TowerAt = new Vector3(-1.34f, Desk, 0f), KeysAt = new Vector3(0.12f, Desk + 0.075f, 0.40f);
+        const float Desk = 0.54f, Big = 0.8f, Box = 0.68f, Loud = 0.82f; // how big the monitor and the keyboard are, the case, the speakers
+        static readonly Vector3 DeskSize = new Vector3(0.66f, Desk / 0.56f, 0.72f);
+        static readonly Vector3 MonitorAt = new Vector3(0.08f, Desk, 0.02f), TowerAt = new Vector3(-0.86f, Desk, 0f), KeysAt = new Vector3(0.08f, Desk + 0.046f, 0.31f), DollAt = new Vector3(0.93f, Desk, 0.08f);
 
         public static Computer Build(Pose spot, Transform parent)
         {
@@ -37,44 +38,43 @@ namespace Boscis
             var t = go.transform;
             var c = go.AddComponent<Computer>();
             c._nameText = Save.Data.Name;
-            Put(t, "OldDesk", Vector3.zero, Quaternion.identity, 1f);
-            Block(t, new Vector3(0, Desk - 0.05f, 0), new Vector3(3.5f, 0.1f, 1.5f));
-            Block(t, new Vector3(-1.34f, 0.27f, 0), new Vector3(0.66f, 0.46f, 1.3f));
-            Block(t, new Vector3(1.66f, 0.27f, 0), new Vector3(0.06f, 0.5f, 1.36f));
-            Block(t, new Vector3(0, 0.33f, -0.6f), new Vector3(3.3f, 0.36f, 0.05f));
+            Put(t, "OldDesk", Vector3.zero, Quaternion.identity, 1f).localScale = DeskSize;
+            foreach (var b in new[] { new[] { new Vector3(0, 0.51f, 0), new Vector3(3.5f, 0.1f, 1.5f) }, new[] { new Vector3(-1.34f, 0.27f, 0), new Vector3(0.66f, 0.46f, 1.3f) },
+                                      new[] { new Vector3(1.66f, 0.27f, 0), new Vector3(0.06f, 0.5f, 1.36f) }, new[] { new Vector3(0, 0.33f, -0.6f), new Vector3(3.3f, 0.36f, 0.05f) } })
+                Block(t, Vector3.Scale(b[0], DeskSize), Vector3.Scale(b[1], DeskSize));
             Put(t, "OldMonitor", MonitorAt, Quaternion.identity, Big);
             Block(t, MonitorAt + new Vector3(0, 0.565f, -0.055f) * Big, new Vector3(1.06f, 0.9f, 0.21f) * Big);
             Block(t, MonitorAt + new Vector3(0, 0.555f, -0.48f) * Big, new Vector3(0.80f, 0.68f, 0.68f) * Big);
             Block(t, MonitorAt + new Vector3(0, 0.05f, 0) * Big, new Vector3(0.44f, 0.1f, 0.44f) * Big);
-            Put(t, "OldTower", TowerAt, Quaternion.identity, 1.1f);
-            Block(t, TowerAt + new Vector3(0, 0.53f, 0.0f) * 1.1f, new Vector3(0.425f, 1.03f, 0.86f) * 1.1f);
+            Put(t, "OldTower", TowerAt, Quaternion.identity, Box);
+            Block(t, TowerAt + new Vector3(0, 0.53f, 0.0f) * Box, new Vector3(0.425f, 1.03f, 0.86f) * Box);
             foreach (int s in new[] { -1, 1 })
             {
-                var at = MonitorAt + new Vector3(s * 0.86f, 0, 0.02f);
-                Put(t, "OldSpeaker", at, Quaternion.Euler(0, -s * 12f, 0), 1.35f);
-                Block(t, at + new Vector3(0, 0.25f, 0), new Vector3(0.21f, 0.48f, 0.23f));
+                var at = MonitorAt + new Vector3(s * 0.55f, 0, 0.02f);
+                Put(t, "OldSpeaker", at, Quaternion.Euler(0, -s * 12f, 0), Loud);
+                Block(t, at + new Vector3(0, 0.185f, 0) * Loud, new Vector3(0.156f, 0.356f, 0.17f) * Loud);
             }
             var tilt = Quaternion.Euler(9f, 0, 0);
             Put(t, "OldKeyboard", KeysAt, tilt, Big);
             // Lower than it looks: a hand stops when its palm lies on something, and the fingers have to get to the keys before that.
-            Block(t, KeysAt + tilt * new Vector3(0, -0.045f, 0), new Vector3(1.55f, 0.055f, 0.53f), tilt);
+            Block(t, KeysAt + tilt * new Vector3(0, -0.055f, 0), new Vector3(0.95f, 0.05f, 0.33f), tilt);
             c._keys = Keyboard.Create(t, KeysAt, tilt * Quaternion.LookRotation(Vector3.up, Vector3.back), Big);
             c._keys.Pressed += c.Key;
             c._crt = Crt.Create(t, MonitorAt + new Vector3(0, 0.60f, -0.004f) * Big, new Vector2(0.905f, 0.685f) * Big);
             c._numLight = Light(t, KeysAt + tilt * (new Vector3(-0.44f, 0.006f, -0.142f) * Big), "NeonGreen");
-            c._disk = Light(t, TowerAt + new Vector3(0.105f, 0.385f, 0.436f) * 1.1f, "NeonOrange");
+            c._disk = Light(t, TowerAt + new Vector3(0.105f, 0.385f, 0.436f) * Box, "NeonOrange");
             // You, in the colour you picked, on a little turntable.
-            Make.Shape(PrimitiveType.Cylinder, t, "Turntable", new Vector3(1.42f, Desk + 0.025f, 0.12f), new Vector3(0.5f, 0.025f, 0.5f), "BeigeDark");
-            Make.Shape(PrimitiveType.Cylinder, t, "TurntableLight", new Vector3(1.42f, Desk + 0.055f, 0.12f), new Vector3(0.43f, 0.008f, 0.43f), "Glow");
+            Make.Shape(PrimitiveType.Cylinder, t, "Turntable", DollAt + Vector3.up * 0.015f, new Vector3(0.3f, 0.015f, 0.3f), "BeigeDark");
+            Make.Shape(PrimitiveType.Cylinder, t, "TurntableLight", DollAt + Vector3.up * 0.034f, new Vector3(0.26f, 0.005f, 0.26f), "Glow");
             c._doll = new GameObject("Doll").transform;
             c._doll.SetParent(t, false);
-            c._doll.localPosition = new Vector3(1.42f, Desk + 0.36f, 0.12f);
+            c._doll.localPosition = DollAt + Vector3.up * 0.22f;
             c.Draw();
             c.Doll();
             return c;
         }
 
-        static void Put(Transform t, string model, Vector3 at, Quaternion turn, float scale)
+        static Transform Put(Transform t, string model, Vector3 at, Quaternion turn, float scale)
         {
             var holder = new GameObject(model).transform; // models have a turn of their own
             holder.SetParent(t, false);
@@ -82,6 +82,7 @@ namespace Boscis
             holder.localRotation = turn;
             holder.localScale = Vector3.one * scale;
             Make.Model(model, holder);
+            return holder;
         }
 
         static void Block(Transform t, Vector3 at, Vector3 size) => Block(t, at, size, Quaternion.identity);
@@ -94,7 +95,7 @@ namespace Boscis
             go.AddComponent<BoxCollider>().size = size;
         }
 
-        static Renderer Light(Transform t, Vector3 at, string mat) => Make.Shape(PrimitiveType.Cube, t, "Light", at, new Vector3(0.018f, 0.009f, 0.012f), mat).GetComponent<Renderer>();
+        static Renderer Light(Transform t, Vector3 at, string mat) => Make.Shape(PrimitiveType.Cube, t, "Light", at, new Vector3(0.012f, 0.006f, 0.008f), mat).GetComponent<Renderer>();
 
         void Doll()
         {
@@ -102,7 +103,7 @@ namespace Boscis
             if (_doll.childCount > 0 && col == _dollColor) return;
             _dollColor = col;
             foreach (Transform old in _doll) Destroy(old.gameObject);
-            var m = Looks.Monkey(col, 0.58f, Save.Data.Hat, Save.Data.Face);
+            var m = Looks.Monkey(col, 0.36f, Save.Data.Hat, Save.Data.Face);
             if (m != null) { m.transform.SetParent(_doll, false); Layers.SetRecursive(m, Layers.Actor); }
         }
 
