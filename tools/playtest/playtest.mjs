@@ -569,6 +569,12 @@ const putOnHeadset = async (tag) => {
     d.stereoEnabled = true;
     window.xr = d;
     window.hand = (which, x, y, z, q) => { const c = d.controllers[which]; c.position.set(x, y, z); if (q) c.quaternion.set(q[0], q[1], q[2], q[3]); };
+    // One step of this list for every picture the headset draws: [y, z] for both hands.
+    window.swing = [];
+    const raf = window.XRSession.prototype.requestAnimationFrame;
+    window.XRSession.prototype.requestAnimationFrame = function (draw) {
+      return raf.call(this, (t, f) => { const s = window.swing.shift(); if (s) { hand('left', -0.25, s[0], s[1]); hand('right', 0.25, s[0], s[1]); } draw(t, f); });
+    };
     d.position.set(0, 1.5, 0);
     hand('left', -0.22, 1.1, -0.35, [0, 0, 0, 1]);
     hand('right', 0.22, 1.1, -0.35, [0, 0, 0, 1]);
@@ -879,13 +885,15 @@ await part('vrleap', async () => {
     await p.send('DevFrames', 36);
     // Down and back in a quarter of a second, then let go.
     await pose(1.0, -0.5); await p.rest(1, 2);
-    for (let i = 1; i <= 9; i++) { await pose(1.0 - 0.055 * i, -0.5 + 0.055 * i); await p.rest(1, 1); }
-    await pose(1.4, -0.2);
+    await p.page.evaluate(() => { const s = []; for (let i = 1; i <= 9; i++) s.push([1.0 - 0.055 * i, -0.5 + 0.055 * i]); s.push([1.4, -0.2]); window.swing = s; });
     let top = from.head[1], e = from;
+    const start = (await p.report()).frame;
     for (let i = 0; i < 40; i++) {
       await p.rest(1, 1); e = await p.report(); top = Math.max(top, e.head[1]);
-      if (i === 10) await p.shot('leap-' + name);
+      if (i === 5) await p.shot('leap-' + name);
+      if (e.frame > start + 14 && e.head[1] < from.head[1] + 0.05) break; // back on the ground
     }
+    console.log(`      in the air for ${((e.frame - start - 10) / 36).toFixed(2)} s`);
     await p.send('DevFrames', 0);
     leaps.push({ name, up: top - from.head[1], far: e.head[2] - from.head[2], fast: e.topSpeed });
     console.log(`      ${name}: ${leaps[leaps.length - 1].up.toFixed(2)} m up, ${leaps[leaps.length - 1].far.toFixed(2)} m far, top speed ${e.topSpeed}`);

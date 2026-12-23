@@ -8,10 +8,10 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - **Nothing is built in the Unity editor.** The Boot scene is empty; everything (maps, boards, player, monsters)
   is created from C# at runtime. Start reading at `Assets/Boscis/Runtime/Game.cs`.
 - Larp does not use Unity locally. **GitHub Actions builds everything** (`.github/workflows/build.yml`, GameCI):
-  - `quest` job: APK, published as a GitHub release `v0.2.<run number>`.
+  - `quest` job: APK; `release` job: publishes it as a GitHub release `v0.2.<run number>`.
   - `web` job: browser build. `playtest` job: plays that build with a real browser (PC, phone, a pretend Quest 3, two players in one room)
     and fails on wrong hand positions, broken modes or errors. `publish` job: puts it on GitHub Pages (https://larp2201.github.io/Boscis/).
-  - Releases and Pages are only published from `main`. Pushes to `main` that touch Assets/, Packages/, ProjectSettings/, Signing/ or the
+  - Releases and Pages are only published from `main`, and only after every playtest part and the APK are done (`release` and `publish` jobs). Pushes to `main` that touch Assets/, Packages/, ProjectSettings/, Signing/ or the
     workflow start a build. Other branches: `gh api -X POST repos/larp2201/boscis/actions/workflows/build.yml/dispatches -f ref=<branch>`.
 - Build script: `Assets/Boscis/Editor/BoscisBuild.cs` (settings, URP, XR, materials, web template patch).
 - 3D models come from `tools/blender/make_characters.py, make_props.py, make_gore.py, make_town.py and make_moon.py` (Blender bpy) and are committed as FBX in `Assets/Boscis/Resources/Models`.
