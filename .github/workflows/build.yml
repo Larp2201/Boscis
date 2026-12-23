@@ -119,26 +119,6 @@ jobs:
           path: build/Android/*.apk
           if-no-files-found: error
 
-      - name: Publish GitHub release
-        if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v0.2.${{ github.run_number }}
-          name: Boscis v0.2.${{ github.run_number }}
-          body: |
-            Boscis for Meta Quest 2 / 3.
-
-            **Install on your Quest**
-            1. Turn on developer mode for your headset in the Meta Horizon phone app.
-            2. Install SideQuest on your PC and plug the Quest in with a USB cable (say yes to USB debugging in the headset).
-            3. Download **Boscis.apk** below and drag it onto SideQuest.
-            4. On the Quest: Library > Unknown Sources > Boscis.
-
-            **Or play without installing:** https://larp2201.github.io/Boscis/ (Quest browser, PC or phone)
-
-            By: Jay Mccue/Larpfx
-          files: build/Android/*.apk
-
   web:
     name: Browser version (PC + Quest browser)
     if: ${{ !inputs.site_run }}
@@ -298,9 +278,38 @@ jobs:
           PRINT_SHOTS: "1"
         run: node tools/playtest/playtest.mjs site live
 
+  release:
+    name: Publish the Quest version
+    needs: [quest, playtest] # nothing goes out before every test has passed
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.site_run }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Boscis-apk
+          path: apk
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.2.${{ github.run_number }}
+          name: Boscis v0.2.${{ github.run_number }}
+          body: |
+            Boscis for Meta Quest 2 / 3.
+
+            **Install on your Quest**
+            1. Turn on developer mode for your headset in the Meta Horizon phone app.
+            2. Install SideQuest on your PC and plug the Quest in with a USB cable (say yes to USB debugging in the headset).
+            3. Download **Boscis.apk** below and drag it onto SideQuest.
+            4. On the Quest: Library > Unknown Sources > Boscis.
+
+            **Or play without installing:** https://larp2201.github.io/Boscis/ (Quest browser, PC or phone)
+
+            By: Jay Mccue/Larpfx
+          files: apk/*.apk
+
   publish:
     name: Publish the browser version
-    needs: playtest
+    needs: [quest, playtest]
     if: ${{ github.ref == 'refs/heads/main' && !inputs.site_run }}
     runs-on: ubuntu-latest
     steps:

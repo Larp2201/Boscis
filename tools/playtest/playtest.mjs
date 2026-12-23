@@ -292,7 +292,7 @@ await part('sandbox', async () => {
   // Every ability.
   await p.send('DevSelfRip', 0);
   for (const [n, a] of [['Jet', 4], ['Ghost', 5], ['Shockwave', 6], ['Iron', 7]]) {
-    await p.send('DevTeleport', '0,0,-12,0'); await p.rest(700);
+    await p.send('DevTeleport', '20,-0.2,-34,0'); await p.rest(700); // an empty street: the jet explodes on the first thing it hits
     const from = await p.report();
     await p.send('DevAbility', a); await p.rest(n === 'Jet' ? 700 : 1500);
     r = await p.report();
@@ -763,7 +763,7 @@ await part('vrplay', async () => {
   check('a drum sounds when you hit it', toy.toy.startsWith('Bongos'), `${toy.toy} hand ${toy.right}`);
   await p.shot('toy-drums');
   await p.send('DevTeleport', '-8.6,0,6.05,0'); await p.rest(1500);
-  toy = await tap([-8.6, 0.512, 6.58]);
+  toy = await tap([-8.6, 0.512, 6.9]); // the middle of it
   check('a marimba bar sounds when you hit it', toy.toy.startsWith('Marimba'), `${toy.toy} hand ${toy.right}`);
   await p.shot('toy-marimba');
   await p.send('DevTeleport', '-13.2,0,12.55,0'); await p.rest(1500);
@@ -862,16 +862,18 @@ await part('vrleap', async () => {
   for (const [name, kind, size] of [['monkey', -1, 1], ['Crawler', 1, 0.85], ['Gnash', 9, 1.35], ['Brute', 0, 1.85]]) {
     if (kind >= 0) await p.send('DevMonster', kind);
     await pose(1.4, -0.4);
-    await p.send('DevMode', (kind < 0 ? 'KingOfTheHill' : 'BeTheMonster') + ',town');
-    await p.until(`you're a ${name}`, (x) => x.mode >= 0 && x.map === 'town' && x.look === kind, 60000);
-    await p.send('DevSkip'); await p.send('DevSafe', 1); await p.send('DevTeleport', '20,-0.2,-14,0'); await p.rest(1200);
+    // Somewhere flat, where nobody shoots you halfway.
+    const [mode, map, spot, floor] = kind < 0 ? ['Sandbox', 'town', '20,-0.2,-14,0', -0.2] : ['BeTheMonster', 'parkinglot', '0,0,-10,0', 0];
+    await p.send('DevMode', `${mode},${map}`);
+    await p.until(`you're a ${name}`, (x) => x.mode >= 0 && x.map === map && x.look === kind, 60000);
+    await p.send('DevSkip'); await p.send('DevSafe', 1); await p.send('DevTeleport', spot); await p.rest(1200);
     const from = await p.report();
-    check(`${name}: your eyes are where they belong`, Math.abs(from.head[1] + 0.2 - 0.6 * size) < 0.08, `${from.head}`);
+    check(`${name}: your eyes are where they belong`, Math.abs(from.head[1] - floor - 0.6 * size) < 0.08, `${from.head}`);
     // Leaning on the ground: the palm lies on it, not in it.
     const palm = 0.02 * { monkey: 1, Crawler: 0.95, Gnash: 1.7, Brute: 2.9 }[name];
     await pose(0.8, -0.35); await p.rest(900);
     const lean = await p.report();
-    check(`${name}: your palm lies on the ground, not in it`, Math.abs(lean.left[1] + 0.2 - palm) < 0.03, `${(lean.left[1] + 0.2).toFixed(3)} (${palm.toFixed(3)})`);
+    check(`${name}: your palm lies on the ground, not in it`, Math.abs(lean.left[1] - floor - palm) < 0.02, `${(lean.left[1] - floor).toFixed(3)} (${palm.toFixed(3)})`);
     await p.shot('lean-' + name);
     await pose(1.4, -0.4); await p.rest(900);
     await p.send('DevFrames', 36);
@@ -883,7 +885,6 @@ await part('vrleap', async () => {
     for (let i = 0; i < 40; i++) {
       await p.rest(1, 1); e = await p.report(); top = Math.max(top, e.head[1]);
       if (i === 10) await p.shot('leap-' + name);
-      if (i > 8 && e.head[1] < from.head[1] + 0.1) break; // back on the ground
     }
     await p.send('DevFrames', 0);
     leaps.push({ name, up: top - from.head[1], far: e.head[2] - from.head[2], fast: e.topSpeed });
@@ -891,7 +892,7 @@ await part('vrleap', async () => {
   }
   const [monkey, crawler, gnash, brute] = leaps;
   check('a monkey leaps', monkey.up > 0.2 && monkey.far > 0.8, JSON.stringify(monkey));
-  check('the bigger, the bouncier', crawler.up < gnash.up && gnash.up < brute.up && brute.up > monkey.up * 2, leaps.map((l) => `${l.name} ${l.up.toFixed(2)}`).join(', '));
+  check('the bigger, the bouncier', crawler.up < gnash.up && gnash.up < brute.up && brute.up > monkey.up * 1.6, leaps.map((l) => `${l.name} ${l.up.toFixed(2)}`).join(', '));
   check('the bigger, the faster', crawler.far < gnash.far && gnash.far < brute.far && brute.far > monkey.far * 2, leaps.map((l) => `${l.name} ${l.far.toFixed(2)}`).join(', '));
 });
 

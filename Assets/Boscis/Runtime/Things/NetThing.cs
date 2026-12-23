@@ -748,7 +748,7 @@ namespace Boscis
             Hitbox fur = null;
             Car car = null;
             PickRack rack = null;
-            float bestRip = float.MaxValue, best = float.MaxValue;
+            float bestRip = float.MaxValue, best = float.MaxValue, thingAway = float.MaxValue;
             var other = Other;
             for (int i = 0; i < n; i++)
             {
@@ -758,7 +758,7 @@ namespace Boscis
                 var h = Hits[i].GetComponent<Hitbox>();
                 if (h != null && h.TargetId != me && Game.Instance.AvatarOf(h.TargetId) != null) fur = h;
                 var t = Hits[i].GetComponentInParent<NetThing>();
-                if (t != null && t.CanTake(hunts) && t.Mine == null && t != other.HeldThing && d < best) { thing = t; local = null; best = d; }
+                if (t != null && t.CanTake(hunts) && t.Mine == null && t != other.HeldThing && d < best) { thing = t; local = null; best = d; thingAway = Away(Hits[i], at); }
                 var g = Hits[i].GetComponentInParent<Grabbable>();
                 if (g != null && g.HeldBy == null && d < best) { local = g; thing = null; best = d; }
                 if (car == null) car = Hits[i].GetComponentInParent<Car>();
@@ -768,6 +768,8 @@ namespace Boscis
             }
             // A floppy monkey: the first hand picks it up, and what the other hand takes hold of then can be torn off.
             bool body = thing != null && (thing.Kind == NetThing.Runner || thing.Kind == NetThing.Corpse);
+            // Your other hand has somebody, and this one is on them: that's what you want to pull on, not the arm of theirs that lies around.
+            if (thing != null && !body && rip != null && bestRip <= thingAway && other.PullsOn(rip.TargetId)) thing = null;
             if (thing != null && !(body && rip != null && rip.TargetId == thing.Id && (other.PullsOn(thing.Id) || thing.HeldBy >= 0))) { Hold(thing); return; }
             if (local != null)
             {
