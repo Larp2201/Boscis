@@ -69,6 +69,7 @@ namespace Boscis
             _walk = new Walkable(transform);
             Join();
             Stills.Merge(Geo, Lights.Painted());
+            Life = Critters.Fill(this);
             AfterBuild();
         }
 
@@ -105,6 +106,11 @@ namespace Boscis
                 }
         }
 
+        /// <summary>The small animals.</summary>
+        public Critters Life { get; private set; }
+        /// <summary>Where bots with nothing to do like to be (Bots/Idle.cs).</summary>
+        public readonly List<Pastime> Pastimes = new List<Pastime>();
+
         protected abstract void BuildGeometry();
         protected virtual void AfterBuild() { }
 
@@ -112,6 +118,7 @@ namespace Boscis
         {
             // How much of the daylight is left (scary rounds, blackouts).
             float day = Lights != null ? Lights.Day : 1f;
+            bool black = Lights != null && Lights.Black;
             System.Func<Color, float, Color> dark = (c, k) => new Color(c.r * k * Mathf.Lerp(0.8f, 1f, k), c.g * k * Mathf.Lerp(0.88f, 1f, k), c.b * k, c.a);
             Color sky = dark(Sky, day), fog = dark(FogColor, day), amb0 = dark(Ambient, day);
             if (cam != null) cam.backgroundColor = sky;
@@ -130,7 +137,7 @@ namespace Boscis
                 _sky.SetVector("_SunDir", Quaternion.Euler(SunAngles) * Vector3.back);
                 _sky.SetFloat("_SunSize", SunSize);
                 _sky.SetFloat("_Clouds", Clouds * Mathf.Clamp01(day * 1.2f));
-                _sky.SetFloat("_Stars", Mathf.Max(Stars, Mathf.Clamp01(1f - day * 2.2f)));
+                _sky.SetFloat("_Stars", black ? 0f : Mathf.Max(Stars, Mathf.Clamp01(1f - day * 2.2f)));
                 RenderSettings.skybox = _sky;
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -148,9 +155,9 @@ namespace Boscis
             bool under = Lights != null && Lights.Under;
             RenderSettings.fog = Fog || mist || under;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = under ? new Color(0.012f, 0.011f, 0.016f) : fog;
-            RenderSettings.fogStartDistance = under ? 6f : mist ? Mathf.Min(FogStart, 4f) : FogStart;
-            RenderSettings.fogEndDistance = under ? 38f : mist ? Mathf.Min(FogEnd, 34f) : FogEnd;
+            RenderSettings.fogColor = black ? Color.black : under ? new Color(0.012f, 0.011f, 0.016f) : fog;
+            RenderSettings.fogStartDistance = black ? 0.8f : under ? 6f : mist ? Mathf.Min(FogStart, 4f) : FogStart;
+            RenderSettings.fogEndDistance = black ? Torches.Tiny + 0.5f : under ? 38f : mist ? Mathf.Min(FogEnd, 34f) : FogEnd;
             if (sun != null)
             {
                 sun.intensity = SunIntensity * day;
@@ -171,7 +178,14 @@ namespace Boscis
         void OnDestroy()
         {
             if (_sky != null) Destroy(_sky);
+        }
+
+        /// <summary>The next map is built in the same frame, before this one is really gone: take the walking grid away at once, or the new map's
+        /// places get looked up on this one's and seem cut off.</summary>
+        void OnDisable()
+        {
             if (_walk != null) _walk.Remove();
+            _walk = null;
         }
 
         // ------------------------------------------------------------ building helpers

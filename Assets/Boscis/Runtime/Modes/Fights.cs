@@ -385,6 +385,9 @@ namespace Boscis
                 bot.Bot.Act = Gesture.Sit;
             }
             _game = new RouletteGame(Rng, sit.Select(a => a.Id));
+            // A person starts: nobody wants to watch five bots first.
+            var first = sit.FirstOrDefault(a => !(a is BotActor));
+            if (first != null) _game.Begin(first.Id);
             Info.Extra = -1;
             Info.Hazard = _game.Left;
             Info.Goal = "One gun, one bullet. Last one sitting wins.";

@@ -332,15 +332,16 @@ namespace Boscis
                 else if (!Torch.Toggle() && Torch.Left < 0.05f) Game.Instance.ShowHud("Your flashlight is empty. Leave it off for a bit", 1.5f);
                 else Sfx.Play(Sfx.Torch, HeadPosition, 0.7f);
             }
-            if (Torch.On && (!TorchAllowed || Dead)) Torch.Off();
+            if (Torch.On && (!TorchAllowed || Dead || InBlackout && monster)) Torch.Off();
             bool was = Torch.On;
-            Torch.Tick(dt, inRound ? 1f : 0f);
+            Torch.Tick(dt, inRound && !InBlackout ? 1f : 0f);
             if (was && !Torch.On && !Dead && TorchAllowed) { Sfx.Play(Sfx.ClickEmpty, HeadPosition); }
             float near = Dread.Near;
             if (near < 1f && Random.value < (1f - near) * 0.35f) TorchShake = Random.Range(0.1f, 0.8f); else TorchShake = Mathf.MoveTowards(TorchShake, 1f, dt * 9f);
         }
         readonly ButtonEdge _torchButton = new ButtonEdge();
-        public bool TorchAllowed => Game.Instance == null || !Game.Instance.Playing.HasValue || (Game.Instance.World.Rules & (byte)LobbyRules.Torches) != 0;
+        static bool InBlackout => Game.Instance != null && Game.Instance.Playing == GameMode.Blackout;
+        public bool TorchAllowed => Game.Instance == null || !Game.Instance.Playing.HasValue || InBlackout || (Game.Instance.World.Rules & (byte)LobbyRules.Torches) != 0;
 
         /// <summary>One arm: half as fast. None: you're not going anywhere.</summary>
         float Pace => (_boostLeft > 0f ? _boost : 1f) * (Dead || AsMonster.HasValue || Mods.Fly || Flying ? 1f : Avatar.Arms == 2 ? 1f : Avatar.Arms == 1 ? 0.5f : 0f);
@@ -353,7 +354,7 @@ namespace Boscis
         }
         public void Boost(float scale, float seconds) { _boost = Mathf.Max(0f, scale); _boostLeft = seconds; }
         /// <summary>A new map: nothing carries over.</summary>
-        public void FreshStart() { _held = _hasStood = false; _stun = _boostLeft = _beam = 0f; _boost = 1f; Torch.Refill(); }
+        public void FreshStart() { _held = _hasStood = false; _stun = _boostLeft = _beam = 0f; _boost = 1f; Torch.Refill(); if (InBlackout && !Torch.On) Torch.Toggle(); }
 
         /// <summary>Turn into (or back from) a monster: its height, its reach.</summary>
         void Embody(MonsterKind? kind)

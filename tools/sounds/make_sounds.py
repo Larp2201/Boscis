@@ -118,6 +118,11 @@ def one(*names, **o): return [[(n, dict(o))] for n in names]
 L = lambda n, **o: (n, o)
 
 SOUNDS = {
+    # monkeys just being monkeys, and rats and bats
+    'monkey': one('c1/ooh', 'c1/cute_02', 'c1/cute_03', 'c1/cute_08', 'c1/cute_10', loud=.13) + [[L('c1/ooh', rate=1.15), L('c1/ooh', at=0, late=.42, rate=1.3, gain=.8)]] + one('c2/human_06', 'c2/human_07', loud=.11),
+    'munch': [[L('c1/eat_01'), L('c1/eat_02', late=.5), L('c1/eat_01', late=.95, rate=1.1)], [L('c1/eat_02'), L('c1/eat_01', late=.4, rate=.93)]],
+    'snore': [[L('c1/snore', rate=.8, low=2600), L('c2/snore_02', late=.75, rate=.85, low=2200, gain=.7)]],
+    'rat': one('c1/cute_04', 'c1/cute_05', rate=1.9, loud=.07),
     # everyday
     'click': one('ui/click_001', 'ui/click_002', 'ui/click_003', len=0.12, loud=0.12),
     'key': [[L('sw/%s' % a, len=0.1, rate=r), L('ui/%s' % b, len=0.08, gain=0.5, rate=0.7)] for a, b, r in (('click1', 'click_002', .8), ('click2', 'click_003', .85), ('click3', 'click_001', .8), ('click4', 'click_002', .9), ('click5', 'click_003', .8))],
@@ -225,7 +230,80 @@ def save(name, takes):
         with open(os.path.join(d, '%s_%d.bytes' % (name, i + 1)), 'wb') as f: f.write(b)
     print('%-14s %d takes  %s s  %d kB  noise -%d dB' % (name, len(takes), '/'.join('%.1f' % (len(x) / RATE) for x in takes), size / 1024, min(off)))
 
+# ------------------------------------------------------------------ made here from nothing: toys, birds and the tune on the radio
+RNG = np.random.default_rng(7)
+def tt(n): return np.arange(int(n * RATE)) / RATE
+def bar(f, n=.9, soft=1.0):
+    t = tt(n); return (np.sin(6.2832 * f * t) * np.exp(-t * 5.5) + .32 * soft * np.sin(6.2832 * f * 3.93 * t) * np.exp(-t * 17) + .10 * soft * np.sin(6.2832 * f * 9.2 * t) * np.exp(-t * 40)) * np.minimum(1, t * 900)
+def skin(f, n=.4, slap=.5):
+    t = tt(n); p = 6.2832 * (f * t + f * .028 * (1 - np.exp(-t * 32)) * 1.0)
+    return (np.sin(p) * np.exp(-t * 13) + .45 * np.sin(p * 1.59) * np.exp(-t * 24) + slap * RNG.normal(size=len(t)) * np.exp(-t * 170) * .6) * np.minimum(1, t * 1200)
+def fm(n, fr, env, harm=(1,)):
+    t = np.linspace(0, 1, int(n * RATE)); p = 6.2832 * np.cumsum(fr(t)) / RATE; return sum(np.sin(p * (i + 1)) * h for i, h in enumerate(harm)) * env(t)
+hump = lambda t: np.sin(np.pi * np.clip(t, 0, 1)) ** .7
+def row(parts, n=None):
+    n = n or max(a + len(x) / RATE for a, x in parts); y = np.zeros(int(n * RATE) + 1)
+    for a, x in parts: i = int(a * RATE); e = min(len(y), i + len(x)); y[i:e] += x[:e - i]
+    return y
+def even(x, loud): x = x / (np.sqrt((x * x).mean()) + 1e-9) * loud; return np.tanh(x * 1.1) / 1.1
+def chirps():
+    out = []
+    for k in range(6):
+        parts = []; at = 0; f = RNG.uniform(2300, 4200)
+        for i in range(RNG.integers(2, 7)):
+            d = RNG.uniform(.05, .16); a, b, w = f * RNG.uniform(.9, 1.25), f * RNG.uniform(.75, 1.2), RNG.uniform(0, 500)
+            parts.append((at, fm(d, lambda t: a + (b - a) * t + w * np.sin(t * 25), hump) * RNG.uniform(.5, 1))); at += d + RNG.uniform(.03, .14)
+        out.append(even(row(parts), .07))
+    return out
+def gulls(): return [even(row([(i * .42, fm(.34 - .04 * i, lambda t: 1500 * r * (1 - .38 * t) + 160 * np.sin(np.pi * np.minimum(1, t * 3)), lambda t: hump(t) * (1 - .4 * t), (1, .6, .35, .15))) for i in range(n)]), .08) for n, r in ((1, 1), (3, 1.08), (4, .95))]
+def coos(): return [even(row([(0, fm(.28, lambda t: 430 * r + 50 * np.sin(np.pi * t), hump, (1, .22))), (.36, fm(.62, lambda t: 470 * r + 70 * np.sin(np.pi * t) + 9 * np.sin(t * 160), hump, (1, .22))), (1.06, fm(.3, lambda t: 420 * r, hump, (1, .2)))]), .07) for r in (1, 1.1)]
+def bleeps():
+    return [even(row([(a, fm(d, lambda t, f=f, g=g: f + (g - f) * t, lambda t: np.minimum(1, np.minimum(t, 1 - t) * 14), (1, 0, .3, 0, .12))) for a, d, f, g in p]), .08) for p in
+            ([(0, .08, 900, 900), (.11, .13, 1350, 1350)], [(0, .1, 1500, 1000), (.12, .1, 1100, 700)], [(0, .22, 600, 1500)], [(0, .06, 1200, 1200), (.08, .06, 1200, 1200), (.16, .16, 900, 1400)])]
+def flaps(): return [even(row([(i * d, RNG.normal(size=int(.055 * RATE)) * hump(np.linspace(0, 1, int(.055 * RATE))) ** 2 * (1 - i / n * .6)) for i in range(n)]), .05) for n, d in ((9, .085), (13, .075))]
+def bats(): return [even(row([(i * .055 + RNG.uniform(0, .02), fm(.028, lambda t: 6800 * r - 2600 * t, hump) * RNG.uniform(.4, 1)) for i in range(n)]), .035) for n, r in ((7, 1), (12, 1.05), (5, .9))]
+MADE = {'marimba': lambda: [bar(261.63) * .5], 'bongo_low': lambda: [skin(150) * .55, skin(150, slap=.8) * .55], 'bongo_high': lambda: [skin(232, .3) * .5, skin(232, .3, .8) * .5],
+        'chirp': chirps, 'gull': gulls, 'coo': coos, 'bleep': bleeps, 'flap': lambda: [signal.lfilter(*signal.butter(2, 2600, fs=RATE), x) for x in flaps()], 'bat': bats}
+
+def tune():
+    """What's on the radio in the lab: eight bars of bongos, marimba, bass and a shaker. Goes round and round."""
+    beat = 60 / 108; s16 = beat / 4; long = 32 * beat; y = np.zeros(int(long * RATE)); note = lambda n: 440 * 2 ** ((n - 69) / 12)
+    def put(at, x, g):
+        i = int((at % long) * RATE); k = (i + np.arange(len(x))) % len(y); np.add.at(y, k, x * g)
+    swing = lambda k: k * s16 + (s16 * .16 if k % 2 else 0)
+    lo, hi, slap = skin(150), skin(232, .3), skin(232, .16, 1.4)
+    for b in range(8):
+        o = b * 16
+        for k in (0, 7, 10) + ((14, 15) if b % 4 == 3 else ()): put(swing(o + k), lo, .42)
+        for k in (3, 6, 12) + ((13,) if b % 2 else ()): put(swing(o + k), hi, .34)
+        for k in (4, 14): put(swing(o + k), slap, .22)
+        for k in range(16): n = tt(.05); put(swing(o + k), np.diff(RNG.normal(size=len(n) + 1)) * np.exp(-n * (75 if k % 4 else 45)), .045 if k % 4 else .075)
+        root = (45, 45, 48, 43)[b // 2 if b < 6 else 3]      # A minor-ish, up and home again
+        for k, d in ((0, 0), (3, 0), (6, 12), (8, 0), (11, 7), (14, 10)):
+            t = tt(.32); f = note(root + d - 12 + 12); put(swing(o + k), (np.sin(6.2832 * f / 2 * t) + .35 * np.sin(6.2832 * f * t) + .12 * np.sin(6.2832 * f * 1.5 * t)) * np.exp(-t * 7) * np.minimum(1, t * 300), .34)
+    pent = [69, 72, 74, 76, 79, 81, 84]
+    lick = [(0, 3), (3, 4), (6, 3), (8, 2), (11, 3), (14, 1)], [(0, 0), (4, 1), (6, 2), (10, 1), (12, 0)], [(0, 4), (3, 5), (6, 4), (8, 3), (11, 4), (14, 6)], [(0, 5), (2, 4), (4, 3), (6, 2), (8, 1), (12, 0)]
+    for b in range(8):
+        for k, n in lick[(0, 1, 0, 3, 2, 1, 2, 3)[b]]:
+            put(swing(b * 16 + k), bar(note(pent[n])), .30)
+            if b >= 4: put(swing(b * 16 + k), bar(note(pent[max(0, n - 2)])), .16)
+    b, a = signal.butter(2, [170, 6200], 'band', fs=RATE); y3 = signal.lfilter(b, a, np.tile(y, 3)); y = y3[len(y):2 * len(y)]
+    return even(y, .15)
+
 want = sys.argv[2:]
+for n, f in MADE.items():
+    if not want or n in want: save(n, [np.clip(fade(x), -1, 1) for x in f()])
+def crickets():
+    """Five of them, each with its own note and its own hurry. Eight seconds, and round again."""
+    n = 8 * RATE; t = np.arange(n) / RATE; y = np.zeros(n)
+    for f, rate, every, g in ((4350, 31, .5, 1), (4720, 27, .8, .6), (3980, 36, 1.0, .5), (5150, 30, .4, .35), (4480, 24, 1.6, .5)):
+        on = np.clip(np.sin(6.2832 * t / every + f) * 6 + 2.5, 0, 1); y += np.sin(6.2832 * round(f) * t) * np.clip(np.sin(6.2832 * rate * t), 0, 1) ** 1.5 * on * g
+    return even(y, .035)
+for n, f in (('radio', tune), ('crickets', crickets)):
+    if want and n not in want: continue
+    y = signal.resample_poly(np.tile(f(), 3), 441, 640); n3 = len(y) // 3; os.makedirs(os.path.join(OUT, 'Loops'), exist_ok=True)
+    with open(os.path.join(OUT, 'Loops', n + '.bytes'), 'wb') as o: o.write(pack(y[n3:2 * n3], 22050)[0])
+    print('%-14s loop  %.1f s  %d kB  (made here)' % (n, n3 / 22050, n3 / 2048))
 for n, takes in SOUNDS.items():
     if want and n not in want: continue
     save(n, [take([(f, {k: v for k, v in o.items() if k != 'loud'}) for f, o in t], loud=next((o['loud'] for _, o in t if 'loud' in o), 0.2)) for t in takes])

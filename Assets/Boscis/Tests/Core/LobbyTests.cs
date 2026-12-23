@@ -52,6 +52,24 @@ namespace Boscis.Tests
             Assert.IsTrue(sawSpecial);
         }
 
+        [Test] public void BlackoutMonsterIsWhoGetsTheMostVotes()
+        {
+            var v = new MonsterVote();
+            var rng = new Random(3);
+            Assert.IsFalse(v.Player(rng), "nobody voted: a bot");
+            v.Cast("1", true);
+            Assert.IsTrue(v.Player(rng));
+            v.Cast("2", false);
+            v.Cast("3", false);
+            v.Cast("3", false);
+            Assert.AreEqual("1,2", v.Text);
+            Assert.IsFalse(v.Player(rng));
+            v.Forget("3");
+            bool player = false, bot = false;
+            for (int i = 0; i < 60; i++) { if (v.Player(rng)) player = true; else bot = true; }
+            Assert.IsTrue(player && bot, "a tie is anybody's guess");
+        }
+
         [Test] public void RulesFollowTheMajorityAndStartOn()
         {
             var v = new RuleVote();

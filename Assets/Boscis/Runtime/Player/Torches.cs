@@ -16,7 +16,8 @@ namespace Boscis
         readonly Vector4[] _pos = new Vector4[4], _dir = new Vector4[4], _col = new Vector4[4];
         static readonly int Pos = Shader.PropertyToID("_BoscisTorchPos"), Dir = Shader.PropertyToID("_BoscisTorchDir"), Col = Shader.PropertyToID("_BoscisTorchColor"),
             Count = Shader.PropertyToID("_BoscisTorches"), GloomId = Shader.PropertyToID("_BoscisGloom");
-        public const float Reach = 24f;
+        /// <summary>How far they shine. The one for a blackout is tiny, and nobody but you sees its light.</summary>
+        public const float Reach = 24f, Tiny = 5.5f;
         static readonly Color Warm = new Color(1f, 0.95f, 0.82f);
         /// <summary>The light of the jump scare: 0..1.</summary>
         public static float Fright;
@@ -28,9 +29,10 @@ namespace Boscis
             var g = Game.Instance;
             if (g == null || g.Player == null) return;
             var cam = g.Player.Camera.transform;
+            bool tiny = g.Playing == GameMode.Blackout;
             _beams.Clear();
             if (g.Player.Torch.On && !g.Player.Dead) Add(cam.position, cam.forward, cam.up, g.Player.Torch.Brightness * g.Player.TorchShake, cam.position);
-            foreach (var r in g.Net.Remotes)
+            if (!tiny) foreach (var r in g.Net.Remotes)
                 if (r != null && r.Here && (r.State.Doing & (byte)Doing.Torch) != 0)
                 {
                     var b = r.Avatar.Body;
@@ -44,9 +46,9 @@ namespace Boscis
             {
                 var b = _beams[i];
                 float k = b.Power * FogBody.LightLeft(b.At);
-                _pos[i] = new Vector4(b.At.x, b.At.y, b.At.z, Reach * Mathf.Lerp(0.18f, 1f, FogBody.LightLeft(b.At)));
-                _dir[i] = new Vector4(b.Dir.x, b.Dir.y, b.Dir.z, 0.8f);
-                _col[i] = new Vector4(Warm.r, Warm.g, Warm.b, 0) * 2.1f * k;
+                _pos[i] = new Vector4(b.At.x, b.At.y, b.At.z, (tiny ? Tiny : Reach) * Mathf.Lerp(0.18f, 1f, FogBody.LightLeft(b.At)));
+                _dir[i] = new Vector4(b.Dir.x, b.Dir.y, b.Dir.z, tiny ? 0.84f : 0.8f);
+                _col[i] = new Vector4(Warm.r, Warm.g, Warm.b, 0) * (tiny ? 0.62f : 2.1f) * k;
             }
             Shader.SetGlobalVectorArray(Pos, _pos);
             Shader.SetGlobalVectorArray(Dir, _dir);

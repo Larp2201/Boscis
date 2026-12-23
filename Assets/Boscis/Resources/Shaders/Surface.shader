@@ -65,6 +65,7 @@ Shader "Boscis/Surface"
         float _BoscisTorches;
         float4 _BoscisGloom;            // where, how big
         half4 _BoscisLamps;             // how bright the painted lamps are: good ones, flickering ones
+        half _BoscisBlack;              // 1 = not a single light on (Blackout)
         half _BoscisFine;               // 1 = this machine can afford bumps (Pace.cs)
 
         half3 TorchLight(float3 p, half3 n)
@@ -259,7 +260,7 @@ Shader "Boscis/Surface"
                 half3 torch = TorchLight(i.positionWS, n);
                 half gloom = Gloom(i.positionWS);
                 // The mesh knows how light it is, but not about the texture's bumps: lit a little from above.
-                if (_Baked > 0.0) albedo *= saturate(1.0 + dot(n - even, half3(0.25, 0.8, 0.35)) * 0.9);
+                if (_Baked > 0.0) albedo *= (1.0 - _BoscisBlack) * saturate(1.0 + dot(n - even, half3(0.25, 0.8, 0.35)) * 0.9);
                 if (_Baked > 0.0) return half4(MixFog((albedo + paint * torch * 0.75) * gloom, i.fogFactor), 1);
                 half gloss = _Smoothness * _Smoothness * 0.7 * min(skin.g, 1.5);
                 #if defined(_HOLES)
@@ -292,7 +293,7 @@ Shader "Boscis/Surface"
                 half fres = edge * edge * edge;
                 col += SampleSH(half3(0, 1, 0)) * fres * (_Rim * (0.25 + albedo) + _Smoothness * _Smoothness * 0.5);
                 col *= gloom;
-                col += albedo * _Emission;
+                col += albedo * _Emission * (1.0 - _BoscisBlack);
 
                 half alpha = saturate(_BaseColor.a + fres * _Smoothness * (1.0 - _BaseColor.a)) * i.color.a;
                 col = MixFog(col, i.fogFactor);

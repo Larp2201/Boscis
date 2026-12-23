@@ -36,6 +36,23 @@ namespace Boscis
         public static AudioClip Tap(string what) => Get("tap_" + what, 0.12f, t => Low(0.4f) * Env(t, 0.12f));
         public static AudioClip BloodDrip => Get("blooddrip", 0.12f, t => Sweep(t, 500f, 900f, 0.07f) * Mathf.Exp(-t * 40f) * 0.3f);
 
+        // ---- things that live here (World/Critters.cs) and things to play with (Hub/Toys.cs)
+        public static AudioClip Monkey => Get("monkey", 0.4f, t => Sweep(t, 420f, 640f, 0.4f) * Env(t, 0.4f) * 0.3f);
+        public static AudioClip Munch => Get("munch", 0.5f, t => Noise() * 0.3f * Mathf.Max(0f, Mathf.Sin(t * 25f)));
+        public static AudioClip Snore => Get("snore", 1.2f, t => Low(0.1f) * (0.5f + 0.5f * Mathf.Sin(t * 190f)) * Mathf.Sin(Mathf.Clamp01(t / 1.2f) * 3.1416f));
+        public static AudioClip Chirp => Get("chirp", 0.2f, t => Sweep(t, 2600f, 3600f, 0.2f) * Env(t, 0.2f) * 0.2f);
+        public static AudioClip Gull => Get("gull", 0.4f, t => Sweep(t, 1500f, 900f, 0.4f) * Env(t, 0.4f) * 0.2f);
+        public static AudioClip Coo => Get("coo", 0.6f, t => Mathf.Sin(t * 450f * 6.283f) * Env(t, 0.6f) * 0.2f);
+        public static AudioClip Flap => Get("flap", 0.6f, t => Low(0.4f) * Mathf.Max(0f, Mathf.Sin(t * 70f)) * Env(t, 0.6f));
+        public static AudioClip Bat => Get("bat", 0.2f, t => Mathf.Sin(t * 5600f * 6.283f) * Mathf.Max(0f, Mathf.Sin(t * 110f)) * 0.08f);
+        public static AudioClip Rat => Get("rat", 0.2f, t => Sweep(t, 2400f, 3000f, 0.2f) * Env(t, 0.2f) * 0.15f);
+        public static AudioClip Bleep => Get("bleep", 0.2f, t => Mathf.Sin(t * (t < 0.1f ? 900f : 1350f) * 6.283f) * Env(t, 0.2f) * 0.2f);
+        public static AudioClip BongoLow => Get("bongo_low", 0.4f, t => Mathf.Sin(t * 150f * 6.283f) * Mathf.Exp(-t * 13f) * 0.6f);
+        public static AudioClip BongoHigh => Get("bongo_high", 0.3f, t => Mathf.Sin(t * 232f * 6.283f) * Mathf.Exp(-t * 15f) * 0.5f);
+        public static AudioClip Marimba => Get("marimba", 0.9f, t => Mathf.Sin(t * 261.6f * 6.283f) * Mathf.Exp(-t * 5.5f) * 0.5f);
+        public static AudioClip Crickets => Loop("crickets", 2f, t => Mathf.Sin(t * 4400f * 6.283185f) * Mathf.Max(0f, Mathf.Sin(t * 30f * 6.283185f)) * 0.04f);
+        public static AudioClip Radio => Loop("radio", 2f, t => Mathf.Sin(t * 220f * 6.283185f) * 0.1f);
+
         // ---- mining
         public static AudioClip Pick => Get("pick", 0.3f, t => (Mathf.Sin(t * 2150f * 6.283f) * 0.35f + Mathf.Sin(t * 3480f * 6.283f) * 0.22f) * Mathf.Exp(-t * 22f) + Noise() * 0.7f * Mathf.Exp(-t * 60f) + Low(0.25f) * Mathf.Exp(-t * 26f));
         public static AudioClip RockBreak => Get("rockbreak", 0.9f, t => Low(0.3f) * 1.5f * Mathf.Exp(-t * 5f) * (0.55f + 0.45f * Mathf.Sign(Mathf.Sin(t * 53f + Mathf.Sin(t * 17f) * 4f))) + Noise() * 0.4f * Mathf.Exp(-t * 18f));
@@ -112,6 +129,22 @@ namespace Boscis
             a.pitch = tune ? 1f : Random.Range(0.94f, 1.06f);
             a.Play();
             Object.Destroy(go, clip.length / a.pitch + 0.1f);
+        }
+
+        /// <summary>The same sound, higher or lower: 2 = an octave up.</summary>
+        public static void Note(AudioClip clip, Vector3 at, float volume, float pitch)
+        {
+            if (clip == null || Loudness <= 0f) return;
+            var go = new GameObject("Note");
+            go.transform.position = at;
+            var a = go.AddComponent<AudioSource>();
+            a.clip = clip;
+            a.volume = volume;
+            a.spatialBlend = 1f;
+            a.minDistance = 1.5f;
+            a.pitch = pitch;
+            a.Play();
+            Object.Destroy(go, clip.length / pitch + 0.1f);
         }
 
         /// <summary>A sound that isn't anywhere in particular: your own heart, the music of dread.</summary>

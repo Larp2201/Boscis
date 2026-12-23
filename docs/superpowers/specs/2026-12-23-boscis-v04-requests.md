@@ -43,3 +43,8 @@ Sandbox: monsters come apart. Every other mode: they don't.
 ## Computer, more exactly (their words)
 "no mouse only the keyboard, so you use arrows on the keypad and on the screen its your colour name and code"
 - No mouse, nothing to touch on the screen. One screen with colour, name and room code; arrow keys (also the ones on the number pad) choose and change, letters type, Enter saves / joins.
+
+## 13. Blackout (their words)
+"also in blackout make it so theres no lights on, its pitch black and you have a tiny forehead flashlight which barely lights up anything, you vote if someones or a bot is the monster on that one, the flashlight is invisible too"
+- Nothing glows by itself, no lamps, no sky light. A tiny forehead light that barely reaches; no lamp to be seen on anybody's head.
+- Before it starts everybody votes: a player is the monster, or a bot is.

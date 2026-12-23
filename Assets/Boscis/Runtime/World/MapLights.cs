@@ -26,7 +26,12 @@ namespace Boscis
         /// <summary>You're down in a cave: hardly any light but what you bring.</summary>
         public bool Under { get; private set; }
 
-        public void Init(GameMap map) { _map = map; Palette.Dim(1f, 1f); }
+        /// <summary>Not one light on, not even the sky (Blackout): all you've got is what's on your forehead. Monsters and the dead do see a bit.</summary>
+        public bool Black { get; private set; }
+        bool _black;
+        static readonly int BlackId = Shader.PropertyToID("_BoscisBlack");
+
+        public void Init(GameMap map) { _map = map; Palette.Dim(1f, 1f); Shader.SetGlobalFloat(BlackId, 0f); }
         /// <summary>For painting them into the map.</summary>
         public List<Stills.Lamp> Painted()
         {
@@ -50,7 +55,7 @@ namespace Boscis
                 case GameMode.Story: Set(Until(map == "backrooms" ? 0.26f : 0.12f), 0.8f, true, true, true); break;
                 case GameMode.BotIsMonster: Set(Until(0.17f), 0.85f, true, true, true); break;
                 case GameMode.BeTheMonster: Set(Until(0.22f), 0.9f, true, true, true); break;
-                case GameMode.Blackout: Set(Until(0.03f), 0f, true, false, true); break;
+                case GameMode.Blackout: Set(0f, 0f, true, false, true); Black = _black = true; Shader.SetGlobalFloat(BlackId, 1f); Show(0f, 0f, true); break;
             }
         }
 
@@ -59,6 +64,7 @@ namespace Boscis
 
         public void Set(float day, float lamps, bool mist, bool haunted, bool now = false)
         {
+            _black = false;
             _day = day;
             _lamp = lamps;
             Mist = mist;
@@ -85,8 +91,10 @@ namespace Boscis
             var g = Game.Instance;
             bool under = g != null && g.Player != null && _map.InCave(g.Player.HeadPosition);
             if (under != Under) { Under = under; _glow = -1f; }
-            bool eyes = g != null && g.Player != null && g.Player.AsMonster.HasValue && Mist;
-            Day = Mathf.MoveTowards(Day, Mathf.Max((under ? Mathf.Min(_day, Until(0.075f)) : _day) * (eyes ? 1f : k), eyes ? Until(0.34f) : 0f), dt * (k < 1f ? 2.5f : 0.7f));
+            bool eyes = g != null && g.Player != null && Mist && (g.Player.AsMonster.HasValue || _black && g.Player.Dead);
+            bool black = _black && !eyes;
+            if (black != Black) { Black = black; Shader.SetGlobalFloat(BlackId, black ? 1f : 0f); _glow = -1f; }
+            Day = Mathf.MoveTowards(Day, Mathf.Max((under ? Mathf.Min(_day, Until(0.075f)) : _day) * (eyes ? 1f : k), eyes ? Until(_black ? 0.2f : 0.34f) : 0f), dt * (k < 1f ? 2.5f : 0.7f));
             float lamp = Mathf.MoveTowards(_shownLamp, _lamp * k, dt * (k < 1f ? 4f : 1.2f));
             Show(Day * Mathf.Lerp(1f, _flickNow, 0.35f), lamp, false);
         }
@@ -118,7 +126,8 @@ namespace Boscis
             if (!force && Mathf.Abs(day - _shownDay) < 0.004f && Mathf.Abs(_glow - lamp * _flickNow) < 0.01f) return;
             _shownDay = day;
             _glow = lamp * _flickNow;
-            Palette.Dim(Under ? Mathf.Max(0.02f, 0.85f * _glow) : Mathf.Max(0.02f, Mathf.Lerp(day, 1f, 0.35f) * _glow), Mathf.Max(0.03f, day));
+            if (Black) Palette.Dim(0f, 0f);
+            else Palette.Dim(Under ? Mathf.Max(0.02f, 0.85f * _glow) : Mathf.Max(0.02f, Mathf.Lerp(day, 1f, 0.35f) * _glow), Mathf.Max(0.03f, day));
             float real = Day;
             Day = day;
             if (Game.Instance != null) Game.Instance.ApplyMood();

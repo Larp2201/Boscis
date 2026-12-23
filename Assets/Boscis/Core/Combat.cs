@@ -150,6 +150,9 @@ namespace Boscis.Core
 
         void Load() { _bullet = _rng.Next(Chambers); _fired = 0; }
 
+        /// <summary>This one starts.</summary>
+        public void Begin(int who) { if (_seats.Contains(who)) _at = _seats.IndexOf(who); }
+
         /// <summary>Everybody who's still sitting, in the order they play.</summary>
         public IReadOnlyList<int> Alive => _seats;
         /// <summary>Whose turn it is (-1 = nobody's left).</summary>

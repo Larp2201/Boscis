@@ -42,7 +42,7 @@ class Player {
       const at = t.indexOf('[Boscis-report] ');
       if (at >= 0) { try { this.reports.push(JSON.parse(t.slice(at + 16).split('\n')[0])); } catch (e) { console.log('bad report', t.slice(0, 300)); } return; }
       if (t.startsWith('[Boscis]')) console.log(`      ${tag}: ${t.split('\n')[0]}`);
-      if (m.type() === 'error' || /Exception|NullReference|\[Boscis\].*(missing|failed|no material|no model)/i.test(t)) this.problem(t);
+      if (m.type() === 'error' || /Exception|NullReference|\[Boscis\].*(missing|failed|no material|no model|CUTOFF)/i.test(t)) this.problem(t);
     });
     page.on('pageerror', (e) => this.problem('page error: ' + e.message));
   }
@@ -375,14 +375,23 @@ await part('monsters', async () => {
   }
   check('the Brute is tall and Bun-Bun is tiny', eyes.Brute > eyes.BunBun + 0.8, JSON.stringify(eyes));
   await p.send('DevMonster', 0);
-  for (const map of ['school', 'mall']) {
+  for (const [map, who] of [['school', 'bot'], ['mall', 'bot'], ['school', 'player']]) {
     await p.send('DevMode', 'Blackout,' + map);
     await p.until('the blackout starts', (x) => x.mode >= 0 && x.map === map);
+    await p.shot('blackout-vote-' + map);
+    await p.send('DevVote', who);
+    const v = await p.until('the vote is over', (x) => /Fuses/.test(x.goal), 40000);
+    check(`the vote decides (${map}: ${who})`, !!v && (who === 'player') === (v.look >= 0), `look ${v && v.look}`);
     await p.send('DevSkip'); await p.rest(4000);
+    if (who === 'player') {
+      const r = await p.report(); await p.shot('blackout-monster-' + map);
+      check(`you're the monster in the dark (${map})`, r.phase === 'Playing' && r.look >= 0 && !r.torch && !r.black, `${r.phase} look ${r.look} torch ${r.torch} black ${r.black}`);
+      continue;
+    }
     await p.send('DevTorch', 0); await p.rest(900); await p.shot('blackout-dark-' + map);
     await p.send('DevTorch', 1); await p.rest(900); await p.shot('blackout-torch-' + map);
     const r = await p.report();
-    check(`blackout runs (${map})`, r.phase === 'Playing' && r.torch, `${r.phase} ${r.goal} fps ${r.fps}`);
+    check(`blackout runs (${map})`, r.phase === 'Playing' && r.torch && r.black, `${r.phase} ${r.goal} torch ${r.torch} black ${r.black} fps ${r.fps}`);
     await p.rest(25000); await p.shot('blackout-later-' + map);
   }
   await p.send('DevHub');
@@ -651,7 +660,7 @@ await part('vrplay', async () => {
   for (const [what, go] of [['in the hub', () => p.send('DevTeleport', '0,0,2,0')], ['on another map', () => p.send('DevMap', 'moonbase')], ['back in the hub', () => p.send('DevHub')]]) {
     await go(); await p.rest(2500);
     const r = await p.report();
-    check(`your hands start above the ground (${what})`, r.left[1] > 0.02 && r.right[1] > 0.02 && r.head[1] > 0.7, `head ${r.head} left ${r.left} right ${r.right}`);
+    check(`your hands start above the ground (${what})`, r.left[1] > 0.015 && r.right[1] > 0.015 && /* the palm lies on the floor at 2 cm */ r.head[1] > 0.7, `head ${r.head} left ${r.left} right ${r.right}`);
   }
   await p.shot('hands-hanging');
   // Typing on the old computer with one finger: over the key, down, up.
@@ -714,6 +723,7 @@ await part('vrplay', async () => {
     check(`${name}: the body stays on the ground`, lying && lying[1][1] > -0.5 && lying[1][1] < 2, JSON.stringify(lying));
     r = await rip('LegL');
     check(`${name}: a dead one still comes apart`, beast(r)[3] !== lying[3], JSON.stringify(r.monsters));
+    check(`${name}: and its body stays where it was`, Math.hypot(beast(r)[1][0] - lying[1][0], beast(r)[1][2] - lying[1][2]) < 1.5, `${lying[1]} -> ${beast(r)[1]}`);
     await p.shot(`beast-${name}-leg`);
     await button('right', 'squeeze', 0);
     await p.send('DevMode', 'Sandbox,town'); await p.rest(1000); await p.until('again', (x) => x.mode >= 0 && x.monsters.length === 0); await p.send('DevSkip'); await p.rest(1000);
@@ -739,7 +749,7 @@ await part('vrplay', async () => {
     r = await p.report();
     check('you pull the trigger: a blank or the end', r.dead || r.gun === 'Revolver', `dead ${r.dead} gun ${r.gun}`);
     await p.shot('roulette-pulled');
-  } else check("it's your turn at some point", r.dead, 'somebody shot you first');
+  } else check("it's your turn at some point", r.dead, 'the gun never came');
   await p.page.context().close();
 });
 

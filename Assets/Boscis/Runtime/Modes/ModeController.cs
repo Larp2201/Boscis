@@ -649,6 +649,7 @@ namespace Boscis
         // ---------------------------------------------------------------- helpers
 
         protected IEnumerable<Actor> People => Actors.Where(a => !a.IsBot);
+        public IEnumerable<RunnerBot> BotsHere => Bots;
         protected IEnumerable<RunnerBot> Bots => Actors.OfType<BotActor>().Where(b => !b.Gone).Select(b => b.Bot);
         protected List<T> Shuffled<T>(IEnumerable<T> list) => list.OrderBy(_ => Rng.Next()).ToList();
 

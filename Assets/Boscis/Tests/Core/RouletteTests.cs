@@ -10,6 +10,17 @@ namespace Boscis.Core.Tests
         static RouletteGame Game(int seed, int players = 4) => new RouletteGame(new Random(seed), Enumerable.Range(1, players));
 
         [Test]
+        public void AnybodyCanStart()
+        {
+            var g = Game(1);
+            g.Begin(3);
+            Assert.AreEqual(3, g.Turn);
+            g.Begin(99);
+            Assert.AreEqual(3, g.Turn, "somebody who isn't at the table can't");
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4 }, g.Alive);
+        }
+
+        [Test]
         public void ABlankOnYourselfMeansYouGoAgain()
         {
             for (int s = 0; s < 50; s++)

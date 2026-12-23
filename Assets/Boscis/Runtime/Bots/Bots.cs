@@ -23,7 +23,7 @@ namespace Boscis
     /// A bot monkey's brain (host only; how it looks and walks is NetThing's job). It wanders, runs from threats,
     /// goes places, chases, or fights, depending on what the mode sets.
     /// </summary>
-    public class RunnerBot : MonoBehaviour
+    public partial class RunnerBot : MonoBehaviour
     {
         public NetThing Thing { get; private set; }
         public BotActor Actor { get; private set; }
@@ -97,11 +97,12 @@ namespace Boscis
         void Update()
         {
             Thing.Anim = _ragdoll != null ? NetThing.Mood.Limp | (_seized && Thing.HeldBy >= 0 ? NetThing.Mood.Angry : 0) : Weapon != WeaponId.None ? Thing.WithWeapon(Weapon) : NetThing.Mood.None;
-            Thing.Act = _ragdoll != null ? Gesture.None : Act;
-            if (_ragdoll != null) { Thing.Speed = 0; if (_seized) Struggle(); return; }
-            if (Watch.HasValue && !Hopping && Thing.Speed < 0.3f)
+            Thing.Act = _ragdoll != null ? Gesture.None : Act != Gesture.None ? Act : _own;
+            if (_ragdoll != null) { if (_bit != Bit.None) Quit(); Thing.Speed = 0; if (_seized) Struggle(); return; }
+            var look = Watch ?? _face;
+            if (look.HasValue && !Hopping && Thing.Speed < 0.3f)
             {
-                Vector3 to = Watch.Value - transform.position;
+                Vector3 to = look.Value - transform.position;
                 to.y = 0;
                 if (to.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), 1f - Mathf.Exp(-5f * Time.deltaTime));
             }
@@ -114,6 +115,7 @@ namespace Boscis
                 if (Ready) _agent.Move(_knockV * Time.deltaTime);
                 _knockV *= Mathf.Exp(-4f * Time.deltaTime);
             }
+            bool busy = Idle(Time.deltaTime);
             if (_hop >= 0f) { Hop(); if (_hop >= 1f && !Frozen && Foe != null && Foe.Alive) Fight(); return; }
             if (!Ready) { Thing.Speed = 0; return; }
             _boostLeft -= Time.deltaTime;
@@ -122,6 +124,7 @@ namespace Boscis
             _agent.isStopped = stuck;
             if (stuck) { Thing.Speed = 0; return; }
 
+            if (busy) { _agent.updateRotation = true; _agent.speed = 2.6f * SpeedScale * pace; Thing.Speed = _agent.velocity.magnitude; return; }
             bool scared = Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 12f * 12f;
             _agent.speed = (_panic > 0 ? 4.8f : Prey != null ? 4.0f : 3.5f) * SpeedScale * pace;
             if (Foe != null && Foe.Alive) Fight();
@@ -223,6 +226,7 @@ namespace Boscis
         public void Warp(Vector3 to, float yaw)
         {
             _hop = -1f;
+            if (_bit != Bit.None) Quit();
             if (_ragdoll != null) GetUp();
             Vector3 p;
             GameMap.NavPoint(to, 4f, out p);
@@ -381,8 +385,8 @@ namespace Boscis
         const float Ears = 4.5f, Comes = 18f, Smells = 45f;
         float _prowl = Comes;
 
-        /// <summary>How well it sees your head torch in the dark (Blackout).</summary>
-        public bool SeesTorches;
+        /// <summary>How far it can see.</summary>
+        public float Sight = 24f;
         float _stun, _immune, _boost = 1f, _boostLeft, _unseen, _leap;
         Vector3 _leapV;
 
@@ -593,7 +597,7 @@ namespace Boscis
             OnDeath = from.OnDeath;
             KnowsAll = from.KnowsAll;
             Undying = from.Undying;
-            SeesTorches = from.SeesTorches;
+            Sight = from.Sight;
             Route = from.Route;
             Cares = from.Cares;
             Hatched = from.Hatched;
@@ -626,9 +630,8 @@ namespace Boscis
                 if (d < nearD) { nearD = d; near = t; }
                 if (!KnowsAll)
                 {
-                    bool hear = d < ears, lit = SeesTorches && (t.Does & Doing.Torch) != 0;
-                    float far = !SeesTorches ? 24f : lit ? 30f : 7f;
-                    bool see = d < far && Vector3.Dot(transform.forward, (t.Body - eye).normalized) > -0.15f && !Physics.Linecast(eye, t.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+                    bool hear = d < ears;
+                    bool see = d < Sight && Vector3.Dot(transform.forward, (t.Body - eye).normalized) > -0.15f && !Physics.Linecast(eye, t.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
                     if (!hear && !see) continue;
                 }
                 if (d < bestD) { bestD = d; best = t; }

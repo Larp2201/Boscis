@@ -31,7 +31,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.Story, "Story", "Do every objective, then escape."),
             new ModeInfo(GameMode.BotIsMonster, "Bot is Monster", "A monster hunts everyone. Last 2 minutes to win."),
             new ModeInfo(GameMode.BeTheMonster, "Be the Monster", "One of you is the monster. Catch every monkey."),
-            new ModeInfo(GameMode.Blackout, "Blackout", "The power's out and something's in here. Find the fuses."),
+            new ModeInfo(GameMode.Blackout, "Blackout", "Pitch black, and one of you might be the monster. Find the fuses."),
             new ModeInfo(GameMode.Infection, "Infection", "Get touched and you turn. Last clean monkey wins."),
             new ModeInfo(GameMode.PvP, "PvP", "Guns, abilities and finishers. First to 10."),
             new ModeInfo(GameMode.PvE, "PvE Waves", "Everyone against 6 waves of monsters."),

@@ -312,7 +312,10 @@ namespace Boscis
             var a = Game.Instance.FindActor(HeldBy);
             if (a == null || !a.Alive || Kind == Runner && Time.time < a.StunAt - 2.5f) { LetGo(Vector3.zero); return; }
             Quaternion hand = HeldLeft ? a.LeftRot : a.RightRot;
-            Body.MovePosition((HeldLeft ? a.LeftHand : a.RightHand) + hand * HeldAt);
+            Vector3 to = (HeldLeft ? a.LeftHand : a.RightHand) + hand * HeldAt;
+            // Just picked up (or your hand jumped): it's there, instead of ramming everything on the way.
+            if ((to - Body.position).sqrMagnitude > 0.09f) { Body.position = to; Body.rotation = hand * HeldTurn; return; }
+            Body.MovePosition(to);
             Body.MoveRotation(hand * HeldTurn);
         }
 
@@ -327,6 +330,7 @@ namespace Boscis
             HeldAt = at;
             HeldTurn = turn;
             Body.isKinematic = true;
+            Body.excludeLayers = 1 << Layers.Actor | 1 << Layers.Player; // a leg you're pulling doesn't drag its body along, or push you
             foreach (var j in GetComponents<Joint>()) if (j.connectedBody == null) Destroy(j); // tears it off the world, not off its friends
         }
 
@@ -335,6 +339,7 @@ namespace Boscis
             HeldBy = -1;
             if (Body == null) return;
             Body.isKinematic = false;
+            Body.excludeLayers = 0;
             Body.linearVelocity = Vector3.ClampMagnitude(velocity, 25f);
         }
     }
@@ -369,6 +374,8 @@ namespace Boscis
             body.mass = mass;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            // Two things in the same spot (a limb that was part of the other a moment ago) slide apart instead of flying off.
+            body.maxDepenetrationVelocity = 1.5f;
             return body;
         }
     }

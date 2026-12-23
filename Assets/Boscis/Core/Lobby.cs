@@ -49,6 +49,18 @@ namespace Boscis.Core
         }
     }
 
+    /// <summary>Blackout: is one of you the monster, or a bot? The most votes win. A tie is anybody's guess, and if nobody cares it's a bot.</summary>
+    public sealed class MonsterVote
+    {
+        readonly Dictionary<string, bool> _votes = new Dictionary<string, bool>();
+        public void Cast(string voter, bool player) => _votes[voter] = player;
+        public void Forget(string voter) => _votes.Remove(voter);
+        public int Count(bool player) => _votes.Values.Count(v => v == player);
+        public bool Player(Random rng) => _votes.Count > 0 && (Count(true) == Count(false) ? rng.Next(2) == 0 : Count(true) > Count(false));
+        /// <summary>For everybody's board: "a player,a bot".</summary>
+        public string Text => Count(true) + "," + Count(false);
+    }
+
     /// <summary>
     /// A public room between rounds: twenty seconds to vote for one of four maps, then twenty for one of four modes that suit it.
     /// </summary>

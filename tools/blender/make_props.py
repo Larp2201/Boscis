@@ -746,6 +746,105 @@ def OldDesk():
     feet = [box((s * 1.66, y, .012), (.075, .16, .024), bevel=.006) for s in (1, -1) for y in (-.52, .56)] + [ring((-.62, .62, H + .001), .045, .010, (0, 0, 0), 24, 6)]
     done("OldDesk", [join([top] + fronts, "Desk_Top"), join([rim] + sides, "BeigeDark_Frame"), join(pulls, "Metal_Pulls"), join(feet, "Black_Feet")], {"Desk_Top": speck(.1, 4)}, ao=.6, dist=.3)
 
+# ------------------------------------------------------------------ toys in the lab (World/Toys.cs), and a rat
+def PlayTree():
+    """A climbing tree that fits indoors: 5.5 m, branches all the way up, creepers to hang from."""
+    reset(); C, SI = math.cos, math.sin
+    trunk = [tube([(0, 0, -.2), (.05, 0, .7), (.18, .08, 1.7), (.02, .2, 2.8), (-.12, .08, 3.8), (0, 0, 4.7)], [.52, .36, .30, .26, .22, .15])]
+    roots = [tube([(.12 * C(a), .12 * SI(a), .75), (.5 * C(a), .5 * SI(a), .22), (1.0 * C(a + .25), 1.0 * SI(a + .25), -.12)], [.17, .15, .08]) for a in [k * 2 * math.pi / 6 + .3 * math.sin(k * 2) for k in range(6)]]
+    br = [((.12, .05, 1.25), .2, 1.9, .35, .15), ((.15, .1, 1.75), 2.5, 1.7, .5, .15), ((.05, .18, 2.45), 4.2, 2.2, .55, .16), ((.0, .2, 2.85), 1.2, 2.1, .6, .15), ((-.1, .1, 3.5), 5.6, 1.9, .55, .14), ((-.1, .08, 3.9), 3.2, 1.7, .6, .13), ((-.03, .03, 4.4), 1.9, 1.4, .5, .11)]
+    limbs = []; tips = []
+    for (x, y, z), a, l, up, r in br:
+        e = (x + l * C(a), y + l * SI(a), z + up); mid = (x + l * .55 * C(a + .18), y + l * .55 * SI(a + .18), z + up * .35)
+        limbs.append(tube([(x, y, z), mid, e, (e[0] + .35 * C(a - .4), e[1] + .35 * SI(a - .4), e[2] + .3)], [r * 1.15, r, r * .7, r * .35])); tips.append((e, l))
+    tr = fuse(trunk + roots + limbs, "Bark_Giant", .055, 2, 2600, .035, 4)
+    lv = [_leafball((e[0] + .15 * C(i), e[1], e[2] + .32), .52 + .08 * (i % 3), i + 5) for i, (e, l) in enumerate(tips) if i > 1] + [_leafball((0, 0, 5.05), .78, 3), _leafball((.6, .5, 4.85), .5, 9), _leafball((-.6, -.3, 4.9), .52, 11)]
+    creep = [tube([(e[0], e[1], e[2]), (e[0] + .06, e[1] - .04, e[2] - .7), (e[0] - .05, e[1] + .03, e[2] - 1.35)], [.022, .018, .010], 6) for e, l in (tips[3], tips[4], tips[5], tips[2])]
+    nubs = [_leafball((e[0] - .05, e[1] + .03, e[2] - 1.4), .09, 20) for e, l in (tips[3], tips[4], tips[5])]
+    leaf = join(lv + nubs, "Jungle_Crown"); vines = join(creep, "Vine_Creepers")
+    shade([tr, leaf, vines], {"Bark_Giant": speck(.45, 5), "Jungle_Crown": _leafpaint(2.4, 5.6)}, ao=.55, dist=.8); export("PlayTree", [tr, leaf, vines])
+
+def TyreSwing():
+    """Hangs from its origin: 1.75 m of rope and a tyre."""
+    reset(); z = -2.05
+    t = ring((0, 0, z), .30, .105, (90, 0, 0), 36, 12); tread = [box((.405 * math.cos(a), 0, z + .405 * math.sin(a)), (.022, .19, .030), (0, -math.degrees(a), 0), .003) for a in [k * 2 * math.pi / 26 for k in range(26)]]
+    done("TyreSwing", [join([t] + tread, "Rubber_Tyre"), join([tube([(0, 0, 0), (.012, 0, -.8), (0, 0, z + .40)], [.020] * 3, 8), ring((0, 0, z + .30), .125, .021, (0, 90, 0), 18, 8), ball((0, 0, z + .44), .045, sub=2), ball((0, 0, -.02), .05, sub=2)], "Rope_Hang")], ao=.4, sharp=False)
+
+def Bongos():
+    reset(); dr = []; skins = []; rims = []; bolts = []
+    for x, r in ((-.185, .150), (.165, .122)):
+        dr.append(lathe([(.0, .36), (r * .80, .36), (r * .90, .44), (r * 1.0, .56), (r * 1.0, .612), (0, .612)], 28)); dr[-1].location.x = x
+        skins.append(cyl((x, 0, .605), (x, 0, .622), r * .96, seg=28)); rims.append(ring((x, 0, .612), r, .010, a=30, b=8)); rims.append(ring((x, 0, .40), r * .87, .008, a=28, b=6))
+        bolts += [cyl((x + r * 1.02 * math.cos(a), r * 1.02 * math.sin(a), .43), (x + r * 1.02 * math.cos(a), r * 1.02 * math.sin(a), .615), .006, seg=6) for a in [k * math.pi / 3 for k in range(6)]]
+    legs = [tube([(0, 0, .40), (.24 * math.cos(a), .24 * math.sin(a), .0)], [.014, .014], 8) for a in (.5, 2.6, 4.7)] + [box((-.01, 0, .47), (.14, .05, .07), bevel=.01)]
+    for o in dr: _apply_loc(o)
+    done("Bongos", [join(dr, "Door_Shells"), join(skins, "Beige_Skins"), join(rims + bolts + legs, "Metal_Rims")], {"Door_Shells": speck(.25, 9)}, ao=.5, dist=.12)
+
+def _apply_loc(o):
+    _only(o); bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+
+BARS = 8
+def Marimba():
+    """Eight bars, low on the left. Bar k: x = (k - 3.5) * .115, top at .64."""
+    reset(); bars = []; tubes = []
+    for k in range(BARS):
+        x = (k - 3.5) * .115; l = .46 - k * .026
+        bars.append(box((x, 0, .626), (.096, l, .026), bevel=.007)); tubes.append(cyl((x, 0, .585), (x, 0, .585 - (.36 - k * .032)), .036, seg=14))
+    fr = [tube([(-.52, s * .15, .605), (.50, s * .11, .605)], [.013] * 2, 8) for s in (1, -1)] + [tube([(sx * .50, s * .14, .605), (sx * .55, s * .22, .0)], [.016] * 2, 8) for s in (1, -1) for sx in (1, -1)] + [tube([(sx * .53, -.19, .22), (sx * .53, .19, .22)], [.012] * 2, 8) for sx in (1, -1)]
+    done("Marimba", [join(bars, "Plank_Bars"), join(tubes, "Copper_Tubes"), join(fr, "HullDark_Frame")], {"Plank_Bars": lambda p, n: tuple(c * (1 + .3 * math.sin(p.x * 40)) for c in (1.05, .85, .72))}, ao=.45, dist=.12)
+
+def PunchStand():
+    """Post behind (+Y), arm over the top; the hook is at (0, 0, 2.05)."""
+    reset(); base = [box((0, .30, .035), (.95, 1.05, .07), bevel=.03)]
+    post = [tube([(0, .72, .05), (0, .72, 1.95), (0, .60, 2.12), (0, .42, 2.18), (0, -.03, 2.18)], [.045] * 5, 12), tube([(0, .72, 1.5), (0, .38, 2.16)], [.026] * 2, 8)]
+    done("PunchStand", [join(base, "Black_Base"), join(post + [ring((0, 0, 2.10), .032, .009, (90, 0, 0), 16, 6)], "HullDark_Post"), join([box((0, -.13, .072), (.5, .1, .006), bevel=0)], "Yellow_Line")], ao=.5, dist=.2)
+
+def PunchBag():
+    """Hangs from its origin: chain, then a bag from -.35 to -1.45."""
+    reset(); b = lathe([(.0, -1.47), (.13, -1.46), (.175, -1.41), (.185, -1.30), (.180, -.9), (.185, -.46), (.175, -.40), (.0, -.385)], 30)
+    seams = [ring((0, 0, z), .186, .006, a=36, b=6) for z in (-1.30, -.46)] + [ring((0, 0, -.88), .1835, .010, a=36, b=6)]
+    chain = [ring((0, 0, -.03 - k * .036), .016, .005, (90, 0, 90 * (k % 2)), 12, 6) for k in range(6)] + [tube([(0, 0, -.22), (.12 * math.cos(a), .12 * math.sin(a), -.40)], [.006] * 2, 6) for a in (.5, 2.1, 3.7, 5.2)]
+    face = [ball((s * .055, -.176, -.72), (.024, .010, .034), sub=2) for s in (1, -1)] + [tube([(-.07, -.176, -.93), (-.03, -.184, -.90), (.03, -.184, -.90), (.07, -.176, -.93)], [.008] * 4, 6)] + [tube([(s * .10, -.158, -.635), (s * .025, -.186, -.67)], [.008] * 2, 6) for s in (1, -1)]
+    done("PunchBag", [join([b], "RoyalRed_Bag"), join(seams, "Black_Seams"), join(chain, "Metal_Chain"), join(face, "White_Face")], {"RoyalRed_Bag": speck(.2, 8)}, ao=.4, dist=.12, sharp=False)
+
+def Radio():
+    reset(); c = box((0, 0, .17), (.64, .17, .30), bevel=.03, seg=4)
+    cones = [cyl((s * .20, -.080, .15), (s * .20, -.094, .15), .098, seg=30) for s in (1, -1)]; rings = [ring((s * .20, -.090, .15), .102, .009, (90, 0, 0), 32, 8) for s in (1, -1)] + [ball((s * .20, -.092, .15), (.034, .016, .034), sub=2) for s in (1, -1)]
+    handle = [tube([(-.24, 0, .30), (-.24, 0, .40), (-.20, 0, .425), (.20, 0, .425), (.24, 0, .40), (.24, 0, .30)], [.013] * 6, 10), tube([(.27, .05, .30), (.40, .05, .72)], [.004, .003], 6), ball((.40, .05, .72), .009, sub=1)]
+    keys = [box((-.055 + k * .022, -.088, .235), (.018, .012, .022), bevel=.003) for k in range(6)]
+    done("Radio", [join([c], "Yellow_Case"), join(cones + [box((0, -.086, .15), (.13, .008, .09), bevel=.004), box((-.13, -.086, .275), (.24, .006, .028), bevel=.003)], "Black_Cones"), join(rings + handle + keys, "Metal_Trim"), join([box((-.10, -.0895, .275), (.012, .003, .022), bevel=0)], "NeonPink_Needle")], ao=.45, dist=.1)
+
+def Robo():
+    """The lab's vacuum cleaner. Drives towards -Y."""
+    reset(); b = lathe([(.0, .03), (.215, .03), (.235, .05), (.235, .10), (.215, .135), (.12, .15), (.0, .152)], 40)
+    eyes = [ball((s * .062, -.165, .175), .046, sub=3) for s in (1, -1)]; pup = [ball((s * .058, -.206, .178), .019, sub=2) for s in (1, -1)]
+    done("Robo", [join([b], "PaintWhite_Body"), join([lathe([(.236, .062), (.243, .066), (.243, .084), (.236, .088)], 40), cyl((0, .03, .150), (0, .03, .160), .085, seg=28)] + [cyl((s * .15, .0, .04), (s * .19, .0, .04), .042, seg=18) for s in (1, -1)] + [ball((0, -.17, .025), .024, sub=2)], "Black_Bumper"), join(eyes, "EyeWhite_Eyes"), join(pup, "Eye_Pupils"),
+                  join([cyl((0, .10, .14), (0, .13, .30), .004, seg=6)], "Metal_Mast"), join([ball((0, .131, .31), .017, sub=2)], "NeonPink_Tip"), join([ring((0, .03, .161), .060, .004, a=26, b=6)], "NeonGreen_Ring")], ao=.4, dist=.1)
+
+def Rat():
+    """Runs towards -Y; 30 cm with its tail."""
+    reset(); b = fuse([ball((0, .02, .045), (.040, .075, .040)), ball((0, -.045, .043), (.030, .045, .029)), ball((0, -.092, .036), (.016, .028, .016))] + [ball((s * .024, y, .016), (.012, .022, .016)) for s in (1, -1) for y in (-.05, .05)], "Rat_Body", .008, 4, 700)
+    ears = [ball((s * .022, -.052, .074), (.014, .006, .016), sub=2) for s in (1, -1)]; tail = [tube([(0, .085, .035), (.01, .14, .018), (-.012, .20, .010), (.008, .26, .008)], [.008, .006, .004, .002], 6)]
+    done("Rat", [b, join(ears + tail + [ball((0, -.121, .037), .006, sub=1)], "Nose_Bits"), join([ball((s * .015, -.088, .048), .0055, sub=1) for s in (1, -1)], "Eye_Eyes")], {"Rat_Body": speck(.25, 40)}, ao=.4, dist=.05, sharp=False)
+
+def Bird():
+    """Flies towards -Y; 30 cm long. World/Critters.cs flaps the wings (hinge at x = .035) and gives it its colours."""
+    reset(); b = fuse([ball((0, .0, 0), (.048, .092, .046)), ball((0, -.072, .040), (.031, .034, .032)), ball((0, -.045, .022), (.033, .040, .036)), ball((0, .085, .004), (.026, .045, .018))], "White_Body", .008, 4, 420)
+    tail = [box((s * .016, .150, .006), (.030, .085, .006), (0, 0, s * -9), .002) for s in (-1, 0, 1)]
+    def wing(s):
+        pts = [(s * .035, -.045), (s * .125, -.062), (s * .215, -.030), (s * .285, .030), (s * .225, .032), (s * .185, .046), (s * .120, .058), (s * .035, .052)]
+        me = bpy.data.meshes.new("w"); n = len(pts); zs = [.018, .020, .014, .006, .008, .009, .012, .016]
+        v = [(x, y, z + .004) for (x, y), z in zip(pts, zs)] + [(x, y, z - .003) for (x, y), z in zip(pts, zs)]; me.from_pydata(v, [], [tuple(range(n)) if s < 0 else tuple(range(n))[::-1], tuple(range(n, 2 * n))[::-1] if s < 0 else tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+        me.validate(); o = bpy.data.objects.new("w", me); bpy.context.collection.objects.link(o); _only(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT'); return o
+    wl, wr = join([wing(1)], "White_WingA"), join([wing(-1)], "White_WingB")
+    done("Bird", [join([b] + tail, "White_Body"), wl, wr, join([cone((0, -.100, .036), (0, -.128, .030), .010, .001, 8)] + [tube([(s * .016, .01, -.035), (s * .018, .012, -.075), (s * .018, -.010, -.077)], [.004, .003, .003], 5) for s in (1, -1)], "Orange_Beak"), join([ball((s * .0255, -.084, .049), .0065, sub=1) for s in (1, -1)], "Black_Eyes")], ao=.3, dist=.05, sharp=False)
+
+def Fish():
+    """Swims towards -Y; 16 cm. The tail (hinge at y = .055) is waved by World/Critters.cs."""
+    reset(); b = fuse([ball((0, -.012, 0), (.019, .062, .038)), ball((0, .04, 0), (.009, .03, .017))], "White_Body", .006, 4, 300)
+    fin = [box((0, .0, .041), (.004, .05, .020), (18, 0, 0), .001), box((0, .015, -.036), (.004, .026, .014), (-20, 0, 0), .001)] + [box((s * .022, -.012, -.010), (.022, .018, .003), (0, s * 35, 0), .001) for s in (1, -1)]
+    done("Fish", [join([b] + fin, "White_Body"), join([box((0, .080, .013), (.004, .042, .022), (28, 0, 0), .001), box((0, .080, -.013), (.004, .042, .022), (-28, 0, 0), .001)], "White_Tail"), join([ball((s * .0155, -.048, .008), .0062, sub=1) for s in (1, -1)], "Black_Eyes")], ao=.3, dist=.03, sharp=False)
+
 ALL = [v for k, v in list(globals().items()) if callable(v) and k[0].isupper() and getattr(v, "__module__", "") == "__main__" and k not in ("BananaShape",)]
 if __name__ == "__main__":
     want = sys.argv[1:]

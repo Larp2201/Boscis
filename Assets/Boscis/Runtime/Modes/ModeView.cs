@@ -94,7 +94,7 @@ namespace Boscis
             }
             Water(dt);
             Hill();
-            ChessPicker();
+            Picker();
             _text -= dt;
             if (_text <= 0f) { _text = 0.25f; Say(); }
         }
@@ -199,10 +199,13 @@ namespace Boscis
             _marks.Add(root);
         }
 
-        void ChessPicker()
+        /// <summary>The board in front of you while there's something to choose before it starts.</summary>
+        void Picker()
         {
-            bool want = _mode == GameMode.ChessBattle && _info.Phase == RoundPhase.Countdown && _time > 0.6f && Me.HasValue && Me.Value.Look >= 100;
-            if (!want) { if (_picker != null) { _picker.Shut(); _picker = null; } return; }
+            bool before = _info.Phase == RoundPhase.Countdown && _time > 0.6f && Me.HasValue;
+            bool chess = before && _mode == GameMode.ChessBattle && Me.Value.Look >= 100, vote = before && _mode == GameMode.Blackout && _info.Extra == BlackoutMode.Voting;
+            if (!chess && !vote) { if (_picker != null) { _picker.Shut(); _picker = null; } return; }
+            if (vote) { MonsterVote(); return; }
             if (_picker != null) return;
             _picker = Close("PICK YOUR PIECE", new Vector2(2.9f, 1.5f));
             for (int i = 0; i < 6; i++)
@@ -213,6 +216,27 @@ namespace Boscis
                     () => G.Do(new NetAct { Kind = ActKind.Disguise, A = p }));
             }
         }
+
+        /// <summary>Blackout: who's the monster this time?</summary>
+        void MonsterVote()
+        {
+            if (_picker == null)
+            {
+                _picker = Close("WHO'S THE MONSTER?", new Vector2(2.7f, 1.2f));
+                for (int i = 0; i < 2; i++)
+                {
+                    string what = i == 0 ? "player" : "bot";
+                    _choice[i] = _picker.AddButton("", new Vector2(-0.64f + i * 1.28f, -0.12f), new Vector2(1.18f, 0.52f), () => G.Do(new NetAct { Kind = ActKind.Vote, S = what }));
+                }
+            }
+            var n = (_info.Votes ?? "").Split(',');
+            for (int i = 0; i < 2; i++)
+            {
+                string s = (i == 0 ? "ONE OF US" : "A BOT") + (n.Length > i && n[i] != "0" && n[i] != "" ? "\n" + n[i] : "");
+                if (_choice[i] != null && _choice[i].Text != null && _choice[i].Text.text != s) _choice[i].Text.text = s;
+            }
+        }
+        readonly PokeButton[] _choice = new PokeButton[2];
 
         /// <summary>A small board right in front of you, in reach of your hands.</summary>
         WorldBoard Close(string title, Vector2 size)

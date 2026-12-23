@@ -181,6 +181,7 @@ namespace Boscis
             { "ButtonOff", new Entry("#5E636B", smooth: 0.4f) },
             { "ButtonRed", new Entry("#D8443B", smooth: 0.4f) },
             { "Highlight", new Entry("#FFD34D", Kind.Unlit) },
+            { "Rat", new Entry("#5A4A42", texture: "fur", tile: 0.12f, smooth: 0.1f) },
             { "Beige", new Entry("#E8E3D6", smooth: 0.35f) }, // plastic that used to be white
             { "BeigeDark", new Entry("#C4BCAA", smooth: 0.3f) },
             { "Lens", new Entry("#0A1830", smooth: 1f) },
@@ -280,7 +281,7 @@ namespace Boscis
         // ---- lights out: things that glow by themselves have to go dark along with the lamps
 
         static float _glow = 1f, _paint = 1f;
-        static readonly HashSet<string> Glowing = new HashSet<string> { "Light", "Window", "NightGlow", "NeonPink", "NeonBlue", "NeonGreen", "NeonOrange" };
+        static readonly HashSet<string> Glowing = new HashSet<string> { "Light", "Window", "NightGlow", "NeonPink", "NeonBlue", "NeonGreen", "NeonOrange", "Crystal", "Reactor", "Flame", "FlameCore" };
         static readonly HashSet<string> Painted = new HashSet<string> { "LineWhite", "LineYellow" };
 
         /// <summary><paramref name="glow"/>: lamps, windows and neon. <paramref name="paint"/>: bright paint that's really lit by its surroundings.</summary>
