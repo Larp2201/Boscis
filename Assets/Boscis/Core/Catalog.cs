@@ -181,11 +181,11 @@ namespace Boscis.Core
             new MonsterInfo(MonsterKind.Umbra, "Umbra", 3.4f, 1.6f, 400, "Black fog full of hands. Light hardly works in it.", "Darkness", "You leave a trail of dark that never ends. Swallow the light around you", 10f),
         };
         public static MonsterInfo Get(MonsterKind k) => All.First(m => m.Kind == k);
-        /// <summary>Monsters you can pick in Be the Monster (The Hollow only comes out of Bun-Bun).</summary>
+        /// <summary>Monsters you can pick in Be the Monster (The Hollow only comes out of Bun-Bun, and the Ore Golem never leaves the mineshaft).</summary>
         public static readonly MonsterKind[] Pickable =
         {
             MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Statue, MonsterKind.Mimic,
-            MonsterKind.Wilt, MonsterKind.OreGolem, MonsterKind.Swarm, MonsterKind.BunBun, MonsterKind.Gnash, MonsterKind.Umbra,
+            MonsterKind.Wilt, MonsterKind.Swarm, MonsterKind.BunBun, MonsterKind.Gnash, MonsterKind.Umbra,
         };
         public static MonsterKind Clamp(int kind) => kind >= 0 && kind < All.Count ? (MonsterKind)kind : MonsterKind.Brute;
 

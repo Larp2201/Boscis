@@ -264,35 +264,40 @@ namespace Boscis
         void SettingsPage()
         {
             var d = Save.Data;
-            Option(0, "Gore", d.Gore, () => d.Gore = !d.Gore);
+            _menu.AddButton("Gore: " + (!d.Gore ? "OFF" : d.Cheese ? "CHEESE" : "BLOOD"), Spot(0), Small, () =>
+            {
+                if (!d.Gore) { d.Gore = true; d.Cheese = false; } else if (!d.Cheese) d.Cheese = true; else { d.Gore = false; d.Cheese = false; }
+                Save.Profile.Touch();
+                G.ApplyMood();
+                Fill();
+            }).SetStyle(!d.Gore ? "ButtonOff" : d.Cheese ? "Yellow" : "ButtonRed");
             Option(1, "Shadows", d.Shadows, () => d.Shadows = !d.Shadows);
             Option(2, "Voice chat", d.Voice, () => d.Voice = !d.Voice);
-            Option(3, "Snap turning (VR)", d.SnapTurn, () => d.SnapTurn = !d.SnapTurn);
+            Option(3, "Snap turning", d.SnapTurn, () => d.SnapTurn = !d.SnapTurn);
             Option(4, "Mimic copies my voice", d.MimicVoice, () => d.MimicVoice = !d.MimicVoice);
             Option(5, "Rip my own limbs", d.SelfRip, () => d.SelfRip = !d.SelfRip);
-            Option(6, "Show frames per second", d.ShowFps, () => d.ShowFps = !d.ShowFps);
+            Option(6, "Music", d.Music, () => d.Music = !d.Music);
+            Option(7, "Bots talk", d.BotVoices, () => d.BotVoices = !d.BotVoices);
+            Option(8, "Dark edges when fast", d.Comfort, () => d.Comfort = !d.Comfort);
+            Option(9, "Show frames per second", d.ShowFps, () => d.ShowFps = !d.ShowFps);
             string[] looks = { "AUTO", "FAST", "PRETTY" };
-            _menu.AddButton("Graphics: " + looks[Mathf.Clamp(d.Graphics, 0, 2)], Spot(7), new Vector2(1.08f, 0.22f), () => { d.Graphics = (d.Graphics + 1) % 3; Save.Profile.Touch(); Pace.Restart(); Fill(); }).SetStyle("Button");
-            _menu.AddButton("BACK TO THE HUB", Spot(8), new Vector2(1.08f, 0.22f), () => { Close(); G.LeaveToHub(); }).SetStyle("Yellow");
+            _menu.AddButton("Graphics: " + looks[Mathf.Clamp(d.Graphics, 0, 2)], Spot(10), Small, () => { d.Graphics = (d.Graphics + 1) % 3; Save.Profile.Touch(); Pace.Restart(); Fill(); }).SetStyle("Button");
+            _menu.AddButton("BACK TO THE HUB", Spot(11), Small, () => { Close(); G.LeaveToHub(); }).SetStyle("Yellow");
             Dial(0, $"Sound {Mathf.RoundToInt(d.Volume * 10)}", by => d.Volume = Mathf.Clamp01(d.Volume + by * 0.1f));
-            if (G.Player.InVR)
-            {
-                // Everybody holds their controllers a bit differently.
-                Dial(1, $"Hands up/down {d.HandTilt * 15}°", by => d.HandTilt = Mathf.Clamp(d.HandTilt + by, -6, 6));
-                Dial(2, $"Hands roll {d.HandRoll * 15}°", by => d.HandRoll = Mathf.Clamp(d.HandRoll + by, -12, 12));
-            }
+            // Everybody holds their controllers a bit differently.
+            Dial(1, $"Hands up/down {d.HandTilt * 15}°", by => d.HandTilt = Mathf.Clamp(d.HandTilt + by, -6, 6));
+            Dial(2, $"Hands roll {d.HandRoll * 15}°", by => d.HandRoll = Mathf.Clamp(d.HandRoll + by, -12, 12));
             _menu.ContentLabel(
-                G.Player.InVR ? "Push the ground with your hands. Grip grabs, trigger uses, A is your ability.\nPress the left stick: flashlight. Hip and shoulders: your slots (squeeze to take, let go to put back).\nPoint at a button and pull the trigger, or poke it. Y spawn menu, hold X for the hub.\nCars: grab the wheel, right trigger drives, left trigger brakes, B gets out."
-                : Controls.Phone ? "Left thumb walks, right thumb looks. Tap a button to press it.\nUSE hits and shoots, GRAB picks up, throws, rips and gets in cars.\nTOOL switches what's in your hand. LIGHT is your flashlight."
-                : "WASD move, mouse look, Space jump (against a wall: climb), Shift run, T flashlight\nClick or E use, right-click or F grab and throw, Q ability, Tab spawn menu, M this menu\n1-4 take out or put away, R next, F at a car: get in or out\nF at somebody: rip that bit off. H hub, Esc frees the mouse",
-                new Vector2(0, -0.64f), 0.062f, Soft);
+                "Push the ground with your hands. Grip grabs, trigger uses, A is your ability.\nPress the left stick: flashlight. Hip and shoulders: your slots (squeeze to take, let go to put back).\nPoint at a button and pull the trigger, or poke it. Y spawn menu, hold X for the hub.\nCars: grab the wheel, right trigger drives, left trigger brakes, B gets out.",
+                new Vector2(0, -0.74f), 0.058f, Soft);
             _menu.ContentLabel("Boscis v" + Application.version + "   " + Save.Credits, new Vector2(-0.15f, -1.05f), 0.056f, Gold);
         }
+        static readonly Vector2 Small = new Vector2(1.08f, 0.21f);
 
         /// <summary>A number with - and + next to it, in the row under the switches.</summary>
         void Dial(int i, string name, System.Action<int> turn)
         {
-            float x = -1.13f + i * 1.13f, y = -0.22f;
+            float x = -1.13f + i * 1.13f, y = -0.36f;
             _menu.ContentLabel(name, new Vector2(x, y), 0.056f, Color.white);
             foreach (int by in new[] { -1, 1 })
             {
@@ -301,11 +306,11 @@ namespace Boscis
             }
         }
 
-        static Vector2 Spot(int i) => new Vector2(-1.13f + (i % 3) * 1.13f, 0.68f - (i / 3) * 0.27f);
+        static Vector2 Spot(int i) => new Vector2(-1.13f + (i % 3) * 1.13f, 0.70f - (i / 3) * 0.25f);
 
         void Option(int i, string name, bool on, System.Action flip)
         {
-            _menu.AddButton(name + (on ? ": ON" : ": OFF"), Spot(i), new Vector2(1.08f, 0.22f), () =>
+            _menu.AddButton(name + (on ? ": ON" : ": OFF"), Spot(i), Small, () =>
             {
                 flip();
                 Save.Profile.Touch();

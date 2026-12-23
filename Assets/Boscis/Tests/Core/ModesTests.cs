@@ -141,7 +141,11 @@ namespace Boscis.Core.Tests
         [Test] public void EveryMonsterHasInfoAndMapsPickRealOnes()
         {
             foreach (MonsterKind k in Enum.GetValues(typeof(MonsterKind))) Assert.IsNotNull(Monsters.Get(k));
-            foreach (var m in MapCatalog.All) CollectionAssert.Contains(Monsters.Pickable, Monsters.DefaultFor(m.Id, new Random(1)));
+            // The Ore Golem only lives in the mineshaft.
+            foreach (var m in MapCatalog.All)
+                if (m.Id == "mineshaft") Assert.AreEqual(MonsterKind.OreGolem, Monsters.DefaultFor(m.Id, new Random(1)));
+                else CollectionAssert.Contains(Monsters.Pickable, Monsters.DefaultFor(m.Id, new Random(1)));
+            CollectionAssert.DoesNotContain(Monsters.Pickable, MonsterKind.OreGolem);
         }
     }
 

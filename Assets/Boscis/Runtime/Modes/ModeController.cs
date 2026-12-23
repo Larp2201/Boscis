@@ -112,6 +112,8 @@ namespace Boscis
             {
                 Think();
                 Tick(dt);
+                OnlyBots(dt);
+                foreach (var a in Actors) if (a.Mend(dt)) Dirty();
                 if (Playing && Info.Time <= 0f) TimeUp();
             }
             else if (Info.Phase == RoundPhase.Over && Info.Time <= 0f) { Info.Phase = RoundPhase.None; Afterwards(); return; }
@@ -139,6 +141,7 @@ namespace Boscis
             if (Info.Phase == RoundPhase.Over) return;
             Info.Phase = RoundPhase.Over;
             Info.Time = 8f;
+            Info.OnlyBots = false;
             Info.Goal = text;
             foreach (var m in Monsters) if (m != null) m.Frozen = true;
             foreach (var a in Actors)
@@ -173,6 +176,7 @@ namespace Boscis
         public virtual void Leave(Actor a)
         {
             Actors.Remove(a);
+            _enough.Forget(a.Id.ToString());
             foreach (var t in NetThing.All.Values) if (t != null && t.HeldBy == a.Id) t.LetGo(Vector3.zero);
             OnLeave(a);
             Dirty();
@@ -181,6 +185,37 @@ namespace Boscis
 
         /// <summary>A request only this mode knows about.</summary>
         public virtual void Request(Actor who, NetAct a) { }
+
+        /// <summary>Everything somebody asks for comes in here first.</summary>
+        public void Ask(Actor who, NetAct a)
+        {
+            if (a.Kind == ActKind.Vote && Info.OnlyBots)
+            {
+                if (who.IsBot || who.Alive) return;
+                _enough.Cast(who.Id.ToString(), a.S == "end");
+                Info.Votes = _enough.Text;
+                Dirty();
+                if (_enough.Passed(People.Count())) Finish("Enough of that!", null, 0, 10);
+                return;
+            }
+            Request(who, a);
+        }
+
+        readonly EndVote _enough = new EndVote();
+        float _onlyBots;
+
+        /// <summary>Everybody who's really here is out: do they want to watch the bots, or stop?</summary>
+        void OnlyBots(float dt)
+        {
+            bool dull = Playing && World.Mode >= 0 && Actors.Any(a => a.IsBot && a.Alive) && People.Any() && !People.Any(p => p.Alive);
+            _onlyBots = dull ? _onlyBots + dt : 0f;
+            bool ask = _onlyBots > 5f; // longer than it takes to come back in the fights where you do
+            if (ask == Info.OnlyBots) return;
+            Info.OnlyBots = ask;
+            _enough.Clear();
+            Info.Votes = ask ? _enough.Text : "";
+            Dirty();
+        }
 
         // ---------------------------------------------------------------- fighting
 
@@ -196,6 +231,7 @@ namespace Boscis
             if (monster != null)
             {
                 Bleed(thing, at, -way);
+                if (limb == (int)Limb.Head && Bullet(with)) damage = Mathf.RoundToInt(damage * 2.5f);
                 monster.Hurt(damage, by, limb, way * Mathf.Min(6f, 1.5f + damage * 0.05f));
                 return;
             }
@@ -226,18 +262,30 @@ namespace Boscis
                 return;
             }
             if (by != null && !CanHurt(by, target)) return;
+            bool head = Bullet(with) && by != null && !by.IsBot && !Perks.IsMonster(target) && target.InHead(at);
             if (target.Is(PlayerFlags.Parry))
             {
                 // Parry: whatever it was goes straight back.
                 G.Emit(new NetAct { Kind = ActKind.Sound, A = 9, P = Num.N(target.Body) });
                 target.Hud("PARRY!", 0.8f);
-                if (by != null && by != target && !by.Is(PlayerFlags.Parry)) Hurt(target, by, damage, Ability.Parry);
+                if (by != null && by != target && !by.Is(PlayerFlags.Parry)) Hurt(target, by, damage);
                 return;
             }
             if (!Pierce(targetId, with, holes)) Blood(at, by != null ? at - by.Head : Vector3.up);
-            Ability? style = with == WeaponId.BananaGun ? Ability.BananaGun : by != null && by.Is(PlayerFlags.Strength) ? Ability.SuperStrength : by != null && by.Is(PlayerFlags.Speed) ? Ability.SuperSpeed : (Ability?)null;
-            Hurt(by, target, damage, style);
+            if (head)
+            {
+                // One in the head is enough. The big guns don't leave much of it.
+                var w = Weapons.Get(with);
+                damage = Mathf.Max(damage, target.Hp);
+                by.Hud("HEADSHOT", 0.9f);
+                G.Emit(new NetAct { Kind = ActKind.Fx, A = 12, B = target.Id, F = w != null && (w.Pellets > 1 || w.Damage >= 45) ? 1f : 0f, P = Num.N(target.Head), Q = Num.N(way) });
+            }
+            Hurt(by, target, damage);
+            var bot = target as BotActor;
+            if (bot != null && by != null && !by.IsBot) bot.Bot.Provoke(by, with != WeaponId.None);
         }
+
+        static bool Bullet(WeaponId w) => w != WeaponId.None && w != WeaponId.Launcher;
 
         /// <summary>Iron Boscis' laser touched somebody. Monsters stand there twitching for five seconds.</summary>
         public void Laser(Actor by, int targetId, Vector3 at)
@@ -249,7 +297,7 @@ namespace Boscis
             var target = G.FindActor(targetId);
             if (target == null || !target.Alive || target == by) return;
             if (Perks.IsMonster(target)) Perks.StunActor(target, Abilities.LaserStun);
-            else if (CanHurt(by, target)) Hurt(by, target, 5, Ability.IronBoscis);
+            else if (CanHurt(by, target)) Hurt(by, target, 5);
         }
 
         /// <summary>The Shockwave ability, or a missile that found its target.</summary>
@@ -293,18 +341,19 @@ namespace Boscis
 
         protected void Blood(Vector3 at, Vector3 dir) => G.Emit(new NetAct { Kind = ActKind.Fx, A = 1, P = Num.N(at), Q = Num.N(dir.normalized) });
 
-        protected void Hurt(Actor by, Actor target, int damage, Ability? style = null)
+        protected void Hurt(Actor by, Actor target, int damage)
         {
             if (!target.Alive || (Mods.Invincible && target is LocalActor)) return;
             target.Hp -= damage;
+            target.HurtAt = Time.time;
             if (by != null) target.LastHitBy = by;
             target.Ouch();
             if (target.IsBot && target.Avatar != null) target.Avatar.Flash();
             Dirty();
-            if (target.Hp <= 0) Kill(by, target, style);
+            if (target.Hp <= 0) Kill(by, target);
         }
 
-        protected void Kill(Actor by, Actor target, Ability? style = null)
+        protected void Kill(Actor by, Actor target)
         {
             if (!target.Alive) return;
             target.Hp = 0;
@@ -312,7 +361,6 @@ namespace Boscis
             target.LastHitBy = by;
             if (!target.IsBot) Carcass.Leave(target, by != null && by != target ? (target.Body - by.Body).normalized * 2.5f : Vector3.up);
             target.Die();
-            if (style.HasValue && by != null && by != target && !by.IsBot) G.Emit(new NetAct { Kind = ActKind.Finisher, A = by.Id, B = target.Id, F = (int)style.Value });
             OnKill(by, target);
             Dirty();
         }
@@ -326,13 +374,14 @@ namespace Boscis
             bool strong = by.Is(PlayerFlags.Strength);
             if (monster != null) { monster.Hurt(Mathf.RoundToInt(power * (strong ? 14f : 4f)), by, limb, (monster.transform.position - by.Body).normalized * (strong ? 6f : 2f)); return; }
             var target = G.FindActor(targetId);
-            if (target == null || !target.Alive || target == by) return;
+            if (target == null || !target.Alive || target == by || !CanShove(by, target)) return;
             if ((target.Body - by.Body).sqrMagnitude > 9f) return;
             Vector3 dir = target.Body - by.Body;
             dir.y = 0;
             target.Push(dir.normalized * power * (strong ? 2.2f : 0.8f) + Vector3.up * (strong ? 5f : 1.6f));
-            if (Combat) Hit(by, targetId, Mathf.RoundToInt(power * (strong ? 12f : 4f)), target.Body, WeaponId.None);
-            else if (target.IsBot) { ((BotActor)target).Bot.Scare(); ((BotActor)target).Bot.Threat = by.Body; }
+            // A bot that hits back means it, also where nobody's supposed to fight.
+            if (Combat || by.IsBot && CanHurt(by, target)) Hit(by, targetId, Mathf.RoundToInt(power * (strong ? 12f : 4f)), target.Body, WeaponId.None);
+            else if (target.IsBot) { ((BotActor)target).Bot.Scare(); ((BotActor)target).Bot.Threat = by.Body; ((BotActor)target).Bot.Provoke(by, false); }
             OnPunch(by, target);
         }
         protected virtual void OnPunch(Actor by, Actor target) { }
@@ -370,6 +419,8 @@ namespace Boscis
                 if (!a.Alive || d > radius || Physics.Linecast(at + Vector3.up * 0.2f, a.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore) && d > 1f) continue;
                 a.Push((a.Body - at).normalized * 7f * (1f - d / radius) + Vector3.up * 4f);
                 Hit(by, a.Id, Mathf.RoundToInt(damage * (1f - 0.75f * d / radius)), a.Body, WeaponId.Launcher);
+                // Right on top of it: they're all over the place.
+                if (!a.Alive && d < radius * 0.62f) Apart(a, (a.Body - at).normalized * 6f, d < radius * 0.35f ? 4 : 2);
             }
             foreach (var m in Monsters.ToList())
                 if (m != null && !m.Dead && Vector3.Distance(m.transform.position + Vector3.up, at) < radius + 0.6f)
@@ -416,7 +467,8 @@ namespace Boscis
             if (target == null || !by.Alive || !target.Alive && !target.IsBot || target.Avatar == null || !target.Avatar.Has(part)) return;
             bool beast = Hunts(by);
             if ((by.Body - target.Body).sqrMagnitude > 16f || !CanRip(by, target)) return;
-            bool big = part == BodyPart.Head || part == BodyPart.Half;
+            if (part == BodyPart.Half && Random.value < 0.5f && by.IsBot && target.Avatar.Has(BodyPart.Side)) part = BodyPart.Side;
+            bool big = part == BodyPart.Head || part == BodyPart.Half || part == BodyPart.Side;
             bool deadly = Combat || Mortal || beast;
             if (big)
             {
@@ -427,22 +479,37 @@ namespace Boscis
             if ((at - target.Body).sqrMagnitude > 9f) at = target.Body;
             if (by != target) target.LastHitBy = by;
             TearOff(target, part, at, (by.Body - target.Body).normalized * 1.5f + Vector3.up * 1.5f);
-            if (target.IsBot) { ((BotActor)target).Bot.Scare(); ((BotActor)target).Bot.Threat = by.Body; }
-            G.Emit(new NetAct { Kind = ActKind.Sound, A = 11, P = Num.N(target.Head) });
+            if (target.IsBot) { ((BotActor)target).Bot.Scare(); ((BotActor)target).Bot.Threat = by.Body; if (!big) ((BotActor)target).Bot.Provoke(by, true); }
+            else G.Emit(new NetAct { Kind = ActKind.Sound, A = 11, P = Num.N(target.Head) });
             if (part == BodyPart.Nose && by != target) by.Quest(QuestKind.RipNoses);
             if (!big || !target.Alive) return;
-            if (deadly)
+            target.Hp = 0;
+            Kill(by, target);
+        }
+
+        /// <summary>Somebody hit a wall (or the floor) at speed. Fast enough and there isn't much left of them.</summary>
+        public void Splat(NetThing t, Vector3 at, Vector3 normal, float speed, bool thrown)
+        {
+            bool much = thrown && speed > 8.5f;
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 14, P = Num.N(at), Q = Num.N(normal), F = much ? speed : speed * 0.5f });
+            var bot = t.GetComponent<RunnerBot>();
+            if (bot == null || !bot.Actor.Alive || !Mortal && !Combat) return;
+            if (!much) { bot.Say(Line.Ouch); return; }
+            Apart(bot.Actor, normal * 2.5f, speed > 13f ? 3 : speed > 10.5f ? 2 : 1);
+            Kill(bot.Actor.LastHitBy, bot.Actor);
+        }
+
+        /// <summary>This many pieces fly off somebody.</summary>
+        void Apart(Actor who, Vector3 fling, int pieces)
+        {
+            if (who.Avatar == null || Perks.IsMonster(who)) return;
+            var parts = new List<BodyPart> { BodyPart.LeftArm, BodyPart.RightArm, BodyPart.Head, BodyPart.Half, BodyPart.Nose };
+            for (; pieces > 0 && parts.Count > 0; pieces--)
             {
-                target.Hp = 0;
-                Kill(by, target);
-                return;
+                var p = parts[Random.Range(0, parts.Count)];
+                parts.Remove(p);
+                if (who.Avatar.Has(p)) TearOff(who, p, who.Avatar.PartPosition(p), fling + Random.insideUnitSphere * 3f + Vector3.up * Random.Range(1f, 4f));
             }
-            // Just hanging around: they lie there for a bit and grow back.
-            var bot = target as BotActor;
-            if (bot == null) return;
-            bot.Bot.Fall(by.Body);
-            int fall = bot.Bot.Falls; // floored again before then: that one has its own wait
-            StartCoroutine(Later(18f, () => { if (!bot.Gone && bot.Alive && bot.Bot.Falls == fall) bot.Bot.GetUp(); }));
         }
 
         void TearOff(Actor target, BodyPart part, Vector3 hand, Vector3 fling)
@@ -464,12 +531,13 @@ namespace Boscis
         /// <summary>A monster closes its fist around somebody. They can't get away any more; what happens next is up to its other hand.</summary>
         public virtual void Seize(Actor by, Actor target, bool left, Vector3 at)
         {
-            if (target == null || target == by || !Hunts(by) || !target.Alive || target.Unseen || Perks.IsMonster(target) || Info.Phase == RoundPhase.Countdown || Info.Phase == RoundPhase.Over) return;
+            if (target == null || target == by || !(Hunts(by) || target.IsBot && !by.IsBot && (World.Mode < 0 || Breakable)) || !target.Alive || target.Unseen || Perks.IsMonster(target) || Info.Phase == RoundPhase.Countdown || Info.Phase == RoundPhase.Over) return;
             if (Time.time < by.StunAt - 2.5f || (at - target.Body).sqrMagnitude > 9f || (at - by.Body).sqrMagnitude > 12f) return;
             var bot = target as BotActor;
             if (bot != null)
             {
                 if (bot.Bot.Thing.HeldBy >= 0) return;
+                bot.LastHitBy = by;
                 bot.Bot.Seized();
                 bot.Bot.Thing.PickUp(by.Id, left, at, left ? by.LeftRot : by.RightRot);
             }
@@ -512,7 +580,7 @@ namespace Boscis
         {
             var av = target.Avatar;
             if (av == null || !target.Alive) return;
-            var parts = Random.value < 0.4f ? new[] { BodyPart.Half, BodyPart.LeftArm } : Random.value < 0.6f ? new[] { BodyPart.Head, BodyPart.RightArm } : new[] { BodyPart.LeftArm, BodyPart.RightArm, BodyPart.Head };
+            var parts = Random.value < 0.35f ? new[] { BodyPart.Side } : Random.value < 0.3f ? new[] { BodyPart.Half, BodyPart.LeftArm } : Random.value < 0.6f ? new[] { BodyPart.Head, BodyPart.RightArm } : new[] { BodyPart.LeftArm, BodyPart.RightArm, BodyPart.Head };
             Vector3 way = (target.Body - m.transform.position).normalized;
             foreach (var p in parts)
                 if (av.Has(p)) TearOff(target, p, av.PartPosition(p), way * Random.Range(1f, 3.5f) + Vector3.up * Random.Range(2f, 3.5f) + Random.insideUnitSphere * 1.5f);
@@ -527,6 +595,7 @@ namespace Boscis
                 case BodyPart.Nose: Shed(Props.Piece.Nose, colour, hand, Random.rotation, fling); break;
                 case BodyPart.Head: Shed(Props.Piece.Head, colour, where + turn * Vector3.up * 0.17f, turn, fling + Vector3.up); break;
                 case BodyPart.Half: Shed(Props.Piece.Bottom, colour, where + turn * Vector3.down * 0.12f, turn, fling); break;
+                case BodyPart.Side: Shed(Props.Piece.Side, colour, where + turn * Vector3.right * 0.06f, turn, fling + turn * Vector3.right * 2f); break;
                 case BodyPart.LeftHand:
                 case BodyPart.RightHand: Shed(Props.Piece.Hand, colour, hand, Random.rotation, fling); break;
                 default: Shed(handless ? Props.Piece.Stump : Props.Piece.Arm, colour, hand, Random.rotation, fling); break;
@@ -650,6 +719,11 @@ namespace Boscis
         }
 
         protected virtual bool CanRip(Actor by, Actor target) => true;
+        protected virtual bool CanShove(Actor by, Actor target) => true;
+        /// <summary>Do bots hit back here? (Voted for in the lobby. Where everybody's fighting already they do anyway.)</summary>
+        public bool FightBack => !Combat && ((World.Mode < 0 ? Info.Rules : World.Rules) & (byte)LobbyRules.FightBack) != 0;
+        /// <summary>Is this a round where bots have something better to do than mind their own business?</summary>
+        public bool AtWar => Combat && World.Mode >= 0;
         /// <summary>Monsters come apart too: you can shoot and tear limbs off them. Only in the Sandbox.</summary>
         public virtual bool Breakable => false;
         /// <summary>Losing your head or your bottom half kills you here, even though it isn't a fight (Sandbox).</summary>
@@ -756,6 +830,21 @@ namespace Boscis
         protected override int Fill => World.Map == "hub" ? G.People.Count + 3 : 0; // a few locals hanging around the hub
         protected override float CountdownTime => 0f;
 
+        // No head, no monkey. Players can only do that to each other when most people want it.
+        protected override bool Mortal => true;
+        bool Friendly(Actor by, Actor target) => by != target && !by.IsBot && !target.IsBot && (G.Rules & LobbyRules.Pvp) == 0;
+        protected override bool CanRip(Actor by, Actor target) { if (!Friendly(by, target)) return true; by.Hud("PvP is off in the lobby", 1.2f); return false; }
+        protected override bool CanShove(Actor by, Actor target) => !Friendly(by, target);
+        protected override bool CanHurt(Actor by, Actor target) => by != target && (by.IsBot || target.IsBot);
+
+        protected override void OnKill(Actor by, Actor target) => StartCoroutine(Later(target.IsBot ? 12f : 3f, () =>
+        {
+            if (target.Gone || target.Alive) return;
+            target.Revive();
+            if (target.IsBot) return; // gets up where it was lying
+            target.Teleport(Map.Spawn.position, Map.Spawn.rotation.eulerAngles.y);
+        }));
+
         protected override void Setup()
         {
             Info.Phase = RoundPhase.None;
@@ -765,6 +854,7 @@ namespace Boscis
             var gnash = SpawnMonster(MonsterKind.Gnash, MineCave.Nest, Caught, false);
             gnash.Route = MineCave.Walk;
             gnash.Undying = true;
+            gnash.Pace = 0.78f; // you've got your hands full of pickaxe
             gnash.Cares = a => a.Body.z < -32f && !a.IsBot;
         }
 

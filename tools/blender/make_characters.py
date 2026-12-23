@@ -28,9 +28,14 @@ def ProboscisMonkey():
     face = fuse([ball((0, -0.062, 0.012), (0.071, 0.052, 0.062)), ball((0, -0.082, -0.052), (0.055, 0.045, 0.036)),
                  both(ball((0.038, -0.094, 0.060), (0.036, 0.02, 0.013))),                  # brow
                  both(ball((0.05, -0.088, -0.012), (0.026, 0.022, 0.02))),                  # cheekbones
-                 tube([(-0.036, -0.115, -0.062), (0, -0.128, -0.069), (0.036, -0.115, -0.062)], [0.008, 0.0105, 0.008]),
-                 tube([(-0.034, -0.110, -0.078), (0, -0.124, -0.086), (0.034, -0.110, -0.078)], [0.008, 0.011, 0.008])],
-                "Face_Body", 0.0046, 3, 1500)
+                 tube([(-0.050, -0.098, -0.064), (-0.034, -0.114, -0.060), (0, -0.126, -0.062), (0.034, -0.114, -0.060), (0.050, -0.098, -0.064)], [0.006, 0.0085, 0.0095, 0.0085, 0.006])],
+                "Face_Body", 0.0046, 3, 1400)
+    # What moves in a face is loose; the game melts it into one piece with a joint for each (FaceRig.cs).
+    jaw = fuse([tube([(-0.050, -0.096, -0.068), (-0.036, -0.112, -0.076), (0, -0.126, -0.080), (0.036, -0.112, -0.076), (0.050, -0.096, -0.068)], [0.006, 0.0085, 0.010, 0.0085, 0.006]),
+                ball((0, -0.082, -0.084), (0.044, 0.036, 0.017))], "Face_Jaw", 0.0046, 3, 260)
+    pivot(jaw, (0, -0.045, -0.062))
+    gum = ball((0, -0.082, -0.071), (0.044, 0.034, 0.010), sub=2); gum.name = "Mouth_In"; pivot(gum, (0, -0.082, -0.062))
+    tooth = join([ball((x, -0.1135 + abs(x) * 0.45, -0.0705), (0.0052, 0.004, 0.0066 + (0.004 if abs(x) > 0.02 else 0)), sub=1) for x in (-0.027, -0.0165, -0.0055, 0.0055, 0.0165, 0.027)], "Tooth_Up")
     ears = join(both(fuse([ball((0.112, 0.02, 0.012), (0.009, 0.031, 0.037)), ring((0.121, 0.016, 0.012), 0.029, 0.0085, (0, 78, 0)), ball((0.104,0.03,0.012),(0.012,0.02,0.02))],
                           "e", 0.0045, 3, 300)), "Face_Ears")
     face = join([face, ears], "Face_Body")
@@ -40,11 +45,24 @@ def ProboscisMonkey():
                 "Nose", 0.0046, 5, 1100)
     pivot(nose, (0, -0.112, 0.01))
     whites = join(both(ball((0.0385, -0.0995, 0.026), (0.0265, 0.021, 0.0255), sub=2)), "EyeWhite_Body")
-    pupils = join(both(ball((0.0375, -0.1155, 0.025), (0.0158, 0.0088, 0.0168), sub=2)), "Eye_Body")
-    glint = join(both(ball((0.0435, -0.1232, 0.0315), 0.0042, sub=1)), "EyeWhite_Glint")
-    lids = join(both(fuse([ball((0.0385, -0.0965, 0.0415), (0.030, 0.0235, 0.0150), (-14, 0, 0))], "l", 0.004, 1, 160)), "Face_Lids")
-    face = join([face, lids], "Face_Body")
-    whites = join([whites, glint], "EyeWhite_Body")
+    live = [jaw, gum, tooth, whites]
+    for side, k in (("A", 1), ("B", -1)):
+        eye = (0.0385 * k, -0.0995, 0.026)
+        iris = ball((0.0378 * k, -0.1135, 0.0255), (0.0166, 0.0082, 0.0172), sub=2); iris.name = "Iris_" + side; pivot(iris, eye)
+        pupil = ball((0.0378 * k, -0.1168, 0.0255), (0.0098, 0.0062, 0.0104), sub=2); pupil.name = "Eye_" + side; pivot(pupil, eye)
+        glint = join([ball((0.0378 * k + 0.0052, -0.1222, 0.0325), 0.0036, sub=1), ball((0.0378 * k - 0.004, -0.1225, 0.0195), 0.0018, sub=1)], "EyeWhite_Glint" + side); pivot(glint, eye)
+        # Half an eggshell over the eye: it turns down round the eye's middle.
+        lid = ball(eye, (0.0290, 0.0250, 0.0282), (0, 0, 0), sub=3)
+        bm = bmesh.new(); bm.from_mesh(lid.data)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=V(eye) + V((0, 0, 0.0095)), plane_no=(0, 0.62, 1), clear_inner=True)
+        edge = [e for e in bm.edges if e.is_boundary]
+        got = bmesh.ops.extrude_edge_only(bm, edges=edge)
+        for v in [x for x in got["geom"] if isinstance(x, bmesh.types.BMVert)]: v.co = V(eye) + (v.co - V(eye)) * 0.90
+        bm.normal_update(); bm.to_mesh(lid.data); bm.free()
+        lid.name = "Face_Lid" + side; pivot(lid, eye)
+        brow = fuse([tube([(0.016 * k, -0.118, 0.0600), (0.036 * k, -0.1185, 0.0660), (0.060 * k, -0.103, 0.0600)], [0.0048, 0.0072, 0.0030], 8)], "Brow_" + side, 0.0042, 1, 110, 0.0016, 60)
+        pivot(brow, (0.038 * k, -0.105, 0.062))
+        live += [iris, pupil, glint, lid, brow]
 
     hair = fur(70, 6, 0.30)
     def fp(p, n):
@@ -59,7 +77,7 @@ def ProboscisMonkey():
         return tuple(a * b for a, b in zip(c, t))
     def facep(p, n):
         k = 1 - 0.30 * step(0.03, 0.0, abs(abs(p.x) - 0.034) + abs(p.z - 0.022)) * step(-0.06, -0.09, p.y)
-        lips = step(0.018, 0.006, abs(p.z + 0.074)) * step(-0.095, -0.11, p.y)
+        lips = step(0.018, 0.006, abs(p.z + 0.072)) * step(-0.090, -0.11, p.y)
         return mix((0.95 * k, 0.86 * k, 0.82 * k), (0.62, 0.40, 0.38), lips * 0.55)
     def nosep(p, n):
         t = step(-0.03, -0.13, p.z)
@@ -67,14 +85,15 @@ def ProboscisMonkey():
         nost = step(0.02, 0.009, (V((abs(p.x), p.y, p.z)) - V((0.02, -0.158, -0.142))).length)
         return mix(tuple(k * x for x in mix((1, 0.96, 0.94), (1.0, 0.78, 0.74), t)), (0.25, 0.12, 0.12), nost)
     belly = furm
-    objs = [furm, face, nose, whites, pupils]
-    shade(objs, {"Fur_Body": fp, "Face_Body": facep, "Nose": nosep}, ao=0.62, dist=0.12)
+    objs = [furm, face, nose] + live
+    shade(objs, {"Fur_Body": fp, "Face_Body": facep, "Face_Jaw": facep, "Nose": nosep}, ao=0.62, dist=0.12)
+    shade([o for o in live if "Lid" in o.name], {"Face_LidA": lambda p, n: (0.86, 0.76, 0.72), "Face_LidB": lambda p, n: (0.86, 0.76, 0.72)}, ao=0.15, dist=0.03)
     # The pale belly is its own part so it keeps its cream colour whatever fur colour you pick.
     pot = fuse([ball((0, -0.052, -0.395), (0.118, 0.122, 0.118)), ball((0, -0.03, -0.29), (0.082, 0.082, 0.07)),
                 ball((0, -0.05, -0.12), (0.055, 0.05, 0.035))], "Belly_Body", 0.0085, 6, 700, 0.002, 40)
     navel = lambda p, n: tuple(x * (1 - 0.5 * step(0.016, 0.004, (p - V((0, -0.173, -0.42))).length)) for x in fur(60, 5, 0.14)(p, n))
     shade([pot, furm, nose], {"Belly_Body": navel, "Fur_Body": fp, "Nose": nosep}, ao=0.5, dist=0.10)
-    export("ProboscisMonkey", [furm, face, pot, nose, whites, pupils])
+    export("ProboscisMonkey", [furm, face, pot, nose] + live)
 
 
 # ------------------------------------------------------------------ hand (RIGHT hand, palm down, fingers forward, origin = palm)

@@ -51,7 +51,12 @@ namespace Boscis
         public Gesture Act;
         public Vector3? Watch;
         public bool Limp => _ragdoll != null;
-        public float Aim = 0.55f; // chance a shot hits at medium range
+        /// <summary>How steady its hand is: 1 = a decent player. Everyone's a bit different.</summary>
+        public float Skill = 1f;
+        float _seen, _lost = 9f, _burst;
+        int _shots;
+        Vector2 _off, _wander;
+        Actor _eyed;
 
         NavMeshAgent _agent;
         Rigidbody _ragdoll;
@@ -90,6 +95,7 @@ namespace Boscis
             _agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
             Actor = new BotActor(this);
             _repath = Random.value;
+            Skill = Random.Range(0.55f, 1.15f);
         }
 
         bool Ready => _agent != null && _agent.enabled && _agent.isOnNavMesh;
@@ -97,7 +103,9 @@ namespace Boscis
         void Update()
         {
             Thing.Anim = _ragdoll != null ? NetThing.Mood.Limp | (_seized && Thing.HeldBy >= 0 ? NetThing.Mood.Angry : 0) : Weapon != WeaponId.None ? Thing.WithWeapon(Weapon) : NetThing.Mood.None;
-            Thing.Act = _ragdoll != null ? Gesture.None : Act != Gesture.None ? Act : _own;
+            bool begs = _ragdoll == null && Temper(Time.deltaTime);
+            Thing.Act = _ragdoll != null ? Gesture.None : Thing.Swinging ? Gesture.Punch : begs ? Gesture.Beg : Act != Gesture.None ? Act : _own;
+            Thing.Mind = _ragdoll != null ? Feeling.Calm : _rage ? Feeling.Angry : begs ? Feeling.Sad : _panic > 0f || Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 100f ? Feeling.Scared : Foe != null || Prey != null ? Feeling.Angry : Feeling.Calm;
             if (_ragdoll != null) { if (_bit != Bit.None) Quit(); Thing.Speed = 0; if (_seized) Struggle(); return; }
             var look = Watch ?? _face;
             if (look.HasValue && !Hopping && Thing.Speed < 0.3f)
@@ -115,6 +123,7 @@ namespace Boscis
                 if (Ready) _agent.Move(_knockV * Time.deltaTime);
                 _knockV *= Mathf.Exp(-4f * Time.deltaTime);
             }
+            if (begs) { if (Ready) _agent.isStopped = true; Thing.Speed = 0f; return; }
             bool busy = Idle(Time.deltaTime);
             if (_hop >= 0f) { Hop(); if (_hop >= 1f && !Frozen && Foe != null && Foe.Alive) Fight(); return; }
             if (!Ready) { Thing.Speed = 0; return; }
@@ -166,23 +175,90 @@ namespace Boscis
             }
             if (Ready) _agent.updateRotation = !see;
             if (see && d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), 1f - Mathf.Exp(-9f * Time.deltaTime));
+            Aim(see, dist);
             if (_shoot > 0f || !see) return;
             if (w == null)
             {
                 if (dist > 1.5f) return;
-                _shoot = 1.1f;
-                Game.Instance.Mode.Punch(Actor, Foe.Id, 4f);
+                _shoot = Random.Range(1f, 1.5f);
+                Fist();
                 return;
             }
-            if (dist > w.Range) return;
-            _shoot = Mathf.Max(w.Delay * 1.5f, w.Auto ? 0.22f : 0.5f) * Random.Range(1f, 1.8f);
-            // Aim: worse when far away or when the target moves fast.
-            bool hit = Random.value < Aim * Mathf.Clamp(1.25f - dist / 45f, 0.25f, 1f) * (Foe.Is(PlayerFlags.Speed) ? 0.45f : 1f);
-            Vector3 muzzle = Actor.RightHand + transform.forward * 0.25f + Vector3.up * 0.06f;
-            Vector3 end = Foe.Body + (hit ? Random.insideUnitSphere * 0.08f : Quaternion.LookRotation(d) * new Vector3(Random.value < 0.5f ? -0.6f : 0.6f, Random.Range(-0.2f, 0.6f), 1.5f));
+            if (dist > w.Range || _seen < 0f) return;
+            // A few shots, then a breather.
+            if (--_shots <= 0) { _shots = w.Auto ? Random.Range(7, 16) : Random.Range(2, 5); _burst = Random.Range(0.9f, 2f); }
+            _shoot = Mathf.Max(w.Delay * 1.5f, w.Auto ? 0.15f : 0.55f) * Random.Range(1f, 1.6f) + _burst;
+            _burst = 0f;
+            Fire(w, dist);
+        }
+
+        /// <summary>
+        /// Aiming like somebody holding a gun, not like a machine. It takes a moment before it has noticed you; then its hand wanders
+        /// around you, less and less the longer it can follow you, and more when you (or it) are moving.
+        /// </summary>
+        void Aim(bool see, float dist)
+        {
+            float dt = Time.deltaTime;
+            if (Foe != _eyed) { _eyed = Foe; _lost = 9f; }
+            if (!see)
+            {
+                _lost += dt;
+                return;
+            }
+            if (_lost > 1.2f)
+            {
+                // There you are. Longer when you're behind it or far away.
+                bool facing = Vector3.Dot(transform.forward, (Foe.Body - transform.position).normalized) > 0.4f;
+                _seen = -(Random.Range(0.45f, 0.95f) + (facing ? 0f : 0.5f) + dist * 0.012f) / Mathf.Max(0.5f, Skill);
+                _off = Random.insideUnitCircle.normalized * Random.Range(9f, 16f);
+            }
+            _lost = 0f;
+            _seen += dt;
+            Vector3 v = (Foe.Body - _foeAt) / Mathf.Max(0.001f, dt);
+            _foeAt = Foe.Body;
+            _foeV = Vector3.Lerp(_foeV, Vector3.ClampMagnitude(v, 14f), 1f - Mathf.Exp(-5f * dt));
+            Vector3 across = _foeV - Vector3.Project(_foeV, Foe.Body - Actor.Head);
+            // How many degrees off: tired hands, a target that dodges, its own legs.
+            float sway = (1.9f + across.magnitude * 9f / Mathf.Max(4f, dist) * 1.5f + Thing.Speed * 0.5f + (Foe.Is(PlayerFlags.Speed) ? 5f : 0f)) / Skill;
+            _repick -= dt;
+            if (_repick <= 0f) { _repick = Random.Range(0.25f, 0.6f); _wander = Random.insideUnitCircle * Mathf.Min(13f, sway); }
+            _off = Vector2.Lerp(_off, _wander, 1f - Mathf.Exp(-3.2f * Skill * dt));
+        }
+        Vector3 _foeAt, _foeV;
+        float _repick;
+
+        /// <summary>The bullet goes where the gun points. If that's where you are, bad luck.</summary>
+        void Fire(Weapon w, float dist)
+        {
+            Vector3 muzzle = Actor.RightHand + transform.forward * 0.25f + Vector3.up * 0.06f, want = Foe.Body + Vector3.down * 0.06f - muzzle, end = Vector3.zero;
+            var aim = Quaternion.LookRotation(want) * Quaternion.Euler(_off.x, _off.y, 0);
+            int hits = 0;
+            Vector3 where = Foe.Body, top = Foe.Head + Vector3.up * 0.08f, bottom = Foe.Head + Vector3.down * 0.62f;
+            for (int i = 0; i < Mathf.Max(1, w.Pellets); i++)
+            {
+                Vector2 c = Random.insideUnitCircle * w.Spread;
+                Vector3 dir = aim * Quaternion.Euler(c.x, c.y, 0) * Vector3.forward, a, b;
+                RaycastHit wall;
+                float reach = Physics.Raycast(muzzle, dir, out wall, w.Range, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? wall.distance : w.Range;
+                if (i == 0) end = muzzle + dir * Mathf.Min(reach, w.Range);
+                Closest(muzzle, muzzle + dir * reach, top, bottom, out a, out b);
+                if ((a - b).sqrMagnitude > 0.19f * 0.19f) continue;
+                if (hits++ == 0) { where = a; if (i == 0) end = a; }
+            }
             Game.Instance.Emit(new NetAct { Kind = ActKind.Shot, A = (int)w.Id, B = Actor.Id, P = Num.N(muzzle), Q = Num.N(end) });
-            if (w.Splash > 0f) Game.Instance.Mode.Explode(Actor, end, w, 0.25f);
-            else if (hit) Game.Instance.Mode.Hit(Actor, Foe.Id, w.Damage * (w.Pellets > 1 ? Mathf.Clamp(Mathf.RoundToInt(w.Pellets * (1.1f - dist / w.Range)), 1, w.Pellets) : 1), end, w.Id, -1, Holes.Aim(Foe.Id, muzzle, end - muzzle, w.Id));
+            if (w.Splash > 0f) Game.Instance.Mode.Explode(Actor, end, w, Vector3.Distance(muzzle, end) / 38f);
+            else if (hits > 0) Game.Instance.Mode.Hit(Actor, Foe.Id, w.Damage * hits, where, w.Id, -1, Holes.Aim(Foe.Id, muzzle, where - muzzle, w.Id));
+        }
+
+        /// <summary>Where two lines come closest to each other.</summary>
+        static void Closest(Vector3 a0, Vector3 a1, Vector3 b0, Vector3 b1, out Vector3 a, out Vector3 b)
+        {
+            Vector3 u = a1 - a0, v = b1 - b0, w = a0 - b0;
+            float uu = Mathf.Max(1e-6f, u.sqrMagnitude), uv = Vector3.Dot(u, v), vv = Mathf.Max(1e-6f, v.sqrMagnitude), uw = Vector3.Dot(u, w), vw = Vector3.Dot(v, w), d = uu * vv - uv * uv;
+            float s = d < 1e-6f ? 0f : Mathf.Clamp01((uv * vw - vv * uw) / d), t = Mathf.Clamp01((uv * s + vw) / vv);
+            s = Mathf.Clamp01((uv * t - uw) / uu);
+            a = a0 + u * s;
+            b = b0 + v * t;
         }
 
         /// <summary>Shoot at a monster (waves).</summary>
@@ -284,7 +360,7 @@ namespace Boscis
             Ragdoll();
             _seized = true;
             _loose = 0f;
-            _yell = 0.5f;
+            _yell = 0.35f;
             Scare();
         }
 
@@ -296,8 +372,9 @@ namespace Boscis
                 _loose = 0f;
                 _yell -= Time.deltaTime;
                 if (_yell > 0f) return;
-                _yell = Random.Range(1.6f, 3f);
-                Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 11, P = Num.N(Actor.Head) });
+                _yell = Random.Range(2.2f, 3.6f);
+                Say(Line.Held, true);
+                Wriggle();
                 return;
             }
             // Dropped alive: up and away. Without arms it isn't going anywhere, except out of blood.
@@ -363,6 +440,8 @@ namespace Boscis
         public List<Actor> Targets = new List<Actor>();
         /// <summary>Knows where everyone is (monster rounds). Off: it has to see or hear you (story).</summary>
         public bool KnowsAll;
+        /// <summary>How fast compared to what it could: 1 = as fast as it goes.</summary>
+        public float Pace = 1f;
         public System.Action<MonsterBot, Actor> OnTouch;
         public System.Action<MonsterBot, Actor> OnDeath;
         public Vector3 ReachPoint => transform.position + Vector3.up * _reachHeight + transform.forward * 0.3f;
@@ -690,7 +769,7 @@ namespace Boscis
             _repath -= dt;
             if (_repath <= 0f) { _repath = 0.2f; Look(); Steer(); }
             float dist = Prey != null ? (Prey.Body - transform.position).magnitude : 99f;
-            float speed = _info.Speed * Limbs.Speed(Kind, Lost) * (Mind == State.Chase ? (dist < 3f ? 1.5f : 1.2f) : 0.6f) * (_boostLeft > 0f ? _boost : 1f);
+            float speed = Pace * _info.Speed * Limbs.Speed(Kind, Lost) * (Mind == State.Chase ? (dist < 3f ? 1.5f : 1.2f) : 0.6f) * (_boostLeft > 0f ? _boost : 1f);
             if (Kind == MonsterKind.Statue) speed = _info.Speed * 0.72f * StatueRules.Speed(_unseen); // the longer nobody looks...
             Vector3 v;
             if (Kind == MonsterKind.Swarm && Fly(speed, dt, out v)) { }

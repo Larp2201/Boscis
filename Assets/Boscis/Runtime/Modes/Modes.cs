@@ -44,10 +44,8 @@ namespace Boscis
 
         protected override void OnKill(Actor by, Actor target)
         {
-            if (!target.IsBot) target.Hud("You got caught!\nFloat around and watch.", 3f);
             int left = AliveCount;
             if (left == 0) Finish("The monster got everyone!", null);
-            else if (!People.Any(p => p.Alive)) Info.Time = Mathf.Min(Info.Time, 6f);
         }
 
         protected override void TimeUp()
@@ -158,7 +156,6 @@ namespace Boscis
         protected override void OnKill(Actor by, Actor target)
         {
             if (by == _hunter) { _caught++; _hunter.Quest(QuestKind.CatchMonkeys); }
-            if (!target.IsBot) target.Hud("Caught!\nFloat around and watch.", 3f);
             if (!Actors.Any(a => a != _hunter && a.Alive)) Finish($"{_hunter.Name} CAUGHT EVERYONE!", a => a == _hunter, 60);
         }
 

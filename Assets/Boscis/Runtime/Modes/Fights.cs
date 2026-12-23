@@ -6,7 +6,7 @@ using Boscis.Core;
 
 namespace Boscis
 {
-    /// <summary>PvP: guns, one ability each, finishers. First to ten, or the most when time runs out.</summary>
+    /// <summary>PvP: guns, one ability each. First to ten, or the most when time runs out.</summary>
     public class PvPMode : ModeController
     {
         protected override int Needs => 2;
@@ -19,7 +19,7 @@ namespace Boscis
         protected override void Setup()
         {
             Info.Goal = $"First to {Goal}. You get two new guns every life.";
-            foreach (var a in Actors) { Arm(a); a.Hud("PVP\nA / Q: your ability. Get a kill with it for a finisher!", 5f); }
+            foreach (var a in Actors) { Arm(a); a.Hud("PVP\nA: your ability. One in the head is enough!", 5f); }
         }
 
         /// <summary>Two different guns: one in your hand, one on your hip.</summary>
@@ -36,7 +36,19 @@ namespace Boscis
             _think -= dt;
             if (_think > 0f) return;
             _think = 0.5f;
-            foreach (var b in Bots) b.Foe = Nearest(b.transform.position, a => a != b.Actor);
+            foreach (var b in Bots)
+            {
+                // Somebody near, but not all of them on the same one, and they don't change their mind all the time.
+                float best = float.MaxValue;
+                Actor foe = null;
+                foreach (var a in Actors)
+                {
+                    if (!a.Alive || a == b.Actor) continue;
+                    float d = (a.Body - b.transform.position).magnitude + 9f * Bots.Count(o => o != b && o.Foe == a) - (a == b.Foe ? 5f : 0f) - (a == b.Actor.LastHitBy ? 6f : 0f);
+                    if (d < best) { best = d; foe = a; }
+                }
+                b.Foe = foe;
+            }
         }
 
         protected override void OnKill(Actor by, Actor target)
@@ -319,7 +331,6 @@ namespace Boscis
             _wait = 0.7f;
             foreach (var b in Bots)
             {
-                b.Aim = 0.26f;
                 b.Foe = Actors.Where(a => a.Alive && a.Team != b.Actor.Team && (a.Body - b.transform.position).magnitude < Weapons.Get(b.Actor.Weapon == WeaponId.None ? WeaponId.Pistol : b.Actor.Weapon).Range)
                     .OrderBy(a => (a.Body - b.transform.position).sqrMagnitude + Rng.Next(60)).FirstOrDefault();
             }

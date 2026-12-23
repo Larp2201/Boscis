@@ -38,7 +38,7 @@ namespace Boscis
         /// <summary>The menu on your wrist.</summary>
         public WristMenu Wrist { get; private set; }
         /// <summary>What the room (or you, in your own) decided about the next round: bots, flashlights.</summary>
-        public LobbyRules Rules = LobbyRules.All;
+        public LobbyRules Rules = LobbyRules.Usual;
 
         public bool IsHost => Net == null || !Net.InRoom || Net.IsHost;
         public int MyId => Net != null && Net.InRoom ? Net.MyId : 0;
@@ -125,7 +125,7 @@ namespace Boscis
             if (!IsHost) { ShowHud("Only the host can start a game in this room", 2f); return; }
             _serial++;
             if (_serial == 0) _serial = 1;
-            var info = new WorldInfo { Serial = _serial, Map = map, Mode = mode, Level = level, Rules = (byte)(mode < 0 ? LobbyRules.All : Rules), Seed = UnityEngine.Random.Range(1, 1 << 30) };
+            var info = new WorldInfo { Serial = _serial, Map = map, Mode = mode, Level = level, Rules = (byte)Rules, Seed = UnityEngine.Random.Range(1, 1 << 30) };
             Net.SendWorld(info);
             LoadWorld(info);
             foreach (var a in People) a.Arrive(Map.Spawn);
@@ -147,7 +147,6 @@ namespace Boscis
             NetThing.Clear();
             if (Map != null) { Map.gameObject.SetActive(false); Destroy(Map.gameObject); }
             Map = null;
-            FinisherStage.Stop();
             SetObjective("");
 
             World = info;
@@ -179,7 +178,7 @@ namespace Boscis
             Debug.Log($"[Boscis] world {info.Map} mode {info.Mode}");
         }
 
-        public void ApplyMood() { if (Map != null) Map.ApplyMood(Player.Camera, _sun); }
+        public void ApplyMood() { Palette.Cook(Save.Cheese); if (Map != null) Map.ApplyMood(Player.Camera, _sun); }
 
         /// <summary>The host's round state, on every machine.</summary>
         public void HearRound(RoundInfo r)
@@ -337,7 +336,7 @@ namespace Boscis
                     return;
                 }
                 case ActKind.Steer: { var car = Car.Of(NetThing.Get(a.A)); if (car != null) car.Control(who, a.P.X, a.P.Y, a.P.Z); return; }
-                case ActKind.Rip: if (a.B >= 0 && a.B <= (int)BodyPart.Half || a.B >= (int)LimbPart.Of(Limb.Body) && a.B <= (int)LimbPart.Of(Limb.LegR2)) Mode.Rip(who, a.A, (BodyPart)a.B, Num.U(a.P)); return;
+                case ActKind.Rip: if (a.B >= 0 && a.B <= (int)BodyPart.Side || a.B >= (int)LimbPart.Of(Limb.Body) && a.B <= (int)LimbPart.Of(Limb.LegR2)) Mode.Rip(who, a.A, (BodyPart)a.B, Num.U(a.P)); return;
                 case ActKind.Hit:
                 {
                     var w = Weapons.Get((WeaponId)(int)a.F);
@@ -350,7 +349,7 @@ namespace Boscis
                 case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && (m.Kind == MonsterKind.OreGolem || m.Kind == MonsterKind.Gnash)) m.Wake(Num.U(a.P)); return;
                 case ActKind.Laser: Mode.Laser(who, a.A, Num.U(a.P)); return;
                 case ActKind.Slam: Mode.Slam(who, Num.U(a.P), a.A == 1); return;
-                default: Mode.Request(who, a); return;
+                default: Mode.Ask(who, a); return;
             }
         }
 

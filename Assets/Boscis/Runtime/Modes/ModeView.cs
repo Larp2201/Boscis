@@ -214,6 +214,10 @@ namespace Boscis
         {
             bool before = _info.Phase == RoundPhase.Countdown && _time > 0.6f && Me.HasValue;
             bool chess = before && _mode == GameMode.ChessBattle && Me.Value.Look >= 100, vote = before && _mode == GameMode.Blackout && _info.Extra == BlackoutMode.Voting;
+            bool enough = _info.OnlyBots && Me.HasValue && (Me.Value.Flags & ActorFlags.Dead) != 0;
+            if (_picker != null && enough != _enough) { _picker.Shut(); _picker = null; }
+            _enough = enough;
+            if (enough) { EndVote(); return; }
             if (!chess && !vote) { if (_picker != null) { _picker.Shut(); _picker = null; } return; }
             if (vote) { MonsterVote(); return; }
             if (_picker != null) return;
@@ -239,14 +243,35 @@ namespace Boscis
                     _choice[i] = _picker.AddButton("", new Vector2(-0.64f + i * 1.28f, -0.12f), new Vector2(1.18f, 0.52f), () => G.Do(new NetAct { Kind = ActKind.Vote, S = what }));
                 }
             }
+            Tally("ONE OF US", "A BOT");
+        }
+        readonly PokeButton[] _choice = new PokeButton[2];
+        bool _enough;
+
+        /// <summary>You're out, everybody's out, and the bots are having all the fun.</summary>
+        void EndVote()
+        {
+            if (_picker == null)
+            {
+                _picker = Close("ONLY BOTS LEFT", new Vector2(2.7f, 1.2f));
+                for (int i = 0; i < 2; i++)
+                {
+                    string what = i == 0 ? "end" : "stay";
+                    _choice[i] = _picker.AddButton("", new Vector2(-0.64f + i * 1.28f, -0.12f), new Vector2(1.18f, 0.52f), () => G.Do(new NetAct { Kind = ActKind.Vote, S = what }));
+                }
+            }
+            Tally("END IT", "KEEP WATCHING");
+        }
+
+        void Tally(string a, string b)
+        {
             var n = (_info.Votes ?? "").Split(',');
             for (int i = 0; i < 2; i++)
             {
-                string s = (i == 0 ? "ONE OF US" : "A BOT") + (n.Length > i && n[i] != "0" && n[i] != "" ? "\n" + n[i] : "");
+                string s = (i == 0 ? a : b) + (n.Length > i && n[i] != "0" && n[i] != "" ? "\n" + n[i] : "");
                 if (_choice[i] != null && _choice[i].Text != null && _choice[i].Text.text != s) _choice[i].Text.text = s;
             }
         }
-        readonly PokeButton[] _choice = new PokeButton[2];
 
         /// <summary>A small board right in front of you, in reach of your hands.</summary>
         WorldBoard Close(string title, Vector2 size)
@@ -261,214 +286,6 @@ namespace Boscis
             b.transform.localScale = Vector3.one * k;
             foreach (var c in b.GetComponentsInChildren<Collider>()) if (!c.isTrigger) c.enabled = false; // never in the way
             return b;
-        }
-    }
-
-    /// <summary>
-    /// Finishers: kill somebody with your ability and the two of you get a four-second film of it, shot on a little planet far
-    /// away from the map and shown on a cinema screen in front of you. The round just keeps going behind it.
-    /// </summary>
-    public class FinisherStage : MonoBehaviour
-    {
-        static FinisherStage _now;
-        const float Seconds = 4.2f;
-        static readonly Vector3 Place = new Vector3(0, 600f, 0);
-        Ability _how;
-        MonkeyAvatar _k, _v;
-        Transform _screen, _banana;
-        Camera _cam;
-        RenderTexture _rt;
-        Material _mat;
-        float _t;
-        bool _popped, _shot;
-
-        public static void Stop() { if (_now != null) Destroy(_now.gameObject); _now = null; }
-
-        public static void Play(int killer, int victim, Ability how)
-        {
-            var g = Game.Instance;
-            if (g.MyId != killer && g.MyId != victim) return;
-            var a = g.AvatarOf(killer);
-            var b = g.AvatarOf(victim);
-            if (a == null || b == null) return;
-            Stop();
-            _now = new GameObject("Finisher").AddComponent<FinisherStage>();
-            _now.Build(a, b, how);
-        }
-
-        void Build(MonkeyAvatar killer, MonkeyAvatar victim, Ability how)
-        {
-            _how = how;
-            transform.position = Place;
-            Make.Shape(PrimitiveType.Sphere, transform, "Planet", new Vector3(0, -8f, 0), Vector3.one * 16f, how == Ability.BananaGun ? "Banana" : how == Ability.Parry ? "PaintBlue" : how == Ability.SuperSpeed ? "Orange" : "Purple");
-            for (int i = 0; i < 9; i++) Make.Shape(PrimitiveType.Sphere, transform, "Star", Quaternion.Euler(i * 23f - 80f, i * 47f - 60f, 0) * Vector3.forward * 30f, Vector3.one * (0.3f + i % 3 * 0.25f), "Light");
-            _k = Copy(killer);
-            _v = Copy(victim);
-            if (how == Ability.BananaGun)
-            {
-                var gun = Make.Model("BananaGun", _k.RightHand);
-                if (gun != null) { gun.transform.localRotation = Fist.Gun(Quaternion.identity, false) * gun.transform.localRotation; gun.transform.localPosition += Fist.Palm; }
-                _banana = new GameObject("Banana").transform;
-                _banana.SetParent(transform, false);
-                var m = Make.Model("Banana", _banana);
-                if (m != null) m.transform.localScale *= 2.4f;
-            }
-            Layers.SetRecursive(gameObject, Layers.Actor);
-
-            _rt = Make.Picture("Finisher", 768, 432);
-            _cam = new GameObject("FinisherCamera").AddComponent<Camera>();
-            _cam.transform.SetParent(transform, false);
-            _cam.targetTexture = _rt;
-            _cam.stereoTargetEye = StereoTargetEyeMask.None;
-            _cam.cullingMask = 1 << Layers.Actor;
-            _cam.clearFlags = CameraClearFlags.SolidColor;
-            _cam.backgroundColor = new Color(0.03f, 0.02f, 0.08f);
-            _cam.farClipPlane = 80f;
-            _cam.fieldOfView = 38f;
-            _cam.depth = -9;
-
-            _screen = new GameObject("FinisherScreen").transform;
-            _mat = new Material(Palette.Mat("Screen"));
-            _mat.SetTexture("_BaseMap", _rt);
-            _mat.SetColor("_BaseColor", Color.white);
-            _mat.renderQueue = 3900;
-            Make.Shape(PrimitiveType.Cube, _screen, "Frame", new Vector3(0, 0, 0.012f), new Vector3(1.03f, 0.59f, 0.015f), "Black");
-            var quad = Make.Shape(PrimitiveType.Quad, _screen, "Picture", Vector3.zero, new Vector3(1f, 0.5625f, 1f), "Screen");
-            quad.GetComponent<Renderer>().sharedMaterial = _mat;
-            Layers.SetRecursive(_screen.gameObject, Layers.HudOnly);
-            PlaceScreen(1f);
-        }
-
-        MonkeyAvatar Copy(MonkeyAvatar of)
-        {
-            var c = MonkeyAvatar.Create(transform, false, Layers.Actor);
-            c.SetLook(of.Fur.GetColor("_BaseColor"), of.HatId, of.FaceId, false);
-            return c;
-        }
-
-        void OnDestroy()
-        {
-            if (_screen != null) Destroy(_screen.gameObject);
-            if (_mat != null) Destroy(_mat);
-            if (_rt != null) { _rt.Release(); Destroy(_rt); }
-        }
-
-        void PlaceScreen(float k)
-        {
-            var cam = Game.Instance.Player.Camera.transform;
-            bool vr = Game.Instance.Player.InVR;
-            Vector3 want = cam.position + cam.forward * (vr ? 1.25f : 0.8f) + cam.up * (vr ? 0.32f : 0.2f);
-            _screen.position = Vector3.Lerp(_screen.position, want, k);
-            _screen.rotation = Quaternion.LookRotation(_screen.position - cam.position);
-            _screen.localScale = Vector3.one * (vr ? 0.85f : 0.52f) * Mathf.SmoothStep(0f, 1f, Mathf.Min(_t * 5f, (Seconds - _t) * 5f));
-        }
-
-        void LateUpdate()
-        {
-            _t += Time.deltaTime;
-            if (_t >= Seconds) { Destroy(gameObject); return; }
-            PlaceScreen(1f - Mathf.Exp(-9f * Time.deltaTime));
-
-            Vector3 up = Vector3.up * MonkeyAvatar.BodyLength, k = new Vector3(-0.9f, 0, 0) + up, v = new Vector3(0.9f, 0, 0) + up, look = Vector3.up * 0.4f;
-            Quaternion kr = Quaternion.LookRotation(Vector3.right), vr = Quaternion.LookRotation(Vector3.left);
-            Vector3 kl = new Vector3(0.3f, -0.3f, 0.24f), krh = new Vector3(0.3f, -0.3f, -0.24f), vl = new Vector3(-0.3f, -0.35f, -0.24f), vrh = new Vector3(-0.3f, -0.35f, 0.24f);
-            float zoom = 1f;
-            bool fist = false;
-            switch (_how)
-            {
-                case Ability.BananaGun:
-                    krh = new Vector3(0.45f, -0.05f, -0.12f);
-                    fist = true;
-                    float f = Mathf.Clamp01((_t - 1.1f) / 0.35f);
-                    _banana.localPosition = Vector3.Lerp(k + new Vector3(0.7f, 0, -0.1f), v, f);
-                    _banana.localRotation = Quaternion.Euler(_t * 800f, 90f, 0);
-                    _banana.gameObject.SetActive(_t > 1.1f && f < 1f);
-                    if (_t > 1.1f && !_shot) { _shot = true; Sfx.Play(Sfx.Pew, Game.Instance.Player.HeadPosition, 0.8f); }
-                    float puff = _t > 1.45f && !_popped ? 1f + Mathf.Pow(Mathf.Clamp01((_t - 1.45f) / 1.2f), 2f) * 1.6f + Mathf.Sin(_t * 40f) * 0.05f : 1f;
-                    _v.transform.localScale = Vector3.one * puff; // swells up like a balloon
-                    v /= puff;
-                    if (_t > 2.65f) Pop(new Vector3(0.9f, 0.7f, 0));
-                    break;
-                case Ability.Parry:
-                    float swing = Mathf.Clamp01((_t - 0.9f) / 0.25f);
-                    if (_t < 1.2f) { v = Vector3.Lerp(new Vector3(1.6f, 0, 0) + up, new Vector3(0.1f, 0.15f, 0) + up, swing); vrh = Vector3.Lerp(vrh, new Vector3(-0.6f, 0, 0.1f), swing); }
-                    else
-                    {
-                        if (!_shot) { _shot = true; Sfx.Play(Sfx.Bell, Game.Instance.Player.HeadPosition, 1f); Gore.Dust(Place + v + Vector3.left * 0.3f, Vector3.right, 20); }
-                        float away = _t - 1.2f;
-                        v = up + new Vector3(0.1f + away * 9f, away * 3.5f, away * 14f); // off into space
-                        vr = Quaternion.Euler(away * 900f, 200f, away * 400f);
-                        look = Vector3.Lerp(look, v * 0.4f, Mathf.Clamp01(away));
-                    }
-                    kl = krh = new Vector3(0.35f, -0.02f, 0);
-                    kl.z = 0.12f; krh.z = -0.12f;
-                    break;
-                case Ability.SuperSpeed:
-                    if (_t > 0.8f && _t < 2.4f)
-                    {
-                        float a = (_t - 0.8f) * 26f;
-                        k = new Vector3(0.9f + Mathf.Cos(a) * 0.9f, 0.1f * Mathf.Sin(a * 3f), Mathf.Sin(a) * 0.9f) + up;
-                        kr = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)));
-                        kl = kr * new Vector3(-0.2f, -0.2f, 0.4f); krh = kr * new Vector3(0.2f, -0.2f, 0.4f);
-                        vr = Quaternion.Euler(0, _t * 700f, 0);
-                        fist = true;
-                    }
-                    else if (_t >= 2.4f)
-                    {
-                        if (_t > 2.7f) _v.LosePart(BodyPart.Nose, 99f);
-                        if (_t > 2.95f) _v.LosePart(BodyPart.LeftArm, 99f);
-                        if (_t > 3.2f) _v.LosePart(BodyPart.RightArm, 99f);
-                        if (_t > 3.45f) _v.LosePart(BodyPart.Half, 99f);
-                        if (_t > 3.8f) Pop(new Vector3(0.9f, 0.5f, 0));
-                    }
-                    break;
-                default: // super strength: over the head, once round, and into orbit
-                    float lift = Mathf.SmoothStep(0, 1, Mathf.Clamp01((_t - 0.6f) / 0.7f));
-                    kl = Vector3.Lerp(kl, new Vector3(0.05f, 0.5f, 0.2f), lift);
-                    krh = Vector3.Lerp(krh, new Vector3(0.05f, 0.5f, -0.2f), lift);
-                    fist = lift > 0.5f;
-                    if (_t > 0.3f) k = Vector3.Lerp(k, new Vector3(0.1f, 0, 0) + up, Mathf.Clamp01((_t - 0.3f) / 0.3f));
-                    float spin = Mathf.Clamp01((_t - 1.3f) / 0.9f);
-                    kr = Quaternion.Euler(0, 90f + spin * spin * 720f, 0);
-                    if (_t < 2.2f) { v = Vector3.Lerp(v, k + new Vector3(0, 0.75f, 0), lift); vr = kr * Quaternion.Euler(-90f * lift, 180f, 0); }
-                    else
-                    {
-                        if (!_shot) { _shot = true; Sfx.Play(Sfx.BigShot, Game.Instance.Player.HeadPosition, 0.8f); }
-                        float away = _t - 2.2f;
-                        v = k + new Vector3(away * 3f, 0.75f + away * 11f, away * 5f);
-                        vr = Quaternion.Euler(away * 1100f, 90f, 0);
-                        look = Vector3.Lerp(look, v * 0.5f, Mathf.Clamp01(away * 1.5f));
-                        zoom = 1f + away;
-                        if (_t > 3.5f) Pop(v);
-                    }
-                    break;
-            }
-            Set(_k, k, kr, kl, krh, fist);
-            if (!_popped) Set(_v, v, vr, vl, vrh, _how == Ability.Parry && _t < 1.3f);
-            float o = -20f + _t * 14f;
-            _cam.transform.localPosition = look + Quaternion.Euler(12f, o, 0) * new Vector3(0, 0, -4.6f * zoom);
-            _cam.transform.LookAt(transform.TransformPoint(look));
-        }
-
-        void Set(MonkeyAvatar m, Vector3 head, Quaternion rot, Vector3 l, Vector3 r, bool fist)
-        {
-            float s = m.transform.localScale.x;
-            Vector3 h = transform.position + head * s;
-            m.Pose(h, rot, h + l * s, rot * Quaternion.Euler(20f, 0, 0), h + r * s, rot * Quaternion.Euler(20f, 0, 0), fist, fist);
-        }
-
-        void Pop(Vector3 at)
-        {
-            if (_popped) return;
-            _popped = true;
-            _v.gameObject.SetActive(false);
-            Gore.Burst(Place + at, Vector3.up, 120);
-            Gore.Dust(Place + at, Vector3.up, 30);
-            Sfx.Play(Sfx.Splat, Game.Instance.Player.HeadPosition, 1f);
-            if (_how != Ability.BananaGun) return;
-            _banana.gameObject.SetActive(true); // all that's left
-            _banana.localPosition = new Vector3(0.9f, 0.1f, 0);
-            _banana.localRotation = Quaternion.identity;
         }
     }
 }

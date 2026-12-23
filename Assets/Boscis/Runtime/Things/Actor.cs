@@ -21,6 +21,20 @@ namespace Boscis
         public float Timer;
         /// <summary>When their monster's perk is ready again, and when a laser can stun them again.</summary>
         public float PerkAt, StunAt, Pain;
+        /// <summary>When something last hurt them; after a few seconds of peace they get better by themselves.</summary>
+        public float HurtAt;
+        float _better;
+        /// <summary>Returns true when there's a new number to show.</summary>
+        public bool Mend(float dt)
+        {
+            if (!Alive || Hp >= MaxHp || Time.time < HurtAt + 3.5f) { _better = 0f; return false; }
+            _better += dt * MaxHp * 0.16f;
+            int n = (int)_better;
+            if (n < 1) return false;
+            _better -= n;
+            Hp = Mathf.Min(MaxHp, Hp + n);
+            return true;
+        }
         public WeaponId Weapon;
         public Actor LastHitBy;
         /// <summary>The monster that has this player in its fist, and since when. (Bots are things: NetThing.HeldBy.)</summary>
@@ -58,6 +72,8 @@ namespace Boscis
         }
         public bool Has(ActorFlags f) => (Flags & f) != 0;
         public bool Is(PlayerFlags f) => (State & f) != 0;
+        /// <summary>Is this spot on their head? (A monkey's: its body starts right under its chin.)</summary>
+        public bool InHead(Vector3 at) { Vector3 d = at - Head; return d.y > -0.13f && d.y < 0.3f && d.x * d.x + d.z * d.z < 0.075f; }
         public void Set(ActorFlags f, bool on) { if (on) Flags |= f; else Flags &= ~f; }
 
         /// <summary>The host just loaded a map: until we hear better, they're standing at its spawn.</summary>

@@ -55,9 +55,10 @@ namespace Boscis
         }
 
         /// <summary>A flat blood stain stuck to a surface.</summary>
-        public static void Splat(Vector3 point, Vector3 normal, float size, string mat = null)
+        public static void Splat(Vector3 point, Vector3 normal, float size, string mat = null) { if (Save.Gore) Mark(point, normal, size, mat); }
+
+        static void Mark(Vector3 point, Vector3 normal, float size, string mat)
         {
-            if (!Save.Gore) return;
             if (SplatMeshes.Count == 0) for (int i = 0; i < 8; i++) SplatMeshes.Add(BuildSplatMesh(i));
             var go = new GameObject("BloodSplat");
             go.transform.SetParent(GameMap.Loose, false);
@@ -220,8 +221,7 @@ namespace Boscis
                 bool skin = part == "Skin" || part == "Rock";
                 if (!bones && (part == "Bone" || part == "Marrow") || part == "Crystal" && inside == Inside.Stone) continue;
                 if (inside == Inside.Plant && Green.TryGetValue(part, out green)) part = green;
-                Palette.Entry e;
-                Color paint = !skin && Palette.Entries.TryGetValue(part, out e) && inside != Inside.Crystal ? e.Color.linear : Color.white;
+                Color paint = !skin && Palette.Entries.ContainsKey(part) && inside != Inside.Crystal ? Palette.Hue(part).linear : Color.white;
                 var to = go.transform.worldToLocalMatrix * f.transform.localToWorldMatrix;
                 bool flip = to.determinant < 0f;
                 int first = v.Count;
@@ -233,6 +233,7 @@ namespace Boscis
                     v.Add(to.MultiplyPoint3x4(mv[i]));
                     n.Add(i < mn.Length ? to.MultiplyVector(mn[i]).normalized : Vector3.up);
                     Color own = i < mc.Length ? ((Color)mc[i]).linear : Color.white;
+                    if (!skin && Save.Cheese) own = Color.white * Mathf.Lerp(0.55f, 1f, own.grayscale);
                     c.Add(new Color(own.r * paint.r, own.g * paint.g, own.b * paint.b, 1f).gamma);
                 }
                 var t = mesh.triangles;
@@ -248,6 +249,13 @@ namespace Boscis
             if (tri[1].Count > 0) m.SetTriangles(tri[1], 1);
             m.RecalculateBounds();
             return m;
+        }
+
+        /// <summary>The colours changed (blood or cheese): make them again when they're needed.</summary>
+        public static void Fresh()
+        {
+            Models.Clear();
+            for (int i = 0; i < NerveMeshes.Length; i++) NerveMeshes[i] = null;
         }
 
         static readonly Mesh[] NerveMeshes = new Mesh[4];
@@ -284,7 +292,7 @@ namespace Boscis
         static void Strands(List<Vector3> v, List<Vector3> n, List<Color32> c, List<int> t, string mat, int count, float length, float thick, float spread, int seed)
         {
             var rng = new System.Random(seed);
-            Color32 paint = Palette.Entries[mat].Color;
+            Color32 paint = Palette.Hue(mat);
             System.Func<float> R = () => (float)rng.NextDouble();
             const int rings = 7, sides = 4;
             for (int k = 0; k < count; k++)
@@ -386,16 +394,23 @@ namespace Boscis
             }
         }
 
-        /// <summary>Fire, smoke and bits. Never blood.</summary>
+        /// <summary>A ball of fire that rolls up into smoke, a shock wave over the ground, sparks, bits, and a black mark. Never blood.</summary>
         public static void Boom(Vector3 pos, float radius)
         {
-            var ps = _fire != null ? _fire : (_fire = MakeSystem("NightGlow", 0.4f, 3f, 9f, Chips(), false, 2.2f));
+            var ps = _fire != null ? _fire : (_fire = MakeSystem("Blast", 0.8f, 5f, 15f, Chips(), false, 1.6f));
             ps.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(Vector3.up));
-            ps.Emit(Mathf.RoundToInt(24 + radius * 10));
-            Dust(pos, Vector3.up, 30);
-            Flash.Show(pos, radius);
+            ps.Emit(Mathf.RoundToInt(30 + radius * 10));
+            Dust(pos, Vector3.up, 45);
+            Blast.Show(pos, radius);
+            RaycastHit hit;
+            if (Physics.Raycast(pos + Vector3.up * 0.4f, Vector3.down, out hit, 2.5f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) Mark(hit.point, hit.normal, radius * 0.55f, "Scorch");
             Sfx.Play(Sfx.Boom, pos);
+            Sfx.Play(Sfx.Slam, pos, 0.8f);
+            var me = Game.Instance.Player;
+            float d = (me.HeadPosition - pos).magnitude;
+            if (d < radius * 4f) { me.Buzz(Mathf.Lerp(1f, 0.2f, d / (radius * 4f)), 0.35f); }
         }
+
         static ParticleSystem _fire, _water;
 
         static ParticleSystem Wet() => _water != null ? _water : (_water = MakeSystem("Glass", 1.2f, 2f, 5f, Drops(), true, 1.4f));
@@ -647,6 +662,97 @@ namespace Boscis
             _t += Time.deltaTime * 5f;
             transform.localScale = Vector3.one * _size * Mathf.Sin(Mathf.Clamp01(_t) * Mathf.PI) * 1.2f;
             if (_t >= 1f) Destroy(gameObject);
+        }
+    }
+
+    /// <summary>What an explosion looks like (Gore.Boom).</summary>
+    public class Blast : MonoBehaviour
+    {
+        struct Puff { public Transform T; public Renderer R; public Vector3 Way; public float Size, Born, Life; public int Look; }
+        static readonly string[] Heat = { "BlastCore", "Blast", "Ember", "SmokeDark", "Smoke" };
+        static Mesh _ring;
+        Puff[] _puffs;
+        Transform _shock;
+        float _t, _radius;
+
+        public static void Show(Vector3 at, float radius)
+        {
+            var go = new GameObject("Blast") { layer = Layers.Actor };
+            go.transform.SetParent(GameMap.Loose, false);
+            go.transform.position = at;
+            var b = go.AddComponent<Blast>();
+            b._radius = radius;
+            b._puffs = new Puff[20];
+            for (int i = 0; i < b._puffs.Length; i++)
+            {
+                bool column = i >= 13; // the last ones go up as a pillar of smoke
+                var s = Make.Shape(PrimitiveType.Sphere, go.transform, "Puff", Vector3.zero, Vector3.zero, "BlastCore");
+                s.layer = Layers.Actor;
+                Vector3 way = Random.onUnitSphere;
+                way.y = Mathf.Abs(way.y) * 0.8f + 0.1f;
+                b._puffs[i] = new Puff
+                {
+                    T = s.transform, R = s.GetComponent<Renderer>(), Look = 0,
+                    Way = column ? new Vector3(Random.Range(-0.12f, 0.12f), 0.35f + (i - 13) * 0.16f, Random.Range(-0.12f, 0.12f)) : way * Random.Range(0.25f, 0.62f),
+                    Size = Random.Range(0.42f, 0.72f) * (column ? 0.75f : 1f), Born = column ? 0.06f * (i - 13) : Random.Range(0f, 0.07f), Life = column ? Random.Range(1.5f, 2.3f) : Random.Range(0.7f, 1.35f),
+                };
+                b._puffs[i].R.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            var ring = new GameObject("Shock") { layer = Layers.Actor };
+            ring.transform.SetParent(go.transform, false);
+            ring.AddComponent<MeshFilter>().sharedMesh = Ring();
+            ring.AddComponent<MeshRenderer>().sharedMaterial = Palette.Mat("Shock");
+            b._shock = ring.transform;
+            b.Update();
+        }
+
+        static Mesh Ring()
+        {
+            if (_ring != null) return _ring;
+            const int n = 40;
+            var v = new Vector3[n * 2];
+            var t = new int[n * 12];
+            var up = new Vector3[n * 2];
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * Mathf.PI * 2f / n;
+                v[i * 2] = new Vector3(Mathf.Cos(a), 0.02f, Mathf.Sin(a)) * 0.82f;
+                v[i * 2 + 1] = new Vector3(Mathf.Cos(a), 0.09f, Mathf.Sin(a));
+                up[i * 2] = up[i * 2 + 1] = Vector3.up;
+                int x = i * 2, y = (i + 1) % n * 2, k = i * 12;
+                int[] one = { x, x + 1, y, y, x + 1, y + 1, x, y, x + 1, y, y + 1, x + 1 };
+                for (int j = 0; j < 12; j++) t[k + j] = one[j];
+            }
+            _ring = new Mesh { name = "Ring", vertices = v, normals = up, triangles = t };
+            _ring.RecalculateBounds();
+            return _ring;
+        }
+
+        void Update()
+        {
+            _t += Time.deltaTime;
+            float wave = _t / 0.38f;
+            if (_shock != null)
+            {
+                if (wave >= 1f) { Destroy(_shock.gameObject); _shock = null; }
+                else _shock.localScale = new Vector3(1f, 1f - wave, 1f) * (_radius * 1.7f * (1f - (1f - wave) * (1f - wave)) + 0.05f);
+            }
+            bool any = false;
+            for (int i = 0; i < _puffs.Length; i++)
+            {
+                float t = _t - _puffs[i].Born;
+                if (t < 0f) { any = true; continue; }
+                float k = t / _puffs[i].Life;
+                if (k >= 1f) { if (_puffs[i].T.gameObject.activeSelf) _puffs[i].T.gameObject.SetActive(false); continue; }
+                any = true;
+                // Out in a flash, then it slows down and rises; big at once, and it thins out by getting smaller.
+                float outwards = 1f - Mathf.Exp(-t * 9f), grow = Mathf.Min(1f, 0.3f + t * 9f) * (k < 0.55f ? 1f + k * 0.35f : 1.19f * (1f - (k - 0.55f) / 0.45f));
+                _puffs[i].T.localPosition = _puffs[i].Way * (_radius * outwards) + Vector3.up * (t * t * 0.5f + t * 0.5f);
+                _puffs[i].T.localScale = Vector3.one * Mathf.Max(0.001f, _puffs[i].Size * _radius * 0.62f * grow);
+                int look = t < 0.05f ? 0 : t < 0.15f ? 1 : t < 0.27f + 0.02f * (i % 5) ? 2 : t < 0.55f ? 3 : 4;
+                if (look != _puffs[i].Look) { _puffs[i].Look = look; _puffs[i].R.sharedMaterial = Palette.Mat(Heat[look]); }
+            }
+            if (!any) Destroy(gameObject);
         }
     }
 }

@@ -28,6 +28,9 @@ namespace Boscis
                     else if (a.A == 6) { Shock.Show(p, Mathf.Clamp(a.F, 1f, 8f)); Sfx.Play(Sfx.Slam, p); Shake(p, a.F * 2f); }
                     else if (a.A == 7) { Sfx.Play(Sfx.Growl, p); Boulder.Throw(p, q, Mathf.Clamp(a.F, 0.05f, 4f)); }
                     else if (a.A == 8) { Gore.Dust(p, Vector3.up, 30); Sfx.Play(Sfx.RockBreak, p); Shake(p, 6f); }
+                    else if (a.A == 12) Headshot(a.B, p, q, a.F > 0.5f);
+                    else if (a.A == 13) EchoMark.Ping(a.S, a.F);
+                    else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }
                     break;
                 case ActKind.Ripped:
@@ -35,14 +38,14 @@ namespace Boscis
                     var thing = NetThing.Get(a.A);
                     if (LimbPart.Is((BodyPart)a.B)) { if (thing != null && thing.Look != null) Tear(thing, LimbPart.LimbOf((BodyPart)a.B)); break; }
                     var av = g.AvatarOf(a.A);
-                    var part = (BodyPart)Mathf.Clamp(a.B, 0, 6);
+                    var part = (BodyPart)Mathf.Clamp(a.B, 0, 7);
                     bool body = thing != null && thing.Kind == NetThing.Corpse;
                     if (body) thing.Missing |= (byte)(1 << (int)part);
-                    if (av != null) av.LosePart(part, body ? 99999f : 25f);
+                    if (av != null) av.LosePart(part, body ? 99999f : MonkeyAvatar.GrowsBack);
                     if (a.A == g.MyId) g.Player.Buzz(1f, 0.3f);
                     break;
                 }
-                case ActKind.Finisher: FinisherStage.Play(a.A, a.B, (Ability)(int)a.F); break;
+                case ActKind.Say: if (a.B >= 0 && a.B <= (int)Line.Pip) Speech.Show(a.A, (Line)a.B, (int)a.F); break;
                 case ActKind.HudAll: g.ShowHud(a.S, a.F); break;
                 case ActKind.Attach:
                 {
@@ -57,6 +60,7 @@ namespace Boscis
                     var av = g.AvatarOf(a.A);
                     Vector3 at = av != null ? av.Body.position + Vector3.down * 0.25f : p;
                     Gore.Burst(at, Vector3.up, 8);
+                    Speech.Hush(a.A);
                     break;
                 }
                 case ActKind.LaserShow:
@@ -117,6 +121,39 @@ namespace Boscis
             }
             Sfx.Play(Sfx.Rip, at);
             Shake(at, 4f);
+        }
+
+        /// <summary>One in the head. A big gun takes the whole thing off.</summary>
+        static void Headshot(int id, Vector3 at, Vector3 way, bool big)
+        {
+            if (way.sqrMagnitude < 0.01f) way = Vector3.up;
+            Gore.Burst(at, way, big ? 120 : 60);
+            Gore.Burst(at, Vector3.up, big ? 70 : 20);
+            Sfx.Play(Sfx.Splat, at);
+            if (!big) return;
+            var av = Game.Instance.AvatarOf(id);
+            if (av != null && !av.HideHead) av.LosePart(BodyPart.Head);
+            Lump.Throw(at, way.normalized * 3.5f, 6, Save.Gore ? Inside.Flesh : Inside.Stuffing, null, 0.7f);
+            Shake(at, 5f);
+        }
+
+        /// <summary>Somebody meets a wall.</summary>
+        static void Smack(Vector3 at, Vector3 normal, float speed)
+        {
+            float k = Mathf.Clamp01((speed - 3f) / 11f);
+            Sfx.Play(Sfx.Slam, at, 0.4f + k * 0.6f);
+            if (k < 0.1f) return;
+            Sfx.Play(Sfx.Splat, at);
+            Gore.Burst(at + normal * 0.05f, normal, Mathf.RoundToInt(30 + 110 * k));
+            Gore.Splat(at, normal, 0.5f + 1.1f * k);
+            for (int i = 0; i < 2 + k * 6; i++)
+            {
+                RaycastHit hit;
+                Vector3 off = Vector3.ProjectOnPlane(Random.insideUnitSphere, normal) * (0.5f + k);
+                if (Physics.Raycast(at + normal * 0.25f + off, -normal, out hit, 0.6f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) Gore.Splat(hit.point, hit.normal, Random.Range(0.12f, 0.45f));
+            }
+            Lump.Throw(at + normal * 0.1f, normal * 2f, Mathf.RoundToInt(2 + 5 * k), Save.Gore ? Inside.Flesh : Inside.Stuffing, null, 0.8f);
+            Shake(at, 4f + 6f * k);
         }
 
         static void Bleed(NetThing t, Vector3 at, Vector3 dir)
@@ -230,13 +267,61 @@ namespace Boscis
                 e.LateUpdate();
             }
         }
+        static Material _blue;
+        /// <summary>Blackout: every half a minute everybody can see where the others are, right through the walls.</summary>
+        public static void Ping(string ids, float seconds)
+        {
+            var g = Game.Instance;
+            Sfx.Play(Sfx.Echo, g.Player.HeadPosition, 0.8f);
+            foreach (var one in (ids ?? "").Split(','))
+            {
+                int id;
+                if (!int.TryParse(one, out id) || id == g.MyId || g.AvatarOf(id) == null) continue;
+                var go = new GameObject("Ping");
+                go.transform.SetParent(GameMap.Loose, false);
+                var e = go.AddComponent<EchoMark>();
+                e._id = id;
+                e._left = seconds;
+                e._body = Shape(go.transform);
+                e.LateUpdate();
+            }
+        }
+
+        Transform _body;
+
+        /// <summary>A monkey made of blue light.</summary>
+        static Transform Shape(Transform on)
+        {
+            if (_blue == null) _blue = new Material(Resources.Load<Shader>("Shaders/Ping")) { name = "Ping", renderQueue = 3900 };
+            var body = new GameObject("Shape").transform;
+            body.SetParent(on, false);
+            var m = Make.Model("ProboscisMonkey", body);
+            foreach (var r in m.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!r.name.StartsWith("Fur") && r.name != "Nose") { Destroy(r.gameObject); continue; }
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = _blue;
+                r.sharedMaterials = mats;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            foreach (float x in new[] { -0.24f, 0.24f }) Make.Shape(PrimitiveType.Capsule, body, "Arm", new Vector3(x, -0.38f, 0.04f), new Vector3(0.1f, 0.24f, 0.1f), "White").GetComponent<Renderer>().sharedMaterial = _blue;
+            Layers.SetRecursive(body.gameObject, Layers.Actor);
+            return body;
+        }
+
         void LateUpdate()
         {
             _left -= Time.deltaTime;
             var av = Game.Instance.AvatarOf(_id);
             if (_left <= 0f || av == null) { Destroy(gameObject); return; }
+            float d = (av.Body.position - Game.Instance.Player.HeadPosition).magnitude;
+            if (_body != null)
+            {
+                transform.SetPositionAndRotation(av.Body.position, av.Body.rotation);
+                transform.localScale = Vector3.one * Mathf.Max(1f, d * 0.045f) * Mathf.Clamp01(_left * 4f); // far away is still easy to spot
+                return;
+            }
             transform.position = av.Body.position + Vector3.down * 0.2f;
-            float d = (transform.position - Game.Instance.Player.HeadPosition).magnitude;
             transform.localScale = Vector3.one * Mathf.Max(0.7f, d * 0.12f) * (1f + 0.15f * Mathf.Sin(_left * 14f));
         }
     }

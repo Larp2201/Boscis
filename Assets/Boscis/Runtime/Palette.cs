@@ -35,6 +35,9 @@ namespace Boscis
             { "Fur", new Entry("#B9652F", texture: "fur", tile: 0.3f, smooth: 0.05f) },
             { "Belly", new Entry("#E6C79A", texture: "fur", tile: 0.24f, smooth: 0.05f) },
             { "Face", new Entry("#E8A07C", smooth: 0.25f) },
+            { "Mouth", new Entry("#4A1016", smooth: 0.7f) },
+            { "Iris", new Entry("#7A3F14", smooth: 0.9f) },
+            { "Brow", new Entry("#3B1C0E", smooth: 0.1f) },
             { "Nose", new Entry("#DC7D68", smooth: 0.35f) },
             { "Eye", new Entry("#0E0E10", smooth: 0.9f) },
             { "EyeWhite", new Entry("#F4F1EA", smooth: 0.7f) },
@@ -201,7 +204,15 @@ namespace Boscis
             { "Guts", new Entry("#CF8D86", smooth: 0.8f) },
             { "Organ", new Entry("#5E1A1C", smooth: 0.8f) },
             { "Skin", new Entry("#A87A66", smooth: 0.3f) }, // painted over with whatever its owner is covered in
+            { "Features", new Entry("#FFFFFF", smooth: 0.6f) }, // eyes, lids, brows, mouth: painted into the mesh (Face.cs)
             { "Meat", new Entry("#FFFFFF", smooth: 0.8f) }, // the colours are painted into the mesh (Gore.Merged)
+            { "BlastCore", new Entry("#FFF3C8", Kind.Unlit) },
+            { "Blast", new Entry("#FFA62B", Kind.Unlit) },
+            { "Ember", new Entry("#D8400E", Kind.Unlit) },
+            { "Smoke", new Entry("#3A3633", smooth: 0f) },
+            { "SmokeDark", new Entry("#1B1918", smooth: 0f) },
+            { "Scorch", new Entry("#0B0A09", smooth: 0.05f) },
+            { "Shock", new Entry("#FFE6B455", Kind.Clear, smooth: 0f) },
             { "Pulp", new Entry("#9DB56A", smooth: 0.7f) },
             { "Sap", new Entry("#B7C43A", smooth: 0.9f) },
 
@@ -280,6 +291,36 @@ namespace Boscis
             m.SetFloat("_Bump", 1f);
         }
 
+        // ---- cheese: everybody bleeds melted cheddar
+
+        static readonly Dictionary<string, Color> Cheddar = new Dictionary<string, Color>
+        {
+            { "Blood", new Color(0.91f, 0.59f, 0.08f) }, { "BloodFresh", new Color(1f, 0.74f, 0.17f) }, { "Flesh", new Color(0.96f, 0.72f, 0.22f) }, { "Bone", new Color(0.86f, 0.62f, 0.34f) }, { "Marrow", new Color(0.72f, 0.45f, 0.18f) },
+            { "Nerve", new Color(1f, 0.86f, 0.42f) }, { "Vein", new Color(0.94f, 0.62f, 0.1f) }, { "Fat", new Color(1f, 0.94f, 0.7f) }, { "Guts", new Color(1f, 0.8f, 0.36f) }, { "Organ", new Color(0.88f, 0.46f, 0.12f) },
+        };
+        static bool _cheese;
+
+        /// <summary>A material's colour as it is now.</summary>
+        public static Color Hue(string name)
+        {
+            Color c;
+            Entry e;
+            return _cheese && Cheddar.TryGetValue(name, out c) ? c : Entries.TryGetValue(name, out e) ? e.Color : Color.white;
+        }
+
+        public static void Cook(bool cheese)
+        {
+            if (cheese == _cheese) return;
+            _cheese = cheese;
+            foreach (var name in Cheddar.Keys)
+            {
+                Material m;
+                if (Cache.TryGetValue(name, out m) && m != null) m.SetColor("_BaseColor", Hue(name));
+                if (Plain.TryGetValue(name, out m) && m != null) m.SetColor("_BaseColor", Hue(name));
+            }
+            Gore.Fresh();
+        }
+
         // ---- lights out: things that glow by themselves have to go dark along with the lamps
 
         static float _glow = 1f, _paint = 1f;
@@ -296,6 +337,7 @@ namespace Boscis
 
         static void Tint(string name, Material m)
         {
+            if (_cheese && Cheddar.ContainsKey(name)) m.SetColor("_BaseColor", Hue(name));
             float k = Glowing.Contains(name) ? _glow : Painted.Contains(name) ? _paint : -1f;
             if (k < 0f) return;
             Color c = Entries[name].Color;

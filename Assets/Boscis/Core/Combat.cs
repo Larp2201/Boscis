@@ -123,7 +123,7 @@ namespace Boscis.Core
                 case 2: add(MonsterKind.Swarm, 3 + players); add(MonsterKind.Crawler, 1); break;
                 case 3: add(MonsterKind.Brute, 1 + players / 2); add(MonsterKind.Crawler, 2); break;
                 case 4: add(MonsterKind.Wilt, 2); add(MonsterKind.Swarm, 2 + players); break;
-                case 5: add(MonsterKind.OreGolem, 1); add(MonsterKind.Brute, 1); add(MonsterKind.Crawler, 1 + players); break;
+                case 5: add(MonsterKind.Gnash, 1); add(MonsterKind.Brute, 1); add(MonsterKind.Crawler, 1 + players); break;
                 default: add(MonsterKind.Hollow, 1 + players / 4); add(MonsterKind.Swarm, 3); add(MonsterKind.Brute, 1); break;
             }
             return list.Take(12).ToList(); // Quest 2 can't draw more than about a dozen monsters

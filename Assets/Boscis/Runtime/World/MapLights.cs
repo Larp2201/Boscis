@@ -29,6 +29,8 @@ namespace Boscis
         /// <summary>Not one light on, not even the sky (Blackout): all you've got is what's on your forehead. Monsters and the dead do see a bit.</summary>
         public bool Black { get; private set; }
         bool _black;
+        /// <summary>How dark Blackout is: 1 = nothing at all. A little is left, so you see walls right in front of you as shapes.</summary>
+        const float Pitch = 0.86f;
         static readonly int BlackId = Shader.PropertyToID("_BoscisBlack");
 
         public void Init(GameMap map) { _map = map; Palette.Dim(1f, 1f); Shader.SetGlobalFloat(BlackId, 0f); }
@@ -55,7 +57,7 @@ namespace Boscis
                 case GameMode.Story: Set(Until(map == "backrooms" ? 0.26f : 0.12f), 0.8f, true, true, true); break;
                 case GameMode.BotIsMonster: Set(Until(0.17f), 0.85f, true, true, true); break;
                 case GameMode.BeTheMonster: Set(Until(0.22f), 0.9f, true, true, true); break;
-                case GameMode.Blackout: Set(0f, 0f, true, false, true); Black = _black = true; Shader.SetGlobalFloat(BlackId, 1f); Show(0f, 0f, true); break;
+                case GameMode.Blackout: Set(0f, 0f, true, false, true); Black = _black = true; Shader.SetGlobalFloat(BlackId, Pitch); Show(0f, 0f, true); break;
             }
         }
 
@@ -93,7 +95,7 @@ namespace Boscis
             if (under != Under) { Under = under; _glow = -1f; }
             bool eyes = g != null && g.Player != null && Mist && (g.Player.AsMonster.HasValue || _black && g.Player.Dead);
             bool black = _black && !eyes;
-            if (black != Black) { Black = black; Shader.SetGlobalFloat(BlackId, black ? 1f : 0f); _glow = -1f; }
+            if (black != Black) { Black = black; Shader.SetGlobalFloat(BlackId, black ? Pitch : 0f); _glow = -1f; }
             Day = Mathf.MoveTowards(Day, Mathf.Max((under ? Mathf.Min(_day, Until(0.075f)) : _day) * (eyes ? 1f : k), eyes ? Until(_black ? 0.2f : 0.34f) : 0f), dt * (k < 1f ? 2.5f : 0.7f));
             float lamp = Mathf.MoveTowards(_shownLamp, _lamp * k, dt * (k < 1f ? 4f : 1.2f));
             Show(Day * Mathf.Lerp(1f, _flickNow, 0.35f), lamp, false);

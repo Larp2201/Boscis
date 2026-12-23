@@ -94,6 +94,9 @@ namespace Boscis
             set { Data.Gore = value; _dirtyAt = Time.unscaledTime; }
         }
 
+        /// <summary>Gore, only it's all cheese.</summary>
+        public static bool Cheese => Data.Gore && Data.Cheese;
+
         public const string Credits = "By: Jay Mccue/Larpfx";
         public const string LabCode = "888213";
     }

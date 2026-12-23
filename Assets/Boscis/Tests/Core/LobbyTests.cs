@@ -70,23 +70,41 @@ namespace Boscis.Tests
             Assert.IsTrue(player && bot, "a tie is anybody's guess");
         }
 
-        [Test] public void RulesFollowTheMajorityAndStartOn()
+        [Test] public void RulesFollowTheMajorityAndStartAsUsual()
         {
             var v = new RuleVote();
-            Assert.AreEqual(LobbyRules.All, v.Result);
+            Assert.AreEqual(LobbyRules.Usual, v.Result);
             v.Cast("1", 0, false);
-            Assert.AreEqual(LobbyRules.Torches, v.Result);
+            Assert.AreEqual(LobbyRules.Usual & ~LobbyRules.Bots, v.Result);
             v.Cast("2", 0, true);
-            Assert.AreEqual(LobbyRules.All, v.Result, "a tie leaves it on");
+            Assert.AreEqual(LobbyRules.Usual, v.Result, "a tie leaves it on");
             v.Cast("3", 1, false);
             v.Cast("3", 1, false);
-            Assert.AreEqual("1,1,0,1", v.Text);
+            Assert.AreEqual("1,1,0,1,0,0,0,0", v.Text);
             Assert.AreEqual(1, RuleVote.Read(v.Text, 1, false));
             Assert.AreEqual(0, RuleVote.Read("", 1, false));
-            Assert.AreEqual(LobbyRules.Bots, v.Result);
+            Assert.AreEqual(LobbyRules.Usual & ~LobbyRules.Torches, v.Result);
             v.Forget("3");
-            Assert.AreEqual(LobbyRules.All, v.Result);
+            Assert.AreEqual(LobbyRules.Usual, v.Result);
             Assert.IsFalse(v.Cast("1", 7, true));
+            v.Cast("1", 2, true);
+            v.Cast("1", 3, false);
+            Assert.AreEqual(LobbyRules.Bots | LobbyRules.Torches | LobbyRules.FightBack, v.Result, "bots only fight back when somebody wants that");
+        }
+
+        [Test] public void MoreThanHalfHaveToWantToStop()
+        {
+            var v = new EndVote();
+            Assert.IsFalse(v.Passed(1));
+            v.Cast("1", true);
+            Assert.IsTrue(v.Passed(1));
+            Assert.IsFalse(v.Passed(2));
+            v.Cast("2", false);
+            Assert.AreEqual("1,1", v.Text);
+            v.Cast("2", true);
+            Assert.IsTrue(v.Passed(3));
+            v.Forget("2");
+            Assert.IsFalse(v.Passed(3));
         }
 
         [Test] public void TorchRunsOutAndRecharges()

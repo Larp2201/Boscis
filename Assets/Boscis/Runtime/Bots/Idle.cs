@@ -23,8 +23,8 @@ namespace Boscis
     public partial class RunnerBot
     {
         enum Bit { None, Going, Up, Busy, Down }
-        static readonly Gesture[] Alone = { Gesture.Scratch, Gesture.Scratch, Gesture.Nose, Gesture.Eat, Gesture.Eat, Gesture.Sit, Gesture.Sit, Gesture.Dance, Gesture.Juggle, Gesture.ChestBeat };
-        static readonly Gesture[] Talk = { Gesture.Clap, Gesture.Cheer, Gesture.ChestBeat, Gesture.Nose, Gesture.Scratch, Gesture.Sit, Gesture.Dance };
+        static readonly Gesture[] Alone = { Gesture.Scratch, Gesture.Scratch, Gesture.Nose, Gesture.Eat, Gesture.Eat, Gesture.Sit, Gesture.Sit, Gesture.Dance, Gesture.Juggle, Gesture.ChestBeat, Gesture.Pushup, Gesture.Pushup, Gesture.Flip, Gesture.Flip, Gesture.Trip, Gesture.Think, Gesture.Think };
+        static readonly Gesture[] Talk = { Gesture.Clap, Gesture.Cheer, Gesture.ChestBeat, Gesture.Nose, Gesture.Scratch, Gesture.Laugh, Gesture.Laugh, Gesture.Think, Gesture.Sit, Gesture.Dance };
 
         Bit _bit;
         Gesture _own;
@@ -39,7 +39,7 @@ namespace Boscis
             get
             {
                 var g = Game.Instance;
-                if (Act != Gesture.None || Foe != null || Prey != null || Goal.HasValue || Weapon != WeaponId.None || _panic > 0f || _knock > 0f || Frozen) return false;
+                if (Upset || Act != Gesture.None || Foe != null || Prey != null || Goal.HasValue || Weapon != WeaponId.None || _panic > 0f || _knock > 0f || Frozen) return false;
                 if (Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 144f) return false;
                 return !g.Playing.HasValue || g.Playing == GameMode.Sandbox;
             }
@@ -86,6 +86,7 @@ namespace Boscis
                 float t = Random.Range(4f, 8f);
                 Do(Talk[Random.Range(0, Talk.Length)], t, other.transform.position);
                 other.Do(Talk[Random.Range(0, Talk.Length)], t + 0.7f, transform.position);
+                if (Random.value < 0.4f && (Game.Instance.Player.HeadPosition - transform.position).sqrMagnitude < 100f) Say(Line.Chat);
                 return true;
             }
             if (r < 0.45f)
@@ -103,7 +104,7 @@ namespace Boscis
                     return false;
                 }
             }
-            if (r < 0.8f) { Do(Alone[Random.Range(0, Alone.Length)], Random.Range(3f, 7.5f), null); return true; }
+            if (r < 0.8f) { var what = Alone[Random.Range(0, Alone.Length)]; Do(what, what == Gesture.Trip ? 2.9f : Random.Range(3f, 7.5f), null); if (what == Gesture.Trip) Say(Line.Ouch); return true; }
             return false;
         }
 
@@ -117,6 +118,7 @@ namespace Boscis
                 if ((p.Head - Actor.Head).sqrMagnitude > 10f || _met.TryGetValue(p.Id, out last) && Time.time - last < 28f) continue;
                 _met[p.Id] = Time.time;
                 Do(Random.value < 0.8f ? Gesture.Wave : Gesture.Cheer, 2.4f, p.Head);
+                if (Random.value < 0.7f) Say(Random.value < 0.6f ? Line.Hello : Random.value < 0.6f ? Line.Nice : Line.Wary);
                 return true;
             }
             return false;

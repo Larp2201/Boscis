@@ -160,24 +160,22 @@ namespace Boscis
         void BuildRules()
         {
             _rules.Clear();
-            string[] names = { "BOTS", "FLASHLIGHTS" };
-            string[] tell = { "Fill up the round with bots", "Everybody has a head torch" };
-            for (int i = 0; i < 2; i++)
+            string[] names = { "BOTS", "FLASHLIGHTS", "BOTS FIGHT BACK", "PVP IN THE LOBBY" };
+            for (int i = 0; i < RuleVote.Rules.Length; i++)
             {
                 int rule = i;
-                float y = 0.62f - i * 0.98f;
+                float y = 0.76f - i * 0.5f;
                 bool on = (G.Round.Rules & (byte)RuleVote.Rules[i]) != 0;
-                _rules.ContentLabel(names[i], new Vector2(0, y), 0.115f, Color.white);
-                _rules.ContentLabel(tell[i], new Vector2(0, y - 0.17f), 0.06f, Soft);
+                _rules.ContentLabel(names[i], new Vector2(0, y), 0.1f, Color.white);
                 foreach (bool yes in new[] { true, false })
                 {
                     bool want = yes;
                     string label = (yes ? "ON" : "OFF") + (Public ? "   " + RuleVote.Read(G.Round.Votes, i, yes) : "");
-                    _rules.AddButton(label, new Vector2(yes ? -0.6f : 0.6f, y - 0.43f), new Vector2(1.1f, 0.3f), () => G.Do(new NetAct { Kind = ActKind.Rule, A = rule, B = want ? 1 : 0 }))
+                    _rules.AddButton(label, new Vector2(yes ? -0.6f : 0.6f, y - 0.23f), new Vector2(1.1f, 0.23f), () => G.Do(new NetAct { Kind = ActKind.Rule, A = rule, B = want ? 1 : 0 }))
                         .SetStyle(on == yes ? yes ? "ButtonOn" : "ButtonRed" : "ButtonOff");
                 }
             }
-            _rules.ContentLabel(Public ? "Most votes win" : Boss ? "Your room, your rules" : "The host decides", new Vector2(0, -1.16f), 0.066f, Gold);
+            _rules.ContentLabel(Public ? "Most votes win" : Boss ? "Your room, your rules" : "The host decides", new Vector2(0, -1.2f), 0.062f, Gold);
         }
 
         // ------------------------------------------------------------ keypad door, mods, the two tubes

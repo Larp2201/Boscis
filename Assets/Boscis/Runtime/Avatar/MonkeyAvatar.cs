@@ -5,7 +5,7 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>Everything that comes off. Half = from the waist down.</summary>
-    public enum BodyPart { Nose, LeftArm, RightArm, LeftHand, RightHand, Head, Half }
+    public enum BodyPart { Nose, LeftArm, RightArm, LeftHand, RightHand, Head, Half, Side }
 
     /// <summary>
     /// A whole proboscis monkey: body, two-part arms with elbows, hands with three fingers, hat, glasses, badge, name.
@@ -28,6 +28,9 @@ namespace Boscis
         public Transform LeftHand { get; private set; }
         public Transform RightHand { get; private set; }
         public Transform Nose { get; private set; }
+        /// <summary>Eyes, brows, mouth: how it feels.</summary>
+        public Face Looks { get; private set; }
+        public bool Own => _own;
         public MonsterVisual Monster { get; private set; }
         public MonsterKind? AsMonster { get; private set; }
 
@@ -51,7 +54,7 @@ namespace Boscis
         Color? _tint;
         float _flash;
         /// <summary>Seconds until each part has grown back; 0 = it's there.</summary>
-        readonly float[] _gone = new float[7];
+        readonly float[] _gone = new float[8];
         BodySlicer _slicer;
         GameObject _noseSpot, _headSpot, _halfSpot, _hitBody;
         bool _own, _dead, _lying;
@@ -74,6 +77,8 @@ namespace Boscis
         public Holes Shot => _shot != null ? _shot : (_shot = Holes.On(this));
         /// <summary>Lying there, dead, or hanging in a monster's fist: nothing grows back until they're on their feet again.</summary>
         public bool Down;
+        /// <summary>Only its left half is left.</summary>
+        public bool Halved => _gone[(int)BodyPart.Side] > 0f;
         public int ShotThrough => _shot != null ? _shot.Count : 0;
         /// <summary>It's really this monkey you see: no costume over it.</summary>
         public bool Skinned => !HideMonkey;
@@ -110,6 +115,7 @@ namespace Boscis
             if (model != null)
             {
                 Nose = Make.Find(model.transform, "Nose");
+                Looks = Face.Build(model, this);
                 _slicer = new BodySlicer(Body, model);
             }
             _hatSlot = Slot("Hat", new Vector3(0, 0.112f, -0.012f));
@@ -312,8 +318,13 @@ namespace Boscis
         public bool Has(BodyPart p)
         {
             if (_gone[(int)p] > 0f) return false;
+            bool split = _gone[(int)BodyPart.Side] > 0f; // only the left half is still here
             switch (p)
             {
+                case BodyPart.Head:
+                case BodyPart.Half:
+                case BodyPart.RightArm: return !split;
+                case BodyPart.Side: return _gone[(int)BodyPart.Head] <= 0f && _gone[(int)BodyPart.Half] <= 0f;
                 case BodyPart.Nose: return Nose != null && Has(BodyPart.Head);
                 case BodyPart.LeftHand: return Has(BodyPart.LeftArm);
                 case BodyPart.RightHand: return Has(BodyPart.RightArm);
@@ -331,6 +342,7 @@ namespace Boscis
                 case BodyPart.LeftHand: return LeftHand.position;
                 case BodyPart.RightHand: return RightHand.position;
                 case BodyPart.Head: return Body.TransformPoint(new Vector3(0, BodySlicer.Neck, 0));
+                case BodyPart.Side: return Body.TransformPoint(new Vector3(0, BodySlicer.Middle, 0));
                 default: return Body.TransformPoint(new Vector3(0, BodySlicer.Waist, 0));
             }
         }
@@ -355,9 +367,11 @@ namespace Boscis
         }
 
         /// <summary>Takes a part off this monkey (blood and a stump); it grows back after a while.</summary>
-        public void LosePart(BodyPart p, float growBack = 25f, bool quiet = false)
+        public const float GrowsBack = 10f;
+        public void LosePart(BodyPart p, float growBack = GrowsBack, bool quiet = false)
         {
             if (!Has(p)) return;
+            if (p == BodyPart.Side) { Split(growBack, quiet); return; }
             Vector3 at = PartPosition(p), dir;
             Vector2 wide;
             int blood, lumps = 0;
@@ -399,6 +413,34 @@ namespace Boscis
             Refresh();
         }
 
+        /// <summary>Pulled in two from the top of its skull down: the right half is gone.</summary>
+        void Split(float growBack, bool quiet)
+        {
+            if (Save.Gore)
+            {
+                var root = Gore.Bit(Body, "Split", Vector3.zero, Quaternion.identity, 1f, Inside.Flesh, Fur);
+                root.AddComponent<WoundTag>().Part = BodyPart.Side;
+                foreach (float y in new[] { 0.02f, -0.2f, -0.42f })
+                {
+                    var drip = new GameObject("Drip").transform;
+                    drip.SetParent(root.transform, false);
+                    drip.localPosition = new Vector3(0.02f, y, 0f);
+                    drip.gameObject.AddComponent<Dripper>();
+                }
+            }
+            if (!quiet)
+            {
+                Vector3 side = Body.right;
+                foreach (float y in new[] { 0.05f, -0.15f, -0.35f }) Gore.Burst(Body.TransformPoint(new Vector3(0, y, 0)), side + Body.up * 0.4f, 60);
+                if (Save.Gore) Lump.Throw(Body.TransformPoint(new Vector3(0, -0.3f, 0.05f)), side * 1.2f, 6, Inside.Flesh, null, 1f);
+                Sfx.Play(Sfx.Rip, Body.position);
+                Sfx.Play(Sfx.Splat, Body.position);
+            }
+            _gone[(int)BodyPart.Side] = growBack;
+            if (_shot != null) _shot.Lost(BodyPart.Side);
+            Refresh();
+        }
+
         public void Heal()
         {
             for (int i = 0; i < _gone.Length; i++) _gone[i] = 0f;
@@ -410,14 +452,15 @@ namespace Boscis
         /// <summary>Shows exactly the parts that are there, for the costume that's on.</summary>
         void Refresh()
         {
-            bool show = !HideMonkey, head = Has(BodyPart.Head);
+            bool split = _gone[(int)BodyPart.Side] > 0f, show = !HideMonkey, head = _gone[(int)BodyPart.Head] <= 0f;
             foreach (Transform t in Body)
                 if (t.name != "HitBody" && !t.name.StartsWith("Rip_") && t.GetComponent<TextMesh>() == null && t.GetComponent<BlobShadow>() == null) t.gameObject.SetActive(show);
-            if (_slicer != null) _slicer.Keep(Has(BodyPart.Half) ? -BodySlicer.All : BodySlicer.Waist, head ? BodySlicer.All : BodySlicer.Neck);
-            _hatSlot.gameObject.SetActive(show && head);
-            _faceSlot.gameObject.SetActive(show && head);
+            if (_slicer != null) _slicer.Keep(_gone[(int)BodyPart.Half] <= 0f ? -BodySlicer.All : BodySlicer.Waist, head ? BodySlicer.All : BodySlicer.Neck, split ? -1 : 0);
+            _hatSlot.gameObject.SetActive(show && head && !split);
+            _faceSlot.gameObject.SetActive(show && head && !split);
+            if (Looks != null) { Looks.Show(show && head); Looks.Half(split ? -1 : 0); }
             if (_maw != null) _maw.SetActive(show && head && _mawOpen);
-            if (Nose != null) Nose.gameObject.SetActive(Has(BodyPart.Nose) && !_mawOpen);
+            if (Nose != null) Nose.gameObject.SetActive(_gone[(int)BodyPart.Nose] <= 0f && !_mawOpen);
             foreach (var a in new[] { _left, _right })
             {
                 bool arms = show || _body != null && !_dead;
@@ -432,14 +475,16 @@ namespace Boscis
             if (_noseSpot == null) return;
             _hitBody.SetActive(!_dead && (Monster == null || AsMonster == MonsterKind.Mimic)); // a monster has hit boxes of its own
             _noseSpot.SetActive(show && Has(BodyPart.Nose));
-            _headSpot.SetActive(show && head);
+            _headSpot.SetActive(show && Has(BodyPart.Head));
             _halfSpot.SetActive(show && Has(BodyPart.Half));
         }
 
-        public void Flash() { _flash = 0.25f; ApplyFur(); }
+        public void Flash() { _flash = 0.25f; ApplyFur(); if (Looks != null) Looks.Wince(); }
 
         // ---------------------------------------------------------------- costumes: monster, prop, chess piece, dead
 
+        /// <summary>Its head isn't a monkey's right now.</summary>
+        public bool HideHead => HideMonkey && !_dead;
         bool HideMonkey => (Monster != null && AsMonster != MonsterKind.Mimic) || _disguiseKind >= 0 || _dead;
 
         /// <summary>From the scoreboard: 0 monkey, 1 + monster, 50 + prop disguise, 100 + chess piece on your head.</summary>
@@ -665,6 +710,7 @@ namespace Boscis
                 if (i == (int)BodyPart.LeftArm) _gone[(int)BodyPart.LeftHand] = 0f;
                 if (i == (int)BodyPart.RightArm) _gone[(int)BodyPart.RightHand] = 0f;
                 if (i == (int)BodyPart.Head) _gone[(int)BodyPart.Nose] = 0f;
+                if (i == (int)BodyPart.Side) _gone[(int)BodyPart.RightArm] = _gone[(int)BodyPart.RightHand] = 0f;
             }
             if (!grew) return;
             foreach (var w in GetComponentsInChildren<WoundTag>(true)) if (_gone[(int)w.Part] <= 0f) Destroy(w.gameObject);

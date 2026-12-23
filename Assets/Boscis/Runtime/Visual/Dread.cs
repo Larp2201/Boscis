@@ -22,46 +22,34 @@ namespace Boscis
         float _stepLeft, _stepNext;
         GameObject _figure;
         float _figureLeft, _seen;
-        MonsterVisual _face;
-        float _faceLeft;
+        Jumpscare _scare;
 
         static Game G => Game.Instance;
 
         string _goal;
         float _chase;
-        static readonly string[] Words = { "RUN", "HELP" };
 
-        /// <summary>Written on a wall near you, in something red. It wasn't there before.</summary>
-        bool Write(Vector3 me)
+        /// <summary>Hands, in something red, along a wall near you. They weren't there before, and the last ones slide down.</summary>
+        bool Prints(Vector3 me)
         {
             if (!Save.Gore) return false;
             RaycastHit hit;
             Vector3 f = Flat(G.Player.Camera.transform.forward);
-            string words = Words[Random.Range(0, Words.Length)];
-            float half = words.Length * 0.115f + 0.1f;
             for (int i = 0; i < 24; i++)
             {
                 Vector3 way = Quaternion.Euler(Random.Range(-6f, 4f), Random.Range(-75f, 75f), 0) * f;
                 if (!Physics.Raycast(me, way, out hit, 9f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || hit.distance < 1.4f || Mathf.Abs(hit.normal.y) > 0.1f) continue;
-                // Flat and wide enough for the words?
-                Vector3 side = Vector3.Cross(Vector3.up, hit.normal).normalized;
-                RaycastHit a, b;
-                if (!Physics.Raycast(hit.point + side * half + hit.normal * 0.3f, -hit.normal, out a, 0.36f, Layers.WorldMask) || !Physics.Raycast(hit.point - side * half + hit.normal * 0.3f, -hit.normal, out b, 0.36f, Layers.WorldMask)
-                    || Mathf.Abs(a.distance - b.distance) > 0.02f || Physics.CheckBox(hit.point + hit.normal * 0.3f, new Vector3(half, 0.2f, 0.2f), Quaternion.LookRotation(-hit.normal), Layers.WorldMask)) continue;
-                var red = new Color(0.42f, 0.02f, 0.03f);
-                var t = Make.Text(GameMap.Loose, words, Vector3.zero, 0.34f, red);
-                t.fontStyle = FontStyle.Bold;
-                t.transform.position = hit.point + hit.normal * 0.02f;
-                t.transform.rotation = Quaternion.LookRotation(-hit.normal) * Quaternion.Euler(0, 0, Random.Range(-7f, 7f));
-                for (int k = 0; k < 7; k++)
+                Vector3 side = Vector3.Cross(Vector3.up, hit.normal).normalized * (Random.value < 0.5f ? 1f : -1f);
+                int made = 0, want = Random.Range(3, 6);
+                for (int k = 0; k < want; k++)
                 {
-                    // It's still running down.
-                    float len = Random.Range(0.12f, 0.5f);
-                    var run = Make.Box(t.transform, "Run", new Vector3(Random.Range(-half, half) * 0.85f, -0.1f - len * 0.5f, 0.005f), new Vector3(Random.Range(0.012f, 0.026f), len, 0.004f), "Blood", 0f, false, 0f);
-                    run.transform.rotation = Quaternion.LookRotation(-hit.normal);
+                    RaycastHit on;
+                    Vector3 at = hit.point + hit.normal * 0.3f + side * (k * 0.3f - 0.4f) + Vector3.up * (Random.Range(-0.12f, 0.12f) - k * 0.05f);
+                    if (!Physics.Raycast(at, -hit.normal, out on, 0.36f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || Vector3.Dot(on.normal, hit.normal) < 0.98f) continue;
+                    Handprint.Leave(on.point, on.normal, k % 2 == 0, k >= want - 2 ? Random.Range(0.5f, 1.2f) : 0f);
+                    made++;
                 }
-                Destroy(t.gameObject, 45f);
-                return true;
+                if (made > 0) return true;
             }
             return false;
         }
@@ -95,7 +83,7 @@ namespace Boscis
                 G.Map.Lights.Flicker(0.8f);
                 G.Map.Lights.Dim(3f, 0.06f);
                 Sfx.Play(Random.value < 0.5f ? Sfx.Laugh : Sfx.Scream, me - Flat(G.Player.Camera.transform.forward) * 14f, 1f);
-                Write(me);
+                Prints(me);
                 _next = Random.Range(7f, 12f);
             }
             _goal = goal;
@@ -127,7 +115,7 @@ namespace Boscis
         {
             if (G == null || G.Map == null || G.Player == null) return;
             float dt = Time.deltaTime;
-            AudioListener.volume = Sfx.Loudness;
+            AudioListener.volume = Sfx.Loudness * (_scare != null && _scare.Quiet ? 0.45f : 1f);
             Vector3 me = G.Player.HeadPosition;
             bool haunted = G.Map.Lights.Haunted && G.Round.Phase == RoundPhase.Playing && !G.Player.Dead && !G.Player.AsMonster.HasValue, cave = G.Map.InCave(me);
             Bed(cave, haunted, dt);
@@ -138,7 +126,6 @@ namespace Boscis
             else _goal = null;
             Steps(me, dt);
             Figure(me, dt);
-            Face(dt);
         }
 
         void Bed(bool cave, bool haunted, float dt)
@@ -221,7 +208,7 @@ namespace Boscis
                 case 4: _step = me + back * 7f; _stepLeft = 7; _stepNext = 0f; break;
                 case 5: G.Map.Lights.Flicker(0.5f); G.Map.Lights.Dim(3.5f, 0.12f); Sfx.Play(Sfx.Bang, me, 0.5f); break;
                 case 6: Sfx.Play(Sfx.Laugh, me + Quaternion.Euler(0, Random.Range(-70f, 70f), 0) * back * 13f, 0.9f); break;
-                case 7: if (!Write(me)) goto default; Sfx.Play(Sfx.Whisper, me + back * 0.8f, 0.9f); G.Map.Lights.Flicker(0.5f); break;
+                case 7: if (!Prints(me)) goto default; Sfx.Play(Sfx.Whisper, me + back * 0.8f, 0.9f); G.Map.Lights.Flicker(0.5f); break;
                 case 8: if (!Dart(me)) goto default; break;
                 default: if (!Stand(me)) { _step = me + back * 6f; _stepLeft = 5; _stepNext = 0f; } break;
             }
@@ -286,46 +273,14 @@ namespace Boscis
 
         // ---------------------------------------------------------------- jump scare
 
-        /// <summary>It got you. Right in your face.</summary>
+        /// <summary>It got you.</summary>
         public void Jump(MonsterKind kind)
         {
             EndJump();
             Frights++;
-            var cam = G.Player.Camera.transform;
-            Sfx.Play(Sfx.Jump, cam.position, 1f);
-            G.Player.Buzz(1f, 0.7f);
-            _face = MonsterVisual.Create(cam, kind, 3);
-            _face.Worn = true;
-            Layers.SetRecursive(_face.gameObject, Layers.HudOnly);
-            _faceLeft = 1.05f;
-            Face(0f);
+            _scare = Jumpscare.Play(G.Player.Camera.transform, kind);
         }
 
-        void EndJump() { if (_face != null) Destroy(_face.gameObject); _face = null; Torches.Fright = 0f; }
-
-        void Face(float dt)
-        {
-            if (_face == null) return;
-            _faceLeft -= dt;
-            if (_faceLeft <= 0f) { EndJump(); return; }
-            float k = Mathf.Clamp01((1.05f - _faceLeft) / 0.2f), eye;
-            Torches.Fright = 1f;
-            switch (_face.Kind)
-            {
-                case MonsterKind.Brute: eye = 1.95f; break;
-                case MonsterKind.Hollow: eye = 2.65f; break;
-                case MonsterKind.OreGolem: eye = 1.9f; break;
-                case MonsterKind.Crawler: eye = 0.7f; break;
-                case MonsterKind.Mimic: eye = 0.85f; break;
-                case MonsterKind.Swarm: eye = 1f; break;
-                case MonsterKind.BunBun: eye = 0.3f; break;
-                default: eye = 1.75f; break;
-            }
-            float far = Mathf.Lerp(2.6f, _face.Kind == MonsterKind.BunBun ? 0.55f : 1.0f, k * k);
-            var t = _face.transform;
-            _face.Animate(6f, true);
-            t.localPosition = new Vector3(Random.Range(-0.05f, 0.05f), -eye + Random.Range(-0.05f, 0.05f), far);
-            t.localRotation = Quaternion.Euler(Random.Range(-3f, 3f), 180f + Random.Range(-4f, 4f), Random.Range(-7f, 7f));
-        }
+        void EndJump() { if (_scare != null) Destroy(_scare.gameObject); _scare = null; }
     }
 }

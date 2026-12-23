@@ -163,7 +163,9 @@ namespace Boscis
         static byte MissingOf(MonkeyAvatar a)
         {
             int n = 0;
-            for (int i = 0; i < 7; i++) if (!a.Has((BodyPart)i)) n |= 1 << i;
+            bool split = a.Halved;
+            for (int i = 0; i < 7; i++) if (!a.Has((BodyPart)i) && !(split && (i == (int)BodyPart.Head || i == (int)BodyPart.Half || i == (int)BodyPart.Nose || i == (int)BodyPart.RightArm || i == (int)BodyPart.RightHand))) n |= 1 << i;
+            if (split) n |= 1 << (int)BodyPart.Side;
             return (byte)n;
         }
 
@@ -171,7 +173,7 @@ namespace Boscis
         public static void Show(MonkeyAvatar a, byte was, byte now, bool quiet)
         {
             // Big things first: a nose goes with its head.
-            foreach (var p in new[] { BodyPart.Half, BodyPart.Head, BodyPart.LeftArm, BodyPart.RightArm, BodyPart.LeftHand, BodyPart.RightHand, BodyPart.Nose })
+            foreach (var p in new[] { BodyPart.Side, BodyPart.Half, BodyPart.Head, BodyPart.LeftArm, BodyPart.RightArm, BodyPart.LeftHand, BodyPart.RightHand, BodyPart.Nose })
                 if ((now & ~was & 1 << (int)p) != 0 && a.Has(p)) a.LosePart(p, 99999f, quiet);
         }
 

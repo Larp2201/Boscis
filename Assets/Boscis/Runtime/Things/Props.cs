@@ -132,7 +132,7 @@ namespace Boscis
         }
 
         /// <summary>The kinds of piece somebody can come apart into. Top = everything above the waist, when both halves drop.</summary>
-        public enum Piece : byte { Nose, Arm, Hand, Head, Bottom, Stump, Top }
+        public enum Piece : byte { Nose, Arm, Hand, Head, Bottom, Stump, Top, Side }
 
         public static bool IsArm(ushort variant) => Limbs.IsPiece(variant) ? MonsterPiece.Long(variant) : (Piece)(variant & 7) == Piece.Arm || (Piece)(variant & 7) == Piece.Stump;
 
@@ -188,6 +188,39 @@ namespace Boscis
                     if (Save.Gore) Torn(go, new Vector3(0.003f, BodySlicer.Neck - 0.02f, -0.015f), Vector3.down, new Vector2(0.15f, 0.11f), paint["Fur"]);
                     mass = 2f;
                     break;
+                case Piece.Side:
+                {
+                    // The right half, arm and all.
+                    var body = Slab(go.transform, paint, -BodySlicer.All, BodySlicer.All, BodySlicer.Middle, 1);
+                    if (body != null && Save.Gore)
+                    {
+                        var open = Gore.Bit(body, "Split", Vector3.zero, Quaternion.identity, 1f, Inside.Flesh, paint["Fur"]);
+                        open.transform.localScale = new Vector3(-1f, 1f, 1f);
+                        open.AddComponent<Dripper>();
+                    }
+                    if (body != null)
+                    {
+                        var seg = Make.Model("ArmSeg", body, paint);
+                        if (seg != null)
+                        {
+                            seg.transform.localPosition = MonkeyAvatar.ShoulderRight;
+                            seg.transform.localRotation = Quaternion.Euler(0, 0, -168f) * seg.transform.localRotation;
+                            seg.transform.localScale = Vector3.Scale(seg.transform.localScale, new Vector3(0.095f, 0.46f, 0.095f));
+                        }
+                        var palm = new GameObject("Hand").transform;
+                        palm.SetParent(body, false);
+                        palm.localPosition = MonkeyAvatar.ShoulderRight + new Vector3(0.1f, -0.53f, 0f);
+                        palm.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.right);
+                        var rig = HandRig.Build(Make.Model("Hand", palm, paint));
+                        if (rig != null) rig.Set(new Curl(0.3f, 0.45f, 0.2f), true);
+                    }
+                    var c = go.AddComponent<CapsuleCollider>();
+                    c.center = new Vector3(0.07f, 0f, 0f);
+                    c.radius = 0.11f;
+                    c.height = 0.68f;
+                    mass = 5f;
+                    break;
+                }
                 case Piece.Bottom:
                 case Piece.Top:
                 {
@@ -242,13 +275,17 @@ namespace Boscis
         }
 
         /// <summary>A slice of a whole monkey, from one height to another, with <paramref name="mid"/> in the middle.</summary>
-        static void Slab(Transform parent, Dictionary<string, Material> paint, float lo, float hi, float mid)
+        static Transform Slab(Transform parent, Dictionary<string, Material> paint, float lo, float hi, float mid, int half = 0)
         {
             var body = new GameObject("Body").transform;
             body.SetParent(parent, false);
             body.localPosition = new Vector3(0, -mid, 0);
             var m = Make.Model("ProboscisMonkey", body, paint);
-            if (m != null) new BodySlicer(body, m).Keep(lo, hi);
+            if (m == null) return null;
+            var face = Face.Build(m, null, Feeling.Dead);
+            if (face != null) { face.Show(hi > BodySlicer.Neck); face.Half(half); }
+            new BodySlicer(body, m).Keep(lo, hi, half);
+            return body;
         }
 
         public static ushort PartVariant(Piece p, Color fur)

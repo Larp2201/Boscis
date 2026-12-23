@@ -36,6 +36,12 @@ namespace Boscis
         public float Speed;
         /// <summary>A monkey: what it does with its hands while it isn't going anywhere.</summary>
         public Gesture Act;
+        /// <summary>A monkey: how it feels.</summary>
+        public Feeling Mind;
+        float _swinging;
+        /// <summary>Host: it throws a punch.</summary>
+        public void Swing() => _swinging = Time.time + 0.45f;
+        public bool Swinging => Time.time < _swinging;
         public bool Puppet { get; private set; }
         public MonkeyAvatar Avatar;
         public MonsterVisual Look;
@@ -120,7 +126,7 @@ namespace Boscis
 
         public ThingState State() => new ThingState
         {
-            Id = Id, Kind = Kind, Variant = Variant, Anim = (byte)Anim, Speed = (byte)Mathf.Clamp(Speed * 20f, 0, 255), More = Kind == Corpse ? Missing : (byte)Act,
+            Id = Id, Kind = Kind, Variant = Variant, Anim = (byte)Anim, Speed = (byte)Mathf.Clamp(Speed * 20f, 0, 255), More = Kind == Corpse ? Missing : (byte)((byte)Act & 31 | Mathf.Min(7, (int)Mind) << 5),
             Pos = Num.N(transform.position), Rot = Num.N(transform.rotation),
         };
 
@@ -155,7 +161,7 @@ namespace Boscis
             t._goRot = Num.U(s.Rot);
             t.Anim = (Mood)s.Anim;
             t.Speed = s.Speed / 20f;
-            if (t.Kind != Corpse) t.Act = (Gesture)s.More;
+            if (t.Kind != Corpse) { t.Act = (Gesture)(s.More & 31); t.Mind = (Feeling)(s.More >> 5); }
             else if (s.More != t.Missing) { byte was = t.Missing; t.Missing = s.More; Carcass.Show(t.Avatar, was, s.More, true); }
             if ((t.transform.position - t._goPos).sqrMagnitude > 9f) t.transform.SetPositionAndRotation(t._goPos, t._goRot);
         }
@@ -233,6 +239,11 @@ namespace Boscis
         void Animate()
         {
             Avatar.Down = Limp;
+            if (Avatar.Looks != null)
+                Avatar.Looks.Feel(Kind == Corpse || Limp && (Anim & Mood.Angry) == 0 ? Feeling.Dead : Limp ? Feeling.Scared : Act == Gesture.Sleep ? Feeling.Asleep
+                    : Act == Gesture.Beg ? Feeling.Sad : Act == Gesture.Scared ? Feeling.Scared : Mind != Feeling.Calm ? Mind : (Anim & (Mood.Angry | Mood.Armed)) != 0 ? Feeling.Angry
+                    : Act == Gesture.Dance || Act == Gesture.Wave || Act == Gesture.Cheer || Act == Gesture.Clap || Act == Gesture.Juggle || Act == Gesture.Laugh ? Feeling.Happy
+                    : Act == Gesture.Trip ? Feeling.Pain : Act == Gesture.Pushup ? Feeling.Angry : Feeling.Calm);
             if (Limp) { if (_habits != null) _habits.Drop(); Floppy(); return; }
             _swings = false;
             bool armed = (Anim & Mood.Armed) != 0 && Avatar.Has(BodyPart.RightHand);
@@ -258,10 +269,9 @@ namespace Boscis
             Vector3 head = t.TransformPoint(new Vector3(0, 0.62f, 0));
             Vector3 sl = head + t.rotation * MonkeyAvatar.ShoulderLeft, sr = head + t.rotation * MonkeyAvatar.ShoulderRight;
             if (!_swings) { _swings = true; _swingL = Avatar.LeftHand.position; _swingR = Avatar.RightHand.position; _speedL = _speedR = Vector3.zero; }
-            // Alive, and in somebody's fist: it kicks and claws at it.
-            if ((Anim & Mood.Angry) != 0) { Struggle(ref _speedL, Id); Struggle(ref _speedR, Id + 40); }
-            Swing(ref _swingL, ref _speedL, sl, -t.right);
-            Swing(ref _swingR, ref _speedR, sr, t.right);
+            // Alive, and in somebody's fist: both arms go round like mad.
+            if ((Anim & Mood.Angry) != 0) { Flail(ref _swingL, ref _speedL, sl, -1f); Flail(ref _swingR, ref _speedR, sr, 1f); }
+            else { Swing(ref _swingL, ref _speedL, sl, -t.right); Swing(ref _swingR, ref _speedR, sr, t.right); }
             if (Time.time - _tugLAt < 0.12f) { _swingL = sl + Vector3.ClampMagnitude(_tugL - sl, 1.1f); _speedL = Vector3.zero; }
             if (Time.time - _tugRAt < 0.12f) { _swingR = sr + Vector3.ClampMagnitude(_tugR - sr, 1.1f); _speedR = Vector3.zero; }
             Avatar.PoseLimp(head, t.rotation, _swingL, _swingR);
@@ -272,10 +282,14 @@ namespace Boscis
         /// <summary>Somebody's pulling on this arm: it stretches along with their hand.</summary>
         public void Tug(bool left, Vector3 hand) { if (left) { _tugL = hand; _tugLAt = Time.time; } else { _tugR = hand; _tugRAt = Time.time; } }
 
-        static void Struggle(ref Vector3 speed, float seed)
+        /// <summary>Windmills: round and round, faster than you can look, and not quite the same on both sides.</summary>
+        void Flail(ref Vector3 hand, ref Vector3 speed, Vector3 shoulder, float side)
         {
-            float t = Time.time + seed * 0.37f;
-            speed += new Vector3(Mathf.Sin(t * 13f), Mathf.Sin(t * 17f + 1f) * 1.2f + 0.3f, Mathf.Cos(t * 11f)) * (46f * Mathf.Min(0.033f, Time.deltaTime));
+            float t = Time.time * (17f + side * 2.3f) + Id * 0.7f, wild = Mathf.Sin(Time.time * 5.1f + Id + side) * 0.35f;
+            Vector3 to = shoulder + transform.rotation * (new Vector3(side * (0.22f + wild * 0.2f), Mathf.Sin(t), Mathf.Cos(t)).normalized * (0.5f + 0.06f * Mathf.Sin(t * 0.37f)));
+            float dt = Mathf.Max(1e-4f, Time.deltaTime);
+            speed = Vector3.ClampMagnitude((to - hand) / dt, 9f);
+            hand = Vector3.Lerp(hand, to, 1f - Mathf.Exp(-40f * dt));
         }
 
         /// <summary>One hand on a dead arm: gravity, the length of the arm, and whatever it lies on.</summary>
@@ -348,6 +362,19 @@ namespace Boscis
             Body.isKinematic = false;
             Body.excludeLayers = 0;
             Body.linearVelocity = Vector3.ClampMagnitude(velocity, 25f);
+            _thrown = Time.time;
+        }
+
+        float _thrown = -9f, _smacked = -9f;
+        /// <summary>Host: somebody was thrown at a wall.</summary>
+        void OnCollisionEnter(Collision hit)
+        {
+            if (Puppet || HeldBy >= 0 || Kind != Runner && Kind != Corpse || !Limp || Time.time - _smacked < 0.4f || hit.contactCount == 0) return;
+            float speed = hit.relativeVelocity.magnitude;
+            if (speed < 6.5f || hit.gameObject.layer != Layers.World) return;
+            _smacked = Time.time;
+            var c = hit.GetContact(0);
+            Game.Instance.Mode.Splat(this, c.point, c.normal, speed, Time.time - _thrown < 5f);
         }
     }
 
@@ -464,7 +491,7 @@ namespace Boscis
             // A part you just ripped off arrives in your hand from the host.
             if (_expect > 0f && !Holding)
                 foreach (var t in NetThing.All.Values)
-                    if (t != null && t.Kind == _expectKind && t.HeldBy < 0 && t.CanGrab && (t.transform.position - transform.position).sqrMagnitude < 0.8f && t.Mine == null) { Hold(t); _expect = 0f; break; }
+                    if (t != null && t.Kind == _expectKind && (t.HeldBy < 0 || t.Kind == NetThing.Runner && t.HeldBy == Game.Instance.MyId) && t.CanGrab && (t.transform.position - transform.position).sqrMagnitude < 0.8f && t.Mine == null) { Hold(t); _expect = 0f; break; }
 
             // No hand, no holding.
             bool handless = !_rig.Avatar.Has(Left ? BodyPart.LeftHand : BodyPart.RightHand);
@@ -617,7 +644,17 @@ namespace Boscis
                 return;
             }
             _tug = null;
-            Rip(t.Id, t.Part.Value, hand);
+            var part = t.Part.Value;
+            if (part == BodyPart.Half) part = Way(t.Id, hand, mate.transform.position);
+            Rip(t.Id, part, hand);
+        }
+
+        /// <summary>In two: from the skull down, unless you're pulling their head one way and their bottom the other.</summary>
+        static BodyPart Way(int id, Vector3 a, Vector3 b)
+        {
+            var av = Game.Instance.AvatarOf(id);
+            if (av == null || av.Body == null || !av.Has(BodyPart.Side)) return BodyPart.Half;
+            return Mathf.Abs(Vector3.Dot((a - b).normalized, av.Body.up)) > 0.86f ? BodyPart.Half : BodyPart.Side;
         }
 
         static bool IsArm(BodyPart p) => p == BodyPart.LeftArm || p == BodyPart.RightArm || p == BodyPart.LeftHand || p == BodyPart.RightHand;
@@ -637,7 +674,8 @@ namespace Boscis
             }
             if (t.Time < 0.55f) return;
             _tug = null;
-            Rip(t.Id, t.Part.Value, spot);
+            var victim = Game.Instance.AvatarOf(t.Id);
+            Rip(t.Id, t.Part == BodyPart.Half && victim != null && victim.Has(BodyPart.Side) ? BodyPart.Side : t.Part.Value, spot);
         }
 
         void TryGrabNear()
@@ -685,6 +723,8 @@ namespace Boscis
             hit = default(RaycastHit);
             return false;
         }
+
+        static bool Lifts => !Game.Instance.Playing.HasValue || Game.Instance.Playing == GameMode.Sandbox;
 
         float _hintAt;
         string _hint = "";
@@ -741,7 +781,8 @@ namespace Boscis
         void Grab(int n, Vector3 at)
         {
             int me = Game.Instance.MyId;
-            bool hunts = _rig.InVR && _rig.Hunting, beasts = Game.Instance.Mode != null ? Game.Instance.Mode.Breakable : Game.Instance.Playing == GameMode.Sandbox;
+            // With your own hands you can lift a bot off its feet as well, where nobody's fighting for real.
+            bool hunts = _rig.InVR && _rig.Hunting, lifts = _rig.InVR && !hunts && Lifts, beasts = Game.Instance.Mode != null ? Game.Instance.Mode.Breakable : Game.Instance.Playing == GameMode.Sandbox;
             RipSpot rip = null;
             NetThing thing = null;
             Grabbable local = null;
@@ -787,6 +828,18 @@ namespace Boscis
             if (rack != null) { rack.Take(Left); return; }
             // A monster takes a whole player in its fist. What its other hand gets hold of after that comes off.
             int prey = fur != null ? fur.TargetId : rip != null ? rip.TargetId : -1;
+            if (lifts && prey >= 1000 && !other.PullsOn(prey) && (rip == null || rip.Part == BodyPart.Half || fur != null && rip.Part == BodyPart.Head && Away(rip.GetComponent<Collider>(), at) > 0.012f))
+            {
+                var bot = NetThing.Get(prey);
+                if (bot != null && bot.Kind == NetThing.Runner && !bot.Limp)
+                {
+                    // It hangs in this hand from now on, like anything else you pick up.
+                    Expect(NetThing.Runner);
+                    Game.Instance.Do(new NetAct { Kind = ActKind.Grab, A = prey, B = Left ? 1 : 0, P = Num.N(at) });
+                    XRInputs.Buzz(Node, 0.7f, 0.1f);
+                    return;
+                }
+            }
             if (hunts && prey >= 0 && prey < 1000 && !other.PullsOn(prey))
             {
                 Tie(prey, null, fur != null ? fur.transform : rip.transform, at);

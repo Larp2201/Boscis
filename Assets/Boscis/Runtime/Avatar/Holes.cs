@@ -300,7 +300,7 @@ namespace Boscis
                 var h = _all[i];
                 float y = (h.In.y + h.Out.y) * 0.5f;
                 bool gone = p == BodyPart.LeftArm ? h.Part >= 1 && h.Part <= 3 : p == BodyPart.RightArm ? h.Part >= 4 : p == BodyPart.LeftHand ? h.Part == 3 : p == BodyPart.RightHand ? h.Part == 6
-                    : h.Part == 0 && (p == BodyPart.Head ? y > BodySlicer.Neck : p == BodyPart.Half && y < BodySlicer.Waist);
+                    : p == BodyPart.Side ? h.Part >= 4 || h.Part == 0 && (h.In.x > 0f || h.Out.x > 0f) : h.Part == 0 && (p == BodyPart.Head ? y > BodySlicer.Neck : p == BodyPart.Half && y < BodySlicer.Waist);
                 if (gone) Close(h);
             }
         }
@@ -325,7 +325,10 @@ namespace Boscis
 
         // ---------------------------------------------------------------- the tunnel
 
-        static readonly Color32 Fat = new Color32(226, 178, 120, 255), Flesh = new Color32(176, 44, 42, 255), Deep = new Color32(74, 10, 14, 255), Bone = new Color32(236, 226, 200, 255);
+        static Color32 Fat => Save.Cheese ? new Color32(255, 236, 160, 255) : new Color32(226, 178, 120, 255);
+        static Color32 Flesh => Save.Cheese ? new Color32(246, 186, 52, 255) : new Color32(176, 44, 42, 255);
+        static Color32 Deep => Save.Cheese ? new Color32(190, 120, 20, 255) : new Color32(74, 10, 14, 255);
+        static Color32 Bone => Save.Cheese ? new Color32(222, 160, 92, 255) : new Color32(236, 226, 200, 255);
 
         /// <summary>A tube of flesh from one hole to the other, its ends lying against the inside of the skin, with torn bits sticking out of the back.</summary>
         static GameObject Tunnel(Transform on, Vector3 a, Vector3 b, float r, float seed, bool bones)

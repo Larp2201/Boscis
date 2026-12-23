@@ -4,7 +4,7 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>What a monkey that isn't going anywhere does with its hands. The host decides, everybody sees it (ThingState.More).</summary>
-    public enum Gesture : byte { None, Sit, Scared, Reach, GunToHead, GunDown, Cheer, Wave, Eat, Drum, Dance, ChestBeat, Scratch, Sleep, Nose, Clap, Juggle }
+    public enum Gesture : byte { None, Sit, Scared, Reach, GunToHead, GunDown, Cheer, Wave, Eat, Drum, Dance, ChestBeat, Scratch, Sleep, Nose, Clap, Juggle, Beg, Punch, Pushup, Flip, Trip, Laugh, Think }
 
     /// <summary>Where a monkey's head and hands are, seen from the spot it stands on. Hands: fingers +Z, back of the hand +Y.</summary>
     public struct Stance
@@ -40,7 +40,7 @@ namespace Boscis
         {
             float dt = Time.deltaTime;
             _phase += dt * (1.2f + speed * 2.4f);
-            if (speed > 0.4f) act = Gesture.None;
+            if (speed > 0.4f && act != Gesture.Punch) act = Gesture.None;
             if (act != _was) { _was = act; _t = 0f; }
             _t += dt;
             var want = m.Arms == 0 ? Wriggle() : act != Gesture.None ? Act(act) : Walk(speed, reach, holding);
@@ -223,6 +223,81 @@ namespace Boscis
                     Both(ref s, new Vector3(0.17f, 0.4f, 0.32f), Quaternion.Euler(0, 0, 180f), new Curl(0.3f, 0.3f, 0.3f));
                     s.Left.y += Mathf.Max(0f, Mathf.Sin(t * 10f)) * 0.09f;
                     s.Right.y += Mathf.Max(0f, -Mathf.Sin(t * 10f)) * 0.09f;
+                    break;
+                case Gesture.Beg:
+                {
+                    // Down low, hands together: please don't.
+                    float shake = Mathf.Sin(t * 41f) * 0.006f;
+                    s.Head = new Vector3(shake, 0.5f + Mathf.Sin(t * 3.1f) * 0.02f, 0.02f);
+                    s.Look = Quaternion.Euler(-17f, Mathf.Sin(t * 2.7f) * 9f, shake * 400f);
+                    Both(ref s, new Vector3(0.035f, 0.40f + Mathf.Sin(t * 9f) * 0.025f, 0.33f), Quaternion.LookRotation(new Vector3(-0.1f, 0.9f, 0.35f), Vector3.right), Curl.Open);
+                    break;
+                }
+                case Gesture.Punch:
+                {
+                    // Back, and then all of it at once.
+                    float back = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.13f)), hit = Mathf.Clamp01((t - 0.13f) / 0.09f), rest = Mathf.Clamp01((t - 0.3f) / 0.15f);
+                    float k = hit * (1f - rest);
+                    s.Head = new Vector3(0, 0.7f, -0.06f * back + 0.2f * k);
+                    s.Look = Quaternion.Euler(4f, -22f * back + 40f * k, 0);
+                    s.Right = Vector3.Lerp(new Vector3(0.27f, 0.52f, 0.2f - 0.22f * back), new Vector3(0.02f, 0.66f, 0.86f), k);
+                    s.RightRot = Quaternion.Euler(-6f, -12f, -60f);
+                    s.Left = new Vector3(-0.19f, 0.52f, 0.26f);
+                    s.LeftRot = Quaternion.Euler(-60f, 20f, 60f);
+                    s.LeftCurl = s.RightCurl = Curl.Fist;
+                    break;
+                }
+                case Gesture.Pushup:
+                {
+                    float down = 0.5f + 0.5f * Mathf.Sin(t * 4.2f);
+                    s.Head = new Vector3(0, 0.27f + down * 0.24f, 0.2f);
+                    s.Look = Quaternion.Euler(58f, 0, 0);
+                    Both(ref s, new Vector3(0.25f, 0.04f, 0.2f), Quaternion.Euler(0, -20f, 0), Curl.Open);
+                    break;
+                }
+                case Gesture.Flip:
+                {
+                    // Up, round, and down again. Then a moment to be proud of it.
+                    float k = Mathf.Clamp01(t % 2.4f / 0.75f), up = Mathf.Sin(k * Mathf.PI);
+                    s.Head = new Vector3(0, 0.62f + up * 0.95f, -0.05f);
+                    Quaternion turn = Quaternion.Euler(-360f * Mathf.SmoothStep(0f, 1f, k), 0, 0);
+                    s.Head = new Vector3(0, 0.32f + up * 0.95f, 0) + turn * new Vector3(0, 0.3f, 0);
+                    s.Look = turn;
+                    Both(ref s, Vector3.zero, Quaternion.identity, Curl.Open);
+                    s.Right = s.Head + turn * new Vector3(0.24f, k < 1f ? -0.42f : 0.2f, 0.18f);
+                    s.Left = s.Head + turn * new Vector3(-0.24f, k < 1f ? -0.42f : 0.2f, 0.18f);
+                    s.RightRot = turn * (k < 1f ? Quaternion.Euler(70f, 0, 0) : PalmOut);
+                    s.LeftRot = turn * (k < 1f ? Quaternion.Euler(70f, 0, 0) : Mirror(PalmOut));
+                    break;
+                }
+                case Gesture.Trip:
+                {
+                    // Flat on its face, a moment to think about it, and up again.
+                    float fall = Mathf.Clamp01(t / 0.35f), rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 2f) / 0.8f)), k = fall * fall * (1f - rise);
+                    s.Head = Vector3.Lerp(new Vector3(0, 0.68f, 0), new Vector3(0, 0.15f, 0.5f), k);
+                    s.Look = Quaternion.Euler(74f * k + (t > 2f ? Mathf.Sin(t * 14f) * 5f * rise : 0f), 0, 4f * k);
+                    Both(ref s, Vector3.Lerp(new Vector3(0.24f, 0.1f, 0.2f), new Vector3(0.36f, 0.05f, 0.72f), k), Quaternion.Euler(0, 12f, 0), Curl.Open);
+                    break;
+                }
+                case Gesture.Laugh:
+                {
+                    float ha = Mathf.Abs(Mathf.Sin(t * 11f));
+                    s.Head = new Vector3(0, 0.6f + ha * 0.035f, -0.03f);
+                    s.Look = Quaternion.Euler(-14f + ha * 9f, 0, Mathf.Sin(t * 2f) * 7f);
+                    s.Left = new Vector3(-0.08f, 0.26f + ha * 0.02f, 0.2f); // holding its belly
+                    s.LeftRot = Quaternion.LookRotation(new Vector3(1f, 0.1f, 0.1f), Vector3.forward);
+                    s.Right = new Vector3(0.16f, 0.52f + ha * 0.03f, 0.5f);  // and pointing
+                    s.RightRot = Quaternion.Euler(-8f, -8f, 0);
+                    s.RightCurl = new Curl(0f, 1f, 1f);
+                    break;
+                }
+                case Gesture.Think:
+                    s.Look = Quaternion.Euler(-7f, 13f + Mathf.Sin(t * 0.7f) * 6f, 7f);
+                    s.Right = new Vector3(0.045f, 0.43f + Mathf.Max(0f, Mathf.Sin(t * 6f)) * 0.012f, 0.2f);
+                    s.RightRot = Quaternion.LookRotation(new Vector3(-0.55f, 0.8f, 0.05f), Vector3.forward);
+                    s.RightCurl = new Curl(0.2f, 0.9f, 0.9f);
+                    s.Left = new Vector3(-0.02f, 0.25f, 0.24f);
+                    s.LeftRot = Quaternion.LookRotation(new Vector3(1f, 0.15f, 0), Vector3.forward);
                     break;
                 case Gesture.Sleep:
                     // Head on its arms.

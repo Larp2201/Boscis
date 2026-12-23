@@ -12,7 +12,7 @@ Larp, 2026-12-23: "dont make it yet we plan rn then i tell you when to start mak
 7. Throw people, and they splat.
 8. "when you pick someone up there arms spin about rapidly": not clear if that's a wish or a bug.
 9. Fix explosions.
-10. Honour like in RDR2. After that a better story.
+10. A better story. (Honour like in RDR2: NOT in this update, Larp said on 23 December: "that comes next update when i planned it".)
 
 ## Found so far (not proven in the game)
 - Drift: `Freeze(true)` only stops `GorillaMover`; `PlayerRig.FixedUpdate` brakes only when no hand touches anything, and with frozen hands on the table nothing stops the body.
@@ -41,7 +41,7 @@ Larp, 2026-12-23: "dont make it yet we plan rn then i tell you when to start mak
 
 ## Proposed split
 - Update 1 (overnight): bugs, aim, end vote, no finishers, Blackout, jumpscare text, explosions, headshots, throwing, ripping top to bottom, cheese, Hollow, Golem, Gnash, loading head, music, bot voices.
-- Update 2: every map rebuilt like the school, planes and landmarks, animations, honour, story.
+- Update 2: every map rebuilt like the school, planes and landmarks, animations, story.
 
 ## Added after that
 19. The settings vote gets: can NPCs fight back or not.
@@ -60,7 +60,7 @@ Larp, 2026-12-23: "dont make it yet we plan rn then i tell you when to start mak
 ## Split in three (replaces the one above)
 - Update 1: as above, plus 19 and 20 (they need the voices anyway).
 - Update 2: vehicles, the four new maps, every old map rebuilt like the school.
-- Update 3: football, skiing, animations, honour, story.
+- Update 3: football, skiing, animations, story.
 
 ## Go-ahead
 Larp, 2026-12-23 ~21:55 UTC: "good, yeah like always focus on vr, dont let pc bugs stop you... no what js remove the pc and mobile versions, start now and publish and when your halfway done and done a feature send me a pic of it, and if you adding new models send me pics, send me a lot of pics but not too many". So: Update 1 gets built and published (Quest + VR in the browser) if every test passes. Players lose the PC and phone versions; the keyboard stays only as the way in for the automatic tests.

@@ -23,7 +23,9 @@ namespace Boscis
         readonly List<NetThing> _fuses = new List<NetThing>();
         readonly MonsterVote _votes = new MonsterVote();
         int _need, _got;
-        float _think;
+        float _think, _ping = PingEvery;
+        /// <summary>Every now and then everybody shows up in blue for a moment, right through the walls. Not the monster: count the dots!</summary>
+        const float PingEvery = 30f, PingLasts = 3.5f;
         bool _decided;
         /// <summary>The player who's the monster. Nobody: it's a bot.</summary>
         Actor _beast;
@@ -129,6 +131,12 @@ namespace Boscis
                     return;
                 }
             }
+            _ping -= dt;
+            if (_ping <= 0f)
+            {
+                _ping = PingEvery;
+                G.Emit(new NetAct { Kind = ActKind.Fx, A = 13, F = PingLasts, S = string.Join(",", Actors.Where(a => a.Alive && a != _beast).Select(a => a.Id.ToString()).ToArray()) });
+            }
             _think -= dt;
             if (_think > 0f) return;
             _think = 0.4f;
@@ -145,7 +153,6 @@ namespace Boscis
 
         protected override void OnKill(Actor by, Actor target)
         {
-            if (!target.IsBot) target.Hud("The dark got you.\nFloat around and watch.", 3f);
             if (_beast != null)
             {
                 if (by == _beast) { Scare(target, _kind); _beast.Quest(QuestKind.CatchMonkeys); }

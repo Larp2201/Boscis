@@ -6,16 +6,25 @@ namespace Boscis.Core
 {
     /// <summary>What a room agreed on before a round. In a public room everybody votes; in your own room the host decides.</summary>
     [Flags]
-    public enum LobbyRules : byte { None = 0, Bots = 1, Torches = 2, All = Bots | Torches }
+    public enum LobbyRules : byte
+    {
+        None = 0, Bots = 1, Torches = 2,
+        /// <summary>Hit a bot and it hits back (or worse). Otherwise it only begs you to stop.</summary>
+        FightBack = 4,
+        /// <summary>Players can tear each other apart in the lobby.</summary>
+        Pvp = 8,
+        /// <summary>How it is until somebody votes.</summary>
+        Usual = Bots | Torches | Pvp,
+        All = Bots | Torches | FightBack | Pvp,
+    }
 
     /// <summary>
-    /// The two yes/no votes on the settings board: bots, and head torches. The most votes win, and until somebody
-    /// votes (or when it's a tie) things are on.
+    /// The yes/no votes on the settings board. The most votes win, and until somebody votes (or when it's a tie) it's as usual.
     /// </summary>
     public sealed class RuleVote
     {
-        public static readonly LobbyRules[] Rules = { LobbyRules.Bots, LobbyRules.Torches };
-        readonly Dictionary<string, bool>[] _votes = { new Dictionary<string, bool>(), new Dictionary<string, bool>() };
+        public static readonly LobbyRules[] Rules = { LobbyRules.Bots, LobbyRules.Torches, LobbyRules.FightBack, LobbyRules.Pvp };
+        readonly Dictionary<string, bool>[] _votes = Rules.Select(_ => new Dictionary<string, bool>()).ToArray();
 
         public bool Cast(string voter, int rule, bool yes)
         {
@@ -32,12 +41,16 @@ namespace Boscis.Core
             get
             {
                 var r = LobbyRules.None;
-                for (int i = 0; i < Rules.Length; i++) if (Count(i, true) >= Count(i, false)) r |= Rules[i];
+                for (int i = 0; i < Rules.Length; i++)
+                {
+                    int yes = Count(i, true), no = Count(i, false);
+                    if (yes == no ? (LobbyRules.Usual & Rules[i]) != 0 : yes > no) r |= Rules[i];
+                }
                 return r;
             }
         }
 
-        /// <summary>For everybody's board: "bots yes,bots no,torch yes,torch no".</summary>
+        /// <summary>For everybody's board: "bots yes,bots no,torch yes,...".</summary>
         public string Text => string.Join(",", Enumerable.Range(0, Rules.Length).SelectMany(i => new[] { Count(i, true).ToString(), Count(i, false).ToString() }).ToArray());
 
         /// <summary>One number out of <see cref="Text"/>.</summary>
@@ -58,6 +71,18 @@ namespace Boscis.Core
         public int Count(bool player) => _votes.Values.Count(v => v == player);
         public bool Player(Random rng) => _votes.Count > 0 && (Count(true) == Count(false) ? rng.Next(2) == 0 : Count(true) > Count(false));
         /// <summary>For everybody's board: "a player,a bot".</summary>
+        public string Text => Count(true) + "," + Count(false);
+    }
+
+    /// <summary>Everybody who's playing is out and only bots are left: shall we stop? More than half of them have to say so.</summary>
+    public sealed class EndVote
+    {
+        readonly Dictionary<string, bool> _votes = new Dictionary<string, bool>();
+        public void Cast(string voter, bool end) => _votes[voter] = end;
+        public void Forget(string voter) => _votes.Remove(voter);
+        public void Clear() => _votes.Clear();
+        public int Count(bool end) => _votes.Values.Count(v => v == end);
+        public bool Passed(int people) => Count(true) * 2 > people;
         public string Text => Count(true) + "," + Count(false);
     }
 

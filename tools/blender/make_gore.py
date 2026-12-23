@@ -252,7 +252,106 @@ def RockBreak():
     export("RockBreak", [o, vein])
 
 
-ALL = [Stump, Waist, Guts, Heart, Chunk, RockBreak]
+
+def Split():
+    """Half a monkey, top to bottom: everything you see when somebody's pulled in two from the skull down. In the monkey's own space
+    (origin = its eyes); it looks out towards -x (Unity: +x), for the half on the other side turn it round in a mirror."""
+    from mathutils.bvhtree import BVHTree
+    reset(); rng = random.Random(33)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(OUT, "ProboscisMonkey.fbx"))
+    solids = []
+    for o in list(bpy.context.scene.objects):
+        if o.type == "MESH" and o.name.split("_")[0] in ("Fur", "Face", "Belly") and "Lid" not in o.name:
+            solids.append(BVHTree.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]))
+    for o in list(bpy.context.scene.objects): bpy.data.objects.remove(o)
+    def inside(p):
+        for t in solids:
+            hit, n, i, d = t.find_nearest(p)
+            if hit is not None and (p - hit).dot(n) < 0: return True
+        return False
+    # The cut itself: flesh with a rim of fat, on a grid.
+    g = 0.0105; cells = {}
+    for i in range(-22, 22):
+        for k in range(-60, 18):
+            if inside(V((-0.0005, i * g, k * g))): cells[(i, k)] = True
+    groups = []; todo = set(cells)
+    while todo:
+        q = [todo.pop()]; one = set(q)
+        while q:
+            i, k = q.pop()
+            for n in ((i + 1, k), (i - 1, k), (i, k + 1), (i, k - 1)):
+                if n in todo: todo.discard(n); one.add(n); q.append(n)
+        groups.append(one)
+    cells = {c: True for c in max(groups, key=len)}          # not the odd tuft of fur
+    def edge(p):
+        best = None
+        for t in solids:
+            hit, n, i, dist = t.find_nearest(p)
+            if hit is not None and (best is None or dist < best[0]) and not any(o is not t and inside_of(o, hit) for o in solids): best = (dist, hit)
+        return best[1] if best and best[0] < 0.02 else p
+    def inside_of(t, p):
+        hit, n, i, dist = t.find_nearest(p)
+        return hit is not None and dist > 0.002 and (p - hit).dot(n) < 0
+    def depth(c):
+        for r in range(1, 5):
+            for a in range(-r, r + 1):
+                for q in ((c[0] + a, c[1] + r), (c[0] + a, c[1] - r), (c[0] + r, c[1] + a), (c[0] - r, c[1] + a)):
+                    if q not in cells: return r
+        return 5
+    d = {c: depth(c) for c in cells}
+    out = []
+    for name, ok in (("Skin_Rim", lambda x: x == 1), ("Fat_Rim", lambda x: x == 2), ("Flesh_Cut", lambda x: x > 2)):
+        bm = bmesh.new(); at = {}
+        def vert(i, k):
+            if (i, k) not in at:
+                q = V((0, i * 0.31, k * 0.31))
+                near = min(d.get((i - a, k - b), 0) for a in (0, 1) for b in (0, 1))
+                x = -0.004 * min(near, 3) - noise.fractal(q * 2.2, 1, 2, 3) * 0.006 * (near > 1)
+                at[(i, k)] = bm.verts.new((x + (0.004 if near == 0 else 0), (i - 0.5) * g + noise.noise(q * 3) * 0.004, (k - 0.5) * g + noise.noise(q * 3 + V((9, 0, 0))) * 0.004))
+                if near == 0: e = edge(V((0, (i - 0.5) * g, (k - 0.5) * g))); at[(i, k)].co = V((-0.0005, e.y, e.z))
+            return at[(i, k)]
+        for (i, k), v in d.items():
+            if ok(v): bm.faces.new((vert(i, k), vert(i, k + 1), vert(i + 1, k + 1), vert(i + 1, k)))
+        bm.normal_update()
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); o = join([o], name)
+        if o.data.polygons and sum(p.normal.x for p in o.data.polygons) > 0: o.data.flip_normals()
+        out.append(o)
+    X = -0.012
+    # head: skull, brain, the hole behind the nose, tongue
+    ring_ = [(X * 0.6, 0.028 + 0.078 * math.cos(a), 0.040 + 0.058 * math.sin(a)) for a in [t * 2 * math.pi / 22 for t in range(23)]]
+    skull = tube(ring_, [0.0075] * 23, 7)
+    brain = []
+    for i in range(9):
+        a = i * 0.7
+        brain.append(tube([(X * (1.1 + 0.5 * rng.random()), 0.028 + 0.058 * math.cos(a + j * 0.5) * (1 - j * 0.16), 0.042 + 0.040 * math.sin(a + j * 0.5) * (1 - j * 0.16)) for j in range(5)], [0.011] * 5, 7))
+    brain = fuse(brain + [ball((0, 0.028, 0.042), (0.012, 0.062, 0.043)), ball((X * 0.7, 0.062, 0.002), (0.012, 0.022, 0.018))], "Guts_Brain", 0.0058, 1, 760, 0.0015, 50)
+    tongue = fuse([tube([(X, -0.012, -0.062), (X * 1.3, -0.045, -0.054), (X * 1.2, -0.082, -0.068)], [0.012, 0.015, 0.009], 8)], "Organ_Tongue", 0.006, 1, 120)
+    throat = join([tube([(X * 0.8, -0.005, -0.055), (X, 0.018, -0.10), (X, 0.020, -0.17), (X, 0.010, -0.23)], [0.011, 0.010, 0.010, 0.012], 8)], "Vein_Throat")
+    # spine all the way down, with the cord in it
+    spine = []
+    for i in range(15):
+        z = -0.055 - i * 0.030
+        y = 0.066 + 0.020 * math.sin((z + 0.05) * 7) + (0.018 if z < -0.18 else 0)
+        spine += [ball((X * 0.7, y, z), (0.013, 0.0175, 0.0112), sub=1), ball((X * 0.7, y + 0.027, z - 0.006), (0.009, 0.015, 0.006), (24, 0, 0), sub=1)]
+    spine = join(spine, "Bone_Spine")
+    # ribs, cut through
+    ribs = join([ball((X * 0.8, -0.052 - 0.020 * math.sin(i * 0.6), -0.165 - i * 0.027), (0.010, 0.0085, 0.0070), sub=1) for i in range(6) if inside(V((0, -0.064 - 0.020 * math.sin(i * 0.6), -0.165 - i * 0.027)))] + [skull], "Bone_Ribs")
+    lung = fuse([ball((X * 0.6, 0.034, -0.205), (0.020, 0.030, 0.052)), ball((X * 0.6, 0.012, -0.235), (0.020, 0.028, 0.036))], "Guts_Lung", 0.008, 2, 260, 0.003, 60)
+    heart = fuse([ball((X * 1.4, 0.000, -0.216), (0.022, 0.024, 0.028)), tube([(X * 1.2, 0.004, -0.188), (X * 1.6, 0.014, -0.170)], [0.010, 0.007], 7)], "Organ_Heart", 0.006, 2, 240)
+    liver = fuse([ball((X, -0.040, -0.292), (0.020, 0.052, 0.024)), ball((X, 0.010, -0.300), (0.018, 0.036, 0.020))], "Organ_Liver", 0.007, 2, 220)
+    coils = gut(coil(rng, (X * 1.6, -0.02, -0.40), 40, ((-0.040, -0.120, -0.470), (-0.006, 0.050, -0.335)), 0.017, 0.030), 0.0165)
+    loop = gut([(X, -0.09, -0.40), (X * 3.6, -0.11, -0.45), (X * 4.4, -0.08, -0.53), (X * 3.4, -0.02, -0.56), (X, 0.0, -0.46)], 0.0155)
+    guts = fuse([coils, loop], "Guts_Coil", 0.0066, 2, 1300, 0.001, 60)
+    nerves = join([tube([(X, 0.05 - 0.05 * rng.random(), z), (X * 3, 0.03, z - 0.02), (X * (3 + 3 * rng.random()), 0.02, z - 0.07 - 0.05 * rng.random())], [0.003, 0.0024, 0.0008], 5) for z in (-0.03, -0.12, -0.17, -0.26, -0.33, -0.44)], "Nerve_Strings")
+    w = wet(rng, [((X * 1.3, -0.05 + 0.11 * rng.random(), -0.16 - 0.32 * rng.random()), 0.010 + 0.008 * rng.random()) for _ in range(16)])
+    out += [brain, tongue, throat, spine, ribs, lung, heart, liver, guts, nerves, w]
+    pink = lambda p, n: (1.0, 0.86, 0.86)
+    shade(out, {"Guts_Coil": lambda p, n: gutpaint(p * 6, n), "Guts_Brain": pink, "Guts_Lung": lambda p, n: (0.92, 0.62, 0.62), "Flesh_Cut": lambda p, n: tuple(x * (0.85 + noise.fractal(p * 70, 1, 2, 2) * 0.35) for x in (0.95, 0.72, 0.70))}, ao=0.65, dist=0.05, rays=40)
+    export("Split", out)
+
+
+ALL = [Stump, Waist, Split, Guts, Heart, Chunk, RockBreak]
 if __name__ == "__main__":
     want = sys.argv[1:]
     for f in ALL:

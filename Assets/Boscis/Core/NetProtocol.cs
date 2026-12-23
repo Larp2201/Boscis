@@ -88,7 +88,8 @@ namespace Boscis.Core
         public int Extra;
         public byte Rules;            // the lobby: what's switched on right now
         public byte Stage;            // the lobby: 0 waiting, 1 voting for a map, 2 for a mode
-        public string Votes = "";     // the lobby: "bots yes,bots no,torch yes,torch no"
+        public bool OnlyBots;         // everybody's out: stop it here? (Votes: yes,no)
+        public string Votes = "";     // the lobby: "bots yes,bots no,torch yes,..."; elsewhere what people voted so far
         public List<ActorInfo> Actors = new List<ActorInfo>();
         public List<string> Options = new List<string>(); // map vote: "id=votes"
     }
@@ -115,7 +116,7 @@ namespace Boscis.Core
         // orders to one player
         Teleport = 60, Freeze, Hud, Weapon, Die, Revive, Push, Buzz, Reward, QuestTick, Stowed, Seat,
         // shown to everybody
-        Shot = 120, Fx, Sound, Ripped, Finisher, HudAll, Attach, Despawn, Kill, Explosion, MimicSpeak, LaserShow, LightsOut, Copy, Scare,
+        Shot = 120, Fx, Sound, Ripped, Say, HudAll, Attach, Despawn, Kill, Explosion, MimicSpeak, LaserShow, LightsOut, Copy, Scare,
     }
 
     public static class NetProtocol
@@ -125,7 +126,7 @@ namespace Boscis.Core
         /// <summary>Things per packet, so an unreliable packet never needs splitting.</summary>
         public const int ThingsPerPacket = 34;
         /// <summary>Goes up whenever the messages change, so old and new versions don't mix.</summary>
-        public const byte Version = 7;
+        public const byte Version = 8;
 
         delegate void Writer(BinaryWriter w);
         static byte[] Pack(byte type, Writer f)
@@ -222,7 +223,7 @@ namespace Boscis.Core
 
         public static byte[] Encode(RoundInfo i) => Pack(RoundMessage, w =>
         {
-            w.Write((byte)i.Phase); w.Write(i.Time); w.Write(i.Goal ?? ""); w.Write(i.Hazard); Write(w, i.Spot); w.Write(i.Extra); w.Write(i.Rules); w.Write(i.Stage); w.Write(i.Votes ?? "");
+            w.Write((byte)i.Phase); w.Write(i.Time); w.Write(i.Goal ?? ""); w.Write(i.Hazard); Write(w, i.Spot); w.Write(i.Extra); w.Write(i.Rules); w.Write(i.Stage); w.Write(i.OnlyBots); w.Write(i.Votes ?? "");
             w.Write((byte)Math.Min(255, i.Actors.Count));
             for (int k = 0; k < Math.Min(255, i.Actors.Count); k++)
             {
@@ -236,7 +237,7 @@ namespace Boscis.Core
 
         public static bool TryDecode(byte[] data, out RoundInfo info) => Unpack(data, RoundMessage, r =>
         {
-            var i = new RoundInfo { Phase = (RoundPhase)r.ReadByte(), Time = r.ReadSingle(), Goal = r.ReadString(), Hazard = r.ReadSingle(), Spot = Read(r), Extra = r.ReadInt32(), Rules = r.ReadByte(), Stage = r.ReadByte(), Votes = r.ReadString() };
+            var i = new RoundInfo { Phase = (RoundPhase)r.ReadByte(), Time = r.ReadSingle(), Goal = r.ReadString(), Hazard = r.ReadSingle(), Spot = Read(r), Extra = r.ReadInt32(), Rules = r.ReadByte(), Stage = r.ReadByte(), OnlyBots = r.ReadBoolean(), Votes = r.ReadString() };
             int n = r.ReadByte();
             for (int k = 0; k < n; k++)
                 i.Actors.Add(new ActorInfo

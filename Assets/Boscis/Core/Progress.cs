@@ -65,7 +65,7 @@ namespace Boscis.Core
             new ShopItem("AbilityJet", "Jet", 600, Slot.Ability, 5, tip: "A thruster out of your behind. You go where you look", index: (int)Ability.Jet),
             new ShopItem("AbilityIron", "Iron Boscis", 0, Slot.Ability, tip: "Suit up for 30 seconds: fly, and shoot lasers that stun monsters", index: (int)Ability.IronBoscis).Hidden(),
             Beast(MonsterKind.Brute, 0, 1), Beast(MonsterKind.Crawler, 120, 1), Beast(MonsterKind.Mimic, 200, 2), Beast(MonsterKind.BunBun, 250, 2),
-            Beast(MonsterKind.Wilt, 320, 3), Beast(MonsterKind.Swarm, 400, 3), Beast(MonsterKind.Statue, 550, 4), Beast(MonsterKind.OreGolem, 700, 5),
+            Beast(MonsterKind.Wilt, 320, 3), Beast(MonsterKind.Swarm, 400, 3), Beast(MonsterKind.Statue, 550, 4),
             Beast(MonsterKind.Gnash, 850, 6), Beast(MonsterKind.Umbra, 0, 1).Hidden(),
         };
 
@@ -113,6 +113,10 @@ namespace Boscis.Core
         public string Face = "";
         public bool Vip;
         public bool Gore = true;
+        public bool Cheese;                      // everybody's made of cheese
+        public bool BotVoices = true;
+        public bool Music = true;
+        public bool Comfort = true;              // darker edges when you go really fast
         public int StoryUnlocked = 1;            // highest story level you can play (1..3)
         public int StoryCompleted;               // highest finished
         public int MiningXp;                     // from before levels came from quests; counted once (see Profile)
@@ -161,6 +165,12 @@ namespace Boscis.Core
                 if (old >= 3) Give(ShopCatalog.For(Ability.SuperSpeed));
                 if (old >= 4) Give(ShopCatalog.For(Ability.SuperStrength));
                 Data.Format = 1;
+            }
+            if (Data.Format < 2)
+            {
+                // The Ore Golem isn't for sale any more: here's your money back.
+                if (Data.Owned.Remove("MonsterOreGolem")) Data.Bananas += 700;
+                Data.Format = 2;
             }
             // Never point at something that isn't yours (or isn't there any more).
             if (!Has(Slot.Ability, Data.Ability)) Data.Ability = (int)Ability.BananaGun;
