@@ -21,6 +21,7 @@ namespace Boscis
 
             float span = 3 * Block + 4 * Road, half = span / 2f;
             Box("Grass", new Vector3(-150, -0.6f, -150), new Vector3(150, -0.41f, 150), "Grass");
+            Fence(-148, 148, -148, 148, -1, 70);
             Box("Roads", new Vector3(-half, -0.4f, -half), new Vector3(half, -0.2f, half), "Asphalt");
             var rng = new System.Random(77);
             Color[] paints = { new Color(0.7f, 0.1f, 0.1f), new Color(0.1f, 0.25f, 0.7f), new Color(0.9f, 0.9f, 0.9f), new Color(0.15f, 0.15f, 0.15f), new Color(0.95f, 0.75f, 0.1f) };
@@ -57,7 +58,7 @@ namespace Boscis
             }
 
             Spawn = new Pose(new Vector3(0, 0, -4f), Quaternion.identity);
-            for (int i = 0; i < 8; i++) RunnerSpawns.Add(new Vector3(-10 + i * 3, 0, 8));
+            for (int i = 0; i < 8; i++) RunnerSpawns.Add(new Vector3(-10 + i * 3, 0.05f, 10.6f));
             MonsterSpawns.Add(new Vector3(40, 0, 40));
         }
 

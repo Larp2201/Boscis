@@ -106,7 +106,7 @@ namespace Boscis
             Spawn = new Pose(V(0, 0, -7f), Quaternion.identity);
             RunnerSpawns.AddRange(new[] { V(-5, 0, 7f), V(6, 0, 7f), V(-14, 0, -7f), V(14, 0, -7f), V(-24, 0, 7.4f), V(24, 0, -7.4f), V(-14, F2, 7.5f), V(14, F2, -7.5f), V(0, F2, 0), V(-43f, F2, 4f), V(-60f, 0, 0), V(56f, 0, -8f), V(43f, F2, -3f) });
             MonsterSpawns.AddRange(new[] { V(44f, 0, 6), V(-44f, 0, -6), V(66f, 0, 12f) });
-            HillSpots.AddRange(new[] { V(0, F2, 0), V(-14f, 0, 0), V(43.5f, F2, 0), V(-43.5f, F2, -3), V(14f, 0, 0), V(-58f, 0, 8f), V(60f, 0, 0) });
+            HillSpots.AddRange(new[] { V(0, F2, 0), V(-14f, 0, 0), V(43.5f, F2, 0), V(-43.5f, F2, -3), V(14f, 0, 0), V(-67f, 0, 8f), V(69f, 0, 0) });
             for (int i = 0; i < 6; i++) { ItemSpots.Add(V(-31.5f + i * 10f, i % 2 * F2, 16f)); ItemSpots.Add(V(-28.5f + i * 10f, (i + 1) % 2 * F2, -16f)); }
             ItemSpots.AddRange(new[] { V(-70f, 0.6f, -12f), V(71f, 1.1f, 6f), V(56f, 0.1f, -16f) });
         }
@@ -212,10 +212,10 @@ namespace Boscis
             Sign(name, new Vector3(x, y + 3.55f, front - s * 0.16f), s > 0 ? 180f : 0f, 0.5f, c);
             if (lit) Deco("NeonLine", new Vector3(x, y + 3.12f, front - s * 0.15f), new Vector3(8f, 0.06f, 0.06f), Neon[n % 4]);
 
-            if (n % 7 == 5) // closed: shutter half down, you can crawl under
+            if (n % 7 == 5) // closed: shutter half down, duck under it
             {
-                Box("Shutter", new Vector3(x - 4.9f, y + 1.3f, front - 0.06f), new Vector3(x + 4.9f, y + 3f, front + 0.06f), "Metal", false);
-                for (int i = 0; i < 6; i++) Deco("ShutterLine", new Vector3(x, y + 1.45f + i * 0.27f, front - s * 0.07f), new Vector3(9.7f, 0.03f, 0.03f), "Black");
+                Box("Shutter", new Vector3(x - 4.9f, y + 1.72f, front - 0.06f), new Vector3(x + 4.9f, y + 3f, front + 0.06f), "Metal", false);
+                for (int i = 0; i < 4; i++) Deco("ShutterLine", new Vector3(x, y + 1.9f + i * 0.27f, front - s * 0.07f), new Vector3(9.7f, 0.03f, 0.03f), "Black");
             }
             else // shop window on one side, open on the other
             {
@@ -359,7 +359,7 @@ namespace Boscis
             RunnerSpawns.AddRange(new[] { new Vector3(3, 0, -2), new Vector3(-3, 0, 0), new Vector3(0, 0, 3), new Vector3(16, 1.5f, -5), new Vector3(20, 1.5f, -1), new Vector3(21, 4, 14), new Vector3(2, -1, -18), new Vector3(-18, 3, -5), new Vector3(0, 5.5f, 20), new Vector3(-15, 7.5f, 21) });
             MonsterSpawns.Add(new Vector3(16, 4, 12));
             MonsterSpawns.Add(new Vector3(-25, 7.5f, 21));
-            RunnerSpawns.AddRange(new[] { new Vector3(38, 6f, 14), new Vector3(36, 3f, -18), new Vector3(-40, 5f, -8), new Vector3(-38, 9f, 26), new Vector3(4, 7f, 40), new Vector3(-14, -2f, -44) });
+            RunnerSpawns.AddRange(new[] { new Vector3(38, 6f, 14), new Vector3(36, 3f, -18), new Vector3(-46.4f, 5f, -8), new Vector3(-38, 9f, 26), new Vector3(4, 7f, 40), new Vector3(-14, -2f, -44) });
             MonsterSpawns.Add(new Vector3(40, 3f, -14));
             HillSpots.AddRange(new[] { new Vector3(38, 6f, 12), new Vector3(-40, 5f, -6), new Vector3(2, 7f, 42), new Vector3(10, -3f, -46) });
             ItemSpots.AddRange(new[] { new Vector3(45, 6f, 20), new Vector3(43, 3f, -26), new Vector3(-46, 5f, -13), new Vector3(-45, 9f, 34), new Vector3(8, 7f, 47), new Vector3(18, -3f, -52) });
@@ -414,6 +414,8 @@ namespace Boscis
             // J: pool
             foreach (var e in new[] { new Vector4(-45f, -34f, -13.4f, -12.8f), new Vector4(-45f, -34f, -4.2f, -3.6f) }) Box("PoolEdge", v(e.x, 5f, e.z), v(e.y, 5.7f, e.w), "PaintWhite");
             foreach (var e in new[] { new Vector4(-45f, -44.4f, -13f, -4f), new Vector4(-34.6f, -34f, -13f, -4f) }) Box("PoolEdge", v(e.x, 5f, e.z), v(e.y, 5.7f, e.w), "PaintWhite");
+            Ramp(v(-32.2f, 5f, -8.5f), v(-34.1f, 5.7f, -8.5f), 2.4f, "PaintWhite", 0.12f); // steps in and out
+            Ramp(v(-36.8f, 5f, -8.5f), v(-34.5f, 5.7f, -8.5f), 2.4f, "PaintWhite", 0.12f);
             Deco("PoolWater", v(-39.5f, 5.5f, -8.5f), v(10f, 0.03f, 8.8f), "Water");
             for (int i = 0; i < 3; i++) { var bed = BoxAt("Lounger", v(-44f + i * 3.4f, 5.35f, -1.8f), v(0.8f, 0.1f, 1.9f), 0, "Sail"); NoNav(bed); }
             // K: washing lines
@@ -496,6 +498,7 @@ namespace Boscis
             SunAngles = new Vector3(34f, -60f, 0);
 
             Box("Ground", new Vector3(-70, -0.5f, -70), new Vector3(70, -0.25f, 70), "Grass");
+            Fence(-68, 68, -68, 68, -1, 60);
             Box("Court", new Vector3(-22, -0.3f, -22), new Vector3(22, -0.05f, 22), "Sidewalk");
             Box("Board", new Vector3(-12, -0.2f, -12), new Vector3(12, 0f, 12), "BoardLight");
             for (int x = 0; x < 8; x++) for (int y = 0; y < 8; y++)
@@ -565,7 +568,7 @@ namespace Boscis
             // Two floors high, with a balcony all round, and a whole street outside.
             const float X = 15f, Z = 12f, H = 8.6f, Up = 4.4f;
             Box("Outside", V(-80, -0.5f, -90), V(80, -0.05f, 60), "Sand");
-            Fence(-46, 46, -64, 22, 0, 24);
+            Fence(-46, 46, -64, 22, -1, 60);
             Box("Floor", V(-X, -0.2f, -Z), V(X, 0, Z), "Plank");
             WallX("North", Z, -X, X, H, "Plank");
             WallX("South", -Z, -X, X, H, "Plank", new Vector3(0, 2.2f, 2.8f), new Vector3(-9f, 2.4f, 2.6f), new Vector3(9f, 2.4f, 2.6f));
@@ -579,13 +582,14 @@ namespace Boscis
             // Balcony: rooms to hide in, a rail to fall over.
             Box("Balcony", V(-X, Up - 0.2f, 8f), V(X, Up, Z), "Plank");
             Box("Balcony", V(-X, Up - 0.2f, -Z), V(-10.6f, Up, 8f), "Plank");
-            Box("Balcony", V(10.6f, Up - 0.2f, -Z), V(X, Up, 3.4f), "Plank");
-            Box("Balcony", V(10.6f, Up - 0.2f, 3.4f), V(12.2f, Up, 8f), "Plank");
+            // The stairs come up through a hole in this side.
+            Box("Balcony", V(10.6f, Up - 0.2f, -Z), V(X, Up, -5.7f), "Plank");
+            Box("Balcony", V(10.6f, Up - 0.2f, -5.7f), V(12.3f, Up, 3.4f), "Plank");
+            Box("Balcony", V(10.6f, Up - 0.2f, 3.4f), V(X, Up, 8f), "Plank");
             Box("Balcony", V(-10.6f, Up - 0.2f, -Z), V(10.6f, Up, -9f), "Plank");
-            Banister(V(-10.6f, Up, 8f), V(10.6f, Up, 8f)); Banister(V(-10.6f, Up, -9f), V(10.6f, Up, -9f)); Banister(V(-10.6f, Up, -9f), V(-10.6f, Up, 8f)); Banister(V(10.6f, Up, -9f), V(10.6f, Up, 8f)); Banister(V(12.2f, Up, 3.4f), V(12.2f, Up, 8f));
+            Banister(V(-10.6f, Up, 8f), V(10.6f, Up, 8f)); Banister(V(-10.6f, Up, -9f), V(10.6f, Up, -9f)); Banister(V(-10.6f, Up, -9f), V(-10.6f, Up, 8f)); Banister(V(10.6f, Up, -9f), V(10.6f, Up, 8f)); Banister(V(12.3f, Up, -5.7f), V(12.3f, Up, 3.4f)); Banister(V(12.3f, Up, -5.7f), V(X - 0.1f, Up, -5.7f));
             foreach (float x in new[] { -10.5f, 0f, 10.5f }) foreach (float z in new[] { -8.9f, 7.9f }) if (x != 0f) Round("Pillar", V(x, H * 0.5f, z), 0.16f, H, "Wood");
             Ramp(V(13.6f, 0, -5.4f), V(13.6f, Up, 3.5f), 2.4f, "Plank");
-            Box("StairHole", V(12.3f, Up - 0.2f, 3.2f), V(X, Up, 3.6f), "Plank");
             foreach (int s in new[] { -1, 1 }) for (int i = 0; i < 2; i++)
             {
                 // Bedrooms at the back
@@ -643,7 +647,7 @@ namespace Boscis
             Spawn = new Pose(new Vector3(0, 0, -7.6f), Quaternion.identity);
             foreach (var s in Seats) RunnerSpawns.Add(s.position);
             RunnerSpawns.AddRange(new[] { V(0, 0, -20f), V(-6f, 0, -30f), V(6f, 0, -36f), V(-20f, 0, -26f), V(20f, 0, -26f), V(0, 0, -48f), V(-13f, 4.4f, 5f), V(12f, 4.4f, -7f), V(-34f, 0, -10f), V(-20f, 0, -39f) });
-            MonsterSpawns.AddRange(new[] { V(0, 0, -55f), V(30f, 0, -40f) });
+            MonsterSpawns.AddRange(new[] { V(0, 0.52f, -55f), V(30f, 0, -40f) });
             HillSpots.AddRange(new[] { V(4f, 0, -6f), V(0, 0, -30f), V(0, 0.5f, -55f), V(-13f, 4.4f, 0), V(-20f, 0, -38f) });
             ItemSpots.AddRange(new[] { V(-13f, 4.5f, -10.6f), V(8f, 4.5f, 10f), V(-24f, 0.1f, -28f), V(22f, 0.1f, -22f), V(-22f, 0.1f, -42f), V(24f, 0.1f, -40f), V(-24f, 0.1f, -53f), V(18f, 0.1f, -54f), V(6f, 0.6f, -54.6f), V(34f, 0.1f, 6f) });
             MonsterSpawns.Add(new Vector3(5, 0, 0));
@@ -705,6 +709,7 @@ namespace Boscis
             // Rails with a mine cart that got away, cactuses, rocks, tumbleweed
             Rails(new[] { V(-46f, -0.05f, -58.5f), V(46f, -0.05f, -58.5f) });
             Box("Station", V(-8f, -0.05f, -56.6f), V(8f, 0.5f, -53.4f), "Plank");
+            foreach (int s in new[] { -1, 1 }) Ramp(V(s * 10f, -0.05f, -55f), V(s * 7.9f, 0.5f, -55f), 3.2f, "Plank", 0.15f);
             Sign("BANANA GULCH", V(0, 2.6f, -56.2f), 0f, 0.7f, new Color(0.35f, 0.14f, 0.06f));
             Box("StationSign", V(-3.4f, 2.1f, -56.12f), V(3.4f, 3.1f, -56f), "PaintWhite", false);
             foreach (float x in new[] { -3f, 3f }) Box("StationPost", V(x - 0.08f, 0.5f, -56f), V(x + 0.08f, 3.1f, -55.85f), "Wood", false);

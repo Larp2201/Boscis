@@ -290,7 +290,7 @@ namespace Boscis
                 Round("PalmTrunk", p + Vector3.up * 1.1f, 0.2f, 2.2f, "Bark").GetComponent<Renderer>().enabled = false;
             }
             Prop("Barrel", c + v(-16f, 0.6f, -6f), 0); Prop("Crate", c + v(-15f, 0.6f, -7f), 30); Prop("Crate", c + v(14f, 0.6f, -10f), 12);
-            RunnerSpawns.AddRange(new[] { c + v(-16f, 0.7f, -2f), c + v(0, 0.7f, -14f), c + v(15f, 0.7f, 6f), c + v(-4f, 4.5f, 6f), v(-25f, 3.1f, 6f), v(-27f, 3.1f, 12f), v(-25f, 6.3f, -8f) });
+            RunnerSpawns.AddRange(new[] { c + v(-16f, 0.7f, -2f), c + v(0, 0.7f, -14f), c + v(15f, 0.7f, 6f), c + v(-8f, 4.5f, 6f), v(-25f, 3.1f, 6f), v(-27f, 3.1f, 12f), v(-25f, 6.3f, -8f) });
             MonsterSpawns.Add(c + v(0, 0.7f, 14f));
             HillSpots.AddRange(new[] { c + v(0, 0.7f, 0), c + v(-7f, 4.5f, -5f), v(-25f, 3.1f, 4f), c + v(12f, 0.7f, -12f) });
             ItemSpots.AddRange(new[] { c + v(0, 0.7f, 6f), c + v(5f, 7.5f, 6.6f), c + v(17f, 0.7f, 8f), v(-28.6f, 3.1f, -9.6f), v(-25f, 3.1f, 19f), v(46f, 0.7f, 6f) });
@@ -348,16 +348,24 @@ namespace Boscis
 
             Box("Ground", new Vector3(-90, -0.6f, -90), new Vector3(90, 0f, 90), "Moon");
             Fence(-46, 46, -46, 46, -2, 60);
+            Vector3[] craters = { new Vector3(-32, 0, -30), new Vector3(33, 0, 32), new Vector3(-33, 0, 32) };
             var rng = new System.Random(11);
             for (int i = 0; i < 34; i++)
             {
-                float a = i / 34f * Mathf.PI * 2f, r = 48f + (i % 3) * 5f;
-                Solid("Boulder", new Vector3(Mathf.Cos(a) * r, -1f, Mathf.Sin(a) * r), rng.Next(360), 7f + (i % 4) * 2f);
+                float a = i / 34f * Mathf.PI * 2f, r = 48f + (i % 3) * 5f, big = 7f + (i % 4) * 2f;
+                var way = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                foreach (var c in craters) while ((way * r - c).magnitude < big + 6f && r < 80f) r += 1f; // not on top of a crater
+                Solid("Boulder", way * r + Vector3.down, rng.Next(360), big);
             }
-            foreach (var c in new[] { new Vector3(-32, 0, -30), new Vector3(33, 0, 32), new Vector3(-33, 0, 32) })
+            foreach (var c in craters)
             {
                 Round("CraterFloor", c + Vector3.up * 0.01f, 5.2f, 0.04f, "Concrete", false);
-                for (int i = 0; i < 12; i++) Solid("Boulder", c + Quaternion.Euler(0, i * 30f, 0) * new Vector3(0, -0.2f, 6f), i * 77, 1.5f + (i % 3) * 0.35f);
+                for (int i = 0; i < 12; i++)
+                {
+                    Vector3 out6 = Quaternion.Euler(0, i * 30f, 0) * new Vector3(0, 0, 6f);
+                    if (Vector3.Dot(out6.normalized, -c.normalized) > 0.9f) continue; // the way in, on the base's side
+                    Solid("Boulder", c + out6 + Vector3.down * 0.2f, i * 77, 1.5f + (i % 3) * 0.35f);
+                }
             }
 
             // Hub
@@ -399,7 +407,7 @@ namespace Boscis
             MonsterSpawns.Add(new Vector3(0, 0, 36));
             MonsterSpawns.Add(new Vector3(-36, 0, 0));
             HillSpots.AddRange(new[] { new Vector3(0, 0.05f, 4.5f), new Vector3(24, 0.4f, -21.8f), new Vector3(0, 0.05f, 22), new Vector3(-32, 0.03f, -30), new Vector3(0, 0, -20) });
-            ItemSpots.AddRange(new[] { new Vector3(26, 0.05f, 4), new Vector3(-26, 0.05f, 4), new Vector3(4, 0.05f, 26), new Vector3(33, 0, 32), new Vector3(-33, 0, 32), new Vector3(-20, 0, -31), new Vector3(7, 0.05f, 7) });
+            ItemSpots.AddRange(new[] { new Vector3(26, 0.05f, 4), new Vector3(-22, 0.05f, 4), new Vector3(4, 0.05f, 26), new Vector3(33, 0, 32), new Vector3(-33, 0, 32), new Vector3(-20, 0, -31), new Vector3(7, 0.05f, 7) });
         }
 
         void Room(float x, float z, float half, float h, bool n, bool e, bool s, bool w)

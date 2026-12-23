@@ -71,7 +71,9 @@ namespace Boscis
             System.Action<float, float, float, float> put = (a, b, lo, hi) =>
             {
                 if (b - a < 0.02f || hi - lo < 0.02f) return;
-                Box("Wall", alongX ? V(a, lo, at - t) : V(at - t, lo, a), alongX ? V(b, hi, at + t) : V(at + t, hi, b), mat, false);
+                // Where a wall ends level with a floor, there can be a doorway on top of it: that has to stay walkable.
+                bool sill = Mathf.Abs(hi) < 0.01f || Mathf.Abs(hi - F) < 0.01f || Mathf.Abs(hi - Down) < 0.01f;
+                Box("Wall", alongX ? V(a, lo, at - t) : V(at - t, lo, a), alongX ? V(b, hi, at + t) : V(at + t, hi, b), mat, sill);
             };
             var list = new List<Vector4>(holes);
             list.Sort((p, q) => p.x.CompareTo(q.x));
@@ -773,7 +775,7 @@ namespace Boscis
             Wall(true, 4f, x0, -W, -0.2f, 3.4f, "Concrete");
             Wall(true, z0, x0, -W, Down, 3.4f, "Concrete");
             NoNav(Box("StairRoof", V(x0 - 0.2f, 3.4f, z0 - 0.2f), V(-W, 3.7f, 4.2f), "Concrete"));
-            Wall(false, -W, S, -3f, Down, -0.2f, "Concrete", H(-11.8f, 2.4f, 2.7f));
+            Wall(false, -W, S, 4f, Down, -0.2f, "Concrete", H(-11.8f, 2.4f, 2.7f)); // all along the stairs too, or you fall in beside them
             Wall(false, -3.5f, S, -3f, Down, -0.2f, "Concrete");
             Wall(true, S, -W, -3.5f, Down, -0.2f, "Concrete");
             Wall(true, -3f, -W, -3.5f, Down, -0.2f, "Concrete");
@@ -817,6 +819,7 @@ namespace Boscis
             // Grass, with a hole where the stairs to the cellar go down.
             foreach (var g in new[] { new Vector4(-90, -34.2f, -80, 100), new Vector4(-30, 90, -80, 100), new Vector4(-34.2f, -30, -80, -14.2f), new Vector4(-34.2f, -30, 4, 100) })
                 NoNav(Box("Lawn", V(g.x, -0.42f, g.z), V(g.y, -0.21f, g.w), "Grass"));
+            Fence(-88, 88, -78, 98, -1, 60);
             Box("Path", V(-2.4f, -0.21f, -62f), V(2.4f, -0.17f, Front - 0.2f), "Sidewalk");
             Box("Street", V(-90, -0.21f, -72f), V(90, -0.18f, -62f), "Asphalt");
             for (int i = 0; i < 12; i++) Deco("StreetLine", V(-60f + i * 11f, -0.17f, -67f), V(4f, 0.01f, 0.16f), "LineWhite");

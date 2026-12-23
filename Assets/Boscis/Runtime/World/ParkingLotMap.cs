@@ -27,6 +27,7 @@ namespace Boscis
             FogStart = 12f;
             FogEnd = 70f;
 
+            Fence(-118, 118, -118, 118, -1, 60);
             Box("Ground", new Vector3(-Half, -0.3f, -Half), new Vector3(Half, 0f, Half), "Asphalt");
             Box("Grass", new Vector3(-120, -0.5f, -120), new Vector3(120, -0.31f, 120), "Grass");
 
@@ -87,8 +88,15 @@ namespace Boscis
                 LightPanel(new Vector3(gx0 + 6 + i * 8f, deck - 0.05f, (gz0 + gz1) / 2), new Vector3(1.2f, 0.05f, 0.3f), Color.white, i == 1, 12f, 1f);
 
             // Ticket booth, barrier, dumpsters, bins
-            Box("Booth", new Vector3(-6f, 0, 30f), new Vector3(-3f, 2.6f, 33f), "PaintWhite");
-            Deco("BoothWindow", new Vector3(-4.5f, 1.6f, 29.98f), new Vector3(2f, 0.9f, 0.02f), "Window");
+            Box("BoothFloor", new Vector3(-6f, 0, 30f), new Vector3(-3f, 0.04f, 33f), "PaintWhite");
+            WallX("Booth", 33f, -6f, -3f, 2.6f, "PaintWhite", new Vector3(-4.5f, 1.4f, 2.3f));
+            WallZ("Booth", -6f, 30f, 33f, 2.6f, "PaintWhite");
+            WallZ("Booth", -3f, 30f, 33f, 2.6f, "PaintWhite", new Vector3(31f, 1.3f, 2.1f));
+            WallX("Booth", 30f, -6f, -3f, 2.6f, "PaintWhite", new Vector3(-4.5f, 2f, 2.1f));
+            Box("BoothFront", new Vector3(-5.5f, 0, 29.85f), new Vector3(-3.5f, 1.1f, 30.15f), "PaintWhite", false);
+            Box("BoothSide", new Vector3(-3.15f, 0, 30.35f), new Vector3(-2.85f, 1.1f, 31.65f), "PaintWhite", false);
+            Box("BoothPane", new Vector3(-5.5f, 1.1f, 29.98f), new Vector3(-3.5f, 2.1f, 30.02f), "Glass", false);
+            Box("BoothDesk", new Vector3(-5.8f, 0.78f, 30.15f), new Vector3(-3.2f, 0.86f, 30.9f), "Desk");
             Box("BoothRoof", new Vector3(-6.3f, 2.6f, 29.7f), new Vector3(-2.7f, 2.8f, 33.3f), "Red");
             Box("Barrier", new Vector3(-3f, 1f, 31.4f), new Vector3(2f, 1.12f, 31.6f), "Red", false);
             Box("DumpsterA", new Vector3(-37f, 0, 0f), new Vector3(-35f, 1.5f, 3.5f), "Green");
@@ -123,22 +131,22 @@ namespace Boscis
             Exit = new Pose(new Vector3(-20f, 0, 28.2f), Quaternion.identity);
 
             Spawn = new Pose(new Vector3(0, 0, -36f), Quaternion.identity);
-            for (int i = 0; i < 10; i++) RunnerSpawns.Add(new Vector3(-30f + i * 6f, 0, i % 2 == 0 ? -4f : 4f));
+            for (int i = 0; i < 10; i++) RunnerSpawns.Add(new Vector3(-30f + i * 6f, 0, i % 2 == 0 ? 1.6f : 5f));
             MonsterSpawns.Add(new Vector3(20f, 0, 25f));
             MonsterSpawns.Add(new Vector3(-25f, 0, 20f));
             ItemSpots.AddRange(new[]
             {
                 new Vector3(-36f, 1.6f, 1.7f),             // on a dumpster
                 new Vector3(gx0 + 10f, deck + 0.35f, gz0 + 4f), // up on the deck
-                new Vector3(-4.5f, 1.0f, 31.5f),           // in the booth
+                new Vector3(-4.6f, 0.95f, 30.6f),          // on the desk in the booth
                 new Vector3(30f, 0.05f, 20f),              // under the garage
                 new Vector3(20f, 0.05f, -30f),
                 new Vector3(47f, 1.1f, -2.5f), new Vector3(33f, 0.1f, 4.6f),   // diner: kitchen, a booth
                 new Vector3(43f, 0.1f, -47f), new Vector3(46.4f, 1.0f, -38f), // gas station
-                new Vector3(-52f, 0.7f, -21f), new Vector3(-52f, 0.7f, 7f), new Vector3(-53.6f, 0.1f, 32f), // motel
+                new Vector3(-52f, 0.7f, -21f), new Vector3(-52f, 0.1f, 0.2f), new Vector3(-53.6f, 0.1f, 32f), // motel
             });
             RunnerSpawns.AddRange(new[] { new Vector3(36f, 0, 0), new Vector3(26f, 0, -34f), new Vector3(-43f, 0, -10f), new Vector3(-43f, 0, 20f), new Vector3(44f, 0, 40f) });
-            HillSpots.AddRange(new[] { new Vector3(24f, 0, -34f), new Vector3(36f, 0, 1f) });
+            HillSpots.AddRange(new[] { new Vector3(24f, 0, -27.6f), new Vector3(36f, 0, 1f) });
             MonsterSpawns.Add(new Vector3(48f, 0, -20f));
         }
 
