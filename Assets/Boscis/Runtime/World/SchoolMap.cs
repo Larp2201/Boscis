@@ -414,14 +414,8 @@ namespace Boscis
 
         void DeskAt(Vector3 at, float yaw)
         {
-            var d = Prop("SchoolDesk", at, yaw, false);
+            var d = Prop("SchoolDesk", at, yaw);
             Small(d);
-            foreach (var b in new[] { new[] { V(0, 0.715f, 0), V(1.2f, 0.09f, 0.62f) }, new[] { V(0, 0.45f, -0.74f), V(0.42f, 0.06f, 0.42f) }, new[] { V(0, 0.77f, -0.98f), V(0.42f, 0.26f, 0.05f) } })
-            {
-                var c = d.AddComponent<BoxCollider>();
-                c.center = b[0];
-                c.size = b[1];
-            }
             NoNav(d);
         }
 
@@ -519,14 +513,8 @@ namespace Boscis
                 {
                     float x = -21.4f + i * 6.1f, z = 8f + k * 4.7f;
                     bool over = i == 1 && k == 1; // this one's been thrown over
-                    var t = Prop("LunchTable", over ? V(x, 0.42f, z) : V(x, 0, z), over ? 25f : 90f + (i * 3 + k) % 3 * 4f - 4f, false);
+                    var t = Prop("LunchTable", over ? V(x, 0.42f, z) : V(x, 0, z), over ? 25f : 90f + (i * 3 + k) % 3 * 4f - 4f);
                     if (over) t.transform.localRotation = Quaternion.Euler(0, 25f, 97f);
-                    foreach (var b in new[] { new[] { V(0, 0.7f, 0), V(2.6f, 0.09f, 0.76f) }, new[] { V(0, 0.43f, 0.72f), V(2.6f, 0.07f, 0.3f) }, new[] { V(0, 0.43f, -0.72f), V(2.6f, 0.07f, 0.3f) } })
-                    {
-                        var c = t.AddComponent<BoxCollider>();
-                        c.center = b[0];
-                        c.size = b[1];
-                    }
                     NoNav(t);
                     if (!over) Small(Deco("Tray", V(x + 0.05f, 0.75f, z + 0.5f), V(0.42f, 0.025f, 0.3f), i % 2 == 0 ? "Orange" : "Blue", 80f));
                 }

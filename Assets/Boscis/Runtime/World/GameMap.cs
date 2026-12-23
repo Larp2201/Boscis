@@ -52,7 +52,7 @@ namespace Boscis
 
         protected Transform Geo;
         public Transform Dynamic { get; private set; }   // things that move or get interacted with (not static-batched)
-        NavMeshSurface _surface;
+        Walkable _walk;
         /// <summary>Turns the lights down, makes them flicker, brings them back.</summary>
         public MapLights Lights { get; private set; }
 
@@ -66,11 +66,8 @@ namespace Boscis
             Dynamic.SetParent(transform, false);
             BuildGeometry();
             Settle();
-            _surface = gameObject.AddComponent<NavMeshSurface>();
-            _surface.collectObjects = CollectObjects.Children;
-            _surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-            _surface.layerMask = Layers.WorldMask;
-            _surface.BuildNavMesh();
+            _walk = new Walkable(transform);
+            Join();
             Stills.Merge(Geo, Lights.Painted());
             AfterBuild();
         }
@@ -85,12 +82,26 @@ namespace Boscis
             foreach (var list in new[] { RunnerSpawns, MonsterSpawns, HillSpots })
                 for (int i = 0; i < list.Count; i++)
                     if (Physics.Raycast(list[i] + Vector3.up * 1.2f, Vector3.down, out hit, 4f, Layers.WorldMask)) list[i] = hit.point + Vector3.up * 0.02f;
-            foreach (var list in new[] { RunnerSpawns, MonsterSpawns })
+            foreach (var list in new[] { RunnerSpawns, MonsterSpawns, HillSpots })
                 for (int i = 0; i < list.Count; i++)
                 {
                     Vector3 p = list[i];
                     for (int k = 0; k < 24 && Physics.CheckCapsule(list[i] + Vector3.up * 0.45f, list[i] + Vector3.up * 1.2f, 0.32f, Layers.WorldMask); k++)
                         list[i] = p + Quaternion.Euler(0, k * 45f, 0) * Vector3.forward * (0.6f + k / 8 * 0.6f);
+                }
+        }
+
+        /// <summary>Everybody has to be able to get to everybody: a place that isn't joined up with where you start isn't used.</summary>
+        void Join()
+        {
+            var lists = new[] { RunnerSpawns, MonsterSpawns, HillSpots };
+            var names = new[] { "runner", "monster", "hill" };
+            for (int k = 0; k < lists.Length; k++)
+                for (int i = lists[k].Count - 1; i >= 0; i--)
+                {
+                    if (Walkable.Joined(Spawn.position, lists[k][i])) continue;
+                    Debug.LogWarning("[Boscis] CUTOFF " + Id + " " + names[k] + " spot " + lists[k][i].ToString("F1") + " can't be walked to from the start");
+                    if (lists[k].Count > 1) lists[k].RemoveAt(i);
                 }
         }
 
@@ -157,7 +168,11 @@ namespace Boscis
         public float Brightness => Ambient.grayscale;
         Material _sky;
 
-        void OnDestroy() { if (_sky != null) Destroy(_sky); }
+        void OnDestroy()
+        {
+            if (_sky != null) Destroy(_sky);
+            if (_walk != null) _walk.Remove();
+        }
 
         // ------------------------------------------------------------ building helpers
 
@@ -182,18 +197,12 @@ namespace Boscis
             return go;
         }
 
-        /// <summary>A model scaled up, with colliders that follow its shape (rocks, trees).</summary>
+        /// <summary>A model scaled up (rocks, trees).</summary>
         protected GameObject Solid(string model, Vector3 pos, float yaw, float scale, bool walkable = false)
         {
-            var h = Prop(model, pos, yaw, false);
+            var h = Prop(model, pos, yaw);
             h.transform.localScale = Vector3.one * scale;
-            foreach (var mf in h.GetComponentsInChildren<MeshFilter>())
-            {
-                if (mf.name.StartsWith("Leaf") || mf.name.StartsWith("Jungle")) continue;
-                var c = mf.gameObject.AddComponent<MeshCollider>();
-                c.sharedMesh = mf.sharedMesh;
-                if (!walkable) NoNav(mf.gameObject);
-            }
+            if (!walkable) NoNav(h);
             return h;
         }
 
@@ -260,7 +269,7 @@ namespace Boscis
             return go;
         }
 
-        /// <summary>A model from Resources/Models placed in the map, with a box collider around it.</summary>
+        /// <summary>A model from Resources/Models placed in the map. What you can touch is the model itself (but not its leaves).</summary>
         protected GameObject Prop(string model, Vector3 pos, float yaw, bool collider = true, Transform parent = null, string recolor = null, Color? color = null)
         {
             var holder = new GameObject(model);
@@ -273,19 +282,8 @@ namespace Boscis
             if (m == null) return holder;
             if (collider)
             {
-                // As big as the model is in its own directions, however it's turned.
-                Vector3 lo = Vector3.one * 1e6f, hi = Vector3.one * -1e6f;
-                foreach (var f in holder.GetComponentsInChildren<MeshFilter>())
-                    for (int i = 0; i < 8; i++)
-                    {
-                        var mb = f.sharedMesh.bounds;
-                        Vector3 c = holder.transform.InverseTransformPoint(f.transform.TransformPoint(mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1))));
-                        lo = Vector3.Min(lo, c);
-                        hi = Vector3.Max(hi, c);
-                    }
-                var box = holder.AddComponent<BoxCollider>();
-                box.center = (lo + hi) * 0.5f;
-                box.size = hi - lo;
+                var shell = Shapes.Shell(model, holder.transform);
+                if (shell != null) holder.AddComponent<MeshCollider>().sharedMesh = shell;
             }
             return holder;
         }
@@ -326,6 +324,7 @@ namespace Boscis
         protected static void NoNav(GameObject go)
         {
             // Still blocks bots, but they never walk on top of it (wall tops, ceilings, roofs).
+            if (go.GetComponent<NavMeshModifier>() != null) return;
             var mod = go.AddComponent<NavMeshModifier>();
             mod.overrideArea = true;
             mod.area = 1; // built-in "Not Walkable"

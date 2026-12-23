@@ -279,9 +279,8 @@ namespace Boscis
             rock._model = m.transform;
             float s = ore == "Crystal" ? 1.25f : ore == "Gold" ? 1.1f : 1f;
             go.transform.localScale = Vector3.one * s;
-            var col = go.AddComponent<SphereCollider>();
-            col.center = Vector3.up * 0.4f;
-            col.radius = 0.6f;
+            var shell = Shapes.Shell("OreRock", go.transform);
+            if (shell != null) go.AddComponent<MeshCollider>().sharedMesh = shell; else go.AddComponent<SphereCollider>().radius = 0.5f;
             go.layer = Layers.World;
             return rock;
         }
@@ -383,16 +382,13 @@ namespace Boscis
             var m = Make.Model("MineCart", go.transform);
             if (m == null) Make.Box(go.transform, "Tub", new Vector3(0, 0.55f, 0), new Vector3(0.9f, 0.6f, 1.3f), "Metal");
             // Solid sides and a floor; what lands inside counts as loaded.
-            var centers = new[] { new Vector3(0, 0.3f, 0), new Vector3(0.45f, 0.6f, 0), new Vector3(-0.45f, 0.6f, 0), new Vector3(0, 0.6f, 0.65f), new Vector3(0, 0.6f, -0.65f) };
-            var sizes = new[] { new Vector3(0.9f, 0.1f, 1.3f), new Vector3(0.05f, 0.6f, 1.3f), new Vector3(0.05f, 0.6f, 1.3f), new Vector3(0.9f, 0.6f, 0.05f), new Vector3(0.9f, 0.6f, 0.05f) };
-            for (int i = 0; i < 5; i++)
-            {
-                var w = go.AddComponent<BoxCollider>();
-                w.center = centers[i];
-                w.size = sizes[i];
-            }
+            var floor = go.AddComponent<BoxCollider>();
+            floor.center = new Vector3(0, 0.3f, 0);
+            floor.size = new Vector3(0.6f, 0.06f, 1.1f);
             var body = go.AddComponent<Rigidbody>();
             body.isKinematic = true;
+            var tub = Shapes.Shell("MineCart", go.transform);
+            if (tub != null) go.AddComponent<MeshCollider>().sharedMesh = tub;
             go.layer = Layers.World;
             cart._label = Make.Text(go.transform, "", new Vector3(0, 1.45f, 0), 0.16f, new Color(1f, 0.85f, 0.3f));
             cart._label.gameObject.AddComponent<FaceCamera>();

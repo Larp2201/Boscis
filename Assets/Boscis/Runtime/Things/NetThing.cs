@@ -24,6 +24,8 @@ namespace Boscis
         public ushort Variant { get; private set; }
         public Mood Anim;
         public float Speed;
+        /// <summary>A monkey: what it does with its hands while it isn't going anywhere.</summary>
+        public Gesture Act;
         public bool Puppet { get; private set; }
         public MonkeyAvatar Avatar;
         public MonsterVisual Look;
@@ -42,7 +44,7 @@ namespace Boscis
         float _nextSend;
         Vector3 _sentPos, _goPos;
         Quaternion _goRot = Quaternion.identity;
-        float _phase;
+        Acting _acting;
         GameObject _gun;
         int _gunId = -1;
 
@@ -104,7 +106,7 @@ namespace Boscis
 
         public ThingState State() => new ThingState
         {
-            Id = Id, Kind = Kind, Variant = Variant, Anim = (byte)Anim, Speed = (byte)Mathf.Clamp(Speed * 20f, 0, 255),
+            Id = Id, Kind = Kind, Variant = Variant, Anim = (byte)Anim, Speed = (byte)Mathf.Clamp(Speed * 20f, 0, 255), More = (byte)Act,
             Pos = Num.N(transform.position), Rot = Num.N(transform.rotation),
         };
 
@@ -129,6 +131,7 @@ namespace Boscis
             t._goRot = Num.U(s.Rot);
             t.Anim = (Mood)s.Anim;
             t.Speed = s.Speed / 20f;
+            t.Act = (Gesture)s.More;
             if ((t.transform.position - t._goPos).sqrMagnitude > 9f) t.transform.SetPositionAndRotation(t._goPos, t._goRot);
         }
 
@@ -186,6 +189,7 @@ namespace Boscis
             if (Look != null)
             {
                 Look.SetAwake((Anim & Mood.Asleep) == 0);
+                Look.Act = Act;
                 Look.Animate(Speed, (Anim & Mood.Angry) != 0);
             }
             if (Avatar != null) Animate();
@@ -194,10 +198,10 @@ namespace Boscis
         void Animate()
         {
             if ((Anim & Mood.Limp) != 0) { Floppy(); return; }
-            _phase += Time.deltaTime * (1.2f + Speed * 2.4f);
             bool armed = (Anim & Mood.Armed) != 0 && Avatar.Has(BodyPart.RightHand);
             ShowGun(armed ? ((int)(Anim & (Mood.Weapon1 | Mood.Weapon2 | Mood.Weapon4)) >> 4) : 0);
-            MonsterVisual.PoseWalker(Avatar, transform, _phase, Speed, (Anim & Mood.Angry) != 0, armed);
+            if (_acting == null) _acting = new Acting(Id);
+            _acting.Animate(Avatar, transform, Speed, (Anim & Mood.Angry) != 0, armed, Act);
         }
 
         /// <summary>A limp monkey: the whole thing is one floppy body, arms dangling.</summary>
@@ -582,6 +586,7 @@ namespace Boscis
             string key = Controls.Phone ? "GRAB: " : "F: ";
             if (hit.collider.GetComponentInParent<Car>() != null) return _hint = key + "get in";
             if (hit.collider.GetComponentInParent<PickRack>() != null) return _hint = key + "take the pickaxe";
+            if (hit.collider.GetComponentInParent<RouletteTable>() != null) return _hint = key + "pick up the gun";
             if (OreSack.Mine != null && hit.collider.GetComponentInParent<OreChunk>() != null) return _hint = key + "in the bag";
             if (_rig.Tools.Current != ToolKind.Hands) return _hint;
             if (hit.collider.GetComponentInParent<Grabbable>() != null) return _hint = key + "pick up";
@@ -635,6 +640,8 @@ namespace Boscis
                 if (g != null && g.HeldBy == null && d < best) { local = g; thing = null; best = d; }
                 if (car == null) car = Hits[i].GetComponentInParent<Car>();
                 if (rack == null) rack = Hits[i].GetComponentInParent<PickRack>();
+                var table = Hits[i].GetComponentInParent<RouletteTable>();
+                if (table != null && table.Take(Left)) return;
             }
             // A floppy monkey: the first hand picks it up, but take it by the head, nose, hand or belly and you can still tear that off.
             if (thing != null) { Hold(thing); return; }

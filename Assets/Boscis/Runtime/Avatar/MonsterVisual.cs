@@ -15,6 +15,9 @@ namespace Boscis
         readonly Dictionary<Transform, Quaternion> _rest = new Dictionary<Transform, Quaternion>();
         readonly List<Transform> _bugs = new List<Transform>();
         MonkeyAvatar _monkey;
+        Acting _acting;
+        /// <summary>The Mimic pretends to be one of you: what its hands are up to.</summary>
+        public Gesture Act;
         FogBody _fog;
         /// <summary>The Mimic's monkey.</summary>
         public MonkeyAvatar Monkey => _monkey;
@@ -40,6 +43,7 @@ namespace Boscis
                 case MonsterKind.Mimic:
                     // Looks exactly like a player... until it's close.
                     _monkey = MonkeyAvatar.Create(transform, false, Layers.Actor);
+                    _acting = new Acting(seed);
                     var rng = new System.Random(seed + 5);
                     string[] hats = { "", "HatParty", "HatBeanie", "HatCowboy" };
                     _monkey.SetLook(Color.HSVToRGB((float)rng.NextDouble(), 0.6f, 0.75f), hats[rng.Next(hats.Length)], "", false);
@@ -178,7 +182,7 @@ namespace Boscis
             switch (Kind)
             {
                 case MonsterKind.Mimic:
-                    PoseWalker(_monkey, transform, _phase, speed, chasing);
+                    _acting.Animate(_monkey, transform, speed, chasing, false, chasing ? Gesture.None : Act);
                     _monkey.ShowMaw(chasing);
                     return;
                 case MonsterKind.Umbra: _fog.Animate(speed, chasing); return;
@@ -242,43 +246,6 @@ namespace Boscis
         {
             Quaternion space = Quaternion.Inverse(joint.parent.rotation) * _model.rotation;
             return space * Quaternion.Euler(euler) * Quaternion.Inverse(space) * _rest[joint];
-        }
-
-        /// <summary>A monkey running along on its knuckles (bots and the Mimic). <paramref name="feet"/> is on the floor, facing forward.</summary>
-        public static void PoseWalker(MonkeyAvatar m, Transform feet, float phase, float speed, bool reach, bool holding = false, Vector3? aim = null)
-        {
-            float amp = Mathf.Clamp01(speed / 3f);
-            float bounce = Mathf.Abs(Mathf.Sin(phase));
-            Vector3 head = feet.TransformPoint(new Vector3(Mathf.Sin(phase) * 0.03f * amp, 0.72f + bounce * 0.16f * amp + Mathf.Sin(phase * 0.6f) * 0.012f, 0.03f * amp));
-            var look = feet.rotation;
-            var hands = new Vector3[2];
-            var rots = new Quaternion[2];
-            for (int i = 0; i < 2; i++)
-            {
-                float s = i == 0 ? -1f : 1f;
-                float p = phase + (i == 0 ? 0f : Mathf.PI);
-                // Idle: knuckles on the floor either side. Running: each hand plants, pulls back, swings forward.
-                float swing = Mathf.Sin(p) * 0.34f * amp, lift = Mathf.Max(0f, Mathf.Cos(p)) * 0.22f * amp;
-                Vector3 local = new Vector3(s * 0.27f, 0.05f + lift, 0.16f + swing);
-                Quaternion rot = Quaternion.Euler(0, s * -8f, 0);
-                if (reach) { local = new Vector3(s * 0.16f, 0.62f + Mathf.Sin(phase * 2f + i) * 0.05f, 0.5f); rot = Quaternion.Euler(-12f, 0, 0); }
-                hands[i] = feet.TransformPoint(local);
-                rots[i] = feet.rotation * rot;
-            }
-            if (holding)
-            {
-                Vector3 to = aim.HasValue ? (aim.Value - head).normalized : feet.forward;
-                look = Quaternion.LookRotation(to);
-                hands[1] = head + look * new Vector3(0.17f, -0.16f, 0.36f);
-                rots[1] = Fist.HandFor(look, false);
-            }
-            if (m.Arms == 0)
-            {
-                // Nothing left to walk on: down on its belly, wriggling.
-                head = feet.TransformPoint(new Vector3(Mathf.Sin(phase * 1.7f) * 0.05f, 0.5f + Mathf.Abs(Mathf.Sin(phase * 2.3f)) * 0.05f, 0.18f));
-                look = feet.rotation * Quaternion.Euler(28f + Mathf.Sin(phase * 2.1f) * 16f, Mathf.Sin(phase * 1.3f) * 22f, Mathf.Sin(phase * 1.9f) * 12f);
-            }
-            m.Pose(head, look, hands[0], rots[0], hands[1], rots[1], !reach && amp < 0.05f, holding ? Curl.OnGun(0f) : (Curl)(!reach && amp < 0.05f));
         }
     }
 

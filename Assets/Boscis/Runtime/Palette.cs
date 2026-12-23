@@ -191,6 +191,12 @@ namespace Boscis
             { "Marrow", new Entry("#7E2422", smooth: 0.6f) },
             { "Nerve", new Entry("#E9C9A6", smooth: 0.75f) },
             { "Vein", new Entry("#5A1230", smooth: 0.85f) },
+            { "Fat", new Entry("#E2C07C", smooth: 0.55f) },
+            { "Guts", new Entry("#CF8D86", smooth: 0.8f) },
+            { "Organ", new Entry("#5E1A1C", smooth: 0.8f) },
+            { "Skin", new Entry("#A87A66", smooth: 0.3f) }, // painted over with whatever its owner is covered in
+            { "Pulp", new Entry("#9DB56A", smooth: 0.7f) },
+            { "Sap", new Entry("#B7C43A", smooth: 0.9f) },
 
             // Iron Boscis and the liquid tank
             { "SuitRed", new Entry("#B0141B", smooth: 0.85f) },

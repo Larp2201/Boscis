@@ -12,7 +12,10 @@ namespace Boscis
             var g = Game.Instance;
             switch (a.Kind)
             {
-                case ActKind.Shot: Shot((WeaponId)a.A, p, q); break;
+                case ActKind.Shot:
+                    Shot((WeaponId)a.A, p, q);
+                    if (a.B == g.MyId && g.Player.Tools.Loan != WeaponId.None) g.Player.Tools.Kicks();
+                    break;
                 case ActKind.Sound: Sfx.Play(Sfx.ByIndex(a.A), p, 0.9f); break;
                 case ActKind.Explosion: Gore.Boom(p, Mathf.Clamp(a.F, 0.5f, 6f)); Shake(p, a.F * 3f); break;
                 case ActKind.Fx:

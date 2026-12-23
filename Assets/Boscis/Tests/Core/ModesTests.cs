@@ -89,18 +89,6 @@ namespace Boscis.Core.Tests
                 for (int p = 1; p <= 10; p++) Assert.That(Waves.For(w, p).Count, Is.InRange(1, 12));
         }
 
-        [Test] public void ACannonAlwaysGoesOffWithinSixPulls()
-        {
-            for (int s = 0; s < 50; s++)
-            {
-                var c = new RouletteChamber(new Random(s));
-                int n = 1;
-                while (!c.Pull()) n++;
-                Assert.LessOrEqual(n, 6);
-                Assert.AreEqual(6, c.Left, "reloaded");
-            }
-        }
-
         [Test] public void InfectionEndsWhenEveryoneTurnsOrTimeRunsOut()
         {
             var r = new InfectionRound(new[] { 0, 1, 2 }, 1, 10f);
@@ -161,13 +149,14 @@ namespace Boscis.Core.Tests
     {
         [Test] public void ThingsRoundTripAndFitInAPacket()
         {
-            var list = Enumerable.Range(0, 50).Select(i => new ThingState { Id = (ushort)(1000 + i), Kind = 2, Variant = 3, Anim = 1, Speed = 60, Pos = new Vector3(i, 1, 2), Rot = Quaternion.Identity }).ToList();
+            var list = Enumerable.Range(0, 50).Select(i => new ThingState { Id = (ushort)(1000 + i), Kind = 2, Variant = 3, Anim = 1, Speed = 60, More = 7, Pos = new Vector3(i, 1, 2), Rot = Quaternion.Identity }).ToList();
             var bytes = NetProtocol.EncodeThings(5, list, 10, NetProtocol.ThingsPerPacket);
             Assert.Less(bytes.Length, 1100);
             byte world; List<ThingState> back;
             Assert.IsTrue(NetProtocol.TryDecodeThings(bytes, out world, out back));
             Assert.AreEqual(5, world);
             Assert.AreEqual(1010, back[0].Id);
+            Assert.AreEqual(7, back[0].More);
             Assert.AreEqual(10f, back[0].Pos.X);
         }
 

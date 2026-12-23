@@ -54,7 +54,8 @@ namespace Boscis
             {
                 var m = Make.Model(model, go.transform);
                 if (m != null) m.transform.localScale *= scale;
-                AddBox(go);
+                // What you touch is what you see. A fern is all leaves: your hand goes into it before it feels anything.
+                if (!Shapes.Fit(go, model, item == SpawnItem.Fern ? 0.6f : scale)) AddBox(go);
             }
             else if (item == SpawnItem.Plank)
             {

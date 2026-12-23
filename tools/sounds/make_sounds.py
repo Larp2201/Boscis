@@ -27,7 +27,7 @@ def find(name):
              'bang': '25-cc0-bang-firework-sfx', 'sci': '50-cc0-sci-fi-sfx', 'ui': 'interface-sounds', 'sw': '51-ui-sound-effects-buttons-switches-and-clicks', 'loop': '30-cc0-sfx-loops',
              'jing': '85-short-music-jingles', 'door': 'door-open-door-close-set', 'dark': 'dark-ambiences', 'dung': 'loopable-dungeon-ambience', 'wind1': 'wind1', 'steps': 'different-steps-on-wood-stone-leaves-gravel-and-mud',
              'moan': 'ghost-monster-voice-moaning-growling', 'gb': 'ghost-breath', 'gh': 'ghost', 'hb': 'heartbeat-sounds', 'hb1': 'heartbeat-single-sound', 'scr': 'horror-scream1',
-             'steam': 'steam-release-sounds', 'far': 'muffled-distant-explosion', 'syn': 'synthesized-explosion'}
+             'steam': 'steam-release-sounds', 'far': 'muffled-distant-explosion', 'syn': 'synthesized-explosion', 'cas': '54-casino-sound-effects-cards-dice-chips'}
     base = os.path.join(SRC, 'fire') if pack == 'fire' else os.path.join(SRC, 'oga', roots[pack])
     hits = [p for p in glob.glob(glob.escape(base) + '/**/*', recursive=True) if os.path.isfile(p) and not os.path.basename(p).startswith('._')
             and os.path.basename(p).split('.')[0].replace('sfx100v2_', '').replace('bfh1_', '').replace('qubodup-', '').lower() == f.lower()]
@@ -156,6 +156,10 @@ SOUNDS = {
     'boom': [[L('v1/explosion', len=1.8), L('syn/synthetic_explosion_1', gain=0.8, len=2.2), L('crash/rock_falling_01', gain=0.2, late=0.4)],
              [L('bang/cannon_05', rate=0.6), L('far/NenadSimic%20-%20Muffled%20Distant%20Explosion', len=2.4), L('crash/falling_04', gain=0.25, late=0.35)],
              [L('sci/explosion_01', len=2.0), L('bang/bang_03', rate=0.6), L('crash/rock_falling_03', gain=0.25, late=0.3)]],
+    # the roulette gun: hammer back, cylinder spun, over the felt to the next one
+    'cock': [[L('rpg/lock_01', len=0.25), L('sw/switch22', len=0.12, gain=0.7, late=0.09)], [L('rpg/lock_03', len=0.25), L('sw/switch22', len=0.12, gain=0.7, late=0.11)]],
+    'whirr': [[L('cas/chip-lay-%d' % n, len=0.05, rate=1.35, gain=1 - 0.045 * k, late=0.028 * k + 0.0019 * k * k) for k in range(17)] for n in (1, 2)],
+    'slide': [[L('cas/card-slide-%d' % i, rate=0.42, gain=1), L('cas/chips-collide-%d' % j, len=0.2, gain=0.25, rate=0.7, late=0.45)] for i, j in ((1, 1), (4, 2), (6, 3))],
     'empty': [[L('rpg/lock_02'), L('1988', gain=0.7, late=0.05)], [L('sw/switch22', len=0.15)]],
     'laser': one('1758', '1759', 'sci/retro_laser_01', loud=0.15),
     'slam': [[L('c2/stomp_01', rate=0.7), L('bang/cannon_02', gain=0.6, rate=0.7), L('crash/rock_falling_0%d' % r, gain=0.35, late=0.12)] for r in (1, 3)],

@@ -8,7 +8,7 @@ namespace Boscis
 {
     /// <summary>
     /// What you see of a round, on every machine: the timer and goal in the corner, who's what (costumes, colours), the water,
-    /// the hill, the chess squares, the roulette buttons. It only looks at <see cref="RoundInfo"/>, never at the rules.
+    /// the hill, the chess squares, the gun on the roulette table. It only looks at <see cref="RoundInfo"/>, never at the rules.
     /// </summary>
     public class ModeView : MonoBehaviour
     {
@@ -21,7 +21,8 @@ namespace Boscis
         bool _lit;
         Transform _water, _hill, _beam;
         Renderer _red;
-        WorldBoard _picker, _roulette;
+        WorldBoard _picker;
+        RouletteTable _table;
         readonly List<Transform> _marks = new List<Transform>();
         readonly StringBuilder _sb = new StringBuilder();
 
@@ -31,6 +32,7 @@ namespace Boscis
             v._world = w;
             v._mode = w.Mode < 0 ? (GameMode?)null : (GameMode)w.Mode;
             v._hazard = v.G.Map.WaterFrom;
+            if (v._mode == GameMode.RussianRoulette) v._table = RouletteTable.Create(v.transform);
             return v;
         }
 
@@ -52,6 +54,7 @@ namespace Boscis
                     : (Color?)null);
             }
             if (_mode == GameMode.Blackout && r.Phase == RoundPhase.Over && r.Extra == 1 && !_lit) { _lit = true; G.Map.Lights.Flicker(0.6f); G.Map.Lights.Set(1f, 1f, false, false); Sfx.Play(Sfx.Power, G.Player.HeadPosition); }
+            if (_table != null) _table.Hear(r);
             Marks();
             if (turn) _text = 0f;
         }
@@ -91,7 +94,6 @@ namespace Boscis
             }
             Water(dt);
             Hill();
-            Roulette();
             ChessPicker();
             _text -= dt;
             if (_text <= 0f) { _text = 0.25f; Say(); }
@@ -225,29 +227,6 @@ namespace Boscis
             b.transform.localScale = Vector3.one * k;
             foreach (var c in b.GetComponentsInChildren<Collider>()) if (!c.isTrigger) c.enabled = false; // never in the way
             return b;
-        }
-
-        // ---------------------------------------------------------------- roulette
-
-        void Roulette()
-        {
-            if (_mode != GameMode.RussianRoulette) return;
-            var map = G.Map as SaloonMap;
-            if (map != null && map.Cannon != null && _info.Extra >= 0 && _info.Phase == RoundPhase.Playing)
-            {
-                Vector3 d = Num.U(_info.Spot) - map.Cannon.position;
-                d.y = 0;
-                if (d.sqrMagnitude > 0.1f) map.Cannon.rotation = Quaternion.RotateTowards(map.Cannon.rotation, Quaternion.LookRotation(d), 220f * Time.deltaTime);
-                if (map.Drum != null) map.Drum.localRotation = Quaternion.RotateTowards(map.Drum.localRotation, Quaternion.Euler(0, 0, (RouletteChamber.Size - _info.Hazard) * 60f), 300f * Time.deltaTime);
-            }
-            var me = Me;
-            bool mine = me.HasValue && _info.Phase == RoundPhase.Playing && _info.Extra == me.Value.Id && (me.Value.Flags & ActorFlags.Dead) == 0;
-            if (!mine) { if (_roulette != null) { Destroy(_roulette.gameObject); _roulette = null; } return; }
-            if (_roulette != null) return;
-            _roulette = Close($"1 IN {Mathf.Max(1, (int)_info.Hazard)}", new Vector2(2.2f, 1.1f));
-            bool pass = me.Value.Score > 0;
-            _roulette.AddButton("PULL", new Vector2(-0.52f, -0.12f), new Vector2(0.92f, 0.5f), () => G.Do(new NetAct { Kind = ActKind.RoulettePull })).SetStyle("ButtonRed");
-            _roulette.AddButton(pass ? "PASS (1 left)" : "NO PASS LEFT", new Vector2(0.52f, -0.12f), new Vector2(0.92f, 0.5f), () => G.Do(new NetAct { Kind = ActKind.RoulettePass })).SetStyle(pass ? "Button" : "ButtonOff");
         }
     }
 

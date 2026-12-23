@@ -45,6 +45,7 @@ namespace Boscis.Core
         public ushort Variant;        // which prop, monster or look; for ripped parts: which part and its colour
         public byte Anim;
         public byte Speed;            // metres per second * 20
+        public byte More;             // a bot: what it's doing with its hands (the game's Gesture)
         public Vector3 Pos;
         public Quaternion Rot;
     }
@@ -61,7 +62,7 @@ namespace Boscis.Core
     }
 
     [Flags]
-    public enum ActorFlags : byte { None = 0, Dead = 1, Infected = 2, Monster = 4, Seeker = 8, Frozen = 16, Bot = 32, NoNose = 64, Turn = 128 }
+    public enum ActorFlags : byte { None = 0, Dead = 1, Infected = 2, Monster = 4, Seeker = 8, Frozen = 16, Bot = 32, Aimed = 64, Turn = 128 }
 
     /// <summary>One line of the scoreboard; also tells everyone how to draw that monkey.</summary>
     public struct ActorInfo
@@ -83,7 +84,7 @@ namespace Boscis.Core
         public float Time;
         public string Goal = "";
         public float Hazard;          // water height etc.
-        public Vector3 Spot;          // hill / exit / roulette target
+        public Vector3 Spot;          // hill / exit / the stool of whoever has the gun
         public int Extra;
         public byte Rules;            // the lobby: what's switched on right now
         public byte Stage;            // the lobby: 0 waiting, 1 voting for a map, 2 for a mode
@@ -110,7 +111,7 @@ namespace Boscis.Core
     {
         None,
         // requests to the host
-        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RoulettePass, Disguise, Perk, MinedNear, ThrowPart, Explode, Stow, Unstow, Sit, Steer, Rule, Laser, Slam, Noise,
+        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RouletteAim, Disguise, Perk, MinedNear, ThrowPart, Explode, Stow, Unstow, Sit, Steer, Rule, Laser, Slam, Noise,
         // orders to one player
         Teleport = 60, Freeze, Hud, Weapon, Die, Revive, Push, Buzz, Reward, QuestTick, Stowed, Seat,
         // shown to everybody
@@ -124,7 +125,7 @@ namespace Boscis.Core
         /// <summary>Things per packet, so an unreliable packet never needs splitting.</summary>
         public const int ThingsPerPacket = 34;
         /// <summary>Goes up whenever the messages change, so old and new versions don't mix.</summary>
-        public const byte Version = 5;
+        public const byte Version = 6;
 
         delegate void Writer(BinaryWriter w);
         static byte[] Pack(byte type, Writer f)
@@ -186,7 +187,7 @@ namespace Boscis.Core
             for (int i = start; i < start + count; i++)
             {
                 var t = list[i];
-                w.Write(t.Id); w.Write(t.Kind); w.Write(t.Variant); w.Write(t.Anim); w.Write(t.Speed);
+                w.Write(t.Id); w.Write(t.Kind); w.Write(t.Variant); w.Write(t.Anim); w.Write(t.Speed); w.Write(t.More);
                 Write(w, t.Pos); WriteRot(w, t.Rot);
             }
         });
@@ -202,7 +203,7 @@ namespace Boscis.Core
                 for (int i = 0; i < n; i++)
                     l.Add(new ThingState
                     {
-                        Id = r.ReadUInt16(), Kind = r.ReadByte(), Variant = r.ReadUInt16(), Anim = r.ReadByte(), Speed = r.ReadByte(),
+                        Id = r.ReadUInt16(), Kind = r.ReadByte(), Variant = r.ReadUInt16(), Anim = r.ReadByte(), Speed = r.ReadByte(), More = r.ReadByte(),
                         Pos = Read(r), Rot = ReadRot(r),
                     });
                 return l;

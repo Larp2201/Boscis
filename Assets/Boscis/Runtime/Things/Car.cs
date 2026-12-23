@@ -45,9 +45,20 @@ namespace Boscis
         public static void Dress(GameObject go)
         {
             Make.Model("Buggy", go.transform);
-            var body = go.AddComponent<BoxCollider>();
-            body.center = new Vector3(0, 0.68f, 0);
-            body.size = new Vector3(1.5f, 0.48f, 4.1f);
+            Shapes.Fit(go, "Buggy");
+            foreach (var h in Hubs)
+            {
+                // Hands feel the tyres; the ground doesn't, the springs keep them off it.
+                var t = new GameObject("Tyre");
+                t.transform.SetParent(go.transform, false);
+                t.transform.localPosition = h;
+                t.transform.localRotation = Quaternion.Euler(0, 0, 90f);
+                t.transform.localScale = new Vector3(Radius * 2f, 0.14f, Radius * 2f);
+                var round = t.AddComponent<MeshCollider>();
+                round.convex = true;
+                round.sharedMesh = MeshGen.Primitive(PrimitiveType.Cylinder);
+                round.excludeLayers = Layers.WorldMask;
+            }
             // The seats and the cage: you can point at them to get in, but nobody bumps into them.
             var door = new GameObject("Door");
             door.transform.SetParent(go.transform, false);
@@ -84,6 +95,10 @@ namespace Boscis
                 rb.centerOfMass = new Vector3(0, 0.3f, 0);
                 rb.angularDamping = 0.6f;
                 rb.maxAngularVelocity = 6f;
+                // It weighs what a plain block that size would, wherever its bars and seats are.
+                rb.automaticInertiaTensor = false;
+                rb.inertiaTensor = new Vector3(170f, 190f, 24.8f);
+                rb.inertiaTensorRotation = Quaternion.identity;
             }
             if (Thing != null)
             {
@@ -126,11 +141,27 @@ namespace Boscis
                 side = -side;
                 Vector3 from = Eye(seat), to = transform.TransformPoint(off);
                 RaycastHit hit;
-                if (Physics.Linecast(from, to, Layers.WorldMask, QueryTriggerInteraction.Ignore) || Physics.CheckSphere(to, 0.25f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) continue;
-                if (Physics.Raycast(to, Vector3.down, out hit, 4f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) return hit.point;
+                if (Meets(from, to - from, (to - from).magnitude, out hit) || Physics.CheckSphere(to, 0.2f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) continue;
+                if (Meets(to, Vector3.down, 4f, out hit)) return hit.point;
                 return to;
             }
             return transform.TransformPoint(new Vector3(0, 1.7f, 0));
+        }
+
+        static readonly RaycastHit[] Seen = new RaycastHit[24];
+        /// <summary>The first solid thing that way that isn't this car.</summary>
+        bool Meets(Vector3 from, Vector3 dir, float range, out RaycastHit hit)
+        {
+            hit = default(RaycastHit);
+            int n = Physics.RaycastNonAlloc(from, dir, Seen, range, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            bool any = false;
+            for (int i = 0; i < n; i++)
+            {
+                if (any && Seen[i].distance >= hit.distance || Seen[i].collider.transform.IsChildOf(transform)) continue;
+                hit = Seen[i];
+                any = true;
+            }
+            return any;
         }
 
         public void Ask(Vector3 at) => Game.Instance.Do(new NetAct { Kind = ActKind.Sit, A = Thing.Id, P = Num.N(at) });
@@ -207,7 +238,7 @@ namespace Boscis
             {
                 Vector3 from = transform.TransformPoint(new Vector3(Hubs[i].x, Top, Hubs[i].z));
                 RaycastHit hit;
-                if (!Physics.Raycast(from, -transform.up, out hit, Travel, Layers.WorldMask, QueryTriggerInteraction.Ignore) || hit.rigidbody == rb) continue;
+                if (!Meets(from, -transform.up, Travel, out hit)) continue;
                 ground++;
                 Vector3 v = rb.GetPointVelocity(hit.point);
                 float push = Mathf.Max(0f, (Travel - hit.distance) * Spring - Vector3.Dot(v, transform.up) * Damping);
@@ -280,7 +311,7 @@ namespace Boscis
             {
                 RaycastHit hit;
                 float down = Travel;
-                if (Physics.Raycast(transform.TransformPoint(new Vector3(Hubs[i].x, Top, Hubs[i].z)), -transform.up, out hit, Travel, Layers.WorldMask, QueryTriggerInteraction.Ignore)) down = hit.distance;
+                if (Meets(transform.TransformPoint(new Vector3(Hubs[i].x, Top, Hubs[i].z)), -transform.up, Travel, out hit)) down = hit.distance;
                 _low[i] = Mathf.Lerp(_low[i], Mathf.Clamp(Top - down, -0.12f, 0.16f), 0.4f);
                 var rot = transform.rotation * Quaternion.AngleAxis(i < 2 ? turn : 0f, Vector3.up) * Quaternion.AngleAxis(_roll, Vector3.right);
                 Vector3 at = transform.TransformPoint(Hubs[i] + Vector3.up * _low[i]);

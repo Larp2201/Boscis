@@ -47,6 +47,9 @@ namespace Boscis
         public Actor Prey;
         /// <summary>Shoot at this one.</summary>
         public Actor Foe;
+        /// <summary>What it does with its hands while it isn't going anywhere, and what it looks at.</summary>
+        public Gesture Act;
+        public Vector3? Watch;
         public bool Limp => _ragdoll != null;
         public float Aim = 0.55f; // chance a shot hits at medium range
 
@@ -94,7 +97,14 @@ namespace Boscis
         void Update()
         {
             Thing.Anim = _ragdoll != null ? NetThing.Mood.Limp : Weapon != WeaponId.None ? Thing.WithWeapon(Weapon) : NetThing.Mood.None;
+            Thing.Act = _ragdoll != null ? Gesture.None : Act;
             if (_ragdoll != null) { Thing.Speed = 0; return; }
+            if (Watch.HasValue && !Hopping && Thing.Speed < 0.3f)
+            {
+                Vector3 to = Watch.Value - transform.position;
+                to.y = 0;
+                if (to.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), 1f - Mathf.Exp(-5f * Time.deltaTime));
+            }
             _panic -= Time.deltaTime;
             _repath -= Time.deltaTime;
             _shoot -= Time.deltaTime;

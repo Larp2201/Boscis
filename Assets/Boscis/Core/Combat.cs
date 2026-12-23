@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 
 namespace Boscis.Core
 {
@@ -129,22 +130,103 @@ namespace Boscis.Core
         }
     }
 
-    /// <summary>Six chambers, one banana bomb.</summary>
-    public sealed class RouletteChamber
+    /// <summary>
+    /// Russian Roulette. One revolver, six chambers, one bullet, everybody round a table. On your turn you point it at your own head or
+    /// at somebody else. A blank on yourself and you go again; shoot at somebody else and your turn is over, whatever happens.
+    /// </summary>
+    public sealed class RouletteGame
     {
-        public const int Size = 6;
+        public const int Chambers = 6;
         readonly Random _rng;
-        int _loaded, _at;
-        public int Left => Size - _at;
-        public RouletteChamber(Random rng) { _rng = rng; Spin(); }
-        public void Spin() { _loaded = _rng.Next(Size); _at = 0; }
-        /// <summary>Fires the next chamber. True = BANG (and the cannon is reloaded).</summary>
-        public bool Pull()
+        readonly List<int> _seats;
+        int _at, _bullet, _fired;
+
+        public RouletteGame(Random rng, IEnumerable<int> seats)
         {
-            bool bang = _at == _loaded;
-            _at++;
-            if (bang) Spin();
+            _rng = rng;
+            _seats = new List<int>(seats);
+            Load();
+        }
+
+        void Load() { _bullet = _rng.Next(Chambers); _fired = 0; }
+
+        /// <summary>Everybody who's still sitting, in the order they play.</summary>
+        public IReadOnlyList<int> Alive => _seats;
+        /// <summary>Whose turn it is (-1 = nobody's left).</summary>
+        public int Turn => _seats.Count == 0 ? -1 : _seats[_at];
+        /// <summary>Chambers that haven't been tried yet. One of them has the bullet.</summary>
+        public int Left => Chambers - _fired;
+        /// <summary>How many blanks in a row they've had on themselves this turn.</summary>
+        public int Streak { get; private set; }
+        public int Winner => _seats.Count == 1 ? _seats[0] : -1;
+
+        /// <summary>Whoever's turn it is pulls the trigger at this one. True = BANG: they're out, and the gun is loaded and spun again.</summary>
+        public bool Shoot(int target)
+        {
+            if (!_seats.Contains(target)) return false;
+            bool self = target == Turn, bang = _fired++ == _bullet;
+            if (bang) { Load(); Remove(target, self); }
+            if (self && !bang) { Streak++; return false; }
+            Streak = 0;
+            if (!self) Next();
             return bang;
+        }
+
+        /// <summary>Somebody walked out.</summary>
+        public void Leave(int who)
+        {
+            if (!_seats.Contains(who)) return;
+            if (who == Turn) Streak = 0;
+            Remove(who, who == Turn);
+        }
+
+        void Remove(int who, bool turn)
+        {
+            int i = _seats.IndexOf(who);
+            _seats.RemoveAt(i);
+            if (!turn && i < _at) _at--;
+            if (_seats.Count > 0) _at %= _seats.Count; // on your own turn, the next one slides into your place
+        }
+
+        void Next() { if (_seats.Count > 0) _at = (_at + 1) % _seats.Count; }
+
+        /// <summary>Who a bot points it at: itself while the odds are good, somebody else when they aren't.</summary>
+        public static int BotPicks(Random rng, int me, IReadOnlyList<int> alive, int left)
+        {
+            double brave = left >= 6 ? 0.78 : left == 5 ? 0.66 : left == 4 ? 0.5 : left == 3 ? 0.32 : left == 2 ? 0.14 : 0;
+            if (alive.Count < 2 || rng.NextDouble() < brave) return me;
+            int i = rng.Next(alive.Count - 1);
+            foreach (int id in alive) if (id != me && i-- == 0) return id;
+            return me;
+        }
+
+        /// <summary>
+        /// Who the gun points at: yourself (against your head, under your chin, at your chest), somebody at the table, or nobody (-1).
+        /// <paramref name="head"/> is the middle of your own head, <paramref name="heads"/> are the others'.
+        /// </summary>
+        public static int AimedAt(Vector3 muzzle, Vector3 dir, Vector3 head, int me, IReadOnlyList<int> ids, IReadOnlyList<Vector3> heads)
+        {
+            if (dir.LengthSquared() < 1e-6f) return -1;
+            dir = Vector3.Normalize(dir);
+            if ((muzzle - head).Length() < 0.12f) return me; // pressed right into it
+            for (float down = 0f; down < 0.55f; down += 0.09f)
+            {
+                Vector3 to = head - Vector3.UnitY * down - muzzle;
+                float along = Vector3.Dot(to, dir);
+                if (along > 0f && along < 1f && (to - dir * along).Length() < 0.15f) return me;
+            }
+            // Generous: from your stool the others sit eighteen degrees apart (ten stools), and nobody has to be a marksman here.
+            int best = -1;
+            double most = Math.Cos(17 * Math.PI / 180);
+            for (int i = 0; i < ids.Count; i++)
+                for (int part = 0; part < 2; part++)
+                {
+                    double near = Vector3.Dot(Vector3.Normalize(heads[i] - Vector3.UnitY * (part * 0.35f) - muzzle), dir);
+                    if (ids[i] == me || near <= most) continue;
+                    most = near;
+                    best = ids[i];
+                }
+            return best;
         }
     }
 

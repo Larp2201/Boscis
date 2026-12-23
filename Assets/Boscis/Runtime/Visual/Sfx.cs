@@ -48,6 +48,10 @@ namespace Boscis
         public static AudioClip BigShot => Get("bigshot", 0.7f, t => (Noise() * Mathf.Exp(-t * 16f) + Low(0.12f) * 2.2f * Mathf.Exp(-t * 5f) + Sweep(t, 200f, 35f, 0.7f) * Mathf.Exp(-t * 8f)) * 0.8f);
         public static AudioClip Pew => Get("pew", 0.16f, t => Sweep(t, 1300f, 240f, 0.16f) * Env(t, 0.16f) * 0.5f);
         public static AudioClip Boom => Get("boom", 1.6f, t => Noise() * Mathf.Exp(-t * 9f) * 0.6f + Low(0.07f) * 3f * Mathf.Exp(-t * 2.8f) + Sweep(t, 110f, 25f, 1.6f) * Mathf.Exp(-t * 3.5f) * 0.6f);
+        /// <summary>A revolver's hammer being pulled back; its cylinder being spun; a gun sliding over a table.</summary>
+        public static AudioClip Cock => Get("cock", 0.18f, t => (Noise() * 0.6f + Mathf.Sin(t * 1500f * 6.283f) * 0.4f) * (Mathf.Exp(-t * 90f) + (t > 0.09f ? Mathf.Exp(-(t - 0.09f) * 70f) : 0f)));
+        public static AudioClip Whirr => Get("whirr", 0.8f, t => (Noise() * 0.5f + Mathf.Sin(t * 1900f * 6.283f) * 0.3f) * Mathf.Exp(-Mathf.Repeat(t * (1f - t * 0.4f), 0.045f) * 160f) * (1f - t / 0.8f));
+        public static AudioClip Slide => Get("slide", 0.6f, t => Low(0.3f) * 0.9f * Mathf.Sin(Mathf.Clamp01(t / 0.6f) * 3.1416f));
         public static AudioClip ClickEmpty => Get("empty", 0.12f, t => (Mathf.Sin(t * 700f * 6.283f) * 0.5f + Noise() * 0.5f) * Env(t, 0.03f + 0.09f * (t > 0.05f ? 1f : 0f)));
         public static AudioClip Laser => Get("laser", 0.3f, t => (Mathf.Sin(6.283f * (820f * t - 500f * t * t) + Mathf.Sin(t * 260f) * 2.2f) * 0.35f + Noise() * 0.06f) * Env(t, 0.3f));
         public static AudioClip Slam => Get("slam", 0.9f, t => Low(0.09f) * 2.8f * Mathf.Exp(-t * 5f) + Sweep(t, 90f, 30f, 0.9f) * Mathf.Exp(-t * 6f) * 0.7f + Noise() * 0.4f * Mathf.Exp(-t * 40f));
@@ -84,6 +88,7 @@ namespace Boscis
                 case 6: return Boom; case 7: return Splash; case 8: return Power; case 9: return Bell; case 10: return ClickEmpty; case 11: return Squeak;
                 case 12: return Scream; case 13: return Win; case 14: return Lose; case 16: return Laser; case 17: return Slam; case 18: return Echo;
                 case 19: return Bang; case 20: return Whisper; case 21: return Rip; case 22: return Pick; case 23: return RockBreak; case 24: return Torch; case 25: return Laugh;
+                case 26: return Cock; case 27: return Whirr;
                 default: return Step;
             }
         }

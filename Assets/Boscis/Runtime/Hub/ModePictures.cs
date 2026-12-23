@@ -212,9 +212,10 @@ namespace Boscis
                     _back = new Color(0.25f, 0.13f, 0.07f);
                     Make.Shape(PrimitiveType.Cylinder, _set, "Table", new Vector3(0, -0.08f, 0), new Vector3(3f, 0.08f, 3f), "Wood");
                     Make.Shape(PrimitiveType.Cylinder, _set, "Felt", new Vector3(0, 0.005f, 0), new Vector3(2.7f, 0.01f, 2.7f), "Green");
-                    Model("RouletteCannon", new Vector3(0, 0, 0.1f), 205f, 0.95f);
-                    Model("Banana", new Vector3(0.7f, 0, -0.6f), 30f, 0.22f);
-                    eye = new Vector3(0, 1.3f, -2.7f); look = new Vector3(0, 0.4f, 0);
+                    foreach (int s in new[] { -1, 0, 1 }) Monkey(new Vector3(s * 1.05f, -0.1f, 1.45f - Mathf.Abs(s) * 0.4f), 180f + s * 32f, s < 0 ? Red : s > 0 ? Blue : Brown);
+                    var six = Make.Model("Revolver", _set);
+                    if (six != null) { six.transform.localPosition = new Vector3(0.35f, 0.12f, -0.75f); six.transform.localRotation = Quaternion.LookRotation(new Vector3(-0.75f, 0, 0.6f), new Vector3(-0.6f, 0, -0.75f)) * six.transform.localRotation; six.transform.localScale *= 3.6f; }
+                    eye = new Vector3(0, 1.35f, -2.5f); look = new Vector3(0, 0.3f, 0);
                     break;
                 case GameMode.HideAndSeek:
                     _back = new Color(0.17f, 0.25f, 0.2f);

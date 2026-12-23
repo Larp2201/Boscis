@@ -16,11 +16,15 @@ namespace Boscis
     public class ToolBelt : MonoBehaviour
     {
         public readonly Inventory Slots = new Inventory();
+        /// <summary>A gun the game puts in your hand for a moment, outside your slots (Russian Roulette). Its trigger only does this.</summary>
+        public WeaponId Loan { get; private set; }
+        public System.Action Trigger;
         /// <summary>What's in your hand now.</summary>
         public ToolKind Current
         {
             get
             {
+                if (Loan != WeaponId.None) return ToolKind.Weapon;
                 if (_rig.Using(Ability.BananaGun)) return ToolKind.Weapon;
                 if (_rig.Using(Ability.IronBoscis) || _rig.Using(Ability.Jet)) return ToolKind.Hands; // put away until you land
                 switch (Slots.Held.Kind)
@@ -34,7 +38,10 @@ namespace Boscis
         }
         public WeaponId Gun => Slots.Held.Kind == PocketKind.Gun ? (WeaponId)Slots.Held.Variant : WeaponId.None;
         /// <summary>The gun you're really shooting: the Banana Gun ability swaps it for a while.</summary>
-        public WeaponId Shooting => _rig.Using(Ability.BananaGun) ? WeaponId.BananaGun : Gun;
+        public WeaponId Shooting => Loan != WeaponId.None ? Loan : _rig.Using(Ability.BananaGun) ? WeaponId.BananaGun : Gun;
+        /// <summary>Where the barrel of the gun in your hand ends, and which way it points.</summary>
+        public Vector3 MuzzlePoint => _model != null ? _model.transform.TransformPoint(Muzzle(Shooting)) : _rig.AimRay.origin;
+        public Vector3 Barrel => _model != null ? _model.transform.forward : _rig.AimRay.direction;
         public bool HasPickaxe => Slots.Find(new Pocket(PocketKind.Pickaxe)) >= 0;
         public bool SpawnGunAllowed { get; private set; }
         public bool MenuOpen => _spawner.MenuOpen;
@@ -75,6 +82,7 @@ namespace Boscis
         public void NewWorld(int slots, bool spawnGun, bool pickaxe)
         {
             _spawner.CloseMenu();
+            Loan = WeaponId.None;
             Slots.Reset(slots);
             _left = _byGrip = false;
             SpawnGunAllowed = spawnGun;
@@ -97,6 +105,25 @@ namespace Boscis
             if (i >= 0 && !also) Draw(i, false, false);
             Changed();
         }
+
+        /// <summary>Puts a gun in this hand that isn't yours to keep. None: takes it back.</summary>
+        public void Lend(WeaponId w, bool left)
+        {
+            if (w == Loan) return;
+            Loan = w;
+            if (w != WeaponId.None)
+            {
+                _left = left;
+                (left && _rig.InVR ? _rig.LeftGrab : _rig.RightGrab).Drop();
+                XRInputs.Buzz(Node, 0.6f, 0.07f);
+            }
+            Changed();
+        }
+
+        public void TurnDrum(float degrees) { if (_model != null) RouletteTable.TurnDrum(_model.transform, degrees); }
+
+        /// <summary>The gun in your hand went off.</summary>
+        public void Kicks() { Kick = 1f; XRInputs.Buzz(Node, 1f, 0.15f); }
 
         /// <summary>Off the rack at the mine.</summary>
         public void TakePickaxe(bool left)
@@ -234,7 +261,7 @@ namespace Boscis
         /// <summary>This hand let go. True = what it held is on its way into a slot.</summary>
         public bool GripReleased(bool left, Grabber hand)
         {
-            if (HandBusy(left ? XRNode.LeftHand : XRNode.RightHand)) { if (_byGrip) Holster(); return false; }
+            if (HandBusy(left ? XRNode.LeftHand : XRNode.RightHand)) { if (Loan != WeaponId.None) Lend(WeaponId.None, false); else if (_byGrip) Holster(); return false; }
             if (hand.HeldThing == null) return false;
             int slot = _pockets.Near(hand.transform.position);
             return slot >= 0 && Stow(hand, slot);
@@ -319,10 +346,10 @@ namespace Boscis
 
             if (vr)
             {
-                if (_cycle.Pressed(XRInputs.Secondary(XRNode.RightHand)) && !_rig.Driving) Next();
+                if (_cycle.Pressed(XRInputs.Secondary(XRNode.RightHand)) && !_rig.Driving && Loan == WeaponId.None) Next();
                 if (_menu.Pressed(XRInputs.Secondary(XRNode.LeftHand)) && SpawnGunAllowed) { DrawSpawnGun(); _spawner.ToggleMenu(); }
             }
-            else
+            else if (Loan == WeaponId.None)
             {
                 if (Controls.Number > 0) Number(Controls.Number - 1);
                 if (Controls.NextTool) Next();
@@ -337,7 +364,7 @@ namespace Boscis
             if (!vr && use && _rig.RightGrab.Holding) return; // that click throws what you hold
             // VR: point at a button and pull the trigger, or poke it.
             if (vr) Dot();
-            if (use && PressButton(_rig.AimRay, vr ? 7f : 4.5f)) return;
+            if (use && (Loan == WeaponId.None || WristMenu.IsOpen) && PressButton(_rig.AimRay, vr ? 7f : 4.5f)) return;
             if (_rig.Using(Ability.IronBoscis) || _rig.Using(Ability.Jet)) { _spawner.Hologram(false); return; } // that trigger fires the laser
             _spawner.Hologram(Current == ToolKind.SpawnGun);
 
@@ -355,7 +382,8 @@ namespace Boscis
                     if (use) _spawner.Fire(_rig.AimRay);
                     break;
                 case ToolKind.Weapon:
-                    Shoot(use, held);
+                    if (Loan == WeaponId.None) Shoot(use, held);
+                    else if (use && Trigger != null) Trigger();
                     break;
             }
             if (vr && Current != ToolKind.Hands) { if (Left) PunchVR(false, _punchR); else PunchVR(true, _punchL); }
@@ -403,10 +431,11 @@ namespace Boscis
         public static bool Trace(Vector3 from, Vector3 dir, float range, out RaycastHit hit)
         {
             int me = Game.Instance.MyId;
-            for (int i = 0; i < 4; i++)
+            var car = Game.Instance.Player != null ? Game.Instance.Player.Car : null; // the bars round your own seat
+            for (int i = 0; i < 10; i++)
             {
                 if (!Physics.Raycast(from, dir, out hit, range, Layers.AllButPlayer, QueryTriggerInteraction.Collide)) return false;
-                bool skip = TargetOf(hit.collider) == me && me >= 0 || hit.collider.isTrigger && TargetOf(hit.collider) < 0;
+                bool skip = TargetOf(hit.collider) == me && me >= 0 || hit.collider.isTrigger && TargetOf(hit.collider) < 0 || car != null && hit.collider.transform.IsChildOf(car.transform);
                 if (!skip) return true;
                 from = hit.point + dir * 0.02f;
                 range -= hit.distance;
@@ -456,6 +485,8 @@ namespace Boscis
             if (cart != null) { if (Time.time - _rig.RightGrab.LastDrop > 0.25f) cart.Push(); return; }
             var rack = hit.collider.GetComponentInParent<PickRack>();
             if (rack != null) { rack.Take(false); return; }
+            var table = hit.collider.GetComponentInParent<RouletteTable>();
+            if (table != null && table.Take(false)) return;
             int id = TargetOf(hit.collider);
             if (id >= 0 && id != Game.Instance.MyId && _punchWait <= 0f) Land(id, 5f, hit.point, XRNode.RightHand);
         }

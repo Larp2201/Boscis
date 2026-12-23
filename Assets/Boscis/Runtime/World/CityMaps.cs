@@ -549,13 +549,9 @@ namespace Boscis
         }
     }
 
-    /// <summary>The Banana Saloon: six stools around a table with a big gold cannon on it.</summary>
+    /// <summary>The Banana Saloon: ten stools round a card table (the gun on it is in RouletteTable), two floors, and the street outside.</summary>
     public class SaloonMap : GameMap
     {
-        /// <summary>Turns towards whoever's turn it is.</summary>
-        public Transform Cannon { get; private set; }
-        public Transform Drum { get; private set; }
-
         protected override void BuildGeometry()
         {
             Id = "saloon";
@@ -629,11 +625,12 @@ namespace Boscis
             t.transform.localScale = new Vector3(1.75f, 0.72f, 1.75f);
             Round("TableSolid", new Vector3(0, 0.27f, 0), 1.6f, 0.54f, "Wood").GetComponent<Renderer>().enabled = false;
             Round("Felt", new Vector3(0, 0.557f, 0), 1.5f, 0.02f, "Felt", false);
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < NetSession.MaxPlayers; i++)
             {
-                var q = Quaternion.Euler(0, i * 60f + 30f, 0);
-                Vector3 p = q * new Vector3(0, 0, -2.35f);
-                Round("Stool", p + Vector3.up * 0.16f, 0.42f, 0.32f, "Leather", true, true);
+                // As close to the table as a belly allows: the gun on it has to be in reach.
+                var q = Quaternion.Euler(0, (i + 0.5f) * 360f / NetSession.MaxPlayers, 0);
+                Vector3 p = q * new Vector3(0, 0, -1.98f);
+                Round("Stool", p + Vector3.up * 0.16f, 0.36f, 0.32f, "Leather", true, true);
                 Seats.Add(new Pose(p + Vector3.up * 0.33f, q));
             }
             // Wagon-wheel lamp
@@ -731,17 +728,6 @@ namespace Boscis
             Prop("Barrel", V(-5f, 0, -14f), 0); Prop("Bench", V(5f, 0, -12.6f), 0);
             Prop("Crate", V(-11f, 0, -40f), 24); Prop("Barrel", V(10.4f, 0, -26f), 0);
             Lamp(V(0, 3f, -13.6f), new Color(1f, 0.75f, 0.45f), 9f, 1.2f);
-        }
-
-        protected override void AfterBuild()
-        {
-            Cannon = new GameObject("Cannon").transform;
-            Cannon.SetParent(Dynamic, false);
-            Cannon.localPosition = new Vector3(0, 0.57f, 0);
-            var m = Make.Model("RouletteCannon", Cannon);
-            if (m == null) return;
-            m.transform.localScale *= 0.7f;
-            Drum = Make.Find(m.transform, "Gold_Drum");
         }
     }
 }

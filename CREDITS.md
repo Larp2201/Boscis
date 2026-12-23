@@ -15,4 +15,4 @@ Every sound is cut, mixed and evened out by the script; which recording goes whe
   40 CC0 water / splash / slime SFX, 50 CC0 Sci-Fi SFX, 30 CC0 SFX loops, 25 CC0 bang / firework SFX, 37 hits/punches, 5 break/crunch impacts,
   8 wet squish/slurp impacts, 2 wooden squish/splatter sequences, Zombies sound pack, Monster sound pack volume 1, Ghost, Ghost breath,
   Ghost/monster voice moaning, Horror scream, Heartbeat sounds, Door open / door close set, Different steps, Dark ambiences, Loopable dungeon ambience,
-  Wind, Muffled distant explosion, Synthesized explosion; and Interface sounds, UI sound effects and Music jingles by [Kenney](https://kenney.nl).
+  Wind, Muffled distant explosion, Synthesized explosion; and Interface sounds, UI sound effects, Casino sound effects and Music jingles by [Kenney](https://kenney.nl).

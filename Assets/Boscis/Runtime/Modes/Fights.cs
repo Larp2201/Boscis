@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -350,125 +351,203 @@ namespace Boscis
     }
 
     /// <summary>
-    /// Russian Roulette, cartoon style: a big gold cannon in the middle of the table with six chambers and one banana bomb.
-    /// On your turn: PULL, or PASS (once per game). BANG and you're launched through the roof. Last one sitting wins.
+    /// Russian Roulette: stools round one table, one revolver, one bullet in six chambers. On your turn you pick the gun up
+    /// (<see cref="RouletteTable"/>) and shoot yourself, or somebody else. A blank on yourself and you still have the gun: again, or at
+    /// somebody. After a shot at somebody else, bang or not, it's the next one's turn. Last one sitting wins. The rules: RouletteGame.
     /// </summary>
     public class RouletteMode : ModeController
     {
+        const float Patience = 25f;
         protected override int Needs => 2;
         protected override int Fill => 6;
         protected override bool JoinMidRound => false;
         protected override float Length => 900f;
-        RouletteChamber _gun;
-        readonly List<Actor> _order = new List<Actor>();
-        int _at;
-        float _left, _bot;
-        bool _busy;
+        RouletteGame _game;
+        int _target = -1, _aimed = -1;
+        bool _asking;
+        Vector3 _muzzle;
+
+        /// <summary>Hands off each other, and nobody gets shoved off their stool.</summary>
+        protected override bool CanRip(Actor by, Actor target) => false;
+        public override void Punch(Actor by, int targetId, float power) { }
 
         protected override void Setup()
         {
-            _gun = new RouletteChamber(Rng);
-            _order.AddRange(Shuffled(Actors));
-            for (int i = 0; i < _order.Count; i++)
+            var sit = Shuffled(Actors);
+            for (int i = 0; i < sit.Count; i++)
             {
-                var seat = Map.Seats[i % Map.Seats.Count];
-                var a = _order[i];
-                a.Teleport(seat.position, seat.rotation.eulerAngles.y);
-                if (a.IsBot) { ((BotActor)a).Bot.HopTo(seat.position, 0.1f); ((BotActor)a).Bot.transform.rotation = seat.rotation; }
-                else a.Freeze(true);
-                a.Score = 1; // passes left
+                var seat = Map.Seats[i * Map.Seats.Count / Mathf.Max(sit.Count, 1) % Map.Seats.Count];
+                sit[i].Teleport(seat.position, seat.rotation.eulerAngles.y);
+                var bot = sit[i] as BotActor;
+                if (bot == null) { sit[i].Freeze(true); continue; }
+                bot.Bot.HopTo(seat.position, 0.1f);
+                bot.Bot.transform.rotation = seat.rotation;
+                bot.Bot.Act = Gesture.Sit;
             }
+            _game = new RouletteGame(Rng, sit.Select(a => a.Id));
             Info.Extra = -1;
-            Info.Hazard = _gun.Left;
-            Info.Goal = "Six chambers, one banana bomb.";
-            foreach (var a in People) a.Hud("RUSSIAN ROULETTE\nPULL or PASS. You can only pass once!", 5f);
+            Info.Hazard = _game.Left;
+            Info.Goal = "One gun, one bullet. Last one sitting wins.";
         }
 
-        protected override void OnStart() { _at = -1; NextTurn(); }
+        protected override void OnStart() => StartCoroutine(Play());
 
-        void NextTurn()
+        Actor Who(int id) => Actors.Find(a => a.Id == id && a.Alive);
+        /// <summary>Only bots left? Get on with it.</summary>
+        float Slow => People.Any(a => a.Alive) ? 1f : 0.45f;
+
+        IEnumerator Play()
         {
-            _busy = false;
-            var alive = _order.Where(a => a.Alive && !a.Gone).ToList();
-            if (alive.Count <= 1)
+            yield return new WaitForSeconds(0.8f);
+            int was = -1;
+            while (Playing && _game.Alive.Count > 1)
             {
-                var w = alive.FirstOrDefault();
-                Finish(w == null ? "NOBODY'S LEFT!" : $"{w.Name} WINS! Still sitting.", a => a == w, 80, 12);
-                return;
+                int id = _game.Turn;
+                var now = Who(id);
+                if (now == null) { _game.Leave(id); continue; }
+                foreach (var a in Actors) a.Set(ActorFlags.Turn, a == now);
+                Info.Extra = id;
+                Info.Spot = Num.N(now.Body);
+                Say();
+                if (id != was) Aim(-1); // after a blank on yourself it's still at your head
+                was = id;
+                Look(now.Head, now);
+                _target = -1;
+                var bot = now as BotActor;
+                yield return StartCoroutine(bot != null ? Bot(bot.Bot) : Person(now));
+                if (!Playing) yield break;
+                if (_game.Turn != id || Who(id) == null) continue; // walked out in the middle of it
+                yield return StartCoroutine(Fire(now, Who(_target) ?? now));
             }
-            for (int i = 0; i < _order.Count; i++)
-            {
-                _at = (_at + 1) % _order.Count;
-                if (_order[_at].Alive && !_order[_at].Gone) break;
-            }
-            var now = _order[_at];
-            foreach (var a in Actors) a.Set(ActorFlags.Turn, a == now);
-            Info.Extra = now.Id;
-            Info.Hazard = _gun.Left;
-            Info.Spot = Num.N(now.Body);
-            bool watching = !alive.Any(a => !a.IsBot);
-            _left = 12f;
-            _bot = watching ? 0.7f : Random.Range(1.3f, 2.8f);
-            Info.Goal = $"{now.Name}'s turn. Chambers left: {_gun.Left}";
-            if (!now.IsBot) now.Hud($"YOUR TURN\n1 in {_gun.Left} that it goes BANG", 2.5f);
+            Aim(-1);
+            var last = _game.Alive.Count > 0 ? Who(_game.Alive[0]) : null;
+            if (Playing) Finish(last == null ? "NOBODY'S LEFT!" : $"{last.Name} WINS!", a => a == last, 80, 12);
+            var happy = last as BotActor;
+            if (happy != null) { happy.Give(WeaponId.None); happy.Bot.Act = Gesture.Cheer; }
+        }
+
+        void Say()
+        {
+            var now = Who(_game.Turn);
+            Info.Hazard = _game.Left;
+            if (now != null) Info.Goal = $"{now.Name} has the gun\n1 in {_game.Left}";
             Dirty();
         }
 
-        protected override void Tick(float dt)
+        /// <summary>Somebody new is looking down the barrel.</summary>
+        void Aim(int at)
         {
-            if (_busy) return;
-            var now = _order[_at];
-            if (now.Gone || !now.Alive) { NextTurn(); return; }
-            _left -= dt;
-            if (now.IsBot)
+            if (at == _aimed) return;
+            _aimed = at;
+            foreach (var a in Actors) a.Set(ActorFlags.Aimed, a.Id == at && a.Alive);
+            foreach (var b in Bots)
+                if (b.Thing.Id != _game.Turn) b.Act = b.Thing.Id == at ? Gesture.Scared : Gesture.Sit;
+            Dirty();
+        }
+
+        /// <summary>Every bot that's waiting turns to look.</summary>
+        void Look(Vector3 at, Actor but) { foreach (var b in Bots) if (b.Actor != but) b.Watch = at; }
+
+        IEnumerator Person(Actor a)
+        {
+            _asking = true;
+            float left = Patience;
+            int tick = 5;
+            while (Playing && !a.Gone && a.Alive && _target < 0 && left > 0f)
             {
-                _bot -= dt;
-                if (_bot > 0f) return;
-                if (now.Score > 0 && _gun.Left <= 3 && Rng.Next(_gun.Left) == 0) Pass(now); else Pull(now);
+                left -= Time.deltaTime;
+                if (left < tick) { tick--; G.Emit(new NetAct { Kind = ActKind.Sound, A = 0, P = Num.N(a.Head) }); }
+                yield return null;
             }
-            else if (_left <= 0f) { now.Hud("Too slow, pulling for you!", 1.5f); Pull(now); }
+            _asking = false;
+            if (_target >= 0 || a.Gone) yield break;
+            // It won't wait for ever.
+            _target = a.Id;
+            _muzzle = a.Head + a.HeadRot * new Vector3(0.2f, 0, 0);
+        }
+
+        IEnumerator Bot(RunnerBot b)
+        {
+            int me = b.Thing.Id;
+            float slow = Slow;
+            b.Watch = Map.Centre;
+            if (b.Weapon == WeaponId.None)
+            {
+                b.Act = Gesture.Sit;
+                yield return new WaitForSeconds(0.75f * slow);
+                b.Act = Gesture.Reach;
+                yield return new WaitForSeconds(0.4f);
+                b.Weapon = WeaponId.Revolver;
+                G.Emit(new NetAct { Kind = ActKind.Sound, A = 26, P = Num.N(b.transform.position + Vector3.up * 0.5f) });
+            }
+            b.Act = Gesture.GunDown;
+            yield return new WaitForSeconds(Random.Range(0.7f, 1.5f) * slow);
+            if (b == null) yield break;
+            int at = RouletteGame.BotPicks(Rng, me, _game.Alive, _game.Left);
+            var other = at == me ? null : Who(at);
+            if (other == null) { at = me; b.Act = Gesture.GunToHead; }
+            else { b.Act = Gesture.None; b.Watch = other.Head; }
+            yield return new WaitForSeconds(0.3f);
+            Aim(at);
+            // The fewer chambers are left, the longer it takes.
+            yield return new WaitForSeconds((Random.Range(0.7f, 1.2f) + (RouletteGame.Chambers - _game.Left) * 0.16f) * slow);
+            if (b == null) yield break;
+            _target = at;
+            var hand = b.Thing.Avatar.RightHand;
+            _muzzle = at == me ? hand.position : hand.position + b.transform.forward * 0.28f + Vector3.up * 0.06f;
+        }
+
+        IEnumerator Fire(Actor by, Actor target)
+        {
+            bool self = by == target;
+            var bot = by as BotActor;
+            Aim(target.Id);
+            Vector3 head = target.Head;
+            if (!_game.Shoot(target.Id))
+            {
+                G.Emit(new NetAct { Kind = ActKind.Sound, A = 10, P = Num.N(_muzzle) });
+                Say();
+                if (self && bot != null) bot.Bot.Act = Gesture.Cheer;
+                yield return new WaitForSeconds((self ? 0.9f : 1.2f) * Slow);
+                if (!self && bot != null) PutDown(bot);
+                yield break;
+            }
+            Vector3 way = head - _muzzle;
+            way = way.sqrMagnitude > 0.001f ? way.normalized : by.Forward;
+            G.Emit(new NetAct { Kind = ActKind.Shot, A = (int)WeaponId.Revolver, B = by.Id, P = Num.N(_muzzle), Q = Num.N(head + way * (self ? 0.3f : 0.1f)) });
+            G.Emit(new NetAct { Kind = ActKind.Ripped, A = target.Id, B = (int)BodyPart.Head });
+            target.Push(way * 2.5f + Vector3.up);
+            Kill(self ? null : by, target);
+            target.Freeze(false);
+            Aim(-1);
+            foreach (var b in Bots) if (b.Actor != by && b.Actor.Alive) b.Act = Gesture.Scared;
+            Dirty();
+            yield return new WaitForSeconds(0.9f);
+            if (bot != null) PutDown(bot);
+            yield return new WaitForSeconds(1.5f * Slow);
+            foreach (var b in Bots) if (b.Actor.Alive) b.Act = Gesture.Sit;
+        }
+
+        void PutDown(BotActor b)
+        {
+            if (b.Gone) return;
+            b.Give(WeaponId.None);
+            b.Bot.Act = b.Alive ? Gesture.Sit : Gesture.None;
         }
 
         public override void Request(Actor who, NetAct a)
         {
-            if (!Playing || _busy || who != _order[_at]) return;
-            if (a.Kind == ActKind.RoulettePull) Pull(who);
-            else if (a.Kind == ActKind.RoulettePass) { if (who.Score > 0) Pass(who); else who.Hud("You already used your pass!", 1.5f); }
-        }
-
-        void Pass(Actor a)
-        {
-            a.Score = 0;
-            G.Emit(new NetAct { Kind = ActKind.Sound, A = 0, P = Num.N(a.Body) });
-            G.Emit(new NetAct { Kind = ActKind.HudAll, S = a.Name + " passes!", F = 1.2f });
-            _busy = true;
-            StartCoroutine(Later(0.8f, NextTurn));
-        }
-
-        void Pull(Actor a)
-        {
-            _busy = true;
-            bool bang = _gun.Pull();
-            Info.Hazard = bang ? 0 : _gun.Left;
-            Dirty();
-            StartCoroutine(Later(0.7f, () =>
+            if (!Playing || _game == null || who.Id != _game.Turn) return;
+            if (a.Kind == ActKind.RouletteAim) Aim(a.A);
+            else if (a.Kind == ActKind.RoulettePull && _asking && _target < 0 && Who(a.A) != null)
             {
-                if (a.Gone || !Playing) { NextTurn(); return; }
-                if (!bang)
-                {
-                    G.Emit(new NetAct { Kind = ActKind.Sound, A = 10, P = Num.N(Map.Centre + Vector3.up) });
-                    a.Hud("click...", 1f);
-                    StartCoroutine(Later(0.9f, NextTurn));
-                    return;
-                }
-                G.Emit(new NetAct { Kind = ActKind.Explosion, P = Num.N(a.Body), F = 1.2f });
-                G.Emit(new NetAct { Kind = ActKind.HudAll, S = "BANG! Bye " + a.Name, F = 2f });
-                Kill(null, a);
-                a.Push(Vector3.up * 14f);
-                StartCoroutine(Later(2.4f, NextTurn));
-            }));
+                _target = a.A;
+                _muzzle = Num.U(a.P);
+                if ((_muzzle - who.Head).sqrMagnitude > 4f) _muzzle = who.Head + who.Forward * 0.3f;
+            }
         }
 
+        protected override void OnLeave(Actor a) { if (_game != null) _game.Leave(a.Id); }
         protected override void TimeUp() => Finish("The saloon is closing!", a => a.Alive, 30);
     }
 }

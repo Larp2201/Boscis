@@ -37,7 +37,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.PvE, "PvE Waves", "Everyone against 6 waves of monsters."),
             new ModeInfo(GameMode.ChessBattle, "Chess Battle", "Move like your piece, shoot like a maniac."),
             new ModeInfo(GameMode.DontSplash, "Don't Splash", "The water's rising. Climb or get splashed."),
-            new ModeInfo(GameMode.RussianRoulette, "Russian Roulette", "Six chambers, one banana bomb. Pull or pass?"),
+            new ModeInfo(GameMode.RussianRoulette, "Russian Roulette", "One gun, one bullet. Your head or theirs?"),
             new ModeInfo(GameMode.HideAndSeek, "Hide & Seek", "Hide, or turn into a crate. Don't move."),
             new ModeInfo(GameMode.KingOfTheHill, "King of the Hill", "Hold the glowing hill to score."),
             new ModeInfo(GameMode.Sandbox, "Sandbox", "Spawn, weld, spin, explode.", allowedInPublic: false),

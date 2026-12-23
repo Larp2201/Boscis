@@ -136,10 +136,12 @@ namespace Boscis
             go.AddComponent<MeshRenderer>().sharedMaterial = Palette.ModelMat(mat);
             if (collider)
             {
-                if (type == PrimitiveType.Sphere) go.AddComponent<SphereCollider>();
+                bool round = Mathf.Abs(scale.x - scale.y) + Mathf.Abs(scale.y - scale.z) < 0.02f;
+                if (type == PrimitiveType.Sphere && round) go.AddComponent<SphereCollider>();
+                else if (type == PrimitiveType.Sphere) { var egg = go.AddComponent<MeshCollider>(); egg.convex = true; egg.sharedMesh = Shapes.Egg(); }
                 else if (type == PrimitiveType.Cube) go.AddComponent<BoxCollider>();
                 else if (type == PrimitiveType.Capsule) go.AddComponent<CapsuleCollider>().height = 2f;
-                else { var mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = MeshGen.Primitive(type); mc.convex = true; }
+                else { var mc = go.AddComponent<MeshCollider>(); mc.convex = true; mc.sharedMesh = MeshGen.Primitive(type); }
             }
             return go;
         }
