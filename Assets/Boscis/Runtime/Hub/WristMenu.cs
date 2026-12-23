@@ -165,7 +165,6 @@ namespace Boscis
                 _menu.AddButton(info.Name + (info.Kind == mine ? "  *" : has ? "" : "  (shop)"), new Vector2(i % 2 == 0 ? -0.85f : 0.85f, 0.7f - (i / 2) * 0.31f), new Vector2(1.62f, 0.27f), () => { _picked = info.Kind.ToString(); Fill(); })
                     .SetStyle(on ? "Yellow" : info.Kind == mine ? "ButtonOn" : has ? "Button" : "ButtonOff");
             }
-            _menu.ContentLabel("Who you are in Be the Monster and Sandbox.", new Vector2(0, -1.05f), 0.066f, Soft);
             var pick = kinds.FirstOrDefault(k => k.ToString() == _picked);
             var it = Monsters.Get(pick);
             bool own = p.Has(pick);
@@ -238,7 +237,6 @@ namespace Boscis
             var p = Save.Profile;
             int from = Levels.XpFor(p.Level), to = Levels.XpFor(p.Level + 1);
             _menu.ContentLabel(p.Level >= Levels.Max ? $"LEVEL {p.Level}" : $"LEVEL {p.Level}     {p.Data.Xp - from} / {to - from} XP     {p.Data.Bananas} COINS", new Vector2(0, -0.78f), 0.09f, Gold);
-            _menu.ContentLabel("New quests every day. You can buy levels in the shop too.", new Vector2(0, -1.05f), 0.062f, Soft);
         }
 
         void StoryPage()

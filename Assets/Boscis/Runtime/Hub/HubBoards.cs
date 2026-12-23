@@ -217,7 +217,6 @@ namespace Boscis
             {
                 _doorOpen = true;
                 Sfx.Play(Sfx.Door, _doorClosed);
-                G.ShowHud("You're in the secret room now.\nDon't tell anybody", 3f);
             }
             KeypadShow();
         }
@@ -252,9 +251,7 @@ namespace Boscis
             {
                 if (!G.IsHost) { G.ShowHud("Only the host can do that", 1.5f); return; }
                 G.Do(new NetAct { Kind = ActKind.Spawn, A = (int)MonsterKind.Brute, P = Num.N(new Vector3(0, 0, 8f)) });
-                G.ShowHud("A Brute is loose in the hall!", 2f);
             }).SetStyle("ButtonRed");
-            _mods.ContentLabel("Mods stay on until you turn them off", new Vector2(0, -1.05f), 0.06f, Soft);
         }
 
         void Update()

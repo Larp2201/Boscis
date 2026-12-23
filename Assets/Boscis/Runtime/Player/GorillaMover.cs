@@ -55,18 +55,75 @@ namespace Boscis
             Snap();
         }
 
-        /// <summary>Call after teleporting so hands don't drag you back.</summary>
+        /// <summary>
+        /// Call after teleporting so hands don't drag you back. The hands reach out from your head: whatever is in between
+        /// (the floor, when your arms hang down) stops them, so they never start inside or behind something.
+        /// </summary>
         public void Snap()
         {
             if (Head == null) return;
-            _lastLeft = CurrentHand(LeftTracked);
-            _lastRight = CurrentHand(RightTracked);
             _lastHead = Head.transform.position;
             _lastPosition = transform.position;
-            _wasLeft = _wasRight = false;
+            Vector3 n;
+            _wasLeft = ReachOut(LeftTracked, LeftGone, out _lastLeft, out n);
+            if (_wasLeft) LeftNormal = n;
+            _wasRight = ReachOut(RightTracked, RightGone, out _lastRight, out n);
+            if (_wasRight) RightNormal = n;
             _history?.Clear();
             _initialised = true;
         }
+
+        bool ReachOut(Transform tracked, bool gone, out Vector3 hand, out Vector3 normal)
+        {
+            hand = CurrentHand(tracked);
+            normal = Vector3.up;
+            Vector3 head = Head.transform.position, end;
+            if (gone || !Cast(head, handRadius, hand - head, out end, true)) return false;
+            hand = end;
+            normal = _normal;
+            return true;
+        }
+
+        /// <summary>
+        /// How far up you have to go before both hands are above the floor you're on (0: they already are).
+        /// Your arms hang lower than your belly does, so right after a teleport they'd be in the ground.
+        /// </summary>
+        public float HandsBelow(float floor)
+        {
+            float low = float.MaxValue;
+            if (!LeftGone) low = Mathf.Min(low, CurrentHand(LeftTracked).y);
+            if (!RightGone) low = Mathf.Min(low, CurrentHand(RightTracked).y);
+            return low == float.MaxValue ? 0f : Mathf.Clamp(floor + handRadius + 0.03f - low, 0f, maxArmLength);
+        }
+
+        /// <summary>The floor you'd land on.</summary>
+        public bool Floor(out RaycastHit hit)
+            => Physics.SphereCast(Head.transform.position, BellyRadius * 0.7f, Vector3.down, out hit, belly + maxArmLength, _mask, QueryTriggerInteraction.Ignore) && hit.normal.y > 0.6f;
+
+        /// <summary>Up, as far as there's room over your head.</summary>
+        public void Rise(float up)
+        {
+            if (up <= 0f) return;
+            RaycastHit roof;
+            float r = Head.radius * Head.transform.lossyScale.x;
+            if (Physics.SphereCast(Head.transform.position, r * 0.95f, Vector3.up, out roof, up + 0.02f, _mask, QueryTriggerInteraction.Ignore)) up = Mathf.Max(0f, roof.distance - 0.02f);
+            transform.position += Vector3.up * up;
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>You can't push yourself around while you're frozen, but your hands still don't go into the floor: you stay up on them.</summary>
+        void HoldStill(float dt)
+        {
+            RaycastHit floor;
+            if (Head.gameObject.activeInHierarchy && LeftTracked != null && !Hanging && Floor(out floor) && floor.distance < belly + 0.7f)
+            {
+                float up = HandsBelow(floor.point.y);
+                if (up > 0.005f) { Rise(Mathf.Min(up, 2.5f * dt)); StopFalling(); }
+            }
+            Snap();
+        }
+        /// <summary>Something else decides where you are (a car, a wall you're stuck to): leave your height alone.</summary>
+        public bool Hanging { get; set; }
 
         /// <summary>Where a hand would be if nothing was in the way.</summary>
         public Vector3 CurrentHand(Transform tracked)
@@ -79,7 +136,7 @@ namespace Boscis
         void Update()
         {
             if (!_initialised || Head == null) return;
-            if (Frozen) { Snap(); return; }
+            if (Frozen) { HoldStill(Time.deltaTime); return; }
 
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
             StayAboveFloor(dt);

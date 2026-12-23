@@ -87,7 +87,6 @@ namespace Boscis
             bool top = p.Level >= Levels.Max;
             _desk.ContentLabel(top ? $"LEVEL {p.Level}: that's the top!" : $"LEVEL {p.Level}     {p.Data.Xp - from} / {to - from} XP", new Vector2(0, 0.33f), 0.1f, Color.white);
             if (!top) _desk.AddButton($"BUY LEVEL {p.Level + 1}:  {p.NextLevelPrice} COINS", new Vector2(0, -0.08f), new Vector2(2.6f, 0.36f), BuyLevel).SetStyle(p.Data.Bananas >= p.NextLevelPrice ? "Yellow" : "ButtonOff");
-            _desk.ContentLabel("Coins: dig them up in the mine.\nLevels: daily quests, or buy them here.", new Vector2(0, -0.54f), 0.068f, Gold);
         }
 
         void BuyLevel()

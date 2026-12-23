@@ -324,7 +324,6 @@ namespace Boscis
             Prop("Vending", V(9.4f, 0, -30.6f), -90, true);
             Prop("Vending", V(9.4f, 0, -29.4f), -90, true, null, "Red", new Color(0.12f, 0.35f, 0.75f));
             Sign("BOSCIS HIGH", V(0, 6.9f, S - 0.18f), 180f, 1.1f, new Color(0.75f, 0.1f, 0.08f));
-            Sign("home of the long noses", V(0, 6.1f, S - 0.18f), 180f, 0.36f, new Color(0.25f, 0.3f, 0.45f));
             foreach (int s in new[] { -1, 1 }) { Deco("Banner", V(s * 7.2f, 6.2f, S - 0.2f), V(1.5f, 3.6f, 0.04f), s < 0 ? "Banner" : "Blue"); }
             Trophy(V(9.55f, 0, -33.4f), -90f);
             Lamp(V(0, 7.2f, -33f), new Color(1f, 0.95f, 0.85f), 17f, 1.0f);
@@ -378,7 +377,6 @@ namespace Boscis
             for (int i = 0; i < 5; i++) { Poster(V(6.5f + i * 3.1f, 1.9f, -2.83f), 0f, col[(i + 2) % 6]); Poster(V(6.5f + i * 3.1f, F + 1.9f, 3.83f), 180f, col[(i + 4) % 6]); }
             Poster(V(-8f, 1.9f, -2.83f), 0f, "Black", 1.2f, 1.6f);
             Sign("MISSING", V(-8f, 2.5f, -2.80f), 0f, 0.18f, new Color(0.8f, 0.1f, 0.1f));
-            Sign("have you seen him?", V(-8f, 1.36f, -2.80f), 0f, 0.085f, Color.white);
             foreach (var c in new[] { V(0, 3.75f, -3f), V(0, F + 3.6f, N - 0.2f) }) Clock(c, 180f);
             foreach (float z in new[] { -4.2f, 5.2f }) Prop("Sink", V(-3.12f, 0, z), 90, true);
             Prop("Bench", V(-9.5f, 0, 3.4f), 180, true);
@@ -457,7 +455,6 @@ namespace Boscis
         {
             for (int i = 0; i < 2; i++) for (int k = 0; k < 3; k++) Prop("LabBench", V(20.6f + i * 5.4f, 0, -18.8f + k * 4.9f), 90, true);
             Deco("Chalkboard", V(23.5f, 1.75f, S + 0.2f), V(5f, 1.6f, 0.05f), "Chalkboard");
-            Sign("DO NOT FEED IT", V(23.5f, 1.8f, S + 0.25f), 0f, 0.36f, new Color(0.88f, 0.92f, 0.88f));
             Prop("Skeleton", V(18.2f, 0, -22.6f), 40, true);
             Prop("Bookcase", V(17.4f, 0, -7f), 90, true);
             // The periodic table, mostly.
@@ -524,7 +521,6 @@ namespace Boscis
             for (int i = 0; i < 6; i++) Small(Deco("Pan", V(-28.3f, 1.02f, 7f + i * 2.2f), V(0.8f, 0.06f, 1.5f), i % 3 == 0 ? "Flesh" : i % 3 == 1 ? "Green" : "Yellow"));
             Box("Fridge", V(-29.8f, 0, 20.4f), V(-28.4f, 2.2f, 22f), "PaintWhite");
             Deco("FridgeHandle", V(-28.35f, 1.2f, 20.7f), V(0.05f, 0.7f, 0.05f), "Metal");
-            Sign("TODAY: SOUP", V(-W + 0.2f, 7.4f, 10.2f), 90f, 0.5f, new Color(0.2f, 0.25f, 0.4f));
             Trail(V(-27f, 0, 21.2f), V(-19f, 0, 13.5f));
             for (int i = 0; i < 4; i++) Deco("LightPanel", V(-23f + i * 5.4f, Top - 0.05f, 14f), V(0.5f, 0.06f, 2.4f), "Light");
             Lamp(V(-16f, 6f, 14f), new Color(0.95f, 0.98f, 1f), 17f, 0.95f);
@@ -551,7 +547,6 @@ namespace Boscis
                 Deco("MirrorFrame", V(x, 1.6f, 4.17f), V(0.86f, 1.06f, 0.03f), "Metal");
                 Deco("MirrorGlass", V(x, 1.6f, 4.19f), V(0.78f, 0.98f, 0.03f), i == 2 ? "Black" : "Window");
             }
-            Sign("behind\nyou", V(20.6f, 1.62f, 4.23f), 0f, 0.2f, new Color(0.6f, 0.03f, 0.03f));
             Lamp(V(23.5f, 3.2f, 7.4f), new Color(0.8f, 0.95f, 1f), 9f, 0.9f);
             Tube(V(23.5f, F - 0.33f, 7.4f));
         }
@@ -651,7 +646,6 @@ namespace Boscis
                 if (i / 5 == 1) d.transform.localPosition += Vector3.up * 0.8f;
             }
             for (int i = 0; i < 4; i++) Small(BoxAt("Plank", V(29.8f, F + 1.3f + i * 0.45f, 13f), V(0.05f, 0.2f, 3f), 0, "Plank", false, false)).transform.localRotation = Quaternion.Euler(i * 9f - 14f, 0, 0);
-            Sign("don't let it in\ndon't let it in\ndon't let it in\nDON'T LET IT IN", V(23.5f, F + 2.1f, N - 0.2f), 180f, 0.44f, new Color(0.3f, 0.03f, 0.03f));
             // A bed of coats, tins, a circle of candles.
             Deco("Bed", V(27.6f, F + 0.08f, 20.6f), V(1.3f, 0.14f, 2.3f), "Olive", 8f);
             Deco("Bed", V(27.7f, F + 0.16f, 21.4f), V(0.7f, 0.12f, 0.5f), "Sail", 14f);
@@ -795,7 +789,6 @@ namespace Boscis
             Prop("Skeleton", V(-4.6f, Down, -22.8f), -35, true);
             Trail(V(-9.6f, Down, -19.8f), V(-6.6f, Down, -14f), 0.6f);
             foreach (float z in new[] { -17f, -18.4f, -19.8f }) Prop("Bookcase", V(-11.1f, Down, z - 3f), -90, true);
-            Sign("HE LIVES HERE", V(-15.5f, Down + 1.9f, -15.32f), 0f, 0.5f, new Color(0.45f, 0.03f, 0.03f));
             Lamp(V(-32f, 2.6f, 2f), new Color(1f, 0.85f, 0.6f), 8f, 0.9f);
             Lamp(V(-25f, Down + 3f, -11.5f), new Color(1f, 0.8f, 0.5f), 9f, 0.8f);
             Lamp(V(-15f, Down + 3f, -20f), new Color(1f, 0.8f, 0.5f), 8f, 0.7f);

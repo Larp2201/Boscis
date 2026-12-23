@@ -38,7 +38,7 @@ namespace Boscis
                     bool body = thing != null && thing.Kind == NetThing.Corpse;
                     if (body) thing.Missing |= (byte)(1 << (int)part);
                     if (av != null) av.LosePart(part, body ? 99999f : 25f);
-                    if (a.A == g.MyId) { g.ShowHud(part == BodyPart.Half ? "YOU GOT RIPPED IN TWO!" : part == BodyPart.Head ? "MY HEAD!!" : part == BodyPart.Nose ? "MY NOSE!!" : part == BodyPart.LeftHand || part == BodyPart.RightHand ? "MY HAND!!" : "MY ARM!!", 2f); g.Player.Buzz(1f, 0.3f); }
+                    if (a.A == g.MyId) g.Player.Buzz(1f, 0.3f);
                     break;
                 }
                 case ActKind.Finisher: FinisherStage.Play(a.A, a.B, (Ability)(int)a.F); break;

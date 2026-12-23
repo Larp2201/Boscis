@@ -117,7 +117,7 @@ namespace Boscis
             if (_kind == MonsterKind.Statue)
             {
                 bool seen = Actors.Any(a => a != _hunter && a.Alive && Sees(a, _hunter));
-                if (seen != _held) { _held = seen; _hunter.Freeze(seen); if (seen) _hunter.Hud("They can see you...", 0.7f); }
+                if (seen != _held) { _held = seen; _hunter.Freeze(seen); }
                 // The longer nobody looks, the faster it comes.
                 _unseen = seen ? 0f : _unseen + dt;
                 float pace = PaceOf(MonsterKind.Statue) * 0.62f * StatueRules.Speed(_unseen);

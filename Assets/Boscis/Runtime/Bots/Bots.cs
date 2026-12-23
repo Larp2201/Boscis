@@ -334,25 +334,15 @@ namespace Boscis
         /// <summary>Hurt enough (or twitching): now its head comes off too.</summary>
         public bool Weak => Stunned || Hp <= _info.Hp * 0.6f || !Thing.Look.Has(Limb.ArmL) && !Thing.Look.Has(Limb.ArmR);
         readonly int[] _shot = new int[10];
-        /// <summary>Blind: it only goes by what it hears (Gnash).</summary>
-        public bool Blind => Kind == MonsterKind.Gnash;
-        /// <summary>The places it walks between when nothing's going on, and the only people it cares about (nobody outside its cave).</summary>
+        /// <summary>The places it walks between when nothing's going on, and the only people it cares about (nobody outside its cave).
+        /// One with a route of its own comes looking for you every now and then: standing still in its cave isn't safe for long.</summary>
         public Vector3[] Route;
         public System.Func<Actor, bool> Cares;
         /// <summary>Lost interest for a while: it wanders off.</summary>
         public void Rest(float seconds) { _rest = seconds; Prey = null; Mind = State.Patrol; if (_agent.enabled && _agent.isOnNavMesh) _agent.ResetPath(); }
         float _rest;
-        // How much noise everyone makes: where they were a moment ago.
-        readonly Dictionary<int, Vector3> _was = new Dictionary<int, Vector3>();
-        /// <summary>How far away it hears them: standing still it has to bump into you, running it hears you across the room.</summary>
-        float Hears(Actor t)
-        {
-            Vector3 was, now = t.Body;
-            float fast = _was.TryGetValue(t.Id, out was) ? (now - was).magnitude / 0.2f : 0f;
-            _was[t.Id] = now;
-            if (!Blind) return 4.5f;
-            return fast < 0.5f ? 1.9f : fast < 2f ? 5f : fast < 4f ? 10f : 15f;
-        }
+        const float Ears = 4.5f, Comes = 18f, Smells = 45f;
+        float _prowl = Comes;
 
         /// <summary>How well it sees your head torch in the dark (Blackout).</summary>
         public bool SeesTorches;
@@ -464,12 +454,12 @@ namespace Boscis
             }
         }
 
-        /// <summary>The Ore Golem hears you mining.</summary>
+        /// <summary>Gnash and the Ore Golem hear you mining.</summary>
         public void Wake(Vector3 noise)
         {
             if (_rest > 0f) return;
-            if ((noise - transform.position).sqrMagnitude > (Blind ? 32f * 32f : 18f * 18f)) return;
-            if (_asleep || Blind && Mind == State.Patrol) { _asleep = false; Growl(); }
+            if ((noise - transform.position).sqrMagnitude > (Route != null ? 32f * 32f : 18f * 18f)) return;
+            if (_asleep || Route != null && Mind == State.Patrol) { _asleep = false; Growl(); }
             _lastSeen = noise;
             if (Mind != State.Chase) Mind = State.Search;
             _searchLeft = 12f;
@@ -595,12 +585,12 @@ namespace Boscis
             {
                 if (_rest > 0f) break;
                 if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor) || Cares != null && !Cares(t)) continue;
-                float d = (t.Body - transform.position).magnitude, ears = Hears(t);
+                float d = (t.Body - transform.position).magnitude, ears = Ears;
                 if (d < nearD) { nearD = d; near = t; }
-                if (!KnowsAll || Blind)
+                if (!KnowsAll)
                 {
-                    bool hear = d < ears * (KnowsAll ? 1.5f : 1f), lit = SeesTorches && (t.Does & Doing.Torch) != 0;
-                    float far = Blind ? 0f : !SeesTorches ? 24f : lit ? 30f : 7f;
+                    bool hear = d < ears, lit = SeesTorches && (t.Does & Doing.Torch) != 0;
+                    float far = !SeesTorches ? 24f : lit ? 30f : 7f;
                     bool see = d < far && Vector3.Dot(transform.forward, (t.Body - eye).normalized) > -0.15f && !Physics.Linecast(eye, t.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
                     if (!hear && !see) continue;
                 }
@@ -618,8 +608,15 @@ namespace Boscis
             {
                 Prey = null;
                 if (Mind == State.Chase) Mind = State.Search;
-                // Rounds don't wait for it to find you: it follows its ears, roughly your way.
-                if (Blind && KnowsAll && Mind == State.Patrol && near != null) { _lastSeen = near.Body + Random.insideUnitSphere * 5f; _searchLeft = 9f; Mind = State.Search; }
+                if (Route == null || Mind != State.Patrol || near == null || nearD > Smells) return;
+                // Somebody's in its cave. It comes and has a look, roughly your way.
+                _prowl -= 0.2f;
+                if (_prowl > 0f) return;
+                _prowl = Comes;
+                _lastSeen = near.Body + Random.insideUnitSphere * 5f;
+                _searchLeft = 16f;
+                Mind = State.Search;
+                Growl();
             }
         }
 
@@ -745,7 +742,6 @@ namespace Boscis
                 case MonsterKind.OreGolem: Trick(mode, me, aim, clear && dist > 5f && dist < 20f, 6f); break;
                 case MonsterKind.Swarm: Trick(mode, me, aim, clear && dist > 4f && dist < 14f, 10f); break;
                 case MonsterKind.Hollow: Trick(mode, me, aim, dist < 13f, 14f); break;
-                case MonsterKind.Gnash: Trick(mode, me, aim, dist < 20f, 9f); break;
                 case MonsterKind.Umbra: Trick(mode, me, aim, dist < 18f, 16f); break;
                 default: _trick = 5f; break;
             }
@@ -759,7 +755,6 @@ namespace Boscis
             Game.Instance.Emit(new NetAct { Kind = ActKind.Attach, A = from, B = victim.Id, P = Num.N(victim.Body), F = 0.9f });
             Vector3 pull = at - victim.Feet;
             victim.Push(pull.normalized * Mathf.Clamp(pull.magnitude * 1.1f, 3f, 9f) + Vector3.up * 2.5f);
-            victim.Hud("The vine's got you!", 1.2f);
         }
 
         void Touch()

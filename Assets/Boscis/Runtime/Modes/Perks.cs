@@ -82,19 +82,18 @@ namespace Boscis
 
                 case MonsterKind.Swarm:
                     Sound(11, u.Body);
-                    if (u.Actor != null) { u.Actor.Boost(2f, 3f); u.Actor.Hud("FRENZY!", 1f); } else u.Bot.Boost(1.8f, 3f);
+                    if (u.Actor != null) { u.Actor.Boost(2f, 3f); } else u.Bot.Boost(1.8f, 3f);
                     return true;
 
                 case MonsterKind.Hollow:
                     Sound(12, u.Eye);
                     G.Emit(new NetAct { Kind = ActKind.LightsOut, P = Num.N(u.Body), F = 16f, A = 5 });
-                    foreach (var a in Others(m, u, 16f)) { a.Boost(0.5f, 4f); a.Hud("You can't move your legs...\nyou don't have any!", 1.4f); }
+                    foreach (var a in Others(m, u, 16f)) { a.Boost(0.5f, 4f); }
                     return true;
 
                 case MonsterKind.Gnash:
                     Sound(18, u.Eye);
-                    if (u.Actor != null) u.Actor.Echo(4f);
-                    else foreach (var a in Others(m, u, 22f)) { u.Bot.Investigate(a.Body); break; }
+                    if (u.Actor != null) u.Actor.Echo(4f); // only for people: the one in the cave just hunts
                     return true;
 
                 case MonsterKind.Umbra:

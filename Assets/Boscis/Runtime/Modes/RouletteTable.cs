@@ -29,7 +29,7 @@ namespace Boscis
         {
             var go = new GameObject("RouletteTable");
             go.transform.SetParent(parent, false);
-            var t = go.AddComponent<RouletteTable>();
+            var t = Now = go.AddComponent<RouletteTable>();
             t._gun = new GameObject("Gun").transform;
             t._gun.SetParent(go.transform, false);
             Make.Model("Revolver", t._gun);
@@ -58,7 +58,9 @@ namespace Boscis
         /// <summary>On its side on the felt, the barrel along <paramref name="way"/>.</summary>
         static Quaternion Flat(Vector3 way) => Quaternion.LookRotation(way, Quaternion.Euler(0, -90f, 0) * way);
 
-        bool Mine => _turn >= 0 && _turn == G.MyId && !G.Player.Dead;
+        public static RouletteTable Now { get; private set; }
+        public Vector3 GunAt => _at;
+        public bool Mine => _turn >= 0 && _turn == G.MyId && !G.Player.Dead;
         bool Held => G.Player.Tools.Loan == WeaponId.Revolver;
 
         /// <summary>You reached for it. False: it isn't your turn.</summary>

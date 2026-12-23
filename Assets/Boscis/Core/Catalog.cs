@@ -177,7 +177,7 @@ namespace Boscis.Core
             new MonsterInfo(MonsterKind.Swarm, "Swarm", 4.2f, 0.9f, 60, "Flies. Can't be blocked by stairs or ledges.", "Frenzy", "You always fly. Go twice as fast for 3 seconds", 9f),
             new MonsterInfo(MonsterKind.BunBun, "Bun-Bun", 3.0f, 0f, 9999, "So cute! Nothing can go wrong.", "Hide, then hatch", "Small and harmless... until you let The Hollow out"),
             new MonsterInfo(MonsterKind.Hollow, "The Hollow", 5.0f, 1.9f, 300, "It came out of the bunny.", "Scream", "Everybody near you slows down and their lights go out", 12f),
-            new MonsterInfo(MonsterKind.Gnash, "Gnash", 4.4f, 1.3f, 280, "It has no eyes. Stand still and stay quiet.", "Echo", "You hear where everybody is, right through walls", 7f),
+            new MonsterInfo(MonsterKind.Gnash, "Gnash", 4.4f, 1.3f, 280, "It lives in the mine and it's always hungry. Don't stop running.", "Echo", "You hear where everybody is, right through walls", 7f),
             new MonsterInfo(MonsterKind.Umbra, "Umbra", 3.4f, 1.6f, 400, "Black fog full of hands. Light hardly works in it.", "Darkness", "You leave a trail of dark that never ends. Swallow the light around you", 10f),
         };
         public static MonsterInfo Get(MonsterKind k) => All.First(m => m.Kind == k);

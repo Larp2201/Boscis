@@ -53,7 +53,7 @@ namespace Boscis
         /// <summary>Seconds until each part has grown back; 0 = it's there.</summary>
         readonly float[] _gone = new float[7];
         BodySlicer _slicer;
-        GameObject _noseSpot, _headSpot, _halfSpot;
+        GameObject _noseSpot, _headSpot, _halfSpot, _hitBody;
         bool _own, _dead;
         BlobShadow _shadow;
         Vector3 _lastHead;
@@ -246,7 +246,7 @@ namespace Boscis
         public void MakeTarget(int id, bool mimic = false)
         {
             TargetId = id;
-            var body = new GameObject("HitBody") { layer = Layers.Actor };
+            var body = _hitBody = new GameObject("HitBody") { layer = Layers.Actor };
             body.transform.SetParent(Body, false);
             var cap = body.AddComponent<CapsuleCollider>();
             cap.isTrigger = true;
@@ -410,6 +410,7 @@ namespace Boscis
                 if (a.HandSpot != null) a.HandSpot.SetActive(hand);
             }
             if (_noseSpot == null) return;
+            _hitBody.SetActive(!_dead && (Monster == null || AsMonster == MonsterKind.Mimic)); // a monster has hit boxes of its own
             _noseSpot.SetActive(show && Has(BodyPart.Nose));
             _headSpot.SetActive(show && head);
             _halfSpot.SetActive(show && Has(BodyPart.Half));
@@ -441,6 +442,7 @@ namespace Boscis
                     Monster = MonsterVisual.Create(_root, monster.Value);
                     Monster.Worn = true;
                     Monster.Loud = !_own;
+                    if (TargetId >= 0) Monster.MakeTarget(TargetId, false);
                     Layers.SetRecursive(Monster.gameObject, _own ? Layers.MirrorOnly : Layers.Actor);
                 }
             }

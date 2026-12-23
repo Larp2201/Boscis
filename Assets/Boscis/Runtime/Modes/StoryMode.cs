@@ -107,7 +107,6 @@ namespace Boscis
                         _second = true;
                         Hunt(_level == 1 ? MonsterKind.Hollow : MonsterKind.Gnash, 1);
                         foreach (var m in Monsters) m.Frozen = false;
-                        foreach (var x in Actors) x.Hud("Something else woke up...", 2.5f);
                     }
                     if (!_open && _jobs.All(j => j.Got >= j.Need))
                     {

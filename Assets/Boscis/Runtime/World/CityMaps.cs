@@ -93,7 +93,7 @@ namespace Boscis
             Box("Kiosk", V(-1.8f, 0, -1.8f), V(1.8f, 1.05f, 1.8f), "Banana");
             Box("KioskTop", V(-2.1f, 2.5f, -2.1f), V(2.1f, 2.7f, 2.1f), "Banana");
             foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Box("KioskPost", V(a * 1.7f - 0.06f, 1.05f, b * 1.7f - 0.06f), V(a * 1.7f + 0.06f, 2.5f, b * 1.7f + 0.06f), "Metal", false);
-            foreach (int k in new[] { -1, 1 }) Sign("BANANA ON A STICK", V(0, 2.6f, k * 2.13f), k > 0 ? 0f : 180f, 0.3f, new Color(0.35f, 0.18f, 0.05f));
+            foreach (int k in new[] { -1, 1 })
             for (int i = 0; i < 3; i++) Prop("Vending", V(47.4f, 0, 11.4f + i * 1.15f), -90, true, null, "Red", i == 1 ? new Color(0.12f, 0.35f, 0.75f) : new Color(0.75f, 0.12f, 0.1f));
             for (int i = 0; i < 2; i++) Prop("Vending", V(-47.4f, F2, -11.4f - i * 1.15f), 90, true);
             Round("WinStand", V(-31f, 0.2f, 0), 1.0f, 0.4f, "Red");
@@ -147,7 +147,6 @@ namespace Boscis
             Box("BallPit", V(X - 13.6f, 0, Z - 4.4f), V(X - 8f, 0.7f, Z - 4.2f), "Mat", false); Box("BallPit", V(X - 13.6f, 0, Z + 2f), V(X - 8f, 0.7f, Z + 2.2f), "Mat", false); Box("BallPit", V(X - 8.2f, 0, Z - 4.2f), V(X - 8f, 0.7f, Z + 2f), "Mat", false);
             var rng = new System.Random(6);
             for (int i = 0; i < 90; i++) Small(Make.Shape(PrimitiveType.Sphere, Geo, "Ball", V(X - 13.4f + (float)rng.NextDouble() * 5.4f, 0.12f + (float)rng.NextDouble() * 0.3f, Z - 4f + (float)rng.NextDouble() * 5.8f), Vector3.one * 0.3f, pad[i % 4]));
-            Sign("NO PARENTS BEYOND THIS POINT", V(X, 7.4f, Z + 4.1f), 0f, 0.5f, new Color(1f, 0.8f, 0.3f));
             Lamp(V(-61f, 6.6f, 7f), new Color(1f, 0.86f, 0.7f), 18f, 1.3f);
             Lamp(V(-60f, 7.6f, -11f), new Color(0.7f, 0.85f, 1f), 14f, 1.2f);
         }
@@ -161,7 +160,6 @@ namespace Boscis
             Box("CinemaWall", V(X0 - 0.15f, 0, 11f), V(X0 + 0.15f, H, 19.8f), "Banner", false);
             foreach (int s in new[] { -1, 1 }) Box("CinemaLintel", V(X0 - 0.15f, 3.2f, s * 9.3f - 1.7f), V(X0 + 0.15f, H, s * 9.3f + 1.7f), "Banner", false);
             Sign("CINEMA", V(X0 - 0.2f, 6.2f, 0), 270f, 1.7f, new Color(1f, 0.45f, 0.75f));
-            Sign("tonight: IT IS BEHIND YOU", V(X0 - 0.2f, 4.7f, 0), 270f, 0.5f, new Color(1f, 0.9f, 0.6f));
             Deco("NeonLine", V(X0 - 0.2f, 5.2f, 0), V(0.05f, 0.07f, 9f), "NeonPink");
             Box("Popcorn", V(49.2f, 0, -3.5f), V(50.2f, 1.05f, 3.5f), "Red");
             Deco("Carpet", V(63f, 0.012f, 0), V(21.6f, 0.02f, 39.4f), "Banner");
@@ -318,7 +316,6 @@ namespace Boscis
             Box("Billboard", new Vector3(-5.5f, 7.4f, 25.2f), new Vector3(5.5f, 10.6f, 25.5f), "Black", false);
             Deco("BillGlow", new Vector3(0, 7.55f, 25.12f), new Vector3(10.6f, 0.1f, 0.06f), "NeonPink"); Deco("BillGlow", new Vector3(0, 10.45f, 25.12f), new Vector3(10.6f, 0.1f, 0.06f), "NeonPink");
             Sign("BOSCIS", new Vector3(0, 9.3f, 25.1f), 180f, 1.6f, new Color(1f, 0.85f, 0.3f));
-            Sign("NOW WITH MORE NOSE", new Vector3(0, 8.05f, 25.1f), 180f, 0.45f, Color.white);
 
             // Water tower on E, with crates to climb it
             Vector3 w = new Vector3(-20, 7.5f, 16);

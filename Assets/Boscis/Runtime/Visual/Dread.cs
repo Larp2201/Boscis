@@ -29,7 +29,7 @@ namespace Boscis
 
         string _goal;
         float _chase;
-        static readonly string[] Words = { "RUN", "IT SEES YOU", "BEHIND YOU", "NO WAY OUT", "DON'T LOOK BACK", "IT'S HERE", "HELP ME", "YOU'RE NEXT" };
+        static readonly string[] Words = { "RUN", "HELP" };
 
         /// <summary>Written on a wall near you, in something red. It wasn't there before.</summary>
         bool Write(Vector3 me)

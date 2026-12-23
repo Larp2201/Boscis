@@ -193,19 +193,26 @@ namespace Boscis
             if (Map != null) Player.Teleport(Map.Spawn.position, Map.Spawn.rotation.eulerAngles.y);
         }
 
-        /// <summary>Off the edge of the map: back up at the nearest start point.</summary>
+        /// <summary>Out of the map: back to where you last stood, or else to the nearest start point.</summary>
         public void Fell()
         {
-            Vector3 at = Map.Spawn.position, me = Player.HeadPosition;
-            float best = (new Vector2(at.x - me.x, at.z - me.z)).sqrMagnitude;
-            foreach (var s in Map.RunnerSpawns)
+            Vector3 at, me = Player.HeadPosition;
+            bool again = Time.time - _fell < 4f; // straight down again: not there, then
+            _fell = Time.time;
+            if (again || !Player.LastStood(out at))
             {
-                float d = (new Vector2(s.x - me.x, s.z - me.z)).sqrMagnitude;
-                if (d < best) { best = d; at = s; }
+                at = Map.Spawn.position;
+                float best = again ? float.MinValue : (new Vector2(at.x - me.x, at.z - me.z)).sqrMagnitude;
+                foreach (var s in Map.RunnerSpawns)
+                {
+                    float d = (new Vector2(s.x - me.x, s.z - me.z)).sqrMagnitude;
+                    if (d < best) { best = d; at = s; }
+                }
             }
+            Debug.Log($"[Boscis] fell out of {World.Map} at {me:F1}, back to {at:F1}");
             Player.Teleport(at + Vector3.up * 0.05f, Player.Camera.transform.eulerAngles.y);
-            if (!Player.Dead) ShowHud("Whoops! Mind the edge.", 1.5f);
         }
+        float _fell = -99f;
 
         // ------------------------------------------------------------ who's who
 
@@ -338,7 +345,7 @@ namespace Boscis
                 }
                 case ActKind.Punch: if (who.Alive) Mode.Punch(who, a.A, Mathf.Clamp(a.F, 0f, 9f), (int)a.Q.X - 1); return;
                 case ActKind.Explode: if (who.Alive) Mode.Explode(who, Num.U(a.P), Weapons.Get((WeaponId)a.A), Mathf.Clamp(a.F, 0f, 3f)); return;
-                case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && (m.Kind == MonsterKind.OreGolem || m.Blind)) m.Wake(Num.U(a.P)); return;
+                case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && (m.Kind == MonsterKind.OreGolem || m.Kind == MonsterKind.Gnash)) m.Wake(Num.U(a.P)); return;
                 case ActKind.Laser: Mode.Laser(who, a.A, Num.U(a.P)); return;
                 case ActKind.Slam: Mode.Slam(who, Num.U(a.P), a.A == 1); return;
                 default: Mode.Request(who, a); return;
@@ -523,6 +530,22 @@ namespace Boscis
             b.Actor.Avatar.Heal();
             b.Frozen = true;
         }
+        /// <summary>A monster that stands still there: "kind,x,y,z,yaw".</summary>
+        public void DevBeast(string args)
+        {
+            var f = Floats(args);
+            if (Mode != null && f.Length > 4) Mode.DevBeast((MonsterKind)(int)f[0], new Vector3(f[1], f[2], f[3]), f[4]);
+        }
+        /// <summary>Where do you take hold of that limb ("ArmL") of the nearest monster, dead or alive? Shows up in the report as "found".</summary>
+        public void DevLimb(string limb)
+        {
+            _found = null;
+            Limb l;
+            var t = NetThing.All.Values.Where(x => x != null && x.Kind == NetThing.Monster).OrderBy(x => (x.transform.position - Player.HeadPosition).sqrMagnitude).FirstOrDefault();
+            if (t == null || !Enum.TryParse(limb, out l)) return;
+            var h = t.GetComponentsInChildren<Hitbox>().Where(x => x.Limb == (int)l).Select(x => x.GetComponent<Collider>()).FirstOrDefault(c => c != null && c.enabled);
+            if (h != null) _found = h.bounds.center;
+        }
         public void DevCoins(string n) => Save.Profile.AddBananas((int)Floats(n)[0]);
         static string F(float x) => x.ToString("0.000", CultureInfo.InvariantCulture);
         static string F(Curl c) => string.Format(CultureInfo.InvariantCulture, "[{0:0.00},{1:0.00},{2:0.00}]", c.Index, c.Middle, c.Thumb);
@@ -557,7 +580,7 @@ namespace Boscis
             _found = t == null ? (Vector3?)null : t.GetComponent<Renderer>().bounds.center;
         }
         Vector3? _found;
-        string DevMonsters(Func<Vector3, string> v) => string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Monster).Select(t => "[\"" + t.Beast + "\"," + v(t.transform.position) + "," + (int)t.Anim + "]").ToArray());
+        string DevMonsters(Func<Vector3, string> v) => string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Monster).Select(t => "[\"" + t.Beast + "\"," + v(t.transform.position) + "," + (int)t.Anim + "," + t.Look.Lost + "," + (t.Limp ? 1 : 0) + "]").ToArray());
         public void DevSkip(string _) { if (Mode != null) Mode.SkipCountdown(); }
         /// <summary>Make one of the scares happen now (6 laugh, 7 writing on the wall, 8 something runs past, 9 somebody stands there).</summary>
         public void DevFright(string n) { var d = FindFirstObjectByType<Dread>(); if (d != null) d.Happen((int)Floats(n)[0], Player.HeadPosition); }
@@ -572,7 +595,7 @@ namespace Boscis
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)
                 + ",\"leftFingers\":" + v(p.LeftHandVisual.forward) + ",\"rightFingers\":" + v(p.RightHandVisual.forward) + ",\"leftBack\":" + v(p.LeftHandVisual.up) + ",\"rightBack\":" + v(p.RightHandVisual.up)
-                + ",\"aim\":" + v(p.AimRay.direction) + ",\"xp\":" + Save.Data.Xp + ",\"level\":" + Save.Profile.Level + ",\"bananas\":" + Save.Data.Bananas + ",\"holding\":" + (p.RightGrab.Holding ? "true" : "false") + ",\"chunks\":[" + string.Join(",", FindObjectsByType<OreChunk>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"arms\":" + ((p.Avatar.Has(BodyPart.LeftArm) ? 1 : 0) + (p.Avatar.Has(BodyPart.RightArm) ? 1 : 0)) + ",\"gone\":\"" + string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !p.Avatar.Has(x)).Select(x => x.ToString()).ToArray()) + "\",\"fingers\":[" + F(p.LeftCurl) + "," + F(p.RightCurl) + "],\"slots\":\"" + string.Join("|", Enumerable.Range(0, p.Tools.Slots.Count).Select(i => (i == p.Tools.Slots.Out ? "*" : "") + Pockets.Label(p.Tools.Slots[i])).ToArray()) + "\",\"driving\":" + (p.Driving ? "true" : "false") + ",\"wheel\":" + F(p.Wheel) + ",\"wheelAt\":" + (p.Car != null ? v(p.Car.WheelCentre) : "null") + ",\"carYaw\":" + (p.Car != null ? F(p.Car.Yaw) : "0") + ",\"steer\":" + (p.Car != null ? F(p.Car.Steer) : "0") + ",\"cars\":[" + string.Join(",", FindObjectsByType<Car>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"look\":" + (p.AsMonster.HasValue ? (int)p.AsMonster.Value : -1) + ",\"bag\":\"" + (OreSack.Mine != null ? OreSack.Mine.Bag.Count + "/" + OreSack.Mine.Bag.Size + "/" + OreSack.Mine.Bag.Worth : "") + "\",\"bot\":\"" + (DevNearest == null ? "" : string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !DevNearest.Actor.Avatar.Has(x)).Select(x => x.ToString()).ToArray())) + "\",\"botAt\":" + (DevNearest == null ? "null" : v(DevNearest.transform.position)) + ",\"tool\":\"" + p.Tools.Current + "\",\"gun\":\"" + p.Tools.Gun + "\",\"status\":\"" + Net.Status.Replace("\n", " ").Replace("\"", "'") + "\",\"items\":[" + string.Join(",", FindObjectsByType<StoryItem>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"exit\":" + (Map != null ? v(Map.Exit.position) : "null") + ",\"pieces\":" + Stills.Meshes + ",\"triangles\":" + Stills.Triangles + ",\"pace\":" + Pace.Level + ",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
+                + ",\"aim\":" + v(p.AimRay.direction) + ",\"xp\":" + Save.Data.Xp + ",\"level\":" + Save.Profile.Level + ",\"bananas\":" + Save.Data.Bananas + ",\"holding\":" + (p.RightGrab.Holding ? "true" : "false") + ",\"chunks\":[" + string.Join(",", FindObjectsByType<OreChunk>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"arms\":" + ((p.Avatar.Has(BodyPart.LeftArm) ? 1 : 0) + (p.Avatar.Has(BodyPart.RightArm) ? 1 : 0)) + ",\"gone\":\"" + string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !p.Avatar.Has(x)).Select(x => x.ToString()).ToArray()) + "\",\"fingers\":[" + F(p.LeftCurl) + "," + F(p.RightCurl) + "],\"slots\":\"" + string.Join("|", Enumerable.Range(0, p.Tools.Slots.Count).Select(i => (i == p.Tools.Slots.Out ? "*" : "") + Pockets.Label(p.Tools.Slots[i])).ToArray()) + "\",\"driving\":" + (p.Driving ? "true" : "false") + ",\"wheel\":" + F(p.Wheel) + ",\"wheelAt\":" + (p.Car != null ? v(p.Car.WheelCentre) : "null") + ",\"carYaw\":" + (p.Car != null ? F(p.Car.Yaw) : "0") + ",\"steer\":" + (p.Car != null ? F(p.Car.Steer) : "0") + ",\"cars\":[" + string.Join(",", FindObjectsByType<Car>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"look\":" + (p.AsMonster.HasValue ? (int)p.AsMonster.Value : -1) + ",\"bag\":\"" + (OreSack.Mine != null ? OreSack.Mine.Bag.Count + "/" + OreSack.Mine.Bag.Size + "/" + OreSack.Mine.Bag.Worth : "") + "\",\"bot\":\"" + (DevNearest == null ? "" : string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !DevNearest.Actor.Avatar.Has(x)).Select(x => x.ToString()).ToArray())) + "\",\"botAt\":" + (DevNearest == null ? "null" : v(DevNearest.transform.position)) + ",\"tool\":\"" + p.Tools.Current + "\",\"gun\":\"" + p.Tools.Gun + "\",\"status\":\"" + Net.Status.Replace("\n", " ").Replace("\"", "'") + "\",\"parts\":" + NetThing.All.Values.Count(t => t != null && t.Kind == NetThing.Part) + ",\"corpses\":" + NetThing.All.Values.Count(t => t != null && t.Kind == NetThing.Corpse) + ",\"revolver\":" + (RouletteTable.Now != null ? v(RouletteTable.Now.GunAt) : "null") + ",\"myTurn\":" + (RouletteTable.Now != null && RouletteTable.Now.Mine ? "true" : "false") + ",\"items\":[" + string.Join(",", FindObjectsByType<StoryItem>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"exit\":" + (Map != null ? v(Map.Exit.position) : "null") + ",\"pieces\":" + Stills.Meshes + ",\"triangles\":" + Stills.Triangles + ",\"pace\":" + Pace.Level + ",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
         }
 
         void OnApplicationPause(bool paused) { if (paused) Save.Flush(); }

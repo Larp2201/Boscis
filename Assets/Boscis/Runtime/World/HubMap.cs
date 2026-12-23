@@ -174,7 +174,6 @@ namespace Boscis
             BoardSpots["rules"] = new Pose(new Vector3(7.7f, 1.75f, 15.7f), Quaternion.Euler(0, 180f, 0));
             BoardSpots["computer"] = new Pose(new Vector3(-8.1f, 0, 14.6f), Quaternion.Euler(0, 162f, 0));
             Sign("PLAY", new Vector3(0, 5.0f, 15.8f), 180f, 1.0f, new Color(0.45f, 0.75f, 1f));
-            Sign("FRIENDS + NAME + COLOUR", new Vector3(-8.2f, 3.35f, 15.8f), 180f, 0.36f, new Color(0.5f, 1f, 0.6f));
             // A mirror to check yourself out in, where the wall of boards used to be.
             Mirror.Create(Dynamic, new Vector3(-15.75f, 1.75f, 8f), new Vector2(4.6f, 3.1f), 90f);
             foreach (float y in new[] { 0.12f, 3.38f }) Box("MirrorFrame", new Vector3(-15.85f, y - 0.07f, 5.6f), new Vector3(-15.65f, y + 0.07f, 10.4f), "Hull", false);
@@ -267,7 +266,6 @@ namespace Boscis
             Deco("ShopSign", new Vector3(x0 - 0.24f, 5.1f, -5f), new Vector3(0.12f, 1.9f, 6.4f), "Black");
             foreach (float y in new[] { 4.2f, 6f }) Deco("ShopSignEdge", new Vector3(x0 - 0.3f, y, -5f), new Vector3(0.1f, 0.07f, 6.4f), "NeonPink");
             Sign("SHOP", new Vector3(x0 - 0.34f, 5.2f, -5f), -90f, 1.5f, new Color(1f, 0.85f, 0.3f));
-            Sign("hats - masks - pickaxes - abilities - monsters", new Vector3(x0 - 0.34f, 4.42f, -5f), -90f, 0.24f, Color.white);
             for (int i = 0; i < 2; i++) LightPanel(new Vector3(20.5f + i * 7.4f, h - 0.04f, -5f), new Vector3(0.5f, 0.07f, 9f), new Color(1f, 0.95f, 0.85f), i == 0, 13f, 1.1f);
             Deco("ShopStripe", new Vector3(x1 - 0.18f, 3.4f, -5.7f), new Vector3(0.05f, 0.12f, 15f), "NeonPink");
 

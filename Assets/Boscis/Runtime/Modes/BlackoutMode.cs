@@ -52,7 +52,6 @@ namespace Boscis
         {
             foreach (var m in Monsters) m.Frozen = false;
             if (Hunter != null) G.Emit(new NetAct { Kind = ActKind.Sound, A = 19, P = Num.N(Hunter.transform.position + Vector3.up) });
-            foreach (var a in People) a.Hud("It's awake.", 1.8f);
         }
 
         protected override void Tick(float dt)

@@ -1,5 +1,5 @@
 // Plays the browser build like a person would: PC, phone, a pretend Quest 3 (vr) and Quest 2 (vr:quest2), and two players in one room.
-//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,monsters,maps,modes,phone,vr,online,live, or a share like maps:0]
+//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,online,live, or a share like maps:0]
 // Pictures land in tools/.out/playtest. With PRINT_SHOTS=1 they're also printed into the log as text (IMG lines), so they
 // can be looked at from places that can only read the log: see tools/playtest/shots.py.
 import { chromium, devices } from 'playwright';
@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(process.argv[2] || 'site');
-const parts = (process.argv[3] || 'pc,sandbox,mine,monsters,maps,modes,phone,vr,online').split(',');
+const parts = (process.argv[3] || 'pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,online').split(',');
 // "maps:1" is every map of the second share, so several machines can split the work.
 const share = (name, of) => { const p = parts.find((x) => x.startsWith(name + ':')); return (list) => p ? list.filter((_, i) => i % of === +p.split(':')[1]) : list; };
 const out = path.resolve('tools/.out/playtest');
@@ -501,7 +501,8 @@ await part('phone', async () => {
   await ctx.close();
 });
 
-await part('vr', async () => {
+/** Puts a pretend headset on. window.hand(which, x, y, z, quaternion) moves a controller; the headset starts at 1.5 m. */
+const putOnHeadset = async (tag) => {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 500 } });
   await ctx.addInitScript({ path: [path.join(iwerDir, 'build/iwer.js'), path.join(iwerDir, 'build/iwer.min.js')].find(fs.existsSync) });
   const headset = parts.includes('vr:quest2') ? 'metaQuest2' : 'metaQuest3'; // Larp plays on a Quest 2
@@ -516,10 +517,14 @@ await part('vr', async () => {
     hand('left', -0.22, 1.1, -0.35, [0, 0, 0, 1]);
     hand('right', 0.22, 1.1, -0.35, [0, 0, 0, 1]);
   }, headset);
-  const p = new Player(await ctx.newPage(), 'vr');
-  p.shotMenu = true;
+  const p = new Player(await ctx.newPage(), tag);
+  p.shotMenu = tag === 'vr';
   await p.open('vr');
-  const r = await p.until('VR starts', (x) => x.vr, 30000);
+  return [p, await p.until('VR starts', (x) => x.vr, 30000)];
+};
+
+await part('vr', async () => {
+  const [p, r] = await putOnHeadset('vr');
   if (!check('PLAY IN VR starts VR', r.vr)) return;
   await p.rest(1500);
   let a = await p.report();
@@ -631,7 +636,90 @@ await part('vr', async () => {
     await p.shot('driving');
     await p.page.evaluate(() => { for (const h of ['left', 'right']) { xr.controllers[h].updateButtonValue('squeeze', 0); xr.controllers[h].updateButtonValue('trigger', 0); } });
   }
-  await ctx.close();
+  await p.page.context().close();
+});
+
+// What you do with your hands in VR: starting above the ground, taking a monster apart, the roulette gun.
+await part('vrplay', async () => {
+  const [p, r0] = await putOnHeadset('vrp');
+  if (!check('VR starts', r0.vr)) return;
+  const button = (which, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [which, b, v]);
+  /** Hand to a place in the world, while you look along +Z. */
+  const reach = async (which, r, at, q = [0, 0, 0, 1]) => p.page.evaluate(([w, x, y, z, q]) => hand(w, x, y, z, q), [which, at[0] - r.head[0], at[1] - r.head[1] + 1.5, -(at[2] - r.head[2]), q]);
+  // Arms hanging down like a real person's: 75 cm under your eyes. Your belly is only 60 above the floor.
+  const hang = () => p.page.evaluate(() => { hand('left', -0.25, 0.75, -0.12, [0, 0, 0, 1]); hand('right', 0.25, 0.75, -0.12, [0, 0, 0, 1]); });
+  await hang();
+  for (const [what, go] of [['in the hub', () => p.send('DevTeleport', '0,0,2,0')], ['on another map', () => p.send('DevMap', 'moonbase')], ['back in the hub', () => p.send('DevHub')]]) {
+    await go(); await p.rest(2500);
+    const r = await p.report();
+    check(`your hands start above the ground (${what})`, r.left[1] > 0.02 && r.right[1] > 0.02 && r.head[1] > 0.7, `head ${r.head} left ${r.left} right ${r.right}`);
+  }
+  await p.shot('hands-hanging');
+  // A monster that stands still. Take it apart with your hands.
+  await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1200);
+  await p.send('DevSafe', 1);
+  const beast = (x) => x.monsters[0];
+  const rip = async (limb) => {
+    await p.send('DevLimb', limb);
+    let r = await p.report();
+    if (!r.found) return r;
+    const from = r.found, side = limb.endsWith('L') ? 1 : -1;
+    await button('right', 'squeeze', 0);
+    await reach('right', r, from); await p.rest(500);
+    await button('right', 'squeeze', 1); await p.rest(500);
+    for (let i = 1; i <= 7; i++) { await reach('right', r, [from[0] + side * i * 0.05, from[1], from[2] - i * 0.09]); await p.rest(150, 1); }
+    await p.rest(900);
+    r = await p.report();
+    return r;
+  };
+  for (const [name, kind, z] of [['Brute', 0, 14.9], ['Gnash', 9, 14.85]]) {
+    await p.page.evaluate(() => { hand('left', -0.3, 1.3, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.3, -0.2, [0, 0, 0, 1]); });
+    await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBeast', `${kind},0,0,${z},180`); await p.rest(1800);
+    let r = await p.report();
+    if (!check(`a ${name} stands there`, r.monsters.length === 1 && beast(r)[0] === name, JSON.stringify(r.monsters))) return;
+    await p.shot(`beast-${name}`);
+    r = await rip('Head');
+    check(`${name}: its head stays on while it's strong`, beast(r)[3] === 0 && !beast(r)[4], JSON.stringify(r.monsters));
+    r = await rip('ArmL'); await p.shot(`beast-${name}-arm`);
+    check(`${name}: an arm comes off, and it's in your hand`, beast(r)[3] !== 0 && !beast(r)[4] && r.parts === 1 && r.holding, `${JSON.stringify(r.monsters)} ${r.parts} parts`);
+    r = await rip('ArmR');
+    const both = beast(r)[3];
+    check(`${name}: the other one too`, r.parts >= 2, `${both} ${r.parts} parts`);
+    await p.rest(600); await p.shot(`beast-${name}-armless`);
+    r = await rip('Head'); await p.rest(1500); await p.shot(`beast-${name}-headless`);
+    check(`${name}: now its head, and that's the end of it`, beast(r)[3] !== both && beast(r)[4] === 1, JSON.stringify(r.monsters));
+    await button('right', 'squeeze', 0); await p.rest(2500); await p.shot(`beast-${name}-down`);
+    const lying = beast(await p.report());
+    check(`${name}: the body stays on the ground`, lying && lying[1][1] > -0.5 && lying[1][1] < 2, JSON.stringify(lying));
+    r = await rip('LegL');
+    check(`${name}: a dead one still comes apart`, beast(r)[3] !== lying[3], JSON.stringify(r.monsters));
+    await p.shot(`beast-${name}-leg`);
+    await button('right', 'squeeze', 0);
+    await p.send('DevMode', 'Sandbox,town'); await p.rest(1000); await p.until('again', (x) => x.mode >= 0 && x.monsters.length === 0); await p.send('DevSkip'); await p.rest(1000);
+  }
+  await p.send('DevSafe', 0);
+  // Russian Roulette: pick the gun up, hold it to your own head, pull.
+  await p.page.evaluate(() => { hand('left', -0.3, 1.2, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.2, -0.2, [0, 0, 0, 1]); });
+  await p.send('DevMode', 'RussianRoulette,saloon'); await p.until('roulette starts', (x) => x.mode >= 0 && x.map === 'saloon'); await p.send('DevSkip');
+  let r = await p.until("it's your turn", (x) => x.myTurn && x.revolver || x.dead, 150000);
+  if (r.myTurn) {
+    await p.rest(1800); r = await p.report(); await p.shot('roulette-turn');
+    // You sit facing the table, whichever way that is: turn the world into the headset's.
+    const [hx, , hz] = r.head, [gx, , gz] = r.revolver, yaw = Math.atan2(-hx, -hz);
+    const local = (at) => { const dx = at[0] - hx, dz = at[2] - hz; return [dx * Math.cos(yaw) - dz * Math.sin(yaw), at[1] - r.head[1] + 1.5, -(dx * Math.sin(yaw) + dz * Math.cos(yaw))]; };
+    const g = local(r.revolver);
+    await p.page.evaluate(([x, y, z]) => hand('right', x, y, z, [0, 0, 0, 1]), g); await p.rest(700);
+    await button('right', 'squeeze', 1); await p.rest(900);
+    r = await p.report(); await p.shot('roulette-gun');
+    check('you pick the revolver up', r.gun === 'Revolver', `${r.tool} ${r.gun} gun at ${g} (${gx},${gz})`);
+    // The barrel to your temple: hand right of your head, turned to the left.
+    await p.page.evaluate(() => hand('right', 0.34, 1.5, 0.02, [0, 0.7071, 0, 0.7071])); await p.rest(900); await p.shot('roulette-own-head');
+    await button('right', 'trigger', 1); await p.rest(700); await button('right', 'trigger', 0); await p.rest(1500);
+    r = await p.report();
+    check('you pull the trigger: a blank or the end', r.dead || r.gun === 'Revolver', `dead ${r.dead} gun ${r.gun}`);
+    await p.shot('roulette-pulled');
+  } else check("it's your turn at some point", r.dead, 'somebody shot you first');
+  await p.page.context().close();
 });
 
 // Two players with nothing in common but the internet: separate browser profiles, meeting through a matchmaker.

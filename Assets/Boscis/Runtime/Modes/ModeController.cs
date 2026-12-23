@@ -589,6 +589,14 @@ namespace Boscis
             return m;
         }
 
+        /// <summary>For the playtest: one that just stands there.</summary>
+        public void DevBeast(MonsterKind kind, Vector3 at, float yaw)
+        {
+            var m = SpawnMonster(kind, at, (x, a) => { }, false);
+            m.Frozen = true;
+            m.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
+        }
+
         protected void Put(Actor a, Vector3 feet, Vector3? lookAt = null)
         {
             Vector3 d = (lookAt ?? Map.Centre) - feet;
@@ -661,7 +669,7 @@ namespace Boscis
             Info.Phase = RoundPhase.None;
             Info.Rules = (byte)G.Rules;
             if (World.Map != "hub") return;
-            // Something lives in the mine. It's blind, but it hears a pickaxe a long way off.
+            // Something lives in the mine, and it hears a pickaxe a long way off.
             var gnash = SpawnMonster(MonsterKind.Gnash, MineCave.Nest, Caught, false);
             gnash.Route = MineCave.Walk;
             gnash.Undying = true;

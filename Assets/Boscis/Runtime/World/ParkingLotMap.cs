@@ -175,7 +175,7 @@ namespace Boscis
                 Box("Nightstand", V(-54.7f, 0, z + 4.9f), V(-54f, 0.6f, z + 5.6f), "Desk"); Deco("BedLamp", V(-54.35f, 0.8f, z + 5.25f), V(0.26f, 0.36f, 0.26f), "NightGlow");
                 Box("TV", V(-47.1f, 0.6f, z + 6f), V(-46.4f, 1.2f, z + 6.8f), "Black"); Box("TVTable", V(-47.3f, 0, z + 5.8f), V(-46.2f, 0.6f, z + 6.85f), "Desk");
                 Deco("TVScreen", V(-47.12f, 0.9f, z + 6.4f), V(0.03f, 0.44f, 0.6f), "Window");
-                if (i == 4) { for (int k = 0; k < 8; k++) Small(Deco("Blood", V(-50.8f + k * 0.6f, 0.03f, z + 3.2f - k * 0.17f), V(0.6f, 0.012f, 0.4f - k * 0.02f), "Blood", 16f)); Sign("ROOM SERVICE", V(-54.82f, 1.9f, z + 3.4f), 90f, 0.34f, new Color(0.5f, 0.04f, 0.04f)); }
+                if (i == 4) { for (int k = 0; k < 8; k++) Small(Deco("Blood", V(-50.8f + k * 0.6f, 0.03f, z + 3.2f - k * 0.17f), V(0.6f, 0.012f, 0.4f - k * 0.02f), "Blood", 16f)); }
                 Lamp(V(-52f, 1.5f, z + 4.6f), i == 4 ? new Color(1f, 0.4f, 0.3f) : new Color(1f, 0.8f, 0.5f), 7f, 1.1f);
             }
             WallX("RoomWall", 29f, X0, X1, H, "HouseB");
@@ -185,7 +185,7 @@ namespace Boscis
             for (int i = 0; i <= 9; i++) Box("MotelPost", V(X1 + 2.2f, 0, -34f + i * 7f - 0.08f), V(X1 + 2.36f, H, -34f + i * 7f + 0.08f), "PaintWhite", false);
             Round("SignPole", V(-43.4f, 3f, 33f), 0.16f, 6f, "Metal");
             Box("MotelSign", V(-43.6f, 4.6f, 30.6f), V(-43.2f, 7.4f, 35.4f), "HullDark", false);
-            Sign("MOTEL", V(-43.14f, 6.5f, 33f), 90f, 1.1f, new Color(1f, 0.45f, 0.75f)); Sign("NO WAY OUT", V(-43.14f, 5.2f, 33f), 90f, 0.5f, new Color(1f, 0.25f, 0.2f));
+            Sign("MOTEL", V(-43.14f, 6.5f, 33f), 90f, 1.1f, new Color(1f, 0.45f, 0.75f));
             Prop("Vending", V(-45.4f, 0.12f, 30.4f), 90, true);
         }
 
@@ -256,7 +256,6 @@ namespace Boscis
             for (int i = 0; i < 2; i++) foreach (int s in new[] { -1, 1 }) Prop("Bookcase", V(43f + i * 3f, 0.05f, -46.4f + s * 0.0f + (s < 0 ? 0f : 2.2f)), i == 0 ? 90 : -90, true);
             for (int i = 0; i < 3; i++) Prop("Vending", V(49.4f, 0.05f, -47.6f + i * 1.2f), -90, true, null, "Red", i == 1 ? new Color(0.1f, 0.5f, 0.25f) : new Color(0.12f, 0.35f, 0.75f));
             Box("Till", V(45f, 0, -38.6f), V(48.4f, 1.0f, -37.4f), "Red"); Small(Deco("Register", V(46f, 1.16f, -38f), V(0.5f, 0.32f, 0.4f), "Gunmetal"));
-            Sign("BACK IN 5 MIN\nsince 1987", V(X0 - 0.2f, 1.7f, -40.6f), 270f, 0.16f, Color.white);
             Lamp(V(44f, 2.8f, -42f), new Color(0.85f, 1f, 0.95f), 11f, 1.4f);
             Prop("Barrel", V(36.6f, 0, -47f), 0); Prop("Cone", V(18f, 0, -24f), 0); Prop("Cone", V(20f, 0, -23.4f), 0);
             Prop("Car", V(24f, 0, -33.5f), 0, true, null, "Paint", new Color(0.2f, 0.22f, 0.26f));

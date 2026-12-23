@@ -284,7 +284,6 @@ namespace Boscis
                 Game.Instance.ShowHud($"{Core.Abilities.Name(Ability.Ability)} ready in {Mathf.CeilToInt(Ability.CooldownLeft)}s", 1f);
                 return;
             }
-            Game.Instance.ShowHud(Core.Abilities.Name(Ability.Ability).ToUpperInvariant() + "!", 1f);
             Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 8, P = Num.N(HeadPosition) });
             Buzz(0.7f, 0.15f);
             if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) });
@@ -305,6 +304,8 @@ namespace Boscis
             _beamWait -= dt;
             bool monster = AsMonster.HasValue, floats = Dead || monster || Mods.Fly || Flying;
             Mover.Frozen = Frozen;
+            Mover.Hanging = Dead || Mods.Fly || Flying || Driving;
+            Remember(dt);
             Mover.LeftGone = !floats && !Avatar.Has(BodyPart.LeftArm);
             Mover.RightGone = !floats && !Avatar.Has(BodyPart.RightArm);
             Embody(AsMonster);
@@ -321,7 +322,7 @@ namespace Boscis
             if (Torch.On && (!TorchAllowed || Dead)) Torch.Off();
             bool was = Torch.On;
             Torch.Tick(dt, inRound ? 1f : 0f);
-            if (was && !Torch.On && !Dead && TorchAllowed) { Sfx.Play(Sfx.ClickEmpty, HeadPosition); Game.Instance.ShowHud("Your flashlight died...", 2f); }
+            if (was && !Torch.On && !Dead && TorchAllowed) { Sfx.Play(Sfx.ClickEmpty, HeadPosition); }
             float near = Dread.Near;
             if (near < 1f && Random.value < (1f - near) * 0.35f) TorchShake = Random.Range(0.1f, 0.8f); else TorchShake = Mathf.MoveTowards(TorchShake, 1f, dt * 9f);
         }
@@ -339,7 +340,7 @@ namespace Boscis
         }
         public void Boost(float scale, float seconds) { _boost = Mathf.Max(0f, scale); _boostLeft = seconds; }
         /// <summary>A new map: nothing carries over.</summary>
-        public void FreshStart() { _held = false; _stun = _boostLeft = _beam = 0f; _boost = 1f; Torch.Refill(); }
+        public void FreshStart() { _held = _hasStood = false; _stun = _boostLeft = _beam = 0f; _boost = 1f; Torch.Refill(); }
 
         /// <summary>Turn into (or back from) a monster: its height, its reach.</summary>
         void Embody(MonsterKind? kind)
@@ -352,6 +353,7 @@ namespace Boscis
             // Stay standing where you were.
             if (InVR) transform.position += Vector3.up * (Belly - was + 0.03f);
             Physics.SyncTransforms();
+            LiftHands();
             Mover.Snap();
         }
 
@@ -494,6 +496,7 @@ namespace Boscis
                 _head.localRotation = Quaternion.identity;
                 Cursor.lockState = CursorLockMode.None;
                 ReadTracking();
+                LiftHands();
                 Mover.Snap();
             }
             else
@@ -846,8 +849,42 @@ namespace Boscis
             Vector3 p = _head.position;
             transform.position += Vector3.up * (_lastFeet.y + Belly + 0.08f - p.y);
             Physics.SyncTransforms();
+            LiftHands(_lastFeet.y);
             Mover.Snap();
         }
+
+        /// <summary>
+        /// Arms hang lower than a belly. Put down on your belly, your hands would be in the ground and stay under it:
+        /// so you start up on your hands instead.
+        /// </summary>
+        void LiftHands(float? floor = null)
+        {
+            if (!InVR || Dead || Driving) return;
+            RaycastHit under;
+            if (!floor.HasValue) { if (!Mover.Floor(out under)) return; floor = under.point.y; }
+            Mover.Rise(Mover.HandsBelow(floor.Value));
+            Body.position = transform.position;
+        }
+
+        // Where you last stood on something real. Should you ever fall out of the map, that's where you go back to.
+        Vector3 _stood;
+        float _standing;
+        bool _hasStood;
+
+        void Remember(float dt)
+        {
+            if (Dead || Frozen || Driving || Flying || Mods.Fly || !Grounded()) { _standing = 0f; return; }
+            _standing += dt;
+            if (_standing < 0.35f) return;
+            _standing = 0f;
+            Vector3 at, feet = (InVR ? HeadPosition + Vector3.down * Belly : transform.position) + Vector3.up * 0.1f;
+            if (!GameMap.NavPoint(feet, 1.2f, out at) || Mathf.Abs(at.y - feet.y) > 0.6f) return;
+            _stood = at;
+            _hasStood = true;
+        }
+
+        /// <summary>The last place you stood in this map, if there is one.</summary>
+        public bool LastStood(out Vector3 at) { at = _stood; return _hasStood; }
 
         /// <summary>Move so you stand (or sit on your belly, in VR) at <paramref name="feet"/>, looking along <paramref name="yaw"/>.</summary>
         public void Teleport(Vector3 feet, float yaw, bool keepHolding = false)
@@ -864,6 +901,7 @@ namespace Boscis
             Body.position = transform.position;
             Body.linearVelocity = Vector3.zero;
             Physics.SyncTransforms();
+            LiftHands(feet.y);
             PlaceBody();
             Mover.Snap();
         }

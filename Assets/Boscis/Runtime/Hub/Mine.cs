@@ -42,7 +42,6 @@ namespace Boscis
     public class PickRack : MonoBehaviour
     {
         GameObject _pick, _bag;
-        TextMesh _text;
         string _shown = "?";
         float _wait;
 
@@ -59,8 +58,6 @@ namespace Boscis
             foreach (float x in new[] { -0.85f, 0.85f }) Make.Box(go.transform, "Post", new Vector3(x, 0.75f, 0.05f), new Vector3(0.12f, 1.5f, 0.12f), "Wood");
             foreach (float x in new[] { 0.32f, 0.46f }) Make.Box(go.transform, "Peg", new Vector3(x, 0.98f, 0.13f), new Vector3(0.035f, 0.035f, 0.16f), "Metal", 0f, false);
             Make.Box(go.transform, "Glow", new Vector3(0, 1.46f, 0.08f), new Vector3(1.5f, 0.05f, 0.05f), "Yellow", 0f, false);
-            r._text = Make.Text(go.transform, "", new Vector3(0, 1.72f, 0.1f), 0.11f, new Color(1f, 0.85f, 0.3f));
-            r._text.transform.localRotation = Quaternion.Euler(0, 180f, 0);
             var c = go.AddComponent<BoxCollider>();
             c.isTrigger = true;
             c.center = new Vector3(0, 0.75f, 0.22f);
@@ -91,7 +88,6 @@ namespace Boscis
             _shown = want;
             if (_pick != null) Destroy(_pick);
             if (_bag != null) Destroy(_bag);
-            _text.text = has ? "GOOD LUCK DOWN THERE" : "GRAB YOUR PICKAXE";
             if (!has)
             {
                 _pick = ToolBelt.BuildTool(ToolKind.Pickaxe, WeaponId.None, ShopCatalog.Get(Save.Data.Pickaxe));
@@ -160,7 +156,7 @@ namespace Boscis
             int had = Kept.Count;
             Kept.Clear();
             if (Mine != null) Mine.Refresh();
-            Game.Instance.ShowHud("GNASH got you" + (had > 0 ? $"\nand ate your {had} pieces of ore" : "") + "\nIt's blind: stand still and it can't hear you", 5f);
+            Game.Instance.ShowHud("GNASH got you" + (had > 0 ? $"\nand ate your {had} pieces of ore" : ""), 3f);
         }
 
         void OnDestroy()
@@ -435,7 +431,7 @@ namespace Boscis
         void Update()
         {
             foreach (var l in _load) if (l.Look != null) l.Look.localPosition = Vector3.MoveTowards(l.Look.localPosition, l.At, Time.deltaTime * 3.2f);
-            string want = _state != State.Waiting ? "" : _load.Count == 0 ? "BRING ME ORE" : $"{_load.Sum(l => Mining.Value(l.Ore))} COINS\nPUSH ME!";
+            string want = _state != State.Waiting ? "" : _load.Count == 0 ? "" : $"{_load.Sum(l => Mining.Value(l.Ore))} COINS\nPUSH ME!";
             if (_label.text != want) _label.text = want;
             if (_state == State.Waiting)
             {
@@ -518,7 +514,7 @@ namespace Boscis
             Save.Profile.AddBananas(coins);
             Game.Instance.Quest(QuestKind.SellCart);
             Sfx.Play(Sfx.Coin, Game.Instance.Player.HeadPosition, 1f);
-            Game.Instance.ShowHud($"The cart paid out: +{coins} coins!\nSpend them in the shop", 3f);
+            Game.Instance.ShowHud($"+{coins} coins", 3f);
         }
     }
 }
