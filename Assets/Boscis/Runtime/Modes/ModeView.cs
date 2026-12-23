@@ -103,17 +103,25 @@ namespace Boscis
 
         // ---------------------------------------------------------------- the corner text
 
+        const float Fresh = 12f;             // how long you're told what this is and what to do; after that it's only in the way
+        string _told = "";
+        float _toldAt;
         void Say()
         {
             _sb.Length = 0;
+            string what = (_mode.HasValue ? _mode.Value.ToString() : "") + (_info.Phase == RoundPhase.Playing ? "+" : "-") + _info.Goal;
+            if (what != _told) { _told = what; _toldAt = Time.time; }
+            bool fresh = _info.Phase == RoundPhase.Countdown || Time.time < _toldAt + Fresh;
+            // Here it says what to do next, or whose turn it is.
+            bool goal = fresh || _mode == GameMode.Story || _mode == GameMode.RussianRoulette || _mode == GameMode.ChessBattle;
             if (_mode.HasValue)
             {
-                _sb.Append(ModeCatalog.Get(_mode.Value).Name.ToUpperInvariant());
+                if (fresh) _sb.Append(ModeCatalog.Get(_mode.Value).Name.ToUpperInvariant()).Append("   ");
                 bool clock = _info.Phase == RoundPhase.Countdown || _info.Phase == RoundPhase.Playing && _mode != GameMode.Story && _mode != GameMode.PvE && _mode != GameMode.RussianRoulette && _mode != GameMode.Sandbox;
-                if (clock) _sb.Append("   ").Append(Mathf.CeilToInt(_time) / 60).Append(':').Append((Mathf.CeilToInt(_time) % 60).ToString("00"));
-                _sb.Append('\n');
+                if (clock) _sb.Append(Mathf.CeilToInt(_time) / 60).Append(':').Append((Mathf.CeilToInt(_time) % 60).ToString("00"));
+                if (fresh || clock) _sb.Append('\n');
             }
-            if (!string.IsNullOrEmpty(_info.Goal)) _sb.Append(_info.Goal).Append('\n');
+            if (goal && !string.IsNullOrEmpty(_info.Goal)) _sb.Append(_info.Goal).Append('\n');
             var me = Me;
             if (me.HasValue && _mode.HasValue && _info.Phase != RoundPhase.None)
             {
@@ -121,8 +129,8 @@ namespace Boscis
                 bool dead = (m.Flags & ActorFlags.Dead) != 0;
                 if (dead) _sb.Append("You're out. Float around and watch!\n");
                 else if ((m.Flags & ActorFlags.Infected) != 0) _sb.Append("You're INFECTED: touch the others\n");
-                else if ((m.Flags & ActorFlags.Seeker) != 0) _sb.Append("You're SEEKING\n");
-                else if ((m.Flags & ActorFlags.Monster) != 0) _sb.Append("You're the MONSTER\n");
+                else if (fresh && (m.Flags & ActorFlags.Seeker) != 0) _sb.Append("You're SEEKING\n");
+                else if (fresh && (m.Flags & ActorFlags.Monster) != 0) _sb.Append("You're the MONSTER\n");
                 else if (_mode == GameMode.PvP || _mode == GameMode.PvE || _mode == GameMode.ChessBattle) _sb.Append("Health ").Append(Mathf.Max(0, (int)m.Hp)).Append('/').Append(m.MaxHp).Append('\n');
                 if (_mode == GameMode.ChessBattle && _info.Phase == RoundPhase.Playing)
                     _sb.Append(_info.Extra == m.Team ? "YOUR TURN " : "Their turn, keep shooting ").Append(Mathf.Max(0, Mathf.CeilToInt(_turnTime))).Append('\n');
