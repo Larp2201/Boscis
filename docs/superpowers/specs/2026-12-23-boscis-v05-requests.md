@@ -95,3 +95,9 @@ at night roadman monkeys go about, you also get the vehicle ability you choose w
 - Bundle, free: knife, puffer jacket (made-up brand and logo, "MONKEREX" with a banana, not the real one), balaclava with a hole for the nose, vehicle ability.
 - Vehicle ability: choose e-bike or e-scooter; spawns under you for 20 seconds in a game.
 - Town: 4 min day, 4 min night; at night roadman monkeys walk about (puffer, balaclava).
+- Bundle also has a goggle beanie: two round lenses on the front, "PT COMPANY" on it, in black, white and grey (you pick the colour).
+  Larp's picture: thick ribbed knit, ribs running together at the top, a high fold-up cuff; two big egg-shaped glossy black lenses (pointed ends towards
+  the middle) with dark chrome rims on the cuff; small white serif print at the top of the lens on the right of the picture.
+
+## Added 2026-12-23, late evening
+- Better gun models (all of them) and more weapons ("also please make the gun models better and add more weapons"). The new ones are also sold in the gun shop.

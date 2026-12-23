@@ -7,7 +7,8 @@ namespace Boscis.Core
     public enum GameMode
     {
         BotIsMonster, BeTheMonster, Sandbox, PvP, PvE, DontSplash,
-        RussianRoulette, ChessBattle, Infection, HideAndSeek, KingOfTheHill, Story, Blackout
+        RussianRoulette, ChessBattle, Infection, HideAndSeek, KingOfTheHill, Story, Blackout,
+        Race, Football, Skiing
     }
 
     public sealed class ModeInfo
@@ -40,6 +41,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.RussianRoulette, "Russian Roulette", "One gun, one bullet. Your head or theirs?"),
             new ModeInfo(GameMode.HideAndSeek, "Hide & Seek", "Hide, or turn into a crate. Don't move."),
             new ModeInfo(GameMode.KingOfTheHill, "King of the Hill", "Hold the glowing hill to score."),
+            new ModeInfo(GameMode.Race, "Race", "Go-karts. Three laps, green arrows, no brakes."),
             new ModeInfo(GameMode.Sandbox, "Sandbox", "Spawn, weld, spin, explode.", allowedInPublic: false),
         };
 
@@ -76,7 +78,10 @@ namespace Boscis.Core
                 case GameMode.ChessBattle:
                 case GameMode.Story:
                 case GameMode.RussianRoulette:
-                case GameMode.DontSplash: return false;
+                case GameMode.DontSplash:
+                case GameMode.Race:
+                case GameMode.Football:
+                case GameMode.Skiing: return false;
                 default: return true;
             }
         }
@@ -105,6 +110,7 @@ namespace Boscis.Core
             new MapInfo("pirateship", "Pirate Ship", true, Tall),
             new MapInfo("town", "Town", true, GameMode.Sandbox),
             new MapInfo("chessboard", "Chess Board", true, GameMode.ChessBattle),
+            new MapInfo("raceway", "Raceway", true, GameMode.Race),
             new MapInfo("saloon", "Banana Saloon", true, GameMode.RussianRoulette, GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.Infection, GameMode.PvP, GameMode.PvE,
                 GameMode.HideAndSeek, GameMode.KingOfTheHill, GameMode.Blackout),
         };

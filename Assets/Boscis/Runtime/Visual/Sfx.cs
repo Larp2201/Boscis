@@ -70,6 +70,7 @@ namespace Boscis
         public static AudioClip Boom => Get("boom", 1.6f, t => Noise() * Mathf.Exp(-t * 9f) * 0.6f + Low(0.07f) * 3f * Mathf.Exp(-t * 2.8f) + Sweep(t, 110f, 25f, 1.6f) * Mathf.Exp(-t * 3.5f) * 0.6f);
         /// <summary>A revolver's hammer being pulled back; its cylinder being spun; a gun sliding over a table.</summary>
         public static AudioClip Cock => Get("cock", 0.18f, t => (Noise() * 0.6f + Mathf.Sin(t * 1500f * 6.283f) * 0.4f) * (Mathf.Exp(-t * 90f) + (t > 0.09f ? Mathf.Exp(-(t - 0.09f) * 70f) : 0f)));
+        public static AudioClip Whoosh2 => Get("boost", 0.7f, t => (Low(0.12f + t * 0.3f) * 1.6f + Mathf.Sin(t * (300f + t * 900f) * 6.283f) * 0.14f) * Mathf.Sin(Mathf.Clamp01(t / 0.7f) * Mathf.PI));
         public static AudioClip Unfold => Get("unfold", 0.5f, t => Low(0.3f) * 2.4f * Mathf.Exp(-Mathf.Abs(t - 0.12f) * 14f));
         public static AudioClip Whirr => Get("whirr", 0.8f, t => (Noise() * 0.5f + Mathf.Sin(t * 1900f * 6.283f) * 0.3f) * Mathf.Exp(-Mathf.Repeat(t * (1f - t * 0.4f), 0.045f) * 160f) * (1f - t / 0.8f));
         public static AudioClip Slide => Get("slide", 0.6f, t => Low(0.3f) * 0.9f * Mathf.Sin(Mathf.Clamp01(t / 0.6f) * 3.1416f));

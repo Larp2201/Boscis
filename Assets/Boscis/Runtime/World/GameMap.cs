@@ -55,6 +55,10 @@ namespace Boscis
             Wide = Mathf.Max(b.extents.x, b.extents.z) + PlaneRoom;
         }
 
+        /// <summary>On a very big map bots only need to know their way round part of it (or a coarser picture of it).</summary>
+        protected Bounds? Roam;
+        protected float RoamDetail = 0.1667f;
+
         /// <summary>1 = Earth.</summary>
         public float Gravity { get; protected set; } = 1f;
 
@@ -88,7 +92,7 @@ namespace Boscis
             Dynamic.SetParent(transform, false);
             BuildGeometry();
             Settle();
-            _walk = new Walkable(transform);
+            _walk = new Walkable(transform, Roam, RoamDetail);
             Join();
             Stills.Merge(Geo, Lights.Painted());
             Measure();
@@ -337,6 +341,50 @@ namespace Boscis
             return m;
         }
 
+        /// <summary>Hills: a smooth piece of ground, in tiles so only what you look at is drawn.</summary>
+        protected void Land(System.Func<float, float, float> high, float x0, float x1, float z0, float z1, float step, string mat, System.Func<float, float, float> tone = null)
+        {
+            const int N = 40;
+            int nx = Mathf.CeilToInt((x1 - x0) / step), nz = Mathf.CeilToInt((z1 - z0) / step);
+            for (int bx = 0; bx < nx; bx += N)
+                for (int bz = 0; bz < nz; bz += N)
+                {
+                    int w = Mathf.Min(N, nx - bx), d = Mathf.Min(N, nz - bz);
+                    var v = new List<Vector3>();
+                    var nn = new List<Vector3>();
+                    var c = new List<Color32>();
+                    var t = new List<int>();
+                    for (int k = 0; k <= d; k++)
+                        for (int i = 0; i <= w; i++)
+                        {
+                            float x = x0 + (bx + i) * step, z = z0 + (bz + k) * step, e = step * 0.5f;
+                            v.Add(new Vector3(x, high(x, z), z));
+                            nn.Add(new Vector3(high(x - e, z) - high(x + e, z), step, high(x, z - e) - high(x, z + e)).normalized);
+                            byte g = (byte)(255f * Mathf.Clamp01(tone == null ? 1f : tone(x, z)));
+                            c.Add(new Color32(g, g, g, 255));
+                        }
+                    for (int k = 0; k < d; k++)
+                        for (int i = 0; i < w; i++)
+                        {
+                            int a = k * (w + 1) + i, b = a + 1, e = a + w + 1, f = e + 1;
+                            if ((i + k) % 2 == 0) t.AddRange(new[] { a, e, f, a, f, b }); else t.AddRange(new[] { a, e, b, b, e, f });
+                        }
+                    var m = new Mesh { name = "Land" };
+                    m.SetVertices(v);
+                    m.SetNormals(nn);
+                    m.SetColors(c);
+                    m.SetTriangles(t, 0);
+                    m.RecalculateBounds();
+                    var go = new GameObject("Land") { layer = Layers.World };
+                    go.transform.SetParent(Geo, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = m;
+                    var r = go.AddComponent<MeshRenderer>();
+                    r.sharedMaterial = Palette.Mat(mat);
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    go.AddComponent<MeshCollider>().sharedMesh = m;
+                }
+        }
+
         /// <summary>A shape of your own making, solid, flat or smooth: corners, and three of them for every triangle (clockwise from outside).</summary>
         protected GameObject Piece(string name, IList<Vector3> corners, IList<int> triangles, string mat, bool collider = true, bool smooth = false, Transform parent = null)
         {
@@ -456,7 +504,7 @@ namespace Boscis
             Lights.Add(l);
         }
 
-        protected static void NoNav(GameObject go)
+        public static void NoNav(GameObject go)
         {
             // Still blocks bots, but they never walk on top of it (wall tops, ceilings, roofs).
             if (go.GetComponent<NavMeshModifier>() != null) return;
@@ -576,6 +624,7 @@ namespace Boscis
                 case "rooftops": map = go.AddComponent<RooftopsMap>(); break;
                 case "pirateship": map = go.AddComponent<PirateShipMap>(); break;
                 case "chessboard": map = go.AddComponent<ChessBoardMap>(); break;
+                case "raceway": map = go.AddComponent<RacewayMap>(); break;
                 case "saloon": map = go.AddComponent<SaloonMap>(); break;
                 default: map = go.AddComponent<HubMap>(); break;
             }

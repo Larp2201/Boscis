@@ -107,6 +107,7 @@ namespace Boscis
             Thing.Act = _ragdoll != null ? Gesture.None : Thing.Swinging ? Gesture.Punch : begs ? Gesture.Beg : Act != Gesture.None ? Act : _own;
             Thing.Mind = _ragdoll != null ? Feeling.Calm : _rage ? Feeling.Angry : begs ? Feeling.Sad : _panic > 0f || Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 100f ? Feeling.Scared : Foe != null || Prey != null ? Feeling.Angry : Feeling.Calm;
             if (_ragdoll != null) { if (_bit != Bit.None) Quit(); Thing.Speed = 0; if (_seized) Struggle(); return; }
+            if (Riding != null || _riding) { Ride(); return; }
             var look = Watch ?? _face;
             if (look.HasValue && !Hopping && Thing.Speed < 0.3f)
             {
@@ -309,6 +310,41 @@ namespace Boscis
             transform.rotation = Quaternion.Euler(0, yaw, 0);
             if (_agent.enabled && _agent.isOnNavMesh) _agent.Warp(p);
             else { transform.position = p; _agent.enabled = true; }
+        }
+
+        /// <summary>The kart (or whatever) this bot sits in.</summary>
+        public Car Riding { get; private set; }
+        bool _riding;
+        int _seat;
+
+        public void Mount(Car car, int seat)
+        {
+            if (car == null || _ragdoll != null) return;
+            if (_bit != Bit.None) Quit();
+            Riding = car;
+            _riding = true;
+            _seat = seat;
+            _agent.enabled = false;
+            foreach (var a in GetComponentsInChildren<Collider>()) foreach (var b in car.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(a, b, true);
+        }
+
+        public void Dismount(Vector3 way)
+        {
+            if (!_riding) return;
+            var car = Riding;
+            Riding = null;
+            _riding = false;
+            if (car != null) foreach (var a in GetComponentsInChildren<Collider>()) foreach (var b in car.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(a, b, false);
+            Warp(car != null ? car.Beside(_seat) : transform.position, transform.eulerAngles.y);
+            if (way.sqrMagnitude > 1f) Knock(way);
+        }
+
+        /// <summary>Sitting in it: the eyes go where the seat's eyes are.</summary>
+        void Ride()
+        {
+            if (Riding == null) { Dismount(Vector3.zero); return; }
+            Thing.Speed = 0f;
+            transform.SetPositionAndRotation(Riding.Eye(_seat) - Riding.transform.up * 0.62f, Riding.transform.rotation);
         }
 
         /// <summary>Jump in an arc to a spot that isn't on the walking grid (climbing, chess squares).</summary>

@@ -135,6 +135,35 @@ namespace Boscis
         {
             switch (m)
             {
+                case GameMode.Race:
+                    _back = new Color(0.35f, 0.6f, 0.85f);
+                    Ground("Tarmac");
+                    for (int i = 0; i < 8; i++) Make.Box(_set, "Line", new Vector3(-1.05f + i * 0.3f, 0.005f, 0.95f), new Vector3(0.3f, 0.01f, 0.3f), i % 2 == 0 ? "White" : "Black", 0f, false, 0f);
+                    Model("GoKart", new Vector3(-0.55f, 0, 0.2f), 200f, 0.62f);
+                    Monkey(new Vector3(-0.57f, 0.08f, 0.32f), 200f, Red, "HatPropeller");
+                    Model("GoKart", new Vector3(0.75f, 0, 0.75f), 190f, 0.62f);
+                    Monkey(new Vector3(0.75f, 0.08f, 0.87f), 190f, Blue);
+                    eye = new Vector3(0.1f, 0.75f, -2.6f); look = new Vector3(0.05f, 0.35f, 0);
+                    break;
+                case GameMode.Football:
+                    _back = new Color(0.3f, 0.55f, 0.8f);
+                    Ground("Turf");
+                    foreach (float x in new[] { -1.15f, 1.15f }) Make.Shape(PrimitiveType.Cylinder, _set, "Post", new Vector3(x, 0.6f, 1.15f), new Vector3(0.06f, 0.6f, 0.06f), "White");
+                    Make.Box(_set, "Bar", new Vector3(0, 1.2f, 1.15f), new Vector3(2.36f, 0.06f, 0.06f), "White", 0f, false);
+                    Arms(Monkey(Vector3.zero, 0, Gold), new Vector3(0, 0, 0.9f), 180f, new Vector3(-0.4f, 0.1f, 0.1f), new Vector3(0.4f, 0.25f, 0.1f), false);
+                    Model("Football", new Vector3(-0.35f, 0, -0.9f), 20f, 0.42f);
+                    eye = new Vector3(-0.4f, 0.55f, -2.6f); look = new Vector3(0, 0.55f, 0);
+                    break;
+                case GameMode.Skiing:
+                {
+                    _back = new Color(0.45f, 0.68f, 0.95f);
+                    var slope = Make.Box(_set, "Slope", new Vector3(0, -0.4f, 0.6f), new Vector3(6f, 0.5f, 6f), "Snow", 0f, false);
+                    slope.transform.localRotation = Quaternion.Euler(0, 0, -16f);
+                    Arms(Monkey(Vector3.zero, 0, Brown, "HatBeanie"), new Vector3(0, -0.05f, 0), 130f, new Vector3(-0.3f, -0.35f, 0.25f), new Vector3(0.3f, -0.35f, 0.25f), true);
+                    foreach (float z in new[] { -0.22f, 0.3f }) Make.Box(_set, "Ski", new Vector3(0.15f, 0.0f, z), new Vector3(1.7f, 0.03f, 0.13f), "Red", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, -16f);
+                    eye = new Vector3(0.3f, 0.75f, -2.7f); look = new Vector3(0, 0.3f, 0);
+                    break;
+                }
                 case GameMode.BotIsMonster:
                     _back = new Color(0.2f, 0.08f, 0.08f);
                     Ground("Tarmac");

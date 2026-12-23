@@ -240,6 +240,19 @@ namespace Boscis
 
         /// <summary>How far the front wheels turn: less when you're fast, or you'd spin.</summary>
         float Angle(float speed) => Mathf.Lerp(Spec.Wide1, Spec.Wide2, Mathf.Sqrt(Mathf.Clamp01(Mathf.Abs(speed) / Spec.Fast)));
+        /// <summary>Host: it doesn't go anywhere yet (the start of a race).</summary>
+        public bool Held;
+        /// <summary>Host: put it down here.</summary>
+        public void Place(Vector3 at, float yaw)
+        {
+            var rb = Thing.Body;
+            transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
+            if (rb == null) return;
+            rb.position = at;
+            rb.rotation = transform.rotation;
+            rb.linearVelocity = rb.angularVelocity = Vector3.zero;
+        }
+        float _boosted = -9f;
         /// <summary>For the automatic playtest.</summary>
         public float Steer => _steer;
         public float Lift => _pitch;
@@ -264,6 +277,7 @@ namespace Boscis
                 _power = 0f;
                 return;
             }
+            if (Held) _gas = _brake = _lift = 0f;
             Vector3 vel = rb.linearVelocity;
             Thing.Speed = vel.magnitude;
             if (rb.isKinematic || rb.IsSleeping() && !driver) return;
@@ -273,6 +287,12 @@ namespace Boscis
             float along = Vector3.Dot(vel, transform.forward), load = rb.mass / n, travel = Spec.Top + Spec.Sink;
             float turn = Angle(along) * _steer;
             _was = vel;
+            if (driver && _ground > 0 && Time.time - _boosted > 0.8f && BoostPad.Under(transform.position) != null)
+            {
+                _boosted = Time.time;
+                G.Emit(new NetAct { Kind = ActKind.Fx, A = 17, B = Thing.Id, P = Num.N(transform.position) });
+            }
+            if (Time.time - _boosted < 0.7f && along < Spec.Fast * 1.45f) rb.AddForce(transform.forward * 20f, ForceMode.Acceleration);
             _ground = 0;
             Vector3 floor = Vector3.zero;
             bool rear = false;

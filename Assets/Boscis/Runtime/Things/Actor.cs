@@ -215,6 +215,7 @@ namespace Boscis
                     else if (a.A == 4) Bot.Boost(a.F, a.P.X);
                     else if (a.A == 5) Bot.Boost(0f, a.F);
                     break;
+                case ActKind.Seat: if (a.B >= 0) Bot.Mount(Car.Of(NetThing.Get(a.A)), a.B); else Bot.Dismount(a.B == -2 ? Num.U(a.P) : Vector3.zero); break;
                 case ActKind.Push: Bot.Knock(Num.U(a.P)); break;
                 case ActKind.Die: Bot.Fall(LastHitBy != null ? LastHitBy.Body : Bot.transform.position); break;
                 case ActKind.Revive: Bot.GetUp(); break;

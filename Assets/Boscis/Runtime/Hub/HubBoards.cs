@@ -86,13 +86,13 @@ namespace Boscis
                 BuildFoot();
                 return;
             }
-            _lobby.ContentLabel("PICK A MODE", new Vector2(-2.68f, 1.7f), 0.13f, Gold);
-            _lobby.ContentLabel("PICK A MAP", new Vector2(2.68f, 1.7f), 0.13f, Gold);
+            _lobby.ContentLabel("PICK A MODE", new Vector2(-2.96f, 1.7f), 0.12f, Gold);
+            _lobby.ContentLabel("PICK A MAP", new Vector2(2.42f, 1.7f), 0.12f, Gold);
             var modes = ModeCatalog.All.Where(m => m.Mode != GameMode.Story).ToList();
             for (int i = 0; i < modes.Count; i++)
             {
                 var info = modes[i];
-                Card(Cell(i, -4.6f), new Vector2(1.21f, 0.86f), info.Name, ModePictures.Of(info.Mode), info.Mode == _mode ? "ButtonOn" : "Button", null, () =>
+                Card(Cell(i, -4.66f, 4), new Vector2(1.08f, 0.66f), info.Name, ModePictures.Of(info.Mode), info.Mode == _mode ? "ButtonOn" : "Button", null, () =>
                 {
                     _mode = info.Mode;
                     if (_map != "" && !MapCatalog.Get(_map).Fits(_mode)) _map = "";
@@ -105,7 +105,7 @@ namespace Boscis
             {
                 var m = maps[i];
                 bool ok = fits.Any(f => f.Id == m.Id);
-                Card(Cell(i, 0.76f), new Vector2(1.21f, 0.86f), m.Name, ModePictures.OfMap(m.Id), _map == m.Id ? "ButtonOn" : ok ? "Button" : "ButtonOff", null, () =>
+                Card(Cell(i, 0.16f, 5), new Vector2(1.08f, 0.66f), m.Name, ModePictures.OfMap(m.Id), _map == m.Id ? "ButtonOn" : ok ? "Button" : "ButtonOff", null, () =>
                 {
                     if (!ok)
                     {
@@ -121,7 +121,7 @@ namespace Boscis
             BuildFoot();
         }
 
-        static Vector2 Cell(int i, float left) => new Vector2(left + (i % 4) * 1.28f, 1.14f - (i / 4) * 0.93f);
+        static Vector2 Cell(int i, float left, int wide) => new Vector2(left + (i % wide) * 1.13f, 1.25f - (i / wide) * 0.71f);
 
         void BuildFoot()
         {

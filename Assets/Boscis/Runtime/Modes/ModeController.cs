@@ -57,6 +57,7 @@ namespace Boscis
                 case GameMode.RussianRoulette: m = go.AddComponent<RouletteMode>(); break;
                 case GameMode.Story: m = go.AddComponent<StoryMode>(); break;
                 case GameMode.Sandbox: m = go.AddComponent<SandboxMode>(); break;
+                case GameMode.Race: m = go.AddComponent<RaceMode>(); break;
                 case GameMode.Blackout: m = go.AddComponent<BlackoutMode>(); break;
                 default: m = go.AddComponent<FreeRoam>(); break;
             }

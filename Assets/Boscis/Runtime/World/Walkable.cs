@@ -15,7 +15,7 @@ namespace Boscis
         readonly NavMeshData _data;
         NavMeshDataInstance _on;
 
-        public Walkable(Transform map)
+        public Walkable(Transform map, Bounds? only = null, float voxel = Voxel)
         {
             var marks = new List<NavMeshBuildMarkup>();
             foreach (var m in map.GetComponentsInChildren<NavMeshModifier>())
@@ -32,6 +32,7 @@ namespace Boscis
                 any = true;
             }
             all.Expand(0.2f);
+            if (only.HasValue) all = only.Value;
 
             var s = NavMesh.GetSettingsByID(0);
             s.agentRadius = Radius;
@@ -39,7 +40,7 @@ namespace Boscis
             s.agentClimb = Climb;
             s.agentSlope = Slope;
             s.overrideVoxelSize = true;
-            s.voxelSize = Voxel;
+            s.voxelSize = voxel;
             _data = NavMeshBuilder.BuildNavMeshData(s, from, all, Vector3.zero, Quaternion.identity);
             if (_data != null) _on = NavMesh.AddNavMeshData(_data);
         }
