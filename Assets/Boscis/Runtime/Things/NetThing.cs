@@ -54,6 +54,9 @@ namespace Boscis
         /// <summary>You're holding a puppet: it follows your hand right away instead of waiting for the host.</summary>
         public Grabber Mine;
         public float LastSeen;
+        /// <summary>When it came into the world, and whether strings of goo already hang on to it (Taffy).</summary>
+        public float Born;
+        public bool Tied;
         /// <summary>When something was last torn off it, as far as this machine knows.</summary>
         public float TornAt = -9f;
         /// <summary>Host: seconds until it blows up (bombs), and when it's cleaned up (0 = never).</summary>
@@ -93,7 +96,7 @@ namespace Boscis
             Kind = kind;
             Variant = variant;
             Puppet = puppet;
-            LastSeen = Time.time;
+            LastSeen = Born = Time.time;
             _goPos = transform.position;
             _goRot = transform.rotation;
             All[id] = this;
@@ -630,8 +633,13 @@ namespace Boscis
             Vector3 hand = transform.position;
             var floppy = NetThing.Get(t.Id);
             if (floppy != null && floppy.Limp && IsArm(t.Part.Value)) floppy.Tug(t.Part == BodyPart.LeftArm || t.Part == BodyPart.LeftHand, hand);
-            float pulled = t.Beast != null ? t.Beast.Pull(LimbPart.LimbOf(t.Part.Value), t.Off, hand) : (hand - t.On.TransformPoint(t.Off)).magnitude, need = Need(t.Part.Value);
+            var stuck = t.Beast == null && (floppy == null || !floppy.Limp || !IsArm(t.Part.Value)) ? Game.Instance.AvatarOf(t.Id) : null;
+            Vector3 from = t.On.TransformPoint(t.Off);
+            if (stuck != null) from = stuck.Slack(from);
+            float pulled = t.Beast != null ? t.Beast.Pull(LimbPart.LimbOf(t.Part.Value), t.Off, hand) : (hand - from).magnitude, need = Need(t.Part.Value);
+            // It gives a little first: the part comes along with your hand and gets longer and thinner.
             var mate = Other;
+            if (stuck != null) stuck.Strain(t.Part == BodyPart.Half && mate.PullsOn(t.Id) ? Way(t.Id, hand, mate.transform.position) : t.Part.Value, hand - from, pulled / need);
             // Tearing somebody in two: the other hand only has to hold on.
             if (t.Part != BodyPart.Half && mate._tug != null && mate._tug.Id == t.Id && mate._tug.Part == BodyPart.Half) return;
             if (pulled > 0.03f) XRInputs.Buzz(Node, Mathf.Clamp01(pulled / need) * 0.6f, 0.03f);

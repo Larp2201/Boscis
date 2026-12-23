@@ -325,6 +325,13 @@ namespace Boscis
             }
         }
 
+        /// <summary>A few drops that fly off and leave nothing behind.</summary>
+        public static void Spots(Vector3 from, int count)
+        {
+            if (!Save.Gore) return;
+            for (int i = 0; i < count; i++) Blood().Emit(new ParticleSystem.EmitParams { position = from, velocity = Random.insideUnitSphere * 1.2f + Vector3.up * 0.6f, startSize = Random.Range(0.012f, 0.028f), startLifetime = 0.9f }, 1);
+        }
+
         /// <summary>One drop falls from here. Where it lands it leaves a spot, and drops on the same place grow into a puddle.</summary>
         public static void Drop(Vector3 from, ref Transform puddle)
         {

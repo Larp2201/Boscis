@@ -51,6 +51,7 @@ namespace Boscis
             { "Statue", new Entry("#D9D6CE", texture: "stone", tile: 1.2f, smooth: 0.4f) },
             { "MonsterEye", new Entry("#FF2B12", Kind.Unlit) },
             { "Teeth", new Entry("#E8E2C8", smooth: 0.5f) },
+            { "Tooth", new Entry("#E8E2C8", smooth: 0.5f) },
 
             { "Vine", new Entry("#55642F", texture: "bark", tile: 0.5f, smooth: 0.1f) },
             { "Petal", new Entry("#8C1F48", smooth: 0.3f) },

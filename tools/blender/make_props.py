@@ -527,6 +527,227 @@ def Buggy():
         pivot(w, c); pivot(h, c); parts += [w, h]
     done("Buggy", parts, ao=.55, dist=.4)
 
+# ------------------------------------------------------------------ things to ride (Vehicles.cs knows where their wheels, seats and handles are)
+def _wheel(name, c, r, w, rim=.55, spokes=5, tyre="Rubber", metal="Metal", seg=22):
+    """A tyre and its rim round the X axis, both turning round their own middle."""
+    x, y, z = c
+    t = lathe([(r * .62, -w / 2), (r * .93, -w / 2), (r, -w * .3), (r, w * .3), (r * .93, w / 2), (r * .62, w / 2)], seg)
+    bm = bmesh.new(); bm.from_mesh(t.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if len(f.verts) > 4], context="FACES")
+    bm.verts.ensure_lookup_table(); n = seg # open in the middle, with an inside to look at
+    for k in range(n): j = (k + 1) % n; e = [bm.verts[k], bm.verts[j], bm.verts[5 * n + j], bm.verts[5 * n + k]]; bm.faces.new(e[::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(t.data); bm.free()
+    t.data.transform(Matrix.Translation(V(c)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    h = [cyl((x - w * .42, y, z), (x + w * .42, y, z), r * .16, seg=10)] + [box((x, y + r * .36 * math.cos(a), z + r * .36 * math.sin(a)), (w * .3, r * .62, r * .12), (math.degrees(a), 0, 0), 0) for a in [k * 2 * math.pi / spokes for k in range(spokes)]]
+    h.append(ring(c, r * .64, r * .06, (0, 90, 0), seg, 6))
+    a, b = join([t], tyre + "_" + name), join(h, metal + "_" + name)
+    pivot(a, c); pivot(b, c)
+    return [a, b]
+
+def loft(rings, name=None, caps=(True, True)):
+    """A skin over rings of points (all the same count)."""
+    bm = bmesh.new(); R = [[bm.verts.new(V(p)) for p in r] for r in rings]; n = len(R[0])
+    for a, b in zip(R, R[1:]):
+        for k in range(n): bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+    if caps[0]: bm.faces.new(R[0])
+    if caps[1]: bm.faces.new(R[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new("l"); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("l", me); bpy.context.collection.objects.link(o); return join([o], name) if name else o
+
+def oval(y, w, h, z, n=20, sq=2.4, x=0):
+    """A ring across the Y axis: 2 = an ellipse, higher = squarer."""
+    out = []
+    for k in range(n):
+        c, s = math.cos(k * 2 * math.pi / n), math.sin(k * 2 * math.pi / n); out.append((x + w * math.copysign(abs(c) ** (2 / sq), c), y, z + h * math.copysign(abs(s) ** (2 / sq), s)))
+    return out
+
+def part(o, name, test):
+    """Cuts the faces where test(middle, normal) says yes out of o, as an object of their own."""
+    c = o.copy(); c.data = o.data.copy(); bpy.context.collection.objects.link(c)
+    for m, keep in ((o, False), (c, True)):
+        bm = bmesh.new(); bm.from_mesh(m.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if bool(test(f.calc_center_median(), f.normal)) != keep], context="FACES"); bm.to_mesh(m.data); bm.free()
+    return join([c], name)
+
+def _mag(name, c, r, w, spokes=6, knobs=0, metal="Metal", disc=0.0, hub=.18, seg=28, wire=False):
+    """A cast wheel with split spokes; knobs = tread blocks round the tyre."""
+    x, y, z = c; at = lambda a, q, dx=0: V((x + dx, y + q * math.cos(a), z + q * math.sin(a)))
+    tyre = loft([[at(a, q, dx) for a in [k * 2 * math.pi / seg for k in range(seg)]] for q, dx in ((r * .70, -w * .40), (r * .86, -w * .52), (r * .96, -w * .42), (r, -w * .18), (r, w * .18), (r * .96, w * .42), (r * .86, w * .52), (r * .70, w * .40))], None, (False, False))
+    tr = [tyre] + [box(at(a, r * 1.0, dx), (w * .34, r * .13, r * .055), (math.degrees(a) - 90, 0, 0), 0) for k in range(knobs) for a, dx in ((k * 2 * math.pi / knobs, w * .22), ((k + .5) * 2 * math.pi / knobs, -w * .22))]
+    rim = loft([[at(a, q, dx) for a in [k * 2 * math.pi / seg for k in range(seg)]] for q, dx in ((r * .64, -w * .36), (r * .73, -w * .42), (r * .73, w * .42), (r * .64, w * .36), (r * .64, -w * .36))], None, (False, False))
+    sp = [tube([at(a, r * hub), at(a + d, r * .44), at(a + d * 1.7, r * .67)], [r * .045, r * .032, r * .036], 6) for k in range(spokes) for a in [k * 2 * math.pi / spokes] for d in (.16, -.16)]
+    if wire: sp = [cyl(at(a, r * hub * .8, s * w * .30), at(a + d, r * .66), r * .009, seg=4) for k in range(spokes) for a in [k * 2 * math.pi / spokes] for d, s in ((.30, 1), (-.30, -1))]
+    h = [rim] + sp + [cyl((x - w * .55, y, z), (x + w * .55, y, z), r * hub, seg=16, bevel=r * .02)]
+    if disc: h += [cyl((x + disc, y, z), (x + disc + math.copysign(.004, disc), y, z), r * .42, seg=22)]
+    a, b = join(tr, "Rubber_" + name), join(h, metal + "_" + name); pivot(a, c); pivot(b, c); return [a, b]
+
+def _steer(name, p, lean, r=.13):
+    """A steering wheel that leans away from the driver. The game spins it round the same lean."""
+    st = join([ring((0, 0, 0), r, .013, a=26, b=8), cyl((0, 0, -.012), (0, 0, .02), .035, seg=14, bevel=.004), box((0, 0, 0), (r * 1.9, .026, .010), bevel=.003), box((0, -r * .45, 0), (.026, r * .9, .010), bevel=.003)], name)
+    st.data.transform(Matrix.Translation(V(p)) @ Matrix.Rotation(math.radians(-lean), 4, "X") @ Matrix.Rotation(math.pi, 4, "Z")); pivot(st, p); return st
+
+def GoKart():
+    """A racing kart: bare frame, fairings with a number, a hugging seat, an engine with fins next to it."""
+    reset()
+    F = [tube([(s * .16, -.80, .10), (s * .27, -.62, .09), (s * .30, -.20, .085), (s * .33, .30, .085), (s * .30, .78, .11)], [.017] * 5, 8) for s in (1, -1)]
+    F += [cyl((-.30, y, z), (.30, y, z), .015, seg=8) for y, z in ((-.58, .09), (.10, .085), (.44, .09))] + [tube([(-.30, .78, .11), (0, .80, .12), (.30, .78, .11)], [.017] * 3, 8), tube([(-.46, .86, .13), (-.40, .90, .13), (0, .91, .13), (.40, .90, .13), (.46, .86, .13)], [.022] * 5, 8), tube([(-.46, .86, .22), (-.40, .90, .22), (0, .91, .22), (.40, .90, .22), (.46, .86, .22)], [.014] * 5, 8)]
+    F += [x for s in (1, -1) for x in (cyl((s * .40, .905, .13), (s * .40, .905, .22), .012, seg=6), cyl((s * .28, .79, .11), (s * .28, .90, .13), .012, seg=6), cyl((s * .29, -.10, .085), (s * .58, -.06, .10), .013, seg=6), cyl((s * .31, .28, .085), (s * .58, .24, .10), .013, seg=6))]
+    chrome = [cyl((-.52, .56, .145), (.52, .56, .145), .017, seg=12)] + [cyl((s * .28, -.55, .10), (s * .43, -.50, .14), .017, seg=8) for s in (1, -1)] + [cyl((0, -.47, .16), (s * .40, -.43, .14), .008, seg=6) for s in (1, -1)] + [cyl((0, -.50, .10), (0, -.265, .425), .012, seg=10), cyl((-.10, .56, .145), (-.105, .56, .145), .085, seg=22)]
+    pedals = [x for s, m in ((1, 0), (-1, 0)) for x in (cyl((s * .13, -.70, .09), (s * .13, -.74, .23), .008, seg=6), box((s * .13, -.745, .235), (.055, .012, .045), (-15, 0, 0), .003))]
+    nose = loft([oval(y, w, h, z, 24, q) for y, w, h, z, q in ((-1.02, .20, .015, .11, 3), (-1.00, .36, .045, .125, 3.4), (-.94, .47, .065, .14, 3.6), (-.84, .50, .070, .155, 3.4), (-.76, .46, .060, .165, 3), (-.70, .40, .035, .17, 3))])
+    nass = loft([[(x * w, y, z) for x, z in ((-1, z0), (-.55, z0 + .02), (0, z0 + .028), (.55, z0 + .02), (1, z0), (.6, z0 - .012), (0, z0 - .004), (-.6, z0 - .012))] for y, w, z0 in ((-.80, .10, .20), (-.70, .135, .27), (-.56, .145, .36), (-.42, .13, .435), (-.38, .10, .445))])
+    pods = [loft([oval(y, w, h, z, 18, 3.6, s * .555) for y, w, h, z in ((-.36, .03, .03, .12), (-.32, .085, .065, .135), (-.10, .10, .085, .15), (.20, .105, .095, .155), (.36, .085, .075, .15), (.40, .04, .04, .14))]) for s in (1, -1)]
+    white = [part(nose, "White_NoseStripe", lambda c, n: abs(c.x) < .12 and n.z > .2), part(nass, "White_Number", lambda c, n: n.z > .3 and -.68 < c.y < -.44)] + [part(p, "White_Pod%d" % k, lambda c, n: c.y > .02 and c.y < .30) for k, p in enumerate(pods)]
+    shell = loft([oval_seat for oval_seat in [[(w * math.sin(a), y0 + d * math.cos(a) * .5, z + lift * (1 - math.cos(a)) * .5) for a in [(-1 + 2 * k / 14) * math.radians(sp) for k in range(15)]] + [((w - .012) * math.sin(a), y0 - .012 + (d - .02) * math.cos(a) * .5, z + .006 + lift * (1 - math.cos(a)) * .5) for a in [(1 - 2 * k / 14) * math.radians(sp) for k in range(15)]] for y0, z, w, d, sp, lift in ((.02, .115, .12, .40, 80, .10), (.02, .125, .165, .46, 96, .14), (.05, .17, .19, .48, 104, .13), (.10, .26, .20, .46, 100, .10), (.16, .38, .195, .42, 92, .05), (.22, .52, .18, .38, 84, .02), (.26, .63, .155, .33, 76, 0), (.28, .68, .10, .30, 60, 0))]])
+    pad = [box((0, .335, .47), (.17, .03, .26), (-12, 0, 0), .012), box((0, .12, .135), (.22, .22, .02), bevel=.008)]
+    tank = join([loft([oval(y, .085, .055, .165, 14, 3) for y in (-.40, -.385, -.23, -.215)]), cyl((0, -.31, .215), (0, -.31, .245), .025, seg=12)], "Yellow_Tank")
+    E = V((.36, .33, .20)); eng = [box(E + V((0, .02, -.04)), (.15, .20, .11), bevel=.02), cyl(E + V((.08, .02, -.03)), E + V((.115, .02, -.03)), .070, seg=18, bevel=.008), cyl(E + V((0, .02, .15)), E + V((0, .02, .175)), .035, .025, 10)] + [box(E + V((0, .02, .025 + k * .020)), (.14, .15, .009), bevel=.003, seg=1) for k in range(6)]
+    pipe = [tube([E + V((0, .10, .06)), E + V((-.02, .20, .04)), E + V((-.02, .32, .04)), E + V((-.10, .42, .05))], [.022, .026, .045, .040], 10), cyl(E + V((-.12, .44, .05)), E + V((-.17, .50, .055)), .020, seg=8)]
+    filt = [cyl(E + V((-.02, -.10, .06)), E + V((-.03, -.20, .07)), .045, seg=14, bevel=.008)]
+    floor = [box((0, -.42, .072), (.52, .56, .008), bevel=0), box((0, -.985, .155), (.02, .02, .02), bevel=0)]
+    wheel = join([tube([(.125 * math.cos(a) * (1.0 if abs(math.sin(a)) < .8 else .95), .105 * math.sin(a) - .005, 0) for a in [k * 2 * math.pi / 14 for k in range(15)]], [.0135] * 15, 8), box((0, 0, 0), (.22, .032, .010), bevel=.004), box((0, 0, .012), (.075, .055, .022), bevel=.006), cyl((0, 0, -.03), (0, 0, 0), .025, seg=10)], "Black_Steer")
+    wheel.data.transform(Matrix.Translation(V((0, -.25, .45))) @ Matrix.Rotation(math.radians(-52), 4, "X") @ Matrix.Rotation(math.pi, 4, "Z")); pivot(wheel, (0, -.25, .45))
+    parts = [join([nose, nass] + pods, "Paint_Body"), join(F, "Gunmetal_Frame"), join(chrome + pedals, "Metal_Bits"), join([shell], "Black_Seat"), join(pad, "Red_Pads"), tank, join(eng + pipe, "Metal_Engine"), join(filt + floor, "Black_Floor"), wheel] + white
+    for n, sx, y in (("FL", 1, -.50), ("FR", -1, -.50), ("BL", 1, .56), ("BR", -1, .56)): parts += _mag(n, (sx * (.50 if y < 0 else .52), y, .14), .14, .13 if y < 0 else .19, spokes=4, metal="Gold", hub=.26, seg=24)
+    done("GoKart", parts, ao=.5, dist=.16)
+
+def Skateboard():
+    reset(); ys = [-.5 + .13 * (1 - math.cos(k * math.pi / 14)) for k in range(8)]; ys = ys + [-.28 + k * .56 / 6 for k in range(1, 6)] + [-y for y in ys[::-1]]
+    def board(low, high, shrink, name):
+        bm = bmesh.new(); rows = []
+        for y in ys:
+            e = max(0, abs(y) - .34) / .16; w = max(.012, .13 * math.sqrt(max(0, 1 - max(0, (abs(y) - .37) / .131) ** 2))) * shrink; z = .125 + .075 * e ** 1.5
+            rows.append([[bm.verts.new((x * w, y * shrink, z + .008 * x * x + dz)) for x in (-1, -.5, 0, .5, 1)] for dz in (high, low)])
+        for a, b in zip(rows, rows[1:]):
+            for k in range(4): bm.faces.new((a[0][k], a[0][k + 1], b[0][k + 1], b[0][k])); bm.faces.new((a[1][k + 1], a[1][k], b[1][k], b[1][k + 1]))
+            bm.faces.new((a[0][0], b[0][0], b[1][0], a[1][0])); bm.faces.new((b[0][4], a[0][4], a[1][4], b[1][4]))
+        for r in (rows[0], rows[-1]): bm.faces.new(r[0] + r[1][::-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new("d"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("d", me); bpy.context.collection.objects.link(o); return join([o], name)
+    deck, grip = board(-.014, 0, 1, "Paint_Deck"), board(-.002, .002, .975, "Black_Grip")
+    truck = [x for y in (-.29, .29) for x in (box((0, y, .098), (.06, .09, .03), bevel=.005), cyl((-.115, y, .055), (.115, y, .055), .010, seg=8), cone((0, y, .10), (0, y, .055), .032, .018, 8))]
+    parts = [deck, grip, join(truck, "Metal_Trucks")]
+    for m, sx, y in (("FL", 1, -.29), ("FR", -1, -.29), ("BL", 1, .29), ("BR", -1, .29)):
+        w = join([cyl((sx * .085, y, .034), (sx * .125, y, .034), .034, seg=14, bevel=.006)], "Yellow_" + m); pivot(w, (sx * .105, y, .034)); parts.append(w)
+    done("Skateboard", parts, {"Black_Grip": speck(.5, 160)}, ao=.5, dist=.1)
+
+def Ebike():
+    """An electric dirt bike: a forged frame round a big battery, a long flat seat, long forks, a spring in the back, knobbly tyres."""
+    reset(); R = .335; hub = V((0, -.70, R)); head = V((0, -.37, .86)); back = V((0, .56, R)); piv = V((0, .10, .42)); P = (0, -.45, .98)
+    side = lambda s, pts, x0, x1: loft([[(s * x, y, z) for y, z in pts] for x in (x0, x1)])
+    # the two big frame beams from the steering head to where the swingarm turns, with a window each
+    beam = [y for s in (1, -1) for y in (loft([[V((s * (cx - .016), y - n[0] * h, z - n[1] * h)), V((s * (cx + .016), y - n[0] * h * .8, z - n[1] * h * .8)), V((s * (cx + .016), y + n[0] * h * .8, z + n[1] * h * .8)), V((s * (cx - .016), y + n[0] * h, z + n[1] * h))] for cx, y, z, h, n in ((.030, -.39, .84, .060, (.55, .83)), (.066, -.27, .775, .055, (.50, .86)), (.086, -.10, .665, .048, (.55, .83)), (.088, .05, .555, .048, (.80, .60)), (.084, .11, .43, .062, (.97, .2)), (.080, .10, .33, .050, (.97, -.1)))]),
+        tube([V((s * .035, -.36, .79)), V((s * .075, -.26, .58)), V((s * .078, -.17, .36)), V((s * .070, -.05, .275)), V((s * .078, .10, .33))], [.017] * 5, 8))]
+    beam += [cyl(head + V((0, -.050, -.115)), head + V((0, .026, .062)), .038, seg=16, bevel=.004), cyl(piv + V((-.105, 0, 0)), piv + V((.105, 0, 0)), .028, seg=14, bevel=.004)]
+    sub = [tube([V((s * .055, .02, .66)), V((s * .060, .30, .76)), V((s * .045, .66, .845))], [.014, .014, .012], 8) for s in (1, -1)] + [tube([V((s * .078, .11, .50)), V((s * .060, .28, .64)), V((s * .052, .42, .78))], [.012] * 3, 8) for s in (1, -1)]
+    # battery box, its lid, charge lights, controller with cooling fins, bash plate
+    batt = [side(1, ((-.255, .715), (-.02, .735), (.035, .60), (.020, .475), (-.130, .465), (-.205, .56)), -.066, .066)]
+    ctrl = [box((0, -.045, .405), (.125, .19, .10), (0, 0, 0), .012)] + [box((s * .066, -.115 + k * .024, .405), (.010, .008, .085), bevel=0) for s in (1, -1) for k in range(7)]
+    led = [box((s * .0672, -.165 + k * .030, .690), (.003, .020, .012), (4, 0, 0), 0) for s in (1, -1) for k in range(5)]
+    bash = [loft([[(x, y, z - d) for x, d in ((-w, 0), (w, 0), (w * .9, .008), (-w * .9, .008))] for y, z, w in ((-.215, .40, .070), (-.175, .30, .078), (-.08, .255, .080), (.07, .270, .078))])]
+    motor = [cyl(piv + V((-.082, -.005, -.10)), piv + V((.082, -.005, -.10)), .074, seg=24, bevel=.008), cyl(piv + V((.080, -.005, -.10)), piv + V((.094, -.005, -.10)), .050, seg=20, bevel=.004)] + [cyl(piv + V((.094, -.005 + .036 * math.cos(a), -.10 + .036 * math.sin(a))), piv + V((.099, -.005 + .036 * math.cos(a), -.10 + .036 * math.sin(a))), .006, seg=6) for a in [k * math.pi / 3 for k in range(6)]]
+    # swingarm and the shock on top of it
+    arm = [x for s in (1, -1) for x in (loft([[(s * (cx - .013), y, z - h), (s * (cx + .013), y, z - h * .7), (s * (cx + .013), y, z + h * .7), (s * (cx - .013), y, z + h)] for cx, y, z, h in ((.076, .10, .42, .034), (.088, .24, .405, .042), (.094, .42, .365, .030), (.098, .60, .333, .026))]), box((s * .098, .59, .335), (.034, .07, .048), bevel=.006))] + [box((0, .205, .425), (.18, .045, .055), bevel=.010)]
+    a, b = V((0, .255, .455)), V((0, .115, .690)); d = (b - a).normalized()
+    shock = [cyl(a, b, .011, seg=8), cyl(a + (b - a) * .62, b, .026, seg=14, bevel=.004), cyl(a, a + d * .025, .034, seg=14, bevel=.003)]
+    q = d.to_track_quat("Z", "Y").to_matrix(); spring = [tube([a + d * (.025 + .165 * k / 40) + q @ V((.030 * math.cos(k * .95), .030 * math.sin(k * .95), 0)) for k in range(0, 41, 2)], [.0055] * 21, 5)]
+    # seat and bodywork: narrow, flat, kicked up at the tail
+    seat = loft([oval(y, w, h, z, 16, 3.2) for y, w, h, z in ((-.205, .020, .010, .800), (-.18, .045, .024, .803), (-.02, .060, .034, .818), (.20, .080, .038, .838), (.42, .088, .036, .862), (.58, .076, .030, .888), (.66, .050, .018, .905), (.675, .02, .008, .908))])
+    body = [side(s, ((-.345, .845), (-.18, .795), (.06, .795), (.045, .735), (-.10, .685), (-.24, .665), (-.335, .755)), .070, .082) for s in (1, -1)] + [side(s, ((.20, .800), (.44, .835), (.68, .895), (.64, .835), (.42, .770), (.24, .735)), .064, .074) for s in (1, -1)]
+    tailf = [loft([[(x * w, y, z + e) for x, e in ((-1, -.020), (-.75, .004), (0, .010), (.75, .004), (1, -.020), (.72, -.008), (0, -.002), (-.72, -.008))] for y, z, w in ((.48, .815, .060), (.66, .872, .070), (.80, .900, .062), (.92, .905, .045), (.96, .900, .025))])]
+    # drive: a small cog, a big one, the chain, pegs, a stand
+    pegs = [x for s in (1, -1) for x in (box((s * .165, .055, .335), (.095, .045, .016), bevel=0), cyl((s * .085, .07, .335), (s * .13, .058, .335), .011, seg=6))] + [box((s * (.125 + k * .026), .055, .346), (.006, .045, .010), bevel=0) for s in (1, -1) for k in range(4)]
+    cog = [ring((-.112, back.y, back.z), .100, .006, (0, 90, 0), 30, 5)] + [box((-.112, back.y, back.z), (.004, .19, .016), (x, 0, 0), 0) for x in (0, 60, 120)] + [cyl((-.115, piv.y - .005, piv.z - .10), (-.106, piv.y - .005, piv.z - .10), .030, seg=12)]
+    chain = [tube([V((-.112, piv.y - .005, piv.z - .10 + u * .030)), V((-.112, .33, .328 + u * .066)), V((-.112, back.y, back.z + u * .104))], [.006] * 3, 5) for u in (1, -1)]
+    stand = [tube([V((.095, .20, .36)), V((.135, .27, .19)), V((.165, .31, .015))], [.010, .010, .013], 6)]
+    # everything that turns with the handlebars: the fork's thick tubes on top, thin shiny ones below
+    ax = (head + V((0, .02, .06)) - (head + V((0, -.05, -.115)))).normalized(); F = lambda s, u: V((s * .088, hub.y + .035, R)) + ax * u
+    up = [cyl(F(s, .30), F(s, .69), .026, seg=14, bevel=.003) for s in (1, -1)]
+    low = [cyl(F(s, -.01), F(s, .34), .017, seg=10) for s in (1, -1)] + [box(F(s, 0) + V((0, -.018, 0)), (.034, .070, .060), bevel=.008) for s in (1, -1)]
+    clamp = [box((F(1, u) + F(-1, u)) / 2 + V((0, .018, 0)), (.235, .075, .032), (22, 0, 0), .009) for u in (.47, .655)]
+    top = (F(1, .69) + F(-1, .69)) / 2
+    bars = [tube([top + V(p) for p in ((-.375, .095, .125), (-.26, .060, .122), (-.17, .020, .100), (-.07, .000, .028), (0, 0, .026), (.07, .000, .028), (.17, .020, .100), (.26, .060, .122), (.375, .095, .125))], [.0125] * 9, 8), cyl(top + V((-.165, .018, .096)), top + V((.165, .018, .096)), .009, seg=8), cyl(top + V((-.060, .016, .098)), top + V((.060, .016, .098)), .024, seg=10, bevel=.004)] + [box(top + V((s * .035, 0, .018)), (.030, .040, .040), bevel=.005) for s in (1, -1)]
+    bars += [cyl(top + V((s * .262, .061, .122)), top + V((s * .372, .094, .125)), .019, seg=12, bevel=.003) for s in (1, -1)] + [tube([top + V((s * .235, .030, .116)), top + V((s * .275, .010, .112)), top + V((s * .365, .045, .110))], [.007, .006, .005], 6) for s in (1, -1)]
+    bars += [tube([top + V((s * .23, .03, .11)), top + V((s * .15, -.10, .03)), F(s, .42) + V((0, -.045, 0)), F(s, .12) + V((0, -.030, 0))], [.0045] * 4, 5) for s in (1, -1)]
+    steer = join(up + clamp + bars, "Black_Steer"); shiny = join(low, "Metal_Fork"); plate = join([loft([[(x * w, top.y - .085 + abs(x) * .035 + dy + (top.z - z) * .25, z) for x, dy in ((-1, 0), (-.5, -.012), (.5, -.012), (1, 0), (.5, .004), (-.5, .004))] for z, w in ((top.z - .175, .060), (top.z - .15, .080), (top.z - .06, .092), (top.z + .055, .080), (top.z + .075, .055))])], "White_Plate")
+    lamp = join([box((0, top.y - .082, top.z - .085), (.105, .020, .045), (14, 0, 0), .008)], "Light_Head"); rimb = join([box((0, top.y - .075, top.z - .085), (.125, .020, .062), (14, 0, 0), .010)], "Black_LampRim")
+    ff = join([loft([[(x * w, y, z + e) for x, e in ((-1, -.022), (-.75, .002), (0, .012), (.75, .002), (1, -.022), (.72, -.010), (0, .002), (-.72, -.010))] for y, z, w in ((-1.09, .700, .022), (-1.05, .720, .046), (-.92, .752, .060), (-.74, .760, .066), (-.58, .735, .062), (-.44, .690, .046))])], "Paint_Fender")
+    screen = join([box(top + V((0, .030, .135)), (.070, .052, .012), (30, 0, 0), .003)], "NeonBlue_Screen")
+    for o in (steer, shiny, plate, lamp, rimb, ff, screen): pivot(o, P)
+    parts = [join(body + tailf, "Paint_Body"), join(beam + arm, "Metal_Frame"), join(sub + ctrl + bash + chain + pegs, "Black_Bits"), join(batt, "Gunmetal_Battery"), join(motor + cog + stand + shock, "Metal_Motor"), join(spring, "Red_Spring"), join(led, "NeonGreen_Charge"), join([seat], "Black_Seat"), steer, shiny, plate, lamp, rimb, screen, ff, join([box((0, .955, .895), (.050, .012, .020), bevel=0)], "Red_Tail")]
+    parts += _mag("F", tuple(hub), R, .085, spokes=14, knobs=24, disc=.055, seg=28, hub=.13, wire=True) + _mag("B", tuple(back), R, .100, spokes=14, knobs=24, disc=.062, hub=.15, seg=28, wire=True)
+    done("Ebike", parts, ao=.45, dist=.12)
+
+def Escooter():
+    reset(); r = .105; f = V((0, -.46, r)); b = V((0, .42, r)); neck = V((0, -.36, .27)); top = V((0, -.24, .78))
+    deck = [box((0, .06, .115), (.17, .66, .055), bevel=.018), tube([V((0, -.26, .13)), V((0, -.33, .20)), neck], [.040, .036, .032], 8)] + [box((s * .055, .42, .11), (.016, .16, .04), bevel=.005) for s in (1, -1)]
+    guard = [tube([b + V((0, .125 * math.cos(a), .125 * math.sin(a))) for a in (.1, .8, 1.6, 2.3)], [.022, .026, .026, .022], 6)]
+    steer = [cyl(neck + V((0, -.025, -.05)), top, .024, .020, 12), tube([(-.26, -.21, .80), (0, -.235, .785), (.26, -.21, .80)], [.013] * 3, 8), box((0, -.25, .815), (.07, .05, .022), (-14, 0, 0), .006)] + [tube([f + V((s * .05, 0, 0)), neck + V((s * .03, -.035, -.04))], [.014, .016], 6) for s in (1, -1)] + [cyl((s * .17, -.219, .795), (s * .27, -.208, .801), .019, seg=10) for s in (1, -1)]
+    st = join(steer, "Black_Steer"); pivot(st, (0, -.34, .42)); lamp = join([ball((0, -.315, .66), (.022, .02, .026), sub=2)], "Light_Head"); pivot(lamp, (0, -.34, .42))
+    parts = [join(deck, "Paint_Body"), join([box((0, .06, .1445), (.145, .60, .004), bevel=0)] + guard, "Black_Mat"), st, lamp, join([box((0, .555, .19), (.05, .015, .03), bevel=.004)], "Red_Tail")]
+    parts += _wheel("F", tuple(f), r, .045, spokes=6, seg=20) + _wheel("B", tuple(b), r, .045, spokes=6, seg=20)
+    done("Escooter", parts, ao=.5, dist=.12)
+
+def Plane():
+    """A stunt biplane with two open seats, one behind the other. Every big piece is a part of its own: they fly apart in a crash."""
+    reset(); C = 1.10
+    H = ((-1.40, .43, .43, C, 2), (-1.30, .45, .45, C, 2), (-.95, .45, .47, C - .01, 2.2), (-.50, .43, .47, C - .01, 2.6), (.10, .41, .45, C, 2.7), (.70, .38, .42, C + .01, 2.6), (1.30, .30, .35, C + .05, 2.4), (1.95, .20, .26, C + .10, 2.2), (2.50, .11, .18, C + .14, 2), (2.86, .04, .12, C + .16, 2))
+    hull = loft([oval(y, w, h, z, 28, q) for y, w, h, z, q in H], None, (True, True))
+    m = hull.modifiers.new("s", "SUBSURF"); m.levels = 1; m.subdivision_type = "SIMPLE"; _only(hull); bpy.ops.object.modifier_apply(modifier="s")
+    turtle = loft([oval(y, w, h, z, 16, 2) for y, w, h, z in ((1.12, .30, .30, C + .20), (1.40, .24, .26, C + .19), (1.90, .15, .17, C + .19), (2.45, .06, .08, C + .20))]); hump = loft([oval(y, w, h, z, 16, 2) for y, w, h, z in ((.30, .30, .16, C + .36), (.40, .30, .15, C + .36), (.52, .28, .10, C + .36))])
+    for y in (.02, .86): _cut(hull, box((0, y, C + .52), (.56, .56, .98), bevel=.10, seg=3))
+    rims = [tube([(.30 * math.copysign(abs(math.cos(a)) ** .6, math.cos(a)), y + .30 * math.copysign(abs(math.sin(a)) ** .6, math.sin(a)), C + .435 - .03 * (y > .5)) for a in [k * 2 * math.pi / 20 for k in range(21)]], [.026] * 21, 6) for y in (.02, .86)]
+    seats = [x for y in (.13, .97) for x in (box((0, y - .08, C - .20), (.44, .40, .08), bevel=.03), box((0, y + .12, C + .08), (.44, .08, .52), (-8, 0, 0), .035))]
+    stripe = [part(hull, "White_HullStripe", lambda c, n: abs(n.x) > .5 and -1.2 < c.y < 2.4 and abs(c.z - (C + .02 + max(0, c.y) * .055)) < .10 - max(0, c.y) * .02)]
+    def wing(half, y0, y1, z, up, th, name, sweep=0, root=.0, stripes=True):
+        out = []
+        prof = ((0, 0), (.04, .55), (.15, .95), (.32, 1), (.55, .75), (.80, .34), (1, .02), (.80, -.12), (.50, -.28), (.22, -.42), (.06, -.34))
+        for s in (1, -1):
+            rings = []; ts = [0, .12, .24, .36, .48, .60, .72, .82, .90, .955, .985, 1]
+            for t in ts:
+                r = math.sqrt(max(.02, 1 - max(0, (t - .82) / .18) ** 2)); mid = (y0 + y1) / 2 + sweep * t; h = (y1 - y0) / 2 * (.35 + .65 * r)
+                rings.append([(s * (root + (half - root) * t), mid - h + 2 * h * u, z + up * t + th * v * (.4 + .6 * r)) for u, v in prof])
+            w = loft(rings, None); L = "L" if s > 0 else "R"
+            if stripes: out.append(part(w, "White_%s%sStripe" % (name, L), lambda c, n: (.60 < (abs(c.x) - root) / (half - root) < .82) or c.y < y0 + sweep * (abs(c.x) - root) / (half - root) + (y1 - y0) * .05))
+            out.append(join([w, box((s * (root + (half - root) * .62), y1 + sweep * .62 - .16, z + up * .62 + th * .38), ((half - root) * .50, .012, .006), (0, -math.degrees(math.atan2(up, half - root)) * s, 0), 0)], "Paint_" + name + L))
+        return out
+    top = wing(3.05, -1.02, .02, C + 1.12, .05, .075, "WingTop", .10); low = wing(2.75, -.74, .24, C - .36, .16, .070, "Wing", .06, .30)
+    tail = wing(1.05, 2.26, 2.84, C + .20, .02, .030, "Tail", .08, .04, False)
+    fin = loft([[(x * w, y, z) for y, x in ((a, 0), (a + (b - a) * .2, 1), (a + (b - a) * .6, .8), (b, 0), (a + (b - a) * .6, -.8), (a + (b - a) * .2, -1))] for a, b, w, z in ((2.02, 2.92, .034, C + .20), (2.18, 3.02, .032, C + .42), (2.34, 3.06, .028, C + .64), (2.50, 3.02, .022, C + .82), (2.64, 2.92, .012, C + .92))]); finw = part(fin, "White_FinTip", lambda c, n: c.z > C + .62)
+    cowl = loft([oval(y, r, r, C, 28, 2) for y, r in ((-1.62, .30), (-1.70, .33), (-1.74, .38), (-1.72, .43), (-1.60, .465), (-1.36, .475), (-1.30, .46), (-1.36, .44), (-1.60, .40), (-1.62, .30))], "White_Cowl", (False, False))
+    eng = [cyl((0, -1.72, C), (0, -1.40, C), .15, .19, 16, .01), cyl((0, -1.44, C), (0, -1.40, C), .42, seg=24)] + [cyl(V((0, -1.58, C)) + d * (.13 + k * .036), V((0, -1.58, C)) + d * (.146 + k * .036), .062 - .002 * k, seg=10) for d in [V((math.cos(a), 0, math.sin(a))) for a in [k * 2 * math.pi / 7 + math.pi / 2 for k in range(7)]] for k in range(6)]
+    blade = lambda s: loft([[V((dx * c * math.cos(tw) , -1.86 + dx * c * math.sin(tw) + dy, C + s * z)) for dx, dy in ((-1, 0), (-.3, -.012), (1, 0), (-.3, .010))] for z, c, tw in ((.06, .045, s * 1.0), (.22, .075, s * .75), (.45, .088, s * .50), (.68, .078, s * .36), (.82, .055, s * .30), (.88, .02, s * .28))])
+    prop = join([blade(1), blade(-1)], "Wood_Prop"); tips = part(prop, "Yellow_PropTips", lambda c, n: abs(c.z - C) > .70); pivot(prop, (0, -1.86, C)); pivot(tips, (0, -1.86, C))
+    spin = loft([oval(y, r, r, C, 18, 2) for y, r in ((-2.03, .008), (-2.01, .04), (-1.95, .080), (-1.87, .105), (-1.80, .11))], "Metal_Spinner")
+    glass = [part(ball((0, y + .13, C + .44), (.30, .20, .24), (-12, 0, 0), sub=3), "g", lambda c, n, y=y: c.y < y + .04 and c.z > C + .42) for y in (-.40, .45)]
+    for g in [o for o in list(bpy.data.objects) if o.type == "MESH" and o.name.startswith("Icosphere")]: bpy.data.objects.remove(g)
+    def strut(a, b, w=.045): 
+        d = (V(b) - V(a)).normalized(); q = d.to_track_quat("Z", "Y").to_matrix(); return loft([[V(p) + q @ V((x * .012, y * w, 0)) for x, y in ((0, -1), (1, -.4), (.9, .3), (0, 1), (-.9, .3), (-1, -.4))] for p in (a, b)])
+    st = [x for s in (1, -1) for x in (strut((s * 1.95, -.48, C - .22), (s * 2.05, -.72, C + 1.13)), strut((s * 1.95, .06, C - .24), (s * 2.05, -.18, C + 1.13)), strut((s * .36, -.62, C + .38), (s * .50, -.76, C + 1.11)), strut((s * .36, -.28, C + .40), (s * .50, -.18, C + 1.11)))]
+    wire = [cyl(a, b, .005, seg=4) for s in (1, -1) for a, b in (((s * .40, -.45, C - .30), (s * 2.02, -.45, C + 1.13)), ((s * .50, -.45, C + 1.11), (s * 1.95, -.22, C - .20)), ((s * .05, 2.80, C + .75), (s * .85, 2.62, C + .23)))]
+    legs = [x for s in (1, -1) for x in (strut((s * .30, -.98, C - .38), (s * .66, -.98, .30), .050), strut((s * .30, -.48, C - .42), (s * .66, -.92, .32), .030))] + [cyl((-.70, -.98, .29), (.70, -.98, .29), .018, seg=8), tube([(0, 2.52, C - .02), (0, 2.70, C - .22), (0, 2.80, .60)], [.022, .020, .018], 8)]
+    spats = [loft([oval(y, w, h, z, 14, 2.4, s * .74) for y, w, h, z in ((-1.34, .02, .03, .34), (-1.28, .06, .10, .36), (-1.08, .095, .17, .38), (-.88, .090, .16, .39), (-.62, .045, .08, .38), (-.50, .01, .02, .37))]) for s in (1, -1)]
+    pipe = [tube([(s * .30, -1.42, C - .33), (s * .44, -1.28, C - .40), (s * .46, -.98, C - .42)], [.030, .034, .032], 10) for s in (1, -1)]
+    stick = join([cyl((0, -.14, C - .24), (0, -.11, C + .05), .012, seg=8), cyl((0, -.112, C + .04), (0, -.10, C + .155), .021, .018, 12, .004), ball((0, -.099, C + .158), .012, sub=1)], "Black_Stick"); pivot(stick, (0, -.14, C - .24))
+    dash = [box((0, -.272, C + .30), (.60, .025, .22), (-8, 0, 0), .01)]; dials = [cyl((x, -.258, z), (x, -.250, z + .001), r, seg=18) for x, z, r in ((-.19, C + .30, .055), (-.065, C + .32, .055), (.065, C + .32, .055), (.19, C + .30, .055), (0, C + .235, .030))]
+    need = [box((x, -.2485, z + .012), (.006, .002, .040), (0, a, 0), 0) for x, z, a in ((-.19, C + .30, 40), (-.065, C + .32, -30), (.065, C + .32, 100), (.19, C + .30, 10))]
+    parts = [join([hull, turtle, hump], "Paint_Hull"), join([fin], "Paint_Fin"), finw, cowl, join(eng + pipe, "Gunmetal_Engine"), prop, tips, spin, join(glass, "Glass_Screens"), join(seats + rims, "Leather_Seats"), join(st + legs, "Metal_Legs"), join(wire, "Metal_Wires"), join(spats, "Paint_Spats"), stick, join(dash, "Black_Dash"), join(dials, "White_Dials"), join(need, "Red_Needles")] + stripe + top + low + tail
+    for n, c, r, w in (("FL", (.74, -.98, .28), .28, .11), ("FR", (-.74, -.98, .28), .28, .11), ("B", (0, 2.82, .58), .09, .05)): parts += _wheel(n, c, r, w, spokes=6, seg=20)
+    done("Plane", parts, ao=.45, dist=.35)
+
+def Parachute():
+    """Hangs from its middle: the origin is where your hands and shoulders are."""
+    reset(); n = 24; bm = [bmesh.new(), bmesh.new()]; lines = []
+    def p(a, t):
+        lobe = 1 + .035 * abs(math.cos(a * n / 4)); return V((1.75 * math.sin(t * 1.35) / math.sin(1.35) * math.cos(a) * lobe, 1.75 * math.sin(t * 1.35) / math.sin(1.35) * math.sin(a) * lobe, 2.35 + 1.0 * math.cos(t * 1.35) - (.06 * t * (1 - abs(math.cos(a * n / 4))))))
+    for k in range(n):
+        for j in range(6):
+            a, b = k * 2 * math.pi / n, (k + 1) * 2 * math.pi / n; t0, t1 = .06 + j * .94 / 6, .06 + (j + 1) * .94 / 6; m = bm[(k // 3) % 2]
+            q = [m.verts.new(x) for x in (p(a, t0), p(b, t0), p(b, t1), p(a, t1))]; m.faces.new(q); m.faces.new([m.verts.new(v.co - V((0, 0, .012))) for v in q][::-1])
+    out = []
+    for m, name in zip(bm, ("Paint_CanopyA", "White_CanopyB")):
+        bmesh.ops.remove_doubles(m, verts=m.verts, dist=.002); me = bpy.data.meshes.new("c"); m.to_mesh(me); m.free(); o = bpy.data.objects.new("c", me); bpy.context.collection.objects.link(o); out.append(join([o], name))
+    for k in range(8):
+        a = k * math.pi / 4; e = p(a, 1); s = 1 if e.x > 0 else -1; lines.append(cyl(e, (s * .17, 0, .22), .006, seg=5))
+    done("Parachute", out + [join(lines, "White_Lines"), join([box((s * .17, 0, .12), (.03, .03, .22), bevel=.006) for s in (1, -1)], "Black_Straps")], ao=.4, dist=.8, sharp=False)
+
 def Table():
     reset(); done("Table", [join([cyl((0, 0, .70), (0, 0, .76), .95, .97, 32, .012), lathe([(0, 0), (.4, 0), (.4, .05), (.14, .12), (.09, .3), (.12, .6), (.3, .7), (0, .7)], 20)], "Wood_Table"), join([cyl((0, 0, .758), (0, 0, .766), .86, seg=32)], "Green_Felt")], {"Wood_Table": speck(.25, 8)}, dist=.3)
 

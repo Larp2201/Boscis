@@ -120,6 +120,7 @@ namespace Boscis
                 Sfx.Play(Sfx.Splat, at);
             }
             Sfx.Play(Sfx.Rip, at);
+            Taffy.Pull(t.transform, at, big ? 0.15f : 0.085f, inside);
             Shake(at, 4f);
         }
 

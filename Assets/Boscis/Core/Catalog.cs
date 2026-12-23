@@ -33,7 +33,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.BeTheMonster, "Be the Monster", "One of you is the monster. Catch every monkey."),
             new ModeInfo(GameMode.Blackout, "Blackout", "Pitch black, and one of you might be the monster. Find the fuses."),
             new ModeInfo(GameMode.Infection, "Infection", "Get touched and you turn. Last clean monkey wins."),
-            new ModeInfo(GameMode.PvP, "PvP", "Guns, abilities and finishers. First to 10."),
+            new ModeInfo(GameMode.PvP, "PvP", "Guns, abilities and headshots. First to 10."),
             new ModeInfo(GameMode.PvE, "PvE Waves", "Everyone against 6 waves of monsters."),
             new ModeInfo(GameMode.ChessBattle, "Chess Battle", "Move like your piece, shoot like a maniac."),
             new ModeInfo(GameMode.DontSplash, "Don't Splash", "The water's rising. Climb or get splashed."),
@@ -69,11 +69,11 @@ namespace Boscis.Core
         /// <summary>Empty list = every mode except the ones that have their own maps.</summary>
         public bool Fits(GameMode mode)
         {
+            if (mode == GameMode.Sandbox) return Id != "hub"; // you can build anywhere
             if (_only.Length > 0) return Array.IndexOf(_only, mode) >= 0;
             switch (mode)
             {
                 case GameMode.ChessBattle:
-                case GameMode.Sandbox:
                 case GameMode.Story:
                 case GameMode.RussianRoulette:
                 case GameMode.DontSplash: return false;

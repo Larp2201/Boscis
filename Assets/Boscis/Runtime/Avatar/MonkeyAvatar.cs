@@ -40,6 +40,8 @@ namespace Boscis
             public Transform Upper, Lower, Hand;
             public HandRig Fingers;
             public CapsuleCollider ArmCap;
+            public Vector3 Pull, Spring; // somebody's pulling on it: how far it has come along
+            public float PullAt = -9f;
             public GameObject ArmSpot, HandSpot; // where you can take hold of it to rip it off
             public readonly Dictionary<Renderer, Material[]> Paint = new Dictionary<Renderer, Material[]>(); // its monkey colours, while it's a monster's arm
         }
@@ -371,6 +373,7 @@ namespace Boscis
         public void LosePart(BodyPart p, float growBack = GrowsBack, bool quiet = false)
         {
             if (!Has(p)) return;
+            Calm();
             if (p == BodyPart.Side) { Split(growBack, quiet); return; }
             Vector3 at = PartPosition(p), dir;
             Vector2 wide;
@@ -407,6 +410,7 @@ namespace Boscis
                 Gore.Burst(at, dir, blood);
                 if (lumps > 0 && Save.Gore) Lump.Throw(at, dir * 1.6f, lumps, Inside.Flesh, null, 0.8f);
                 Sfx.Play(Sfx.Splat, at);
+                Taffy.Pull(on, at, (wide.x + wide.y) * 0.5f, Inside.Flesh);
             }
             _gone[(int)p] = growBack;
             if (_shot != null) _shot.Lost(p);
@@ -435,6 +439,7 @@ namespace Boscis
                 if (Save.Gore) Lump.Throw(Body.TransformPoint(new Vector3(0, -0.3f, 0.05f)), side * 1.2f, 6, Inside.Flesh, null, 1f);
                 Sfx.Play(Sfx.Rip, Body.position);
                 Sfx.Play(Sfx.Splat, Body.position);
+                Taffy.Pull(Body, Body.TransformPoint(new Vector3(0, -0.18f, 0)), 0.2f, Inside.Flesh);
             }
             _gone[(int)BodyPart.Side] = growBack;
             if (_shot != null) _shot.Lost(BodyPart.Side);
@@ -660,7 +665,7 @@ namespace Boscis
             if (a.Fingers != null) a.Fingers.Set(fingers);
             // A monster's arms start where its own shoulders are, and are as thick as they should be.
             float size = _body != null ? Mathf.Max(1f, _body.Size) : 1f, thick = _body != null ? _body.Thick : 1f;
-            float k = Mathf.Max(0.001f, Mathf.Abs(Body.lossyScale.x)); // a small one, in a menu, has short arms
+            float k = Mathf.Max(0.001f, Mathf.Abs(Body.lossyScale.x) / (1f + _wideNow)); // a small one, in a menu, has short arms
             Vector3 s = Body.TransformPoint(shoulderLocal * size);
             Vector3 w = palm - rot * Vector3.forward * WristBack * Mathf.Abs(a.Hand.lossyScale.y);
             Vector3 d = w - s;
@@ -674,9 +679,86 @@ namespace Boscis
             pole = Vector3.ProjectOnPlane(pole, dir);
             pole = pole.sqrMagnitude > 1e-5f ? pole.normalized : Vector3.down;
             Vector3 elbow = (s + w) * 0.5f + pole * bend;
-            Bone(a.Upper, s, elbow, 0.105f * thick, k);
-            Bone(a.Lower, elbow, w, 0.088f * thick, k);
+            Vector3 pull = Give(a), wrist = w + pull, joint = elbow + pull * 0.5f;
+            if (pull.sqrMagnitude > 1e-6f)
+            {
+                // What it gains in length it loses in width.
+                thick *= Mathf.Lerp(1f, Mathf.Sqrt(dist / Mathf.Max(dist, (wrist - s).magnitude)), 0.9f);
+                a.Hand.position = palm + pull;
+            }
+            Bone(a.Upper, s, joint, 0.105f * thick, k);
+            Bone(a.Lower, joint, wrist, 0.088f * thick, k);
             if (a.ArmSpot != null) { a.ArmSpot.transform.SetPositionAndRotation((s + w) * 0.25f + elbow * 0.5f, Quaternion.LookRotation(dir)); a.ArmCap.height = dist * 0.9f / k; a.HandSpot.transform.position = palm; }
+        }
+
+        /// <summary>How far this arm is pulled out right now. Let go of and it jumps back, with a wobble.</summary>
+        static Vector3 Give(Arm a)
+        {
+            if (Time.time - a.PullAt < 0.12f) { a.Spring = Vector3.zero; return a.Pull; }
+            if (a.Pull.sqrMagnitude < 1e-6f && a.Spring.sqrMagnitude < 1e-4f) return a.Pull = Vector3.zero;
+            float dt = Mathf.Min(0.02f, Time.deltaTime);
+            a.Spring = (a.Spring - a.Pull * 700f * dt) * Mathf.Exp(-9f * dt);
+            return a.Pull += a.Spring * dt;
+        }
+
+        BodyPart _strained;
+        float _strain, _strainAt = -9f, _wideNow;
+        Vector3 _strainWay, _noseAt, _noseSize;
+        Quaternion _noseTurn;
+        bool _noseKnown;
+
+        /// <summary>Somebody's pulling on a part of this one, but it's still on: it stretches. Call it every frame; 1 = about to come off.</summary>
+        public void Strain(BodyPart p, Vector3 way, float much)
+        {
+            if (!Has(p) || HideMonkey) return;
+            if (p == BodyPart.LeftArm || p == BodyPart.LeftHand || p == BodyPart.RightArm || p == BodyPart.RightHand)
+            {
+                var a = p == BodyPart.LeftArm || p == BodyPart.LeftHand ? _left : _right;
+                a.Pull = Vector3.ClampMagnitude(way, 0.6f);
+                a.PullAt = Time.time;
+                return;
+            }
+            _strained = p;
+            _strain = Mathf.Clamp01(much);
+            _strainWay = way;
+            _strainAt = Time.time;
+        }
+
+        /// <summary>Where a spot on the body would be if nobody was pulling on it.</summary>
+        public Vector3 Slack(Vector3 at) => _stretched ? Body.position + Body.rotation * Body.InverseTransformPoint(at) : at;
+
+        /// <summary>It came off: nothing's stretched any more.</summary>
+        void Calm()
+        {
+            _strain = 0f;
+            if (_left != null) { _left.Pull = _left.Spring = Vector3.zero; _left.PullAt = -9f; }
+            if (_right != null) { _right.Pull = _right.Spring = Vector3.zero; _right.PullAt = -9f; }
+            Stretch();
+        }
+
+        bool _stretched;
+        /// <summary>The body gets longer when you pull on its head or its bottom, wider when it's about to split, and a nose is made of rubber.</summary>
+        void Stretch()
+        {
+            if (Time.time - _strainAt > 0.12f) _strain = Mathf.MoveTowards(_strain, 0f, Time.deltaTime * 9f);
+            if (_strain <= 0f && !_stretched) return;
+            _stretched = _strain > 0f;
+            bool nose = _strained == BodyPart.Nose, side = _strained == BodyPart.Side;
+            float s = _strain * _strain * (3f - 2f * _strain);
+            _wideNow = nose ? 0f : side ? 0.22f * s : -0.09f * s;
+            Body.localScale = nose ? Vector3.one : new Vector3(1f + _wideNow, side ? 1f - 0.05f * s : 1f + 0.24f * s, 1f - 0.06f * s);
+            if (Nose == null) return;
+            if (!_noseKnown) { _noseKnown = true; _noseAt = Nose.localPosition; _noseTurn = Nose.localRotation; _noseSize = Nose.localScale; }
+            Nose.localPosition = _noseAt;
+            Nose.localRotation = _noseTurn;
+            Nose.localScale = _noseSize;
+            if (!nose || s <= 0f) return;
+            // It stays stuck to the face, and the rest goes where your fingers go.
+            Vector3 root = Body.TransformPoint(new Vector3(0, -0.005f, 0.108f)), tip = Body.TransformPoint(new Vector3(0, -0.075f, 0.19f)) - root;
+            var turn = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(tip, tip + _strainWay), s);
+            float big = 1f + 0.95f * s;
+            Nose.SetPositionAndRotation(root + turn * ((Nose.position - root) * big), turn * Nose.rotation);
+            Nose.localScale = _noseSize * big;
         }
 
         static void Bone(Transform t, Vector3 from, Vector3 to, float thick, float scale)
@@ -692,6 +774,7 @@ namespace Boscis
         void Update()
         {
             if (_flash > 0f) { _flash -= Time.deltaTime; ApplyFur(); }
+            Stretch();
             if (Time.frameCount % 16 == (GetInstanceID() & 15) && Game.Instance != null && Game.Instance.Player != null)
             {
                 float reach = Pace.Level > 1 ? 9f : 15f;
