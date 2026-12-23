@@ -181,6 +181,8 @@ namespace Boscis
             { "ButtonOff", new Entry("#5E636B", smooth: 0.4f) },
             { "ButtonRed", new Entry("#D8443B", smooth: 0.4f) },
             { "Highlight", new Entry("#FFD34D", Kind.Unlit) },
+            { "Beige", new Entry("#E8E3D6", smooth: 0.35f) }, // plastic that used to be white
+            { "BeigeDark", new Entry("#C4BCAA", smooth: 0.3f) },
             { "Lens", new Entry("#0A1830", smooth: 1f) },
             { "Screen", new Entry("#0E1A22", Kind.Unlit) },
 

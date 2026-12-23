@@ -14,6 +14,8 @@ namespace Boscis
 
         // ---- everyday
         public static AudioClip Click => Get("click", 0.05f, t => Mathf.Sin(t * 2400f * 6.283f) * Env(t, 0.05f));
+        /// <summary>A key of an old keyboard going down.</summary>
+        public static AudioClip Key => Get("key", 0.06f, t => (Noise() * 0.5f + Mathf.Sin(t * 1300f * 6.283f) * 0.3f) * Mathf.Exp(-t * 90f));
         public static AudioClip Hit => Get("hit", 0.18f, t => (Noise() * 0.7f + Mathf.Sin(t * 900f * 6.283f) * 0.4f) * Env(t, 0.18f));
         public static AudioClip Splat => Get("splat", 0.45f, t => (Low(0.35f) * 1.6f * Mathf.Exp(-t * 7f) + Mathf.Sin(6.283f * (150f * t - 120f * t * t)) * 0.4f * Mathf.Exp(-t * 12f)) * (0.6f + 0.4f * Mathf.Sin(t * 74f)));
         public static AudioClip Rip => Get("rip", 0.7f, t => (Noise() * (Mathf.Repeat(t * 46f, 1f) < 0.45f ? 1f : 0.2f) * 0.5f + Low(0.2f) * 1.3f) * Mathf.Exp(-Mathf.Abs(t - 0.22f) * 6f));

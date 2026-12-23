@@ -587,7 +587,7 @@ namespace Boscis
         public void DevFind(string text)
         {
             var t = FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Where(x => x.text == text && x.gameObject.activeInHierarchy).OrderBy(x => (x.transform.position - Player.HeadPosition).sqrMagnitude).FirstOrDefault();
-            _found = t == null ? (Vector3?)null : t.GetComponent<Renderer>().bounds.center;
+            _found = t != null ? t.GetComponent<Renderer>().bounds.center : text.StartsWith("key ") && Keyboard.Here != null ? Keyboard.Here.Where(text.Substring(4)) : null;
         }
         Vector3? _found;
         string DevMonsters(Func<Vector3, string> v) => string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Monster).Select(t => "[\"" + t.Beast + "\"," + v(t.transform.position) + "," + (int)t.Anim + "," + t.Look.Lost + "," + (t.Limp ? 1 : 0) + "]").ToArray());

@@ -225,7 +225,7 @@ namespace Boscis
 
         /// <summary>With your fingertips, or your knuckles when it's a fist.</summary>
         bool Touched(Transform hand, bool fist) => Inside(Tip(hand, fist));
-        static Vector3 Tip(Transform hand, bool fist) => hand.position + hand.forward * (fist ? 0.045f : 0.1f);
+        public static Vector3 Tip(Transform hand, bool fist) => hand.position + hand.forward * (fist ? 0.045f : 0.1f);
 
         /// <summary>1 = your finger is on it, 0 = more than a hand away, or beside it.</summary>
         float Nearly(Transform hand, bool fist)

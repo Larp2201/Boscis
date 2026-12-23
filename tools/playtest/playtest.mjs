@@ -150,14 +150,13 @@ await part('pc', async () => {
   check('you can buy a level', q.level === poor.level + 1 && q.bananas < poor.bananas, `level ${poor.level} -> ${q.level}, coins ${poor.bananas} -> ${q.bananas}`);
   await p.shot('level');
   // The computer: name, colour, room code.
-  await p.press('COLOUR', '-7.6,0,12.6');
-  const old = (await p.report()).color;
-  q = await p.press('10', '-7.6,0,12.6');
-  // Red, green and blue each have a 10; the nearest one gets pressed.
-  check('the computer changes your colour', q.color.filter((c, i) => c !== old[i]).length === 1 && q.color.some((c, i) => c !== old[i] && c === 10), `${old} -> ${q.color}`);
+  const desk = '-7.75,0,13.2', old = (await p.report()).color;
+  for (const k of ['Up', 'Up', '0']) q = await p.press('key ' + k, desk); // from the room code past your name to blue; 0 is ten
+  check('the computer changes your colour', q.color[0] === old[0] && q.color[1] === old[1] && q.color[2] === 10, `${old} -> ${q.color}`);
+  q = await p.press('key N4', desk);
+  check('the arrows on the number pad work', q.color[2] === 9, `${q.color}`);
   await p.shot('computer-colour');
-  await p.press('NAME', '-7.6,0,12.6');
-  for (const c of ['DEL', 'DEL', 'A', 'P', 'E', 'SAVE']) q = await p.press(c, '-7.6,0,12.6');
+  for (const k of ['Down', 'Back', 'Back', 'A', 'P', 'E', 'Enter']) q = await p.press('key ' + k, desk);
   check('the computer changes your name', /APE$/.test(q.name), q.name);
   await p.shot('computer-name');
   // The wrist menu.
@@ -655,6 +654,28 @@ await part('vrplay', async () => {
     check(`your hands start above the ground (${what})`, r.left[1] > 0.02 && r.right[1] > 0.02 && r.head[1] > 0.7, `head ${r.head} left ${r.left} right ${r.right}`);
   }
   await p.shot('hands-hanging');
+  // Typing on the old computer with one finger: over the key, down, up.
+  await p.send('DevTeleport', '-7.8,0,13.5,0'); await p.rest(900);
+  await p.shot('computer');
+  const down = [-0.5, 0, 0, 0.866], start = (await p.report()).color; // pointing at the desk
+  for (const key of ['Up', 'Up', '0', 'N4']) {
+    await p.send('DevFind', 'key ' + key);
+    let r = await p.report();
+    if (!check(`there's a key ${key}`, !!r.found)) break;
+    const want = r.found; let at = [want[0], want[1] + 0.22, want[2] - 0.06];
+    for (let i = 0; i < 3; i++) { // where's the finger, and where should it be? 5 cm over the key
+      await reach('right', r, at, down); await p.rest(400); const b = await p.report();
+      const tip = b.right.map((v, k) => v + b.rightFingers[k] * 0.1); at = at.map((v, k) => v + want[k] + (k === 1 ? 0.05 : 0) - tip[k]);
+    }
+    await reach('right', r, at, down); await p.rest(400);
+    await reach('right', r, [at[0], at[1] - 0.055, at[2]], down); await p.rest(500);
+    if (key === '0') await p.shot('computer-typing');
+    await reach('right', r, at, down); await p.rest(400);
+  }
+  const mixed = (await p.report()).color;
+  check('you can type on the computer with your finger', mixed[2] === 9, `${start} -> ${mixed}`);
+  await p.shot('computer-typed');
+  await hang();
   // A monster that stands still. Take it apart with your hands.
   await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1200);
   await p.send('DevSafe', 1);

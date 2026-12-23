@@ -678,6 +678,74 @@ def Piano():
     white = [box((-.66 + k * .0367, -.16, .682), (.034, .2, .022), bevel=0) for k in range(37)]; black = [box((-.6417 + k * .0367, -.115, .698), (.018, .12, .022), bevel=0) for k in range(36) if k % 7 not in (2, 6)]
     done("Piano", [join(case, "Door_Piano"), join(white, "White_Keys"), join(black, "Black_Keys"), join([box((x, -.04, .05), (.05, .1, .015), bevel=.004) for x in (-.1, 0, .1)], "Gold_Pedals")], {"Door_Piano": speck(.2, 6, (.62, .5, .45))}, ao=.6, dist=.25)
 
+# ------------------------------------------------------------------ the computer in the lab: an off-white box from around 2000, two sizes too big (Hub/Computer.cs)
+def _loft(rows, r=.05, seg=5):
+    """A rounded box whose cross-section changes along y. rows: (y, width, height, middle height)."""
+    bm = bmesh.new(); loops = []
+    for y, w, h, cz in rows:
+        l = []
+        for cx, cy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+            for k in range(seg + 1):
+                a = math.radians(a0 + k * 90 / seg); q = min(r, w * .3, h * .3)
+                l.append(bm.verts.new((cx * (w / 2 - q) + math.cos(a) * q, y, cz + cy * (h / 2 - q) + math.sin(a) * q)))
+        loops.append(l)
+    n = len(loops[0])
+    for a, b in zip(loops, loops[1:]):
+        for k in range(n): bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+    bm.faces.new(loops[0][::-1]); bm.faces.new(loops[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("l"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("l", me); bpy.context.collection.objects.link(o)
+    return o
+
+_AGED = lambda p, n: tuple(c * (1 + noise.fractal(p * 5, 1, 2, 3) * .05) for c in (1, .985, .95 + .04 * max(0, n[2])))
+
+def OldMonitor():
+    reset(); m = .60; w, h = .90, .68 # the hole for the tube; Computer.cs puts its picture in it
+    case = _loft([(-.050, 1.03, .87, .565), (-.040, 1.06, .90, .565), (.14, 1.06, .90, .565), (.155, 1.02, .86, .565), (.22, .98, .82, .56), (.58, .72, .60, .55), (.80, .60, .50, .53), (.815, .56, .46, .53)], .05)
+    _cut(case, _loft([(-.09, w + .10, h + .10, m), (-.050, w + .06, h + .06, m), (.012, w, h, m)], .05))
+    vents = [box((-.24 + k * .06, .40, .855 - 0), (.026, .22, .06), (-15, 0, 0), .006) for k in range(9)]
+    seams = [box((0, .148, .565), (1.045, .006, .885), bevel=0)]
+    base = [lathe([(.30, 0), (.31, .012), (.30, .035), (.20, .055), (.17, .075), (.16, .13)], 36)]
+    knobs = [box((.20 + k * .055, -.052, .155), (.036, .014, .018), bevel=.003) for k in range(4)] + [cyl((.455, -.048, .155), (.455, -.062, .155), .020, seg=24, bevel=.003)]
+    done("OldMonitor", [join([case] + base, "Beige_Case"), join([box((0, .016, m), (w + .01, .02, h + .01), bevel=.004)], "Black_Tube"), join(knobs, "BeigeDark_Buttons"), join(vents + seams, "Black_Gaps"),
+                        join([box((.405, -.052, .155), (.012, .008, .008), bevel=.002)], "NeonGreen_Led"), join([box((-.40, -.052, .155), (.13, .006, .034), bevel=.002)], "Metal_Badge")], {"Beige_Case": _AGED, "BeigeDark_Buttons": _AGED}, ao=.55, dist=.12)
+
+def OldTower():
+    reset(); H = 1.02
+    case = [box((0, .06, H / 2 + .02), (.42, .84, H), bevel=.008)]
+    front = _loft([(-.36, .425, H + .01, H / 2 + .02), (-.40, .425, H + .01, H / 2 + .02), (-.425, .39, H - .03, H / 2 + .02)], .03)
+    bays = [box((0, -.428, .93 - k * .115), (.34, .014, .098), bevel=.004) for k in range(2)] + [box((0, -.428, .69), (.25, .014, .07), bevel=.004)]
+    trays = [box((0, -.437, .945 - k * .115), (.31, .008, .040), bevel=.003) for k in range(2)]
+    dark = [box((0, -.4352, .925 - k * .115), (.315, .004, .003), bevel=0) for k in range(2)] + [box((0, -.4352, .703), (.20, .004, .007), bevel=0)] + [box((-.10 + k * .025, -.426, .20), (.010, .012, .20), bevel=.003) for k in range(9)] + [box((0, -.4262, .58), (.38, .004, .004), bevel=0), box((.2115, .06, .54), (.003, .80, .004), bevel=0), box((-.2115, .06, .54), (.003, .80, .004), bevel=0)] + [box((.2115, .30 + k * .03, .80), (.004, .012, .16), bevel=0) for k in range(6)]
+    knobs = [box((.13, -.440, .902 - k * .115), (.034, .010, .012), bevel=.002) for k in range(2)] + [box((.085, -.438, .675), (.026, .012, .012), bevel=.002)] + [cyl((0, -.420, .475), (0, -.440, .475), .038, seg=28, bevel=.004), cyl((.0, -.420, .385), (.0, -.436, .385), .013, seg=16, bevel=.002)]
+    feet = [box((x, y, .012), (.06, .10, .024), bevel=.004) for x in (-.16, .16) for y in (-.28, .40)]
+    done("OldTower", [join(case + [front], "Beige_Case"), join(bays + knobs, "BeigeDark_Bays"), join(trays, "Beige_Trays"), join(dark + feet, "Black_Gaps"), join([ring((0, -.428, .475), .044, .004, (90, 0, 0), 30, 8)], "Metal_Ring"),
+                      join([box((-.055, -.430, .385), (.012, .008, .012), bevel=.002), box((-.115, -.434, .902), (.010, .006, .006), bevel=.001)], "NeonGreen_Power"), join([box((-.080, -.430, .385), (.012, .008, .012), bevel=.002)], "NeonOrange_Disk"),
+                      join([box((.135, -.4275, .30), (.052, .003, .052), bevel=.001)], "Blue_Sticker"), join([box((.135, -.4295, .30), (.034, .002, .010), bevel=0), ball((.135, -.4295, .313), (.012, .002, .008), sub=2)], "Banana_Sticker")], {"Beige_Case": _AGED, "BeigeDark_Bays": _AGED, "Beige_Trays": _AGED}, ao=.5, dist=.10)
+
+def OldSpeaker():
+    reset()
+    c = _loft([(-.09, .15, .33, .185), (-.10, .165, .35, .185), (.08, .165, .35, .185), (.09, .15, .33, .185)], .025)
+    done("OldSpeaker", [join([c, cyl((0, 0, 0), (0, 0, .02), .075, .06, 24)], "Beige_Case"), join([cyl((0, -.096, .215), (0, -.104, .215), .060, seg=28), cyl((0, -.096, .31), (0, -.104, .31), .024, seg=20)], "Black_Cloth"),
+                        join([ring((0, -.102, .215), .062, .005, (90, 0, 0), 30, 8), ring((0, -.102, .31), .026, .0035, (90, 0, 0), 22, 6)] + [cyl((0, -.098, .085), (0, -.116, .085), .017, seg=20, bevel=.002)], "BeigeDark_Rings"), join([ball((.045, -.102, .085), .004, sub=1)], "NeonGreen_Led")], {"Beige_Case": _AGED}, ao=.5, dist=.08)
+
+def OldKeyboard():
+    """The case only. Origin: the middle of the keys, at the height of their feet; the keys themselves are in Computer.cs (22.5 x 6.5 units of 5 cm)."""
+    reset(); w, d = 22.5 * .05, 6.5 * .05
+    c = box((0, .0, -.012), (w + .075, d + .085, .052), bevel=.012, seg=3); _cut(c, box((0, 0, .02), (w + .012, d + .012, .044), bevel=.004))
+    done("OldKeyboard", [join([c], "Beige_Case"), join([box((0, 0, -.004), (w + .010, d + .010, .006), bevel=0)], "BeigeDark_Floor"), join([tube([(0, d / 2 + .04, -.01), (.0, d / 2 + .10, -.015), (.10, d / 2 + .2, -.03)], [.008] * 3, 8)], "BeigeDark_Cable")], {"Beige_Case": _AGED}, ao=.6, dist=.05)
+
+def OldDesk():
+    """3.5 wide, 1.5 deep, 0.56 high; the drawers are under the tower."""
+    reset(); H = .56
+    top = box((0, 0, H - .025), (3.5, 1.5, .05), bevel=.02, seg=3)
+    rim = box((0, 0, H - .027), (3.512, 1.512, .030), bevel=.012, seg=2)
+    sides = [box((s * 1.66, .02, (H - .05) / 2), (.045, 1.36, H - .05), bevel=.006) for s in (1, -1)] + [box((0, .60, .33), (3.28, .03, .36), bevel=.006), box((1.02, .02, (H - .05) / 2), (.04, 1.30, H - .05), bevel=.006)]
+    fronts = [box((1.34, -.66, .40 - k * .235), (.57, .03, .215), bevel=.008) for k in range(2)] + [box((1.34, -.02, .27), (.58, 1.25, .46), bevel=.004)]
+    pulls = [tube([(1.24, -.675, z), (1.24, -.705, z), (1.44, -.705, z), (1.44, -.675, z)], [.009] * 4, 8) for z in (.42, .185)]
+    feet = [box((s * 1.66, y, .012), (.075, .16, .024), bevel=.006) for s in (1, -1) for y in (-.52, .56)] + [ring((-.62, .62, H + .001), .045, .010, (0, 0, 0), 24, 6)]
+    done("OldDesk", [join([top] + fronts, "Desk_Top"), join([rim] + sides, "BeigeDark_Frame"), join(pulls, "Metal_Pulls"), join(feet, "Black_Feet")], {"Desk_Top": speck(.1, 4)}, ao=.6, dist=.3)
+
 ALL = [v for k, v in list(globals().items()) if callable(v) and k[0].isupper() and getattr(v, "__module__", "") == "__main__" and k not in ("BananaShape",)]
 if __name__ == "__main__":
     want = sys.argv[1:]

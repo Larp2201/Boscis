@@ -39,3 +39,7 @@ Sandbox: monsters come apart. Every other mode: they don't.
 
 11. The sniper's scope works (you look into it and see the target, bigger, with the crosshair where the bullet goes).
 12. A shot leaves a hole that goes right through the body: in at the front, out at the back, you can see through it.
+
+## Computer, more exactly (their words)
+"no mouse only the keyboard, so you use arrows on the keypad and on the screen its your colour name and code"
+- No mouse, nothing to touch on the screen. One screen with colour, name and room code; arrow keys (also the ones on the number pad) choose and change, letters type, Enter saves / joins.

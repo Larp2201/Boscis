@@ -46,8 +46,8 @@ namespace Boscis
 
         static bool Pad(string b) => Pressed.Contains(b);
         /// <summary>Keyboard letters only count when you're not typing on the computer.</summary>
-        static bool Key(KeyCode k) => !Computer.Typing && Keys.Down(k);
-        static bool KeyHeld(KeyCode k) => !Computer.Typing && Keys.Held(k);
+        static bool Key(KeyCode k) => Keys.Down(k);
+        static bool KeyHeld(KeyCode k) => Keys.Held(k);
         static bool MouseIn => Cursor.lockState == CursorLockMode.Locked;
 
         public static Vector2 Move

@@ -120,6 +120,7 @@ L = lambda n, **o: (n, o)
 SOUNDS = {
     # everyday
     'click': one('ui/click_001', 'ui/click_002', 'ui/click_003', len=0.12, loud=0.12),
+    'key': [[L('sw/%s' % a, len=0.1, rate=r), L('ui/%s' % b, len=0.08, gain=0.5, rate=0.7)] for a, b, r in (('click1', 'click_002', .8), ('click2', 'click_003', .85), ('click3', 'click_001', .8), ('click4', 'click_002', .9), ('click5', 'click_003', .8))],
     'hit': one('punch/hit10', 'punch/hit12', 'punch/hit15', 'punch/hit17', 'punch/hit18', 'punch/hit31', len=0.35),
     'splat': [[L('splat/impactsplat0%d' % i, len=0.8), L('slime/slime_%02d' % s, gain=0.5, late=0.05), L('punch/hit%d' % h, gain=0.5, low=900)] for i, s, h in ((1, 3, 26), (2, 8, 28), (3, 10, 29), (6, 13, 27))],
     'rip': [[L('crunch/impactcrunch0%d' % c, len=0.8, gain=0.9), L('splat/impactsplat0%d' % s, gain=0.7, late=0.12), L('slime/slime_%02d' % q, gain=0.6, late=0.3)] for c, s, q in ((2, 4, 3), (3, 5, 6), (5, 1, 11), (1, 6, 14))]

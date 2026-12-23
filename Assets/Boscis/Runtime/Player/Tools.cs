@@ -524,7 +524,7 @@ namespace Boscis
         void Dot()
         {
             RaycastHit hit;
-            bool on = Physics.Raycast(_rig.AimRay, out hit, 7f, Layers.AllButPlayer, QueryTriggerInteraction.Collide) && hit.collider.GetComponent<PokeButton>() != null;
+            bool on = Physics.Raycast(_rig.AimRay, out hit, 7f, Layers.AllButPlayer, QueryTriggerInteraction.Collide) && (hit.collider.GetComponent<PokeButton>() != null || hit.collider.GetComponent<Keyboard>() != null);
             if (on) { PokeButton.Aimed = hit.collider.GetComponent<PokeButton>(); PokeButton.AimedAt = Time.frameCount; }
             if (_dot == null)
             {
@@ -542,6 +542,8 @@ namespace Boscis
         {
             RaycastHit hit;
             if (!Physics.Raycast(ray, out hit, range, Layers.AllButPlayer, QueryTriggerInteraction.Collide)) return false;
+            var keys = hit.collider.GetComponent<Keyboard>();
+            if (keys != null) { keys.PressAt(hit.point, XRNode.RightHand); return true; }
             var btn = hit.collider.GetComponent<PokeButton>();
             if (btn == null || !btn.Interactable) return false;
             _rig.Punch();

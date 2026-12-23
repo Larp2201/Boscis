@@ -527,7 +527,7 @@ namespace Boscis
 
         void WalkUpdate()
         {
-            bool busy = Tools.MenuOpen || Computer.Typing || WristMenu.IsOpen;
+            bool busy = Tools.MenuOpen || WristMenu.IsOpen;
             // Click the game to grab the mouse; Esc lets go.
             if (!Controls.Phone && Keys.MouseDown(0) && Cursor.lockState != CursorLockMode.Locked) Cursor.lockState = CursorLockMode.Locked;
             if (Keys.Down(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
@@ -778,7 +778,7 @@ namespace Boscis
             }
             else
             {
-                Vector2 m = Tools.MenuOpen && !Controls.Phone || Computer.Typing ? Vector2.zero : Controls.Move;
+                Vector2 m = Tools.MenuOpen && !Controls.Phone ? Vector2.zero : Controls.Move;
                 _wheel = Mathf.MoveTowards(_wheel, m.x * Car.Lock, (Mathf.Abs(m.x) > 0.05f ? 190f : 300f) * Time.deltaTime);
                 steer = _wheel / Car.Lock;
                 gas = Mathf.Clamp01(m.y * 1.2f);
