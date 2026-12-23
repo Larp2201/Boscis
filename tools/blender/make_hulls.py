@@ -28,10 +28,12 @@ SOFT = ('Leaf', 'Jungle')
 
 
 def limb(model, part):
-    """Which piece of the monster this part goes with. The same rule as Limbs.Of in Avatar/Limbs.cs."""
+    """Which piece of the monster this part goes with. The same rule as Limbs.Of in Core/Limbs.cs."""
     if model == 'Crawler' and part in ('Crawler_Head', 'BruteSkin_Jaws', 'MonsterEye_Body', 'Teeth_Body'):
         return 'Head'
     tail = part.split('_', 1)[1]
+    if tail.startswith('ArmLeaf'):
+        return 'Body'
     if tail.startswith('Arm'):
         return 'Arm' + tail[-1]
     if tail.startswith('Leg'):

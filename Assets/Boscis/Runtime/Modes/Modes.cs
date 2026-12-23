@@ -9,14 +9,13 @@ namespace Boscis
     public class MonsterMode : ModeController
     {
         protected override bool JoinMidRound => false;
-        MonsterBot _monster;
 
         protected override void Setup()
         {
             var kind = Core.Monsters.DefaultFor(World.Map, Rng);
-            _monster = SpawnMonster(kind, Map.MonsterSpawns[Rng.Next(Map.MonsterSpawns.Count)], (m, a) => Caught(m, a));
-            _monster.Frozen = true;
-            _monster.Undying = true;
+            var first = SpawnMonster(kind, Map.MonsterSpawns[Rng.Next(Map.MonsterSpawns.Count)], (m, a) => Caught(m, a));
+            first.Frozen = true;
+            first.Undying = true;
             foreach (var a in People) a.Give(WeaponId.None, true);
             var info = Core.Monsters.Get(kind);
             Info.Goal = $"{info.Name.ToUpperInvariant()}: {info.Tip}";

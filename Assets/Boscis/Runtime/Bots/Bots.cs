@@ -281,7 +281,6 @@ namespace Boscis
             push.y = 0;
             body.linearVelocity = (push.sqrMagnitude > 0.01f ? push.normalized : Random.onUnitSphere) * 4f + Vector3.up * 3f;
             body.angularVelocity = Random.insideUnitSphere * 6f;
-            Gore.Burst(Thing.Centre, body.linearVelocity, 50);
         }
 
         public void GetUp()
@@ -327,8 +326,14 @@ namespace Boscis
         public System.Action<MonsterBot, Actor> OnDeath;
         public Vector3 ReachPoint => transform.position + Vector3.up * _reachHeight + transform.forward * 0.3f;
         public Actor Prey { get; private set; }
-        /// <summary>Can't be killed in this round, only knocked out for a while.</summary>
+        /// <summary>There's more where this one came from: when it dies, another one turns up after a while.</summary>
         public bool Undying;
+        public int FullHp => _info.Hp;
+        /// <summary>What it has lost so far (Limbs.Bit).</summary>
+        public int Lost => Limbs.LostOf(Thing.Variant);
+        /// <summary>Hurt enough (or twitching): now its head comes off too.</summary>
+        public bool Weak => Stunned || Hp <= _info.Hp * 0.6f || !Thing.Look.Has(Limb.ArmL) && !Thing.Look.Has(Limb.ArmR);
+        readonly int[] _shot = new int[10];
         /// <summary>Blind: it only goes by what it hears (Gnash).</summary>
         public bool Blind => Kind == MonsterKind.Gnash;
         /// <summary>The places it walks between when nothing's going on, and the only people it cares about (nobody outside its cave).</summary>
@@ -378,15 +383,36 @@ namespace Boscis
 
         public static MonsterBot Spawn(MonsterKind kind, Vector3 at)
         {
-            var go = new GameObject("Monster_" + kind);
             Vector3 p;
             GameMap.NavPoint(at, 6f, out p);
-            go.transform.position = p;
-            go.transform.SetParent(GameMap.Loose, true);
-            var m = go.AddComponent<MonsterBot>();
+            var thing = Shell(kind, p, Quaternion.identity);
+            var m = thing.gameObject.AddComponent<MonsterBot>();
+            m.Thing = thing;
             m._home = p;
             m.Build(kind);
             return m;
+        }
+
+        /// <summary>Host: a monster without a brain. One is put in it (<see cref="Spawn"/>), or it's dead already.</summary>
+        public static NetThing Shell(MonsterKind kind, Vector3 at, Quaternion turn)
+        {
+            var go = new GameObject("Monster_" + kind);
+            go.transform.SetPositionAndRotation(at, turn);
+            go.transform.SetParent(GameMap.Loose, true);
+            var t = NetThing.Host(go, NetThing.Monster, Limbs.Pack(kind, 0));
+            t.Look = MonsterVisual.Create(go.transform, kind, t.Id);
+            t.Look.Loud = true;
+            t.Look.MakeTarget(t.Id);
+            Steady(go);
+            return t;
+        }
+
+        /// <summary>It's moved by hand (or by the walking grid), and its limbs are solid all the way: the physics has to know that.</summary>
+        public static void Steady(GameObject go)
+        {
+            var body = go.GetComponent<Rigidbody>();
+            if (body == null) body = go.AddComponent<Rigidbody>();
+            body.isKinematic = true;
         }
 
         void Build(MonsterKind kind)
@@ -394,10 +420,6 @@ namespace Boscis
             Kind = kind;
             _info = Monsters.Get(kind);
             Hp = _info.Hp;
-            Thing = NetThing.Host(gameObject, NetThing.Monster, (byte)kind);
-            Thing.Look = MonsterVisual.Create(transform, kind, Thing.Id);
-            Thing.Look.Loud = true;
-            AddHitbox(gameObject, kind, Thing.Id);
             _agent = gameObject.AddComponent<NavMeshAgent>();
             _agent.updateRotation = false; // we turn the body ourselves so it always faces where it's going
             float radius, height;
@@ -414,8 +436,7 @@ namespace Boscis
             if (kind == MonsterKind.BunBun)
             {
                 _bun = new BunBunTimer(new System.Random(Random.Range(0, 1 << 30)), 18f, 60f);
-                var body = gameObject.AddComponent<Rigidbody>();
-                body.isKinematic = true;
+                var body = gameObject.GetComponent<Rigidbody>();
                 body.constraints = RigidbodyConstraints.FreezeRotation;
                 Thing.Body = body;
                 var c = gameObject.AddComponent<SphereCollider>();
@@ -441,20 +462,6 @@ namespace Boscis
                 case MonsterKind.Umbra: radius = 0.7f; height = 2.1f; reach = 1.0f; break;
                 default: radius = 0.35f; height = 2.1f; reach = 1.1f; break;
             }
-        }
-
-        public static void AddHitbox(GameObject on, MonsterKind kind, int id)
-        {
-            float r, h, x;
-            Size(kind, out r, out h, out x);
-            var go = new GameObject("HitBody") { layer = Layers.Actor };
-            go.transform.SetParent(on.transform, false);
-            var c = go.AddComponent<CapsuleCollider>();
-            c.isTrigger = true;
-            c.center = Vector3.up * h * 0.5f;
-            c.height = h;
-            c.radius = r;
-            go.AddComponent<Hitbox>().TargetId = id;
         }
 
         /// <summary>The Ore Golem hears you mining.</summary>
@@ -485,27 +492,84 @@ namespace Boscis
             Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = Kind == MonsterKind.Hollow ? 12 : Kind == MonsterKind.Swarm ? 11 : Kind == MonsterKind.Umbra ? 20 : Kind == MonsterKind.Gnash ? 18 : 3, P = Num.N(transform.position) });
         }
 
-        public void Hurt(int damage, Actor by)
+        /// <summary>
+        /// It got hit. <paramref name="limb"/>: where. Hit the same one often enough and it comes off; the last hit always takes what it hit.
+        /// <paramref name="push"/>: which way, and how hard.
+        /// </summary>
+        public void Hurt(int damage, Actor by, int limb = -1, Vector3 push = default(Vector3))
         {
-            if (Dead || Kind == MonsterKind.BunBun) return;
+            if (Dead || damage <= 0 || Kind == MonsterKind.BunBun) return;
             _asleep = false;
             Hp -= damage;
             if (by != null) { _lastSeen = by.Body; if (Mind == State.Patrol) { Mind = State.Search; _searchLeft = 6f; } }
-            if (Hp > 0) return;
-            if (Undying)
+            if (Kind == MonsterKind.Swarm)
             {
-                // Knocked out. It'll be back.
-                Hp = _info.Hp;
-                _immune = 0f;
-                Stun(8f);
-                Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 2, P = Num.N(transform.position + Vector3.up) });
-                if (by != null) by.Hud("You knocked it out!\nRUN before it gets up", 2f);
-                return;
+                int dead = Limbs.DeadBugs(Hp, _info.Hp);
+                if (dead > Lost && Hp > 0) { Thing.Change(Limbs.Pack(Kind, dead)); Thing.Look.SetLost(dead, true); }
             }
+            else if (limb >= 0 && limb < _shot.Length && Thing.Look.Has((Limb)limb))
+            {
+                _shot[limb] += damage;
+                if (Hp <= 0 || limb != (int)Limb.Body && _shot[limb] >= Limbs.Share(Kind, (Limb)limb) * _info.Hp) Lose((Limb)limb, by, null, push + Vector3.up);
+            }
+            if (Hp <= 0) Die(by, push);
+        }
+
+        /// <summary>Somebody tears this limb off it with their bare hands.</summary>
+        public void Torn(Limb l, Actor by, Vector3 hand, Vector3 push)
+        {
+            if (Dead || !Thing.Look.Has(l)) return;
+            _asleep = false;
+            Hp -= Mathf.CeilToInt(Limbs.Share(Kind, l) * _info.Hp);
+            if (by != null) _lastSeen = by.Body;
+            Lose(l, by, hand, push);
+            if (Hp <= 0) Die(by, -push);
+        }
+
+        void Lose(Limb l, Actor by, Vector3? hand, Vector3 push)
+        {
+            Game.Instance.Mode.Sever(Thing, l, hand, push);
+            if (Limbs.Deadly(Kind, l)) { Hp = 0; return; }
+            // That hurt. It needs a moment.
+            _stun = Mathf.Max(_stun, 1.1f);
+            _growl = 0f;
+            Growl();
+            if (by != null && Mind == State.Patrol) { Mind = State.Search; _searchLeft = 8f; }
+        }
+
+        void Die(Actor by, Vector3 push)
+        {
+            if (Dead) return;
             Dead = true;
-            Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 2, P = Num.N(transform.position + Vector3.up) });
+            Hp = 0;
+            _growl = 0f;
+            Growl();
             OnDeath?.Invoke(this, by);
-            Destroy(gameObject);
+            if (Undying) Game.Instance.Mode.Again(this);
+            Brainless(push);
+        }
+
+        /// <summary>The body stays, whatever was thinking in it is gone.</summary>
+        void Brainless(Vector3 push)
+        {
+            Dead = true;
+            if (_agent != null) { _agent.enabled = false; Destroy(_agent); }
+            Destroy(this);
+            Carcass.Drop(Thing, push);
+        }
+
+        /// <summary>Somebody else of the same kind who wants the same.</summary>
+        public void TakeOver(MonsterBot from)
+        {
+            Targets = from.Targets;
+            OnTouch = from.OnTouch;
+            OnDeath = from.OnDeath;
+            KnowsAll = from.KnowsAll;
+            Undying = from.Undying;
+            SeesTorches = from.SeesTorches;
+            Route = from.Route;
+            Cares = from.Cares;
+            Hatched = from.Hatched;
         }
 
         bool SeenByAnyone()
@@ -589,7 +653,7 @@ namespace Boscis
             _repath -= dt;
             if (_repath <= 0f) { _repath = 0.2f; Look(); Steer(); }
             float dist = Prey != null ? (Prey.Body - transform.position).magnitude : 99f;
-            float speed = _info.Speed * (Mind == State.Chase ? (dist < 3f ? 1.5f : 1.2f) : 0.6f) * (_boostLeft > 0f ? _boost : 1f);
+            float speed = _info.Speed * Limbs.Speed(Kind, Lost) * (Mind == State.Chase ? (dist < 3f ? 1.5f : 1.2f) : 0.6f) * (_boostLeft > 0f ? _boost : 1f);
             if (Kind == MonsterKind.Statue) speed = _info.Speed * 0.72f * StatueRules.Speed(_unseen); // the longer nobody looks...
             Vector3 v;
             if (Kind == MonsterKind.Swarm && Fly(speed, dt, out v)) { }
@@ -701,7 +765,8 @@ namespace Boscis
         void Touch()
         {
             if (_info.Reach <= 0f || OnTouch == null || _touchWait > 0f) return;
-            float r2 = _info.Reach * _info.Reach;
+            float r2 = _info.Reach * Limbs.Reach(Kind, Lost);
+            r2 *= r2;
             if (_rest > 0f) return;
             foreach (var t in Targets)
             {
@@ -718,18 +783,15 @@ namespace Boscis
         {
             if (!Frozen && _bun.Tick(dt))
             {
-                Dead = true;
+                // It tears open from the inside.
                 Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 3, P = Num.N(transform.position + Vector3.up * 0.3f) });
                 Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 12, P = Num.N(transform.position) });
                 var h = Spawn(MonsterKind.Hollow, transform.position);
-                h.Targets = Targets;
-                h.OnTouch = OnTouch;
-                h.OnDeath = OnDeath;
+                h.TakeOver(this);
                 h.KnowsAll = true;
-                h.Undying = Undying;
                 h.Prey = Prey;
                 Hatched?.Invoke(h);
-                Destroy(gameObject);
+                Brainless(Vector3.up);
                 return true;
             }
             var body = Thing.Body;

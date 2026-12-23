@@ -410,6 +410,7 @@ namespace Boscis
             Vector3 end = ray.GetPoint(w.Range);
             var damage = new Dictionary<int, int>();
             var where = new Dictionary<int, Vector3>();
+            var limbs = new Dictionary<int, int>();
             for (int i = 0; i < w.Pellets; i++)
             {
                 Vector2 c = Random.insideUnitCircle * w.Spread;
@@ -418,13 +419,16 @@ namespace Boscis
                 if (!Trace(ray.origin, dir, w.Range, out hit)) { if (i == 0) end = ray.origin + dir * w.Range; continue; }
                 if (i == 0) end = hit.point;
                 int id = TargetOf(hit.collider);
-                if (id >= 0) { int d; damage.TryGetValue(id, out d); damage[id] = d + w.Damage; where[id] = hit.point; }
+                if (id >= 0) { int d; damage.TryGetValue(id, out d); damage[id] = d + w.Damage; where[id] = hit.point; int l = LimbAt(hit.collider); if (l >= 0) limbs[id] = l; }
                 else if (hit.rigidbody != null && !hit.rigidbody.isKinematic) hit.rigidbody.AddForceAtPosition(dir * w.Damage * 0.12f, hit.point, ForceMode.Impulse);
             }
             Game.Instance.Emit(new NetAct { Kind = ActKind.Shot, A = (int)w.Id, B = Game.Instance.MyId, P = Num.N(muzzle), Q = Num.N(end) });
             if (w.Splash > 0f) { Game.Instance.Do(new NetAct { Kind = ActKind.Explode, A = (int)w.Id, P = Num.N(end), F = Vector3.Distance(muzzle, end) / 38f }); return; }
             foreach (var kv in damage)
-                Game.Instance.Do(new NetAct { Kind = ActKind.Hit, A = kv.Key, B = kv.Value, P = Num.N(where[kv.Key]), F = (int)w.Id });
+            {
+                int l;
+                Game.Instance.Do(new NetAct { Kind = ActKind.Hit, A = kv.Key, B = kv.Value, P = Num.N(where[kv.Key]), Q = Limb(limbs.TryGetValue(kv.Key, out l) ? l : -1), F = (int)w.Id });
+            }
         }
 
         /// <summary>First thing a bullet meets that isn't yourself.</summary>
@@ -452,8 +456,12 @@ namespace Boscis
             var r = c.GetComponent<RipSpot>();
             if (r != null) return r.TargetId;
             var t = c.GetComponentInParent<NetThing>();
-            return t != null && (t.Kind == NetThing.Runner || t.Kind == NetThing.Monster) ? t.Id : -1;
+            return t != null && (t.Kind == NetThing.Runner || t.Kind == NetThing.Monster || t.Kind == NetThing.Corpse) ? t.Id : -1;
         }
+
+        /// <summary>Which of a monster's limbs this is, or -1.</summary>
+        static int LimbAt(Collider c) { var h = c.GetComponent<Hitbox>(); return h != null ? h.Limb : -1; }
+        static System.Numerics.Vector3 Limb(int l) => new System.Numerics.Vector3(l + 1, 0, 0);
 
         // ---------------------------------------------------------------- hands
 
@@ -472,7 +480,7 @@ namespace Boscis
             {
                 int id = TargetOf(Near[i]);
                 if (id < 0 || id == Game.Instance.MyId) continue;
-                Land(id, Mathf.Clamp(v.magnitude, 2f, 9f), at, left ? XRNode.LeftHand : XRNode.RightHand);
+                Land(id, Mathf.Clamp(v.magnitude, 2f, 9f), at, left ? XRNode.LeftHand : XRNode.RightHand, LimbAt(Near[i]));
                 return;
             }
         }
@@ -488,15 +496,15 @@ namespace Boscis
             var table = hit.collider.GetComponentInParent<RouletteTable>();
             if (table != null && table.Take(false)) return;
             int id = TargetOf(hit.collider);
-            if (id >= 0 && id != Game.Instance.MyId && _punchWait <= 0f) Land(id, 5f, hit.point, XRNode.RightHand);
+            if (id >= 0 && id != Game.Instance.MyId && _punchWait <= 0f) Land(id, 5f, hit.point, XRNode.RightHand, LimbAt(hit.collider));
         }
 
-        void Land(int id, float power, Vector3 at, XRNode hand)
+        void Land(int id, float power, Vector3 at, XRNode hand, int limb = -1)
         {
             _punchWait = 0.35f;
             XRInputs.Buzz(hand, 0.8f, 0.09f);
             Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 1, P = Num.N(at) });
-            Game.Instance.Do(new NetAct { Kind = ActKind.Punch, A = id, F = power, P = Num.N(at) });
+            Game.Instance.Do(new NetAct { Kind = ActKind.Punch, A = id, F = power, P = Num.N(at), Q = Limb(limb) });
         }
 
         Transform _dot;
@@ -539,7 +547,7 @@ namespace Boscis
             var cart = hit.collider.GetComponentInParent<MineCart>();
             if (cart != null) { cart.Push(); return; }
             int id = TargetOf(hit.collider);
-            if (id >= 0 && id != Game.Instance.MyId) Land(id, 6f, hit.point, Node);
+            if (id >= 0 && id != Game.Instance.MyId) Land(id, 6f, hit.point, Node, LimbAt(hit.collider));
         }
 
         void PickaxeSwingVR()
@@ -558,7 +566,7 @@ namespace Boscis
                 if (ore == null && (id < 0 || id == Game.Instance.MyId)) continue;
                 _wait = 0.25f;
                 XRInputs.Buzz(Node, 0.8f, 0.08f);
-                if (ore != null) ore.Hit(head, -vel.normalized); else Land(id, 6f, head, Node);
+                if (ore != null) ore.Hit(head, -vel.normalized); else Land(id, 6f, head, Node, LimbAt(Near[i]));
                 return;
             }
         }

@@ -4,16 +4,44 @@ using Boscis.Core;
 
 namespace Boscis
 {
-    /// <summary>What a monster looks like and how it walks. No thinking in here: bots, players and network copies all use it.</summary>
+    /// <summary>
+    /// What a monster looks like, how it walks and how it comes apart. No thinking in here: bots, players and network copies all use it.
+    /// Every limb hangs on a joint of its own (<see cref="Anatomy"/> has the numbers), with a hit box in the shape of that limb.
+    /// </summary>
     public class MonsterVisual : MonoBehaviour
     {
+        sealed class Piece
+        {
+            public Limb Limb;
+            public Anatomy.Cut Cut;
+            public Transform Joint;
+            public readonly List<MeshFilter> Meshes = new List<MeshFilter>();
+            public GameObject Box, Wound;
+            /// <summary>From the joint to its far end when it stands still.</summary>
+            public Vector3 Rest;
+            // Nothing holds it up any more: it swings.
+            public Vector3 Tip, Speed;
+            public bool Loose;
+            public float Still;
+            // Somebody has got hold of it.
+            public Vector3 Grip, Toward;
+            public float PulledAt = -9f, Give;
+            public bool Slid;
+        }
+
         public MonsterKind Kind { get; private set; }
-        public Transform Head { get; private set; }
+        /// <summary>What it has lost so far (Limbs.Bit of everything that's gone; for the Swarm how many are dead).</summary>
+        public int Lost { get; private set; }
+        /// <summary>The model itself: it bobs, leans and lies down inside the thing it belongs to.</summary>
+        public Transform Model => _model;
 
         Transform _model;
-        readonly List<Transform> _legs = new List<Transform>(), _arms = new List<Transform>();
-        readonly Dictionary<Transform, Quaternion> _rest = new Dictionary<Transform, Quaternion>();
+        readonly List<Piece> _pieces = new List<Piece>();
+        readonly Piece[] _by = new Piece[10];
         readonly List<Transform> _bugs = new List<Transform>();
+        MeshFilter _neck;
+        Mesh _neckWhole;
+        BlobShadow _shadow;
         MonkeyAvatar _monkey;
         Acting _acting;
         /// <summary>The Mimic pretends to be one of you: what its hands are up to.</summary>
@@ -23,7 +51,7 @@ namespace Boscis
         public MonkeyAvatar Monkey => _monkey;
         LineRenderer _vine;
         Vector3 _vineTo;
-        float _phase, _vineLeft, _wake = 1f;
+        float _phase, _vineLeft, _wake = 1f, _down, _lean, _sag;
 
         public static MonsterVisual Create(Transform parent, MonsterKind kind, int seed = 0)
         {
@@ -53,7 +81,7 @@ namespace Boscis
                     _fog = FogBody.Create(transform, seed);
                     break;
                 case MonsterKind.Swarm:
-                    for (int i = 0; i < 12; i++)
+                    for (int i = 0; i < Limbs.Bugs; i++)
                     {
                         var b = Make.Model("SwarmBug", transform);
                         if (b == null) break;
@@ -65,41 +93,344 @@ namespace Boscis
                     var m = Make.Model(kind.ToString(), transform);
                     if (m == null) return;
                     _model = m.transform;
-                    foreach (Transform c in m.GetComponentsInChildren<Transform>())
-                    {
-                        if (c.name.Contains("_Leg")) _legs.Add(c);
-                        else if (c.name.Contains("_Arm")) _arms.Add(c);
-                        else if (c.name == kind + "_Head" || c.name == "Rock_Head" || c.name == "Petal_Head") Head = c;
-                    }
-                    if (Head != null)
-                    {
-                        // Eyes, teeth and jaws ride on the head; claws ride on the arms.
-                        foreach (Transform c in m.GetComponentsInChildren<Transform>())
-                        {
-                            if (c == Head || c.parent == Head) continue;
-                            if (c.name.EndsWith("_Head") || c.name.EndsWith("_Jaw") || c.name.EndsWith("Mouth") || c.name.EndsWith("_HeadHoles") || c.name.EndsWith("_HeadEyes") || c.name.EndsWith("_Maw"))
-                                c.SetParent(Head, true);
-                        }
-                        _rest[Head] = Head.localRotation;
-                    }
-                    foreach (var side in new[] { "L", "R" })
-                    {
-                        var arm = _arms.Find(a => a.name.EndsWith("_Arm" + side));
-                        if (arm == null) continue;
-                        for (int i = _arms.Count - 1; i >= 0; i--)
-                        {
-                            var x = _arms[i];
-                            if (x == arm || !x.name.EndsWith(side)) continue;
-                            x.SetParent(arm, true);
-                            _arms.RemoveAt(i);
-                        }
-                    }
-                    foreach (var t in _legs) _rest[t] = t.localRotation;
-                    foreach (var t in _arms) _rest[t] = t.localRotation;
+                    Sort(m);
                     break;
             }
             Layers.SetRecursive(gameObject, Layers.Actor);
-            if (kind != MonsterKind.Mimic && kind != MonsterKind.Umbra) Make.Shadow(transform, kind == MonsterKind.BunBun ? 0.22f : kind == MonsterKind.Crawler ? 0.8f : 0.6f);
+            if (kind != MonsterKind.Mimic && kind != MonsterKind.Umbra) _shadow = Make.Shadow(transform, kind == MonsterKind.BunBun ? 0.22f : kind == MonsterKind.Crawler ? 0.8f : 0.6f);
+        }
+
+        /// <summary>Which mesh goes with which limb: eyes, teeth and jaws ride on the head, claws on the arms and legs.</summary>
+        void Sort(GameObject model)
+        {
+            var parts = model.GetComponentsInChildren<MeshFilter>(true);
+            foreach (var l in Limbs.Has(Kind))
+            {
+                var p = new Piece { Limb = l, Cut = Anatomy.Of(Kind, l) };
+                _pieces.Add(p);
+                _by[(int)l] = p;
+                if (l == Limb.Body || p.Cut == null) continue;
+                foreach (var f in parts) if (Limbs.Of(Kind, f.name) == l) p.Meshes.Add(f);
+                foreach (var f in parts) if (p.Cut.Neck != null && f.name == p.Cut.Neck) { _neck = f; _neckWhole = f.sharedMesh; }
+                if (p.Meshes.Count == 0) continue; // the Statue is one solid lump
+                p.Joint = new GameObject("Joint_" + l).transform;
+                p.Joint.SetParent(_model, false);
+                p.Joint.localPosition = p.Cut.Joint;
+                foreach (var f in p.Meshes) f.transform.SetParent(p.Joint, true);
+                p.Rest = p.Cut.Tip - p.Cut.Joint;
+            }
+        }
+
+        // ---------------------------------------------------------------- hit boxes
+
+        /// <summary>Makes it something you can hit and take hold of, exactly where you see it. <paramref name="rip"/>: its limbs come off when you pull.</summary>
+        public void MakeTarget(int id, bool rip = true)
+        {
+            switch (Kind)
+            {
+                case MonsterKind.Mimic: _monkey.MakeTarget(id, true); return;
+                case MonsterKind.Umbra:
+                {
+                    var cap = Box(transform, "Fog", Limb.Body, id, false).AddComponent<CapsuleCollider>();
+                    cap.isTrigger = true;
+                    cap.center = new Vector3(0, 1.05f, 0);
+                    cap.height = 2.1f;
+                    cap.radius = 0.55f;
+                    return;
+                }
+                case MonsterKind.Swarm:
+                    foreach (var b in _bugs)
+                    {
+                        var c = Box(b, "Bug", Limb.Body, id, rip).AddComponent<SphereCollider>();
+                        c.isTrigger = true;
+                        c.radius = 0.17f;
+                    }
+                    return;
+            }
+            if (_model == null) return;
+            foreach (var p in _pieces) Fit(p, p.Limb, id, rip);
+            if (_by[(int)Limb.Body] == null) Fit(null, Limb.Body, id, false);
+        }
+
+        void Fit(Piece p, Limb limb, int id, bool rip)
+        {
+            string key = Kind + "|" + limb;
+            if (!Shapes.Has(key)) return;
+            bool jointed = p != null && p.Joint != null;
+            var box = Box(jointed ? p.Joint : _model, "Hit_" + limb, limb, id, rip);
+            if (jointed) box.transform.localPosition = -p.Cut.Joint; // the shapes are in the model's space
+            Shapes.Fit(box, key, 1f, true);
+            if (p != null) p.Box = box;
+        }
+
+        static GameObject Box(Transform on, string name, Limb limb, int id, bool rip)
+        {
+            var go = new GameObject(name) { layer = Layers.Actor };
+            go.transform.SetParent(on, false);
+            var h = go.AddComponent<Hitbox>();
+            h.TargetId = id;
+            h.Limb = (int)limb;
+            if (rip) Spot(go, limb, id);
+            return go;
+        }
+
+        static void Spot(GameObject on, Limb limb, int id)
+        {
+            var r = on.AddComponent<RipSpot>();
+            r.TargetId = id;
+            r.Part = LimbPart.Of(limb);
+        }
+
+        // ---------------------------------------------------------------- coming apart
+
+        /// <summary>Is this one still on it?</summary>
+        public bool Has(Limb l)
+        {
+            if ((Lost & Limbs.Bit(l)) != 0) return false;
+            var all = Limbs.Has(Kind);
+            for (int i = 0; i < all.Count; i++) if (all[i] == l) return true;
+            return false;
+        }
+
+        /// <summary>What it has lost. <paramref name="fresh"/>: only just, so it's still bleeding.</summary>
+        public void SetLost(int lost, bool fresh = false)
+        {
+            if (lost == Lost) return;
+            int was = Lost;
+            Lost = lost;
+            if (Kind == MonsterKind.Swarm)
+            {
+                for (int i = 0; i < _bugs.Count; i++)
+                {
+                    bool there = i >= lost;
+                    if (fresh && !there && _bugs[i].gameObject.activeSelf) Lump.Toss(Object.Instantiate(_bugs[i].gameObject, _bugs[i].position, _bugs[i].rotation), Random.insideUnitSphere * 1.5f, Inside.Plant);
+                    _bugs[i].gameObject.SetActive(there);
+                }
+                return;
+            }
+            if (_monkey != null)
+            {
+                if ((was & ~lost) != 0) { _monkey.Heal(); was = 0; }
+                foreach (var l in Limbs.Has(Kind)) if ((lost & ~was & Limbs.Bit(l)) != 0) _monkey.LosePart(LimbPart.Monkey(l), 99999f, !fresh);
+                return;
+            }
+            foreach (var p in _pieces)
+            {
+                bool gone = (lost & Limbs.Bit(p.Limb)) != 0;
+                if (gone == ((was & Limbs.Bit(p.Limb)) != 0)) continue;
+                if (gone) Take(p, fresh); else GiveBack(p);
+            }
+        }
+
+        void Take(Piece p, bool fresh)
+        {
+            var inside = Anatomy.Of(Kind);
+            var skin = Anatomy.Skin(Kind);
+            p.Wound = new GameObject("Torn_" + p.Limb);
+            var root = p.Wound.transform;
+            root.SetParent(_model, false);
+            Vector3 at, way;
+            float size;
+            if (p.Limb == Limb.Body)
+            {
+                Anatomy.Belly(Kind, out at, out way, out size);
+                Gore.Torn(root, "Stump", at - way * size * 0.3f, Anatomy.Facing(way), new Vector2(size, size * 1.15f), inside, skin, false);
+                if (inside == Inside.Flesh || inside == Inside.Plant)
+                {
+                    // What was in there hangs out.
+                    var turn = Anatomy.Facing(way);
+                    Gore.Bit(root, "Guts", at + turn * new Vector3(0.1f, -0.35f, 0.35f) * size, turn * Quaternion.Euler(12f, 0, 8f), size * 4.2f, inside);
+                    Gore.Bit(root, "Guts", at + turn * new Vector3(-0.35f, -1.5f, 0.3f) * size, turn * Quaternion.Euler(-10f, 0, -84f), size * 3.6f, inside);
+                }
+                if (p.Box != null) { var spot = p.Box.GetComponent<RipSpot>(); if (spot != null) Destroy(spot); }
+            }
+            else
+            {
+                var c = p.Cut;
+                at = c.At;
+                way = c.Out;
+                size = (c.Wide.x + c.Wide.y) * 0.5f;
+                if (p.Joint != null)
+                {
+                    foreach (var f in p.Meshes)
+                    {
+                        if (f.name != c.Stub) continue;
+                        float near = 1.8f * Mathf.Max(c.Wide.x, c.Wide.y) + (c.Joint - c.At).magnitude;
+                        var stub = new GameObject("Stub");
+                        stub.transform.SetParent(root, false);
+                        stub.AddComponent<MeshFilter>().sharedMesh = Slicer.Cut(f.sharedMesh, Slicer.KeyOf(f.sharedMesh) + "|stub", ToModel(p, f.transform), c.At, -c.Out, true, near);
+                        stub.AddComponent<MeshRenderer>().sharedMaterials = f.GetComponent<MeshRenderer>().sharedMaterials;
+                    }
+                    p.Joint.gameObject.SetActive(false);
+                }
+                if (c.Neck != null && _neck != null) _neck.sharedMesh = Slicer.Cut(_neckWhole, Slicer.KeyOf(_neckWhole) + "|neck", ToModel(null, _neck.transform), c.At, -c.Out);
+                Gore.Torn(root, "Stump", at, Anatomy.Facing(way), c.Wide, inside, skin);
+            }
+            if (inside == Inside.Flesh)
+            {
+                var wet = new GameObject("Wet").transform;
+                wet.SetParent(root, false);
+                wet.localPosition = at;
+                wet.localRotation = Anatomy.Facing(way);
+                Gore.Nerves(wet, size, (int)p.Limb);
+                if (fresh) wet.gameObject.AddComponent<Dripper>();
+            }
+            Layers.SetRecursive(p.Wound, _model.gameObject.layer);
+        }
+
+        void GiveBack(Piece p)
+        {
+            if (p.Wound != null) Destroy(p.Wound);
+            p.Wound = null;
+            p.Loose = false;
+            if (p.Joint != null) p.Joint.gameObject.SetActive(true);
+            if (p.Cut != null && p.Cut.Neck != null && _neck != null) _neck.sharedMesh = _neckWhole;
+            if (p.Limb == Limb.Body && p.Box != null && p.Box.GetComponent<RipSpot>() == null) Spot(p.Box, Limb.Body, p.Box.GetComponent<Hitbox>().TargetId);
+        }
+
+        /// <summary>From one of its parts to the model standing still, however the limb happens to be turned.</summary>
+        Matrix4x4 ToModel(Piece p, Transform part) => p == null ? _model.worldToLocalMatrix * part.localToWorldMatrix : Matrix4x4.Translate(p.Cut.Joint) * p.Joint.worldToLocalMatrix * part.localToWorldMatrix;
+
+        /// <summary>Where a limb's torn end is right now, which way it looks (out of the body), and how the whole limb is turned.</summary>
+        public bool Where(Limb l, out Vector3 at, out Vector3 way, out Quaternion turn)
+        {
+            at = transform.position + Vector3.up;
+            way = Vector3.up;
+            turn = transform.rotation;
+            var p = _by[(int)l];
+            if (_monkey != null) { at = _monkey.PartPosition(LimbPart.Monkey(l)); turn = _monkey.Body.rotation; return true; }
+            if (_model == null) return false;
+            if (p == null || p.Cut == null)
+            {
+                float size;
+                Anatomy.Belly(Kind, out at, out way, out size);
+                at = _model.TransformPoint(at);
+                way = _model.TransformDirection(way);
+                turn = _model.rotation;
+                return true;
+            }
+            var on = p.Joint != null ? p.Joint : _model;
+            Vector3 off = p.Joint != null ? p.Cut.Joint : Vector3.zero;
+            at = on.TransformPoint(p.Cut.PieceAt - off);
+            way = on.TransformDirection(p.Cut.PieceOut);
+            turn = on.rotation;
+            return true;
+        }
+
+        /// <summary>
+        /// A hand has got hold of this limb and pulls: the limb follows it. <paramref name="grip"/>: where the hand took it, in the model's space
+        /// standing still. Gives back how far the hand is past what the limb can stretch to.
+        /// </summary>
+        public float Pull(Limb l, Vector3 grip, Vector3 hand)
+        {
+            var p = _by[(int)l];
+            if (_model == null) return 0f;
+            Vector3 local = _model.InverseTransformPoint(hand);
+            if (p == null || p.Joint == null) return (local - grip).magnitude;
+            p.Grip = grip - p.Cut.Joint;
+            p.Toward = hand;
+            p.PulledAt = Time.time;
+            return (local - p.Cut.Joint - Reached(p, local)).magnitude;
+        }
+
+        /// <summary>Where the spot the hand holds ends up, seen from the joint.</summary>
+        static Vector3 Reached(Piece p, Vector3 hand)
+        {
+            Vector3 d = hand - p.Cut.Joint;
+            float stretch = Mathf.Clamp(d.magnitude - p.Grip.magnitude, 0f, Slide);
+            return Bend(p, d) * p.Grip.normalized * (p.Grip.magnitude + stretch);
+        }
+
+        const float Slide = 0.07f;
+        static Quaternion Bend(Piece p, Vector3 d)
+        {
+            if (p.Grip.sqrMagnitude < 1e-4f || d.sqrMagnitude < 1e-4f) return Quaternion.identity;
+            var q = Quaternion.FromToRotation(p.Grip, d);
+            float angle = Quaternion.Angle(Quaternion.identity, q), most = p.Limb == Limb.Head ? 38f : 125f;
+            return angle > most ? Quaternion.Slerp(Quaternion.identity, q, most / angle) : q;
+        }
+
+        void LateUpdate()
+        {
+            foreach (var p in _pieces)
+            {
+                if (p.Joint == null) continue;
+                bool held = Time.time - p.PulledAt < 0.12f;
+                if (!held && p.Give <= 0f) continue;
+                p.Give = Mathf.MoveTowards(p.Give, held ? 1f : 0f, Time.deltaTime * (held ? 9f : 4f));
+                Vector3 local = _model.InverseTransformPoint(p.Toward), d = local - p.Cut.Joint;
+                var bend = Bend(p, d);
+                p.Joint.localRotation = Quaternion.Slerp(p.Joint.localRotation, bend, p.Give);
+                p.Joint.localPosition = p.Cut.Joint + bend * p.Grip.normalized * Mathf.Clamp(d.magnitude - p.Grip.magnitude, 0f, Slide) * p.Give;
+                if (p.Give <= 0f) p.Joint.localPosition = p.Cut.Joint;
+            }
+        }
+
+        // ---------------------------------------------------------------- dead
+
+        /// <summary>Nothing holds it up any more: the limbs hang and swing from the body, wherever that goes.</summary>
+        public void Flop()
+        {
+            float dt = Mathf.Min(0.033f, Time.deltaTime);
+            if (_shadow != null) { Destroy(_shadow.gameObject); _shadow = null; }
+            if (_vine != null) _vine.enabled = false;
+            if (_fog != null) { _fog.Fade(); return; }
+            if (_monkey != null)
+            {
+                Vector3 down = Vector3.down * 0.42f;
+                Vector3 l = transform.TransformPoint(new Vector3(-0.28f, 0.42f, 0)) + down, r = transform.TransformPoint(new Vector3(0.28f, 0.42f, 0)) + down;
+                l.y = Mathf.Max(l.y, transform.position.y - 0.12f);
+                r.y = Mathf.Max(r.y, transform.position.y - 0.12f);
+                _monkey.PoseLimp(transform.TransformPoint(new Vector3(0, 0.62f, 0)), transform.rotation, l, r);
+                return;
+            }
+            if (_model == null) return;
+            float k = 1f - Mathf.Exp(-10f * dt);
+            _model.localPosition = Vector3.Lerp(_model.localPosition, Vector3.zero, k);
+            _model.localRotation = Quaternion.Slerp(_model.localRotation, Quaternion.identity, k);
+            _model.localScale = Vector3.Lerp(_model.localScale, Vector3.one, k);
+            foreach (var p in _pieces)
+            {
+                if (p.Joint == null || !p.Joint.gameObject.activeSelf) continue;
+                float length = p.Rest.magnitude, most = p.Limb == Limb.Head ? 50f : p.Limb == Limb.ArmL || p.Limb == Limb.ArmR ? 140f : 75f;
+                Vector3 joint = _model.TransformPoint(p.Cut.Joint), straight = _model.TransformDirection(p.Rest) / length;
+                if (!p.Loose)
+                {
+                    p.Loose = true;
+                    p.Tip = joint + p.Joint.rotation * p.Rest;
+                    p.Speed = Vector3.zero;
+                    p.Still = 0f;
+                }
+                if (p.Give > 0f) p.Still = 0f;
+                // Lying still costs nothing until the body moves again.
+                Vector3 off = p.Tip - joint;
+                if (p.Still > 0.8f && Mathf.Abs(off.magnitude - length) < 0.02f) { p.Joint.rotation = Quaternion.FromToRotation(straight, off.normalized) * _model.rotation; continue; }
+                p.Speed = (p.Speed + Physics.gravity * dt) * Mathf.Exp(-1.8f * dt);
+                Vector3 next = p.Tip + p.Speed * dt;
+                RaycastHit hit;
+                Vector3 way = next - joint;
+                bool lies = Physics.Raycast(joint, way, out hit, way.magnitude + 0.05f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+                if (lies) next = hit.point + hit.normal * 0.06f;
+                Vector3 dir = (next - joint).normalized;
+                dir = Vector3.RotateTowards(straight, dir.sqrMagnitude > 0.5f ? dir : straight, most * Mathf.Deg2Rad, 0f);
+                next = joint + dir * length;
+                p.Speed = Vector3.ClampMagnitude((next - p.Tip) / dt, 9f) * (lies ? 0.5f : 1f);
+                p.Still = p.Speed.sqrMagnitude < 0.05f ? p.Still + dt : 0f;
+                p.Tip = next;
+                p.Joint.rotation = Quaternion.FromToRotation(straight, dir) * _model.rotation;
+            }
+        }
+
+        /// <summary>How it lies on its belly without its legs: how far forward it's tipped, how much it's lifted and pushed back then.</summary>
+        static Vector3 Belly(MonsterKind k)
+        {
+            switch (k)
+            {
+                case MonsterKind.Gnash: return new Vector3(78f, -0.04f, -1.15f);
+                case MonsterKind.Hollow: return new Vector3(82f, -0.05f, -1.9f);
+                case MonsterKind.OreGolem: return new Vector3(72f, 0.19f, -1.3f);
+                default: return new Vector3(78f, 0.1f, -1.3f);
+            }
         }
 
         float _stun, _spark;
@@ -210,42 +541,58 @@ namespace Boscis
             }
             if (_model == null) return;
 
-            for (int i = 0; i < _legs.Count; i++)
+            float bob = Mathf.Abs(Mathf.Sin(_phase)) * 0.05f * amp;
+            float nod = Mathf.Sin(_phase * 2f) * 4f * amp + (chasing ? Random.Range(-1f, 1f) * (Kind == MonsterKind.Hollow ? 5f : 1.5f) : 0f), gaze = Mathf.Sin(_phase * 0.7f) * 10f;
+            if (Kind == MonsterKind.Crawler)
             {
-                var leg = _legs[i];
-                if (Kind == MonsterKind.Crawler)
-                {
-                    // Tripod walk: legs 0 and 2 on one side move with leg 1 on the other.
-                    bool left = leg.name[leg.name.Length - 2] == 'L';
-                    int idx = leg.name[leg.name.Length - 1] - '0';
-                    float s = Mathf.Sin(_phase * 2f + ((idx % 2 == 0) == left ? 0f : Mathf.PI));
-                    leg.localRotation = Turn(leg, new Vector3(0, s * 20f * amp, (left ? -1 : 1) * Mathf.Max(0, Mathf.Cos(_phase * 2f + ((idx % 2 == 0) == left ? 0f : Mathf.PI))) * 20f * amp));
-                }
-                else
-                {
-                    bool left = leg.name.EndsWith("L");
-                    leg.localRotation = Turn(leg, new Vector3(Mathf.Sin(_phase + (left ? 0 : Mathf.PI)) * 30f * amp, 0, 0));
-                }
+                // Tripod walk: legs 0 and 2 on one side move with leg 1 on the other. It sinks down on the side where legs are missing.
+                int left = 0, right = 0;
+                for (int row = 0; row < 3; row++)
+                    for (int side = 0; side < 2; side++)
+                    {
+                        var l = (Limb)((int)Limb.LegL + row * 2 + side);
+                        if (!Has(l)) { if (side == 0) left++; else right++; continue; }
+                        float t = _phase * 2f + ((row % 2 == 0) == (side == 0) ? 0f : Mathf.PI);
+                        Turn(l, 0, Mathf.Sin(t) * 20f * amp, (side == 0 ? -1 : 1) * Mathf.Max(0, Mathf.Cos(t)) * 20f * amp);
+                    }
+                _lean = Mathf.Lerp(_lean, (left - right) * 7f, dt * 4f);
+                _sag = Mathf.Lerp(_sag, Mathf.Max(left + right - 1, 0) * 0.075f + Mathf.Abs(left - right) * 0.02f, dt * 4f);
+                Turn(Limb.Head, nod * 0.6f, gaze * 0.7f, 0);
+                _model.localRotation = Quaternion.Euler(0, 0, _lean);
+                _model.localPosition = Vector3.up * (bob - _sag);
+                return;
             }
-            for (int i = 0; i < _arms.Count; i++)
+
+            bool legL = Has(Limb.LegL), legR = Has(Limb.LegR), legs = _by[(int)Limb.LegL] != null;
+            // One leg: it hops along, leaning over the leg that's left. No legs: it lies on its belly and pulls itself along by its arms.
+            _down = Mathf.MoveTowards(_down, legs && !legL && !legR ? 1f : 0f, dt * 2.4f);
+            _lean = Mathf.Lerp(_lean, legs && legL != legR ? (legL ? 9f : -9f) : 0f, dt * 5f);
+            if (legs && legL != legR) bob = Mathf.Abs(Mathf.Sin(_phase * 1.3f)) * 0.15f * amp;
+            Turn(Limb.LegL, Mathf.Sin(_phase) * 30f * amp, 0, 0);
+            Turn(Limb.LegR, Mathf.Sin(_phase + Mathf.PI) * 30f * amp, 0, 0);
+            for (int side = 0; side < 2; side++)
             {
-                bool left = _arms[i].name.EndsWith("L");
-                float s = Mathf.Sin(_phase + (left ? Mathf.PI : 0));
+                var l = side == 0 ? Limb.ArmL : Limb.ArmR;
+                float s = Mathf.Sin(_phase + (side == 0 ? Mathf.PI : 0));
                 float reach = chasing ? (Kind == MonsterKind.Hollow ? -62f : Kind == MonsterKind.Gnash ? -52f : -38f) : 0f;
-                float sway = Kind == MonsterKind.Wilt ? Mathf.Sin(_phase * 1.3f + i * 2f) * 12f : 0f;
-                _arms[i].localRotation = Turn(_arms[i], new Vector3(s * 24f * Mathf.Max(amp, 0.12f) + reach, 0, sway));
+                float sway = Kind == MonsterKind.Wilt ? Mathf.Sin(_phase * 1.3f + side * 2f) * 12f : 0f;
+                float x = s * 24f * Mathf.Max(amp, 0.12f) + reach;
+                Turn(l, Mathf.Lerp(x, -146f + s * 17f * Mathf.Max(amp, 0.1f), _down), 0, Mathf.Lerp(sway, (side == 0 ? 1f : -1f) * 8f, _down));
             }
-            if (Head != null) Head.localRotation = Turn(Head, new Vector3(Mathf.Sin(_phase * 2f) * 4f * amp + (chasing ? Random.Range(-1f, 1f) * (Kind == MonsterKind.Hollow ? 5f : 1.5f) : 0f), Mathf.Sin(_phase * 0.7f) * 10f, 0));
+            Turn(Limb.Head, Mathf.Lerp(nod, nod - 52f, _down), gaze, 0);
             float squash = Kind == MonsterKind.OreGolem ? Mathf.Lerp(0.42f, 1f, _wake) : 1f;
             _model.localScale = new Vector3(1f + (1f - squash) * 0.25f, squash, 1f + (1f - squash) * 0.25f);
-            _model.localPosition = Vector3.up * Mathf.Abs(Mathf.Sin(_phase)) * 0.05f * amp;
+            var belly = Belly(Kind);
+            float fall = _down * _down * (3f - 2f * _down);
+            _model.localRotation = Quaternion.Euler(belly.x * fall, 0, _lean * (1f - _down));
+            _model.localPosition = new Vector3(0, bob * (1f - _down) + belly.y * fall, belly.z * fall + Mathf.Sin(_phase * 2f) * 0.05f * amp * _down);
         }
 
-        /// <summary>Rotate a joint around the monster's own axes, however the part itself is turned.</summary>
-        Quaternion Turn(Transform joint, Vector3 euler)
+        /// <summary>Turns a limb around the monster's own axes.</summary>
+        void Turn(Limb l, float x, float y, float z)
         {
-            Quaternion space = Quaternion.Inverse(joint.parent.rotation) * _model.rotation;
-            return space * Quaternion.Euler(euler) * Quaternion.Inverse(space) * _rest[joint];
+            var p = _by[(int)l];
+            if (p != null && p.Joint != null) p.Joint.localRotation = Quaternion.Euler(x, y, z);
         }
     }
 

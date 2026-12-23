@@ -195,6 +195,7 @@ namespace Boscis
             { "Guts", new Entry("#CF8D86", smooth: 0.8f) },
             { "Organ", new Entry("#5E1A1C", smooth: 0.8f) },
             { "Skin", new Entry("#A87A66", smooth: 0.3f) }, // painted over with whatever its owner is covered in
+            { "Meat", new Entry("#FFFFFF", smooth: 0.8f) }, // the colours are painted into the mesh (Gore.Merged)
             { "Pulp", new Entry("#9DB56A", smooth: 0.7f) },
             { "Sap", new Entry("#B7C43A", smooth: 0.9f) },
 

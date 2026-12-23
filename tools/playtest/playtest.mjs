@@ -315,13 +315,15 @@ await part('mine', async () => {
   await p.page.keyboard.up('KeyE');
   check('the rock breaks into chunks', r.chunks.length >= 2, `${r.chunks.length} chunks`);
   await p.rest(3500); await p.shot('chunks');
-  for (let i = 0; i < 8 && r.chunks.length; i++) { // stand next to a chunk, look at it, grab it
-    const c = r.chunks[0];
-    await p.send('DevTeleport', `${c[0]},0,${c[2] + 1.1},180`); await p.rest(500);
+  for (let i = 0; i < 10 && r.chunks.length; i++) { // stand next to a chunk, look at it, grab it; from another side when something's in the way
+    const c = r.chunks[0], side = i * 2.2;
+    await p.send('DevTeleport', `${c[0] + 1.1 * Math.sin(side)},0,${c[2] + 1.1 * Math.cos(side)},180`); await p.rest(500);
     r = await p.report();
     if (!r.chunks.length) break;
-    const c2 = r.chunks[0];
-    await p.send('DevLook', Math.atan2(r.head[1] - c2[1], r.head[2] - c2[2]) * 180 / Math.PI); await p.rest(700);
+    const h = r.head, [x, y, z] = r.chunks[0], far = Math.hypot(x - h[0], z - h[2]);
+    if (far > 2.4) continue;
+    await p.send('DevTeleport', `${h[0]},0,${h[2]},${Math.atan2(x - h[0], z - h[2]) * 180 / Math.PI}`);
+    await p.send('DevLook', Math.atan2(h[1] - y, far) * 180 / Math.PI); await p.rest(700);
     await p.key('KeyF'); await p.rest(900);
     r = await p.report();
   }

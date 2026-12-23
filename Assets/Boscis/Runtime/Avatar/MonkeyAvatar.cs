@@ -242,8 +242,8 @@ namespace Boscis
 
         // ---------------------------------------------------------------- hits and ripping
 
-        /// <summary>Makes this monkey shootable and rippable. <paramref name="id"/> is the actor's id.</summary>
-        public void MakeTarget(int id)
+        /// <summary>Makes this monkey shootable and rippable. <paramref name="id"/> is the actor's id. A Mimic only looks like a monkey: it comes apart like a monster.</summary>
+        public void MakeTarget(int id, bool mimic = false)
         {
             TargetId = id;
             var body = new GameObject("HitBody") { layer = Layers.Actor };
@@ -266,6 +266,14 @@ namespace Boscis
                 a.ArmCap.direction = 2;
                 a.ArmCap.radius = 0.075f;
                 a.HandSpot = Part(_root, Vector3.zero, 0.08f, a.Left ? BodyPart.LeftHand : BodyPart.RightHand, id);
+            }
+            if (!mimic) return;
+            foreach (var r in GetComponentsInChildren<RipSpot>(true))
+            {
+                r.Part = LimbPart.Of(r.Part == BodyPart.Half ? Core.Limb.Body : r.Part == BodyPart.LeftArm || r.Part == BodyPart.LeftHand ? Core.Limb.ArmL : r.Part == BodyPart.RightArm || r.Part == BodyPart.RightHand ? Core.Limb.ArmR : Core.Limb.Head);
+                var h = r.gameObject.AddComponent<Hitbox>();
+                h.TargetId = id;
+                h.Limb = (int)LimbPart.LimbOf(r.Part);
             }
         }
 
@@ -329,30 +337,45 @@ namespace Boscis
         }
 
         /// <summary>Takes a part off this monkey (blood and a stump); it grows back after a while.</summary>
-        public void LosePart(BodyPart p, float growBack = 25f)
+        public void LosePart(BodyPart p, float growBack = 25f, bool quiet = false)
         {
             if (!Has(p)) return;
-            Vector3 at = PartPosition(p);
-            Vector3 dir; float size; int blood;
+            Vector3 at = PartPosition(p), dir;
+            Vector2 wide;
+            int blood, lumps = 0;
+            string end = "Stump";
             Transform on = Body;
             switch (p)
             {
-                case BodyPart.Nose: dir = Body.forward; size = 0.035f; blood = 45; break;
-                case BodyPart.LeftArm: dir = -Body.right; size = 0.05f; blood = 110; break;
-                case BodyPart.RightArm: dir = Body.right; size = 0.05f; blood = 110; break;
+                case BodyPart.Nose: at = Body.TransformPoint(new Vector3(0, -0.005f, 0.108f)); dir = Body.forward; wide = new Vector2(0.022f, 0.034f); blood = 30; break;
+                case BodyPart.LeftArm:
+                case BodyPart.RightArm:
+                {
+                    float side = p == BodyPart.LeftArm ? -1f : 1f;
+                    at = Body.TransformPoint(new Vector3(0.166f * side, -0.212f, -0.045f));
+                    dir = Body.TransformDirection(new Vector3(side, -0.2f, 0));
+                    wide = new Vector2(0.062f, 0.062f);
+                    blood = 70;
+                    break;
+                }
                 case BodyPart.LeftHand:
                 case BodyPart.RightHand:
                     on = p == BodyPart.LeftHand ? LeftHand : RightHand;
                     dir = on.forward;
                     at = on.position - dir * WristBack;
-                    size = 0.034f; blood = 50;
+                    wide = new Vector2(0.043f, 0.043f);
+                    blood = 40;
                     break;
-                case BodyPart.Head: dir = Body.up; size = 0.06f; blood = 130; break;
-                default: dir = -Body.up; size = 0.08f; blood = 200; break;
+                case BodyPart.Head: at = Body.TransformPoint(new Vector3(0.003f, BodySlicer.Neck, -0.015f)); dir = Body.up; wide = new Vector2(0.15f, 0.11f); blood = 80; lumps = 2; break;
+                default: dir = -Body.up; wide = new Vector2(0.144f, 0.152f); blood = 110; lumps = 4; end = "Waist"; break;
             }
-            Gore.Wound(on, at, dir, size, p);
-            Gore.Burst(at, dir, blood);
-            Sfx.Play(Sfx.Splat, at);
+            Gore.Wound(on, at, dir, wide, p, p == BodyPart.Nose ? Palette.ModelMat("Nose") : Fur, end);
+            if (!quiet)
+            {
+                Gore.Burst(at, dir, blood);
+                if (lumps > 0 && Save.Gore) Lump.Throw(at, dir * 1.6f, lumps, Inside.Flesh, null, 0.8f);
+                Sfx.Play(Sfx.Splat, at);
+            }
             _gone[(int)p] = growBack;
             Refresh();
         }
@@ -625,8 +648,19 @@ namespace Boscis
         void OnDestroy() { if (Fur != null) Destroy(Fur); }
     }
 
-    /// <summary>Marks a collider that bullets and punches can hit.</summary>
-    public class Hitbox : MonoBehaviour { public int TargetId = -1; }
+    /// <summary>A monster's limbs travel the same way as the parts of a monkey, with higher numbers.</summary>
+    public static class LimbPart
+    {
+        const int First = 16;
+        public static BodyPart Of(Core.Limb l) => (BodyPart)(First + (int)l);
+        public static bool Is(BodyPart p) => (int)p >= First;
+        public static Core.Limb LimbOf(BodyPart p) => (Core.Limb)((int)p - First);
+        /// <summary>What it is on a Mimic, which looks like a monkey.</summary>
+        public static BodyPart Monkey(Core.Limb l) => l == Core.Limb.Head ? BodyPart.Head : l == Core.Limb.ArmL ? BodyPart.LeftArm : l == Core.Limb.ArmR ? BodyPart.RightArm : BodyPart.Half;
+    }
+
+    /// <summary>Marks a collider that bullets and punches can hit. Limb: which one of a monster's, or -1.</summary>
+    public class Hitbox : MonoBehaviour { public int TargetId = -1, Limb = -1; }
 
     /// <summary>A nose, limb, head or half a monkey: grab it and tear it off.</summary>
     public class RipSpot : MonoBehaviour { public int TargetId = -1; public BodyPart Part; }

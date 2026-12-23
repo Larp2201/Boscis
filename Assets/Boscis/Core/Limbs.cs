@@ -20,6 +20,7 @@ namespace Boscis.Core
             int cut = part.IndexOf('_');
             string tail = part.Substring(cut + 1);
             char last = tail.Length > 0 ? tail[tail.Length - 1] : ' ';
+            if (tail.StartsWith("ArmLeaf", StringComparison.Ordinal)) return Limb.Body; // the leaves the Wilt's arms grow out of
             if (tail.StartsWith("Arm", StringComparison.Ordinal)) return last == 'L' ? Limb.ArmL : Limb.ArmR;
             if (tail.StartsWith("Leg", StringComparison.Ordinal))
             {
@@ -32,7 +33,7 @@ namespace Boscis.Core
 
         static readonly Limb[] None = new Limb[0], Walker = { Limb.Head, Limb.ArmL, Limb.ArmR, Limb.LegL, Limb.LegR, Limb.Body },
             Spider = { Limb.Head, Limb.LegL, Limb.LegR, Limb.LegL1, Limb.LegR1, Limb.LegL2, Limb.LegR2, Limb.Body },
-            Plant = { Limb.Head, Limb.ArmL, Limb.ArmR }, Stone = { Limb.Head, Limb.LegL }, Monkey = { Limb.Head, Limb.ArmL, Limb.ArmR };
+            Plant = { Limb.Head, Limb.ArmL, Limb.ArmR }, Stone = { Limb.Head, Limb.LegL }, Monkey = { Limb.Head, Limb.ArmL, Limb.ArmR, Limb.Body };
 
         /// <summary>Everything you can tear off it. Body = its belly: that one opens up.</summary>
         public static IReadOnlyList<Limb> Has(MonsterKind kind)

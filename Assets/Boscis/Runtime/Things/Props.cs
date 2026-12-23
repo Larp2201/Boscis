@@ -93,7 +93,7 @@ namespace Boscis
         }
         public static bool FitsProp(SpawnItem i) => i == SpawnItem.Ball || i == SpawnItem.Banana || i == SpawnItem.Bomb || i == SpawnItem.Cone || i == SpawnItem.Fern || i == SpawnItem.Crate || i == SpawnItem.Plank;
         public static Piece PieceOf(ushort variant) => (Piece)(variant & 7);
-        public static bool FitsPart(ushort variant) { var p = (Piece)(variant & 7); return p != Piece.Bottom && p != Piece.Top; }
+        public static bool FitsPart(ushort variant) { if (Limbs.IsPiece(variant)) return MonsterPiece.Pocket(variant); var p = (Piece)(variant & 7); return p != Piece.Bottom && p != Piece.Top; }
 
         /// <summary>Only what it looks like, no weight and nothing to bump into, shrunk to fit in a ball of this size.</summary>
         public static GameObject Picture(PocketKind kind, ushort variant, float size)
@@ -130,7 +130,7 @@ namespace Boscis
         /// <summary>The kinds of piece somebody can come apart into. Top = everything above the waist, when both halves drop.</summary>
         public enum Piece : byte { Nose, Arm, Hand, Head, Bottom, Stump, Top }
 
-        public static bool IsArm(ushort variant) => (Piece)(variant & 7) == Piece.Arm || (Piece)(variant & 7) == Piece.Stump;
+        public static bool IsArm(ushort variant) => Limbs.IsPiece(variant) ? MonsterPiece.Long(variant) : (Piece)(variant & 7) == Piece.Arm || (Piece)(variant & 7) == Piece.Stump;
 
         /// <summary>Something that came off somebody. The lowest three bits say what, the rest is the fur colour.</summary>
         public static GameObject BuildPart(ushort variant) => BuildPart(variant, Vector3.zero, Quaternion.identity);
@@ -138,19 +138,32 @@ namespace Boscis
         /// <summary>Put in its place before it gets its physics: a body that's moved afterwards jumps back to where it was made.</summary>
         public static GameObject BuildPart(ushort variant, Vector3 at, Quaternion turn)
         {
+            float mass = 1.2f;
+            if (Limbs.IsPiece(variant))
+            {
+                var limb = MonsterPiece.Build(variant, out mass);
+                Layers.SetRecursive(limb, Layers.World);
+                limb.transform.SetPositionAndRotation(at, turn);
+                Grabbable.Physical(limb, mass);
+                return limb;
+            }
             var go = new GameObject("RippedPart");
             var paint = new Dictionary<string, Material> { { "Fur", Palette.Tinted("Fur", PartColor(variant)) } };
-            float mass = 1.2f;
             var kind = (Piece)(variant & 7);
             switch (kind)
             {
                 case Piece.Nose:
                 {
-                    var face = Palette.ModelMat("Nose");
-                    Make.Shape(PrimitiveType.Capsule, go.transform, "Nose", Vector3.zero, new Vector3(0.075f, 0.085f, 0.07f), "Nose").GetComponent<Renderer>().sharedMaterial = face;
-                    Make.Shape(PrimitiveType.Sphere, go.transform, "Tip", new Vector3(0, -0.075f, 0.012f), new Vector3(0.1f, 0.09f, 0.095f), "Nose").GetComponent<Renderer>().sharedMaterial = face;
-                    Torn(go, new Vector3(0, 0.07f, -0.01f), Vector3.up, 0.028f);
-                    go.AddComponent<SphereCollider>().radius = 0.075f;
+                    // The very nose that was in the middle of the face.
+                    var face = new GameObject("Body").transform;
+                    face.SetParent(go.transform, false);
+                    face.localPosition = new Vector3(0, 0.055f, -0.146f);
+                    var m = Make.Model("ProboscisMonkey", face, paint);
+                    if (m != null) foreach (var r in m.GetComponentsInChildren<MeshRenderer>(true)) if (r.name != "Nose") Object.DestroyImmediate(r.gameObject);
+                    Torn(go, new Vector3(0, 0.06f, -0.046f), Vector3.back, new Vector2(0.018f, 0.027f), null, "Stump", BodyPart.Nose);
+                    var c = go.AddComponent<CapsuleCollider>();
+                    c.radius = 0.045f;
+                    c.height = 0.17f;
                     mass = 0.3f;
                     break;
                 }
@@ -158,7 +171,7 @@ namespace Boscis
                 {
                     var rig = HandRig.Build(Make.Model("Hand", go.transform, paint));
                     if (rig != null) rig.Set(new Curl(0.3f, 0.45f, 0.2f), true);
-                    Torn(go, new Vector3(0, 0, -0.092f), Vector3.back, 0.028f);
+                    Torn(go, new Vector3(0, 0, -0.092f), Vector3.back, new Vector2(0.036f, 0.034f), paint["Fur"]);
                     var c = go.AddComponent<BoxCollider>();
                     c.center = new Vector3(0, -0.005f, 0);
                     c.size = new Vector3(0.1f, 0.05f, 0.2f);
@@ -168,7 +181,7 @@ namespace Boscis
                 case Piece.Head:
                     Slab(go.transform, paint, BodySlicer.Neck, BodySlicer.All, 0.02f);
                     go.AddComponent<SphereCollider>().radius = 0.14f;
-                    Gore.Wound(go.transform, go.transform.position + Vector3.up * (BodySlicer.Neck - 0.02f), Vector3.down, 0.05f);
+                    if (Save.Gore) Torn(go, new Vector3(0.003f, BodySlicer.Neck - 0.02f, -0.015f), Vector3.down, new Vector2(0.15f, 0.11f), paint["Fur"]);
                     mass = 2f;
                     break;
                 case Piece.Bottom:
@@ -177,7 +190,7 @@ namespace Boscis
                     bool top = kind == Piece.Top;
                     float mid = top ? -0.12f : -0.45f;
                     if (top) Slab(go.transform, paint, BodySlicer.Waist, BodySlicer.All, mid); else Slab(go.transform, paint, -BodySlicer.All, BodySlicer.Waist, mid);
-                    Gore.Wound(go.transform, go.transform.position + Vector3.up * (BodySlicer.Waist - mid), top ? Vector3.down : Vector3.up, 0.07f);
+                    if (Save.Gore) Torn(go, new Vector3(0, BodySlicer.Waist - mid, 0), top ? Vector3.down : Vector3.up, new Vector2(0.144f, 0.152f), paint["Fur"], "Waist");
                     var c = go.AddComponent<CapsuleCollider>();
                     c.radius = top ? 0.15f : 0.13f;
                     c.height = top ? 0.5f : 0.28f;
@@ -201,8 +214,8 @@ namespace Boscis
                         hand.localPosition = new Vector3(0, 0.48f, 0);
                         hand.localRotation = Quaternion.Euler(-90f, 0, 0);
                     }
-                    else Torn(go, new Vector3(0, 0.395f, 0), Vector3.up, 0.03f);
-                    Torn(go, new Vector3(0, -0.015f, 0), Vector3.down, 0.036f);
+                    else Torn(go, new Vector3(0, 0.395f, 0), Vector3.up, new Vector2(0.041f, 0.041f), paint["Fur"]);
+                    Torn(go, new Vector3(0, -0.015f, 0), Vector3.down, new Vector2(0.045f, 0.045f), paint["Fur"]);
                     var c = go.AddComponent<CapsuleCollider>();
                     bool whole = kind == Piece.Arm;
                     c.center = new Vector3(0, whole ? 0.27f : 0.19f, 0);
@@ -218,10 +231,10 @@ namespace Boscis
         }
 
         /// <summary>Where it was torn off (just a plain dark end with gore switched off).</summary>
-        static void Torn(GameObject go, Vector3 at, Vector3 outward, float size)
+        static void Torn(GameObject go, Vector3 at, Vector3 outward, Vector2 wide, Material skin, string model = "Stump", BodyPart part = BodyPart.LeftArm)
         {
-            if (Save.Gore) Gore.Wound(go.transform, go.transform.position + at, outward, size);
-            else Make.Shape(PrimitiveType.Sphere, go.transform, "Stump", at, Vector3.one * size * 1.8f, "Leather");
+            if (Save.Gore) Gore.Wound(go.transform, go.transform.position + at, outward, wide, part, skin, model);
+            else Make.Shape(PrimitiveType.Sphere, go.transform, "Stump", at, Vector3.one * (wide.x + wide.y), "Leather");
         }
 
         /// <summary>A slice of a whole monkey, from one height to another, with <paramref name="mid"/> in the middle.</summary>
@@ -239,6 +252,6 @@ namespace Boscis
             int r = Mathf.RoundToInt(Mathf.Clamp01(fur.r) * 15), g = Mathf.RoundToInt(Mathf.Clamp01(fur.g) * 15), b = Mathf.RoundToInt(Mathf.Clamp01(fur.b) * 15);
             return (ushort)((int)p | r << 3 | g << 7 | b << 11);
         }
-        static Color PartColor(ushort v) => new Color((v >> 3 & 15) / 15f, (v >> 7 & 15) / 15f, (v >> 11 & 15) / 15f);
+        public static Color PartColor(ushort v) => new Color((v >> 3 & 15) / 15f, (v >> 7 & 15) / 15f, (v >> 11 & 15) / 15f);
     }
 }

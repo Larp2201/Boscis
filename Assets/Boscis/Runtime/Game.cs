@@ -224,7 +224,7 @@ namespace Boscis
             if (id == MyId) return Player.Avatar;
             if (id < 1000) { var p = Net.Remote(id); return p != null ? p.Avatar : null; }
             var t = NetThing.Get(id);
-            return t != null ? t.Avatar : null;
+            return t == null ? null : t.Avatar != null ? t.Avatar : t.Look != null ? t.Look.Monkey : null;
         }
 
         public ActorInfo? InfoOf(int id)
@@ -328,15 +328,15 @@ namespace Boscis
                     return;
                 }
                 case ActKind.Steer: { var car = Car.Of(NetThing.Get(a.A)); if (car != null) car.Control(who, a.P.X, a.P.Y, a.P.Z); return; }
-                case ActKind.Rip: Mode.Rip(who, a.A, (BodyPart)Mathf.Clamp(a.B, 0, 6), Num.U(a.P)); return;
+                case ActKind.Rip: if (a.B >= 0 && a.B <= (int)BodyPart.Half || a.B >= (int)LimbPart.Of(Limb.Body) && a.B <= (int)LimbPart.Of(Limb.LegR2)) Mode.Rip(who, a.A, (BodyPart)a.B, Num.U(a.P)); return;
                 case ActKind.Hit:
                 {
                     var w = Weapons.Get((WeaponId)(int)a.F);
                     if (w == null || !who.Alive) return;
-                    Mode.Hit(who, a.A, Mathf.Clamp(a.B, 0, w.Damage * w.Pellets), Num.U(a.P), w.Id);
+                    Mode.Hit(who, a.A, Mathf.Clamp(a.B, 0, w.Damage * w.Pellets), Num.U(a.P), w.Id, (int)a.Q.X - 1);
                     return;
                 }
-                case ActKind.Punch: if (who.Alive) Mode.Punch(who, a.A, Mathf.Clamp(a.F, 0f, 9f)); return;
+                case ActKind.Punch: if (who.Alive) Mode.Punch(who, a.A, Mathf.Clamp(a.F, 0f, 9f), (int)a.Q.X - 1); return;
                 case ActKind.Explode: if (who.Alive) Mode.Explode(who, Num.U(a.P), Weapons.Get((WeaponId)a.A), Mathf.Clamp(a.F, 0f, 3f)); return;
                 case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && (m.Kind == MonsterKind.OreGolem || m.Blind)) m.Wake(Num.U(a.P)); return;
                 case ActKind.Laser: Mode.Laser(who, a.A, Num.U(a.P)); return;
@@ -557,7 +557,7 @@ namespace Boscis
             _found = t == null ? (Vector3?)null : t.GetComponent<Renderer>().bounds.center;
         }
         Vector3? _found;
-        string DevMonsters(Func<Vector3, string> v) => string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Monster).Select(t => "[\"" + (MonsterKind)t.Variant + "\"," + v(t.transform.position) + "," + (int)t.Anim + "]").ToArray());
+        string DevMonsters(Func<Vector3, string> v) => string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Monster).Select(t => "[\"" + t.Beast + "\"," + v(t.transform.position) + "," + (int)t.Anim + "]").ToArray());
         public void DevSkip(string _) { if (Mode != null) Mode.SkipCountdown(); }
         /// <summary>Make one of the scares happen now (6 laugh, 7 writing on the wall, 8 something runs past, 9 somebody stands there).</summary>
         public void DevFright(string n) { var d = FindFirstObjectByType<Dread>(); if (d != null) d.Happen((int)Floats(n)[0], Player.HeadPosition); }

@@ -4,12 +4,12 @@ using UnityEngine;
 namespace Boscis
 {
     /// <summary>
-    /// Gore: a spray of blood, splats that stick to floors and walls, flesh-and-bone stumps, dripping parts.
-    /// With Gore OFF in settings you get a dust puff instead and nothing sticks around.
+    /// Gore: a spray of blood, splats that stick to floors and walls, torn ends with flesh, bone and shreds of skin, lumps of meat.
+    /// The models are made by tools/blender/make_gore.py. With Gore OFF in settings you get a dust puff instead and nothing sticks around.
     /// </summary>
     public static class Gore
     {
-        static ParticleSystem _blood, _dust;
+        static ParticleSystem _blood, _dust, _sap;
         static readonly Queue<GameObject> Splats = new Queue<GameObject>();
         static readonly List<Mesh> SplatMeshes = new List<Mesh>();
         const int MaxSplats = 160;
@@ -34,6 +34,18 @@ namespace Boscis
             }
         }
 
+        /// <summary>What comes out of something when it's hurt: blood, sap or stone chips.</summary>
+        public static void Spray(Vector3 pos, Vector3 dir, int amount, Inside inside)
+        {
+            if (inside == Inside.Flesh) { Burst(pos, dir, amount); return; }
+            if (inside != Inside.Plant || !Save.Gore) { Dust(pos, dir, amount / 2); return; }
+            var ps = _sap != null ? _sap : (_sap = MakeSystem("Sap", 1.1f, 1.8f, 4f, Drops(), true));
+            ps.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir.sqrMagnitude > 1e-4f ? dir : Vector3.up));
+            ps.Emit(amount * 2 / 3);
+            RaycastHit hit;
+            if (Physics.Raycast(pos, Vector3.down, out hit, 3.5f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) Splat(hit.point, hit.normal, Random.Range(0.15f, 0.35f), "Sap");
+        }
+
         /// <summary>Rock dust / sparks (pickaxe hits). Never blood.</summary>
         public static void Dust(Vector3 pos, Vector3 dir, int amount)
         {
@@ -43,7 +55,7 @@ namespace Boscis
         }
 
         /// <summary>A flat blood stain stuck to a surface.</summary>
-        public static void Splat(Vector3 point, Vector3 normal, float size)
+        public static void Splat(Vector3 point, Vector3 normal, float size, string mat = null)
         {
             if (!Save.Gore) return;
             if (SplatMeshes.Count == 0) for (int i = 0; i < 8; i++) SplatMeshes.Add(BuildSplatMesh(i));
@@ -54,7 +66,7 @@ namespace Boscis
             go.transform.localScale = Vector3.one * size;
             go.AddComponent<MeshFilter>().sharedMesh = SplatMeshes[Random.Range(0, SplatMeshes.Count)];
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = Palette.Mat(Random.value < 0.6f ? "Blood" : "BloodFresh");
+            r.sharedMaterial = Palette.Mat(mat ?? (Random.value < 0.6f ? "Blood" : "BloodFresh"));
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Splats.Enqueue(go);
             _lastSplat = go.transform;
@@ -65,51 +77,169 @@ namespace Boscis
             }
         }
 
-        /// <summary>The stump left where a part was torn off: torn flesh, a bit of bone, wet blood.</summary>
-        public static void Wound(Transform parent, Vector3 pos, Vector3 outward, float size, BodyPart part = BodyPart.Nose)
+        // ---------------------------------------------------------------- torn ends
+
+        /// <summary>
+        /// What's left where a part of a monkey was torn off, and on the part itself: raw flesh with the bone sticking out, the skin around it in
+        /// shreds, nerves and veins hanging down from it, dripping. The size is in world metres.
+        /// </summary>
+        public static void Wound(Transform parent, Vector3 pos, Vector3 outward, Vector2 wide, BodyPart part = BodyPart.Nose, Material skin = null, string model = "Stump")
         {
             if (!Save.Gore || parent == null) return;
             var root = new GameObject("Wound").transform;
             root.SetParent(parent, true);
             root.position = pos;
-            root.rotation = Quaternion.LookRotation(outward);
+            root.rotation = parent.rotation * Anatomy.Facing(Quaternion.Inverse(parent.rotation) * outward);
             root.gameObject.layer = parent.gameObject.layer;
             root.gameObject.AddComponent<WoundTag>().Part = part;
-            // Torn muscle with a ragged edge, the bone sticking out of the middle, and loose nerves and veins hanging from it.
-            Part(root, PrimitiveType.Sphere, Vector3.zero, new Vector3(1f, 1f, 0.5f) * size * 2f, "Flesh");
-            Part(root, PrimitiveType.Sphere, new Vector3(0, 0, size * 0.22f), new Vector3(0.82f, 0.82f, 0.36f) * size * 2f, "BloodFresh");
-            var bone = Part(root, PrimitiveType.Cylinder, new Vector3(size * 0.1f, size * 0.08f, size * 0.5f), new Vector3(0.42f, 0.42f, 0.42f) * size, "Bone");
-            bone.transform.localRotation = Quaternion.Euler(84, 12, 0);
-            var marrow = Part(root, PrimitiveType.Cylinder, new Vector3(size * 0.13f, size * 0.12f, size * 0.93f), new Vector3(0.26f, 0.02f, 0.26f) * size, "Marrow");
-            marrow.transform.localRotation = bone.transform.localRotation;
-            Strands(root, "Flesh", size, 13, 0.55f, 0.16f, 0.95f, 3 + (int)part);
-            var hang = new GameObject("Nerves").transform;
-            hang.SetParent(root, false);
-            hang.gameObject.layer = root.gameObject.layer;
-            Strands(hang, "Nerve", size, 7, 1.9f, 0.045f, 0.55f, 11 + (int)part);
-            Strands(hang, "Vein", size, 4, 1.5f, 0.07f, 0.5f, 23 + (int)part);
-            hang.gameObject.AddComponent<Dangler>();
+            Vector3 ls = root.lossyScale;
+            root.localScale = Vector3.Scale(root.localScale, new Vector3(1f / Mathf.Max(ls.x, 1e-4f), 1f / Mathf.Max(ls.y, 1e-4f), 1f / Mathf.Max(ls.z, 1e-4f)));
+            Torn(root, model, Vector3.zero, Quaternion.identity, wide, Inside.Flesh, skin != null ? skin : Palette.ModelMat("Fur"), part != BodyPart.Nose);
+            Nerves(root, (wide.x + wide.y) * 0.5f, 3 + (int)part);
             root.gameObject.AddComponent<Dripper>();
         }
 
-        static GameObject Part(Transform root, PrimitiveType type, Vector3 pos, Vector3 scale, string mat)
+        /// <summary>
+        /// A torn end. The models are made for a limb with a radius of 1 that looks along +Z; everything here is in the space of <paramref name="on"/>.
+        /// Two materials: what's inside (its colours are in the mesh), and whatever its owner is covered in.
+        /// </summary>
+        public static GameObject Torn(Transform on, string model, Vector3 at, Quaternion turn, Vector2 wide, Inside inside, Material skin, bool bones = true)
         {
-            var p = Make.Shape(type, root, "WoundPart", pos, Vector3.one, mat);
-            p.layer = root.gameObject.layer;
-            p.transform.localPosition = pos;
-            // Scale is given in world metres: undo the parent's scale.
-            Vector3 ls = root.lossyScale;
-            p.transform.localScale = new Vector3(scale.x / Mathf.Max(ls.x, 1e-4f), scale.y / Mathf.Max(ls.y, 1e-4f), scale.z / Mathf.Max(ls.z, 1e-4f));
-            return p;
+            GameObject go;
+            if (inside == Inside.Stuffing)
+            {
+                // No gore: it closes up neatly.
+                go = Make.Shape(PrimitiveType.Sphere, on, "Torn", at, new Vector3(wide.x * 2.03f, wide.y * 2.03f, (wide.x + wide.y) * 0.6f), "White");
+                if (skin != null) go.GetComponent<Renderer>().sharedMaterial = skin;
+            }
+            else
+            {
+                go = new GameObject("Torn");
+                go.transform.SetParent(on, false);
+                go.transform.localPosition = at;
+                go.transform.localScale = new Vector3(wide.x, wide.y, (wide.x + wide.y) * 0.5f);
+                Show(go, Merged(inside == Inside.Crystal || inside == Inside.Stone ? "RockBreak" : model, inside, bones), inside, skin);
+            }
+            go.transform.localRotation = turn;
+            go.layer = on.gameObject.layer;
+            return go;
         }
 
-        /// <summary>Tapering, wavy strings growing out of a wound along +Z: shreds of muscle, nerves, veins. Sizes are in wound sizes.</summary>
-        static void Strands(Transform on, string mat, float size, int count, float length, float thick, float spread, int seed)
+        /// <summary>One of the other gore models: guts, a heart, a lump of meat.</summary>
+        public static GameObject Bit(Transform on, string model, Vector3 at, Quaternion turn, float size, Inside inside, Material skin = null)
         {
-            var rng = new System.Random(seed);
+            var go = new GameObject(model) { layer = on != null ? on.gameObject.layer : Layers.Actor };
+            go.transform.SetParent(on, false);
+            go.transform.localPosition = at;
+            go.transform.localRotation = turn;
+            go.transform.localScale = Vector3.one * size;
+            Show(go, Merged(model, inside, true), inside, skin);
+            return go;
+        }
+
+        static void Show(GameObject go, Mesh m, Inside inside, Material skin)
+        {
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var r = go.AddComponent<MeshRenderer>();
+            var wet = Palette.Mat(inside == Inside.Crystal ? "Crystal" : "Meat");
+            r.sharedMaterials = m.subMeshCount > 1 ? new[] { wet, skin != null ? skin : Palette.ModelMat("Skin") } : new[] { wet };
+        }
+
+        static readonly Dictionary<string, Mesh> Models = new Dictionary<string, Mesh>();
+        /// <summary>What a plant has where an animal has flesh, fat and bone.</summary>
+        static readonly Dictionary<string, string> Green = new Dictionary<string, string>
+        {
+            { "Flesh", "Pulp" }, { "Fat", "Sap" }, { "Bone", "Vine" }, { "Marrow", "Sap" }, { "BloodFresh", "Sap" }, { "Guts", "Pulp" }, { "Organ", "Vine" }, { "Nerve", "Sap" }, { "Vein", "Vine" },
+        };
+
+        /// <summary>A gore model as one mesh: 0 = everything wet, painted into its corners; 1 = the owner's skin (if there's any on it).</summary>
+        static Mesh Merged(string model, Inside inside, bool bones)
+        {
+            string key = model + (int)inside + (bones ? "" : "-");
+            Mesh m;
+            if (Models.TryGetValue(key, out m) && m != null) return m;
+            m = new Mesh { name = model };
+            Models[key] = m;
+            var go = Make.Model(model, null);
+            if (go == null) return m;
+            go.SetActive(false);
             var v = new List<Vector3>();
             var n = new List<Vector3>();
-            var t = new List<int>();
+            var c = new List<Color32>();
+            var tri = new[] { new List<int>(), new List<int>() };
+            foreach (var f in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = f.sharedMesh;
+                if (mesh == null) continue;
+                string part = f.name.IndexOf('_') > 0 ? f.name.Split('_')[0] : mesh.name.Split('_')[0], green;
+                bool skin = part == "Skin" || part == "Rock";
+                if (!bones && (part == "Bone" || part == "Marrow") || part == "Crystal" && inside == Inside.Stone) continue;
+                if (inside == Inside.Plant && Green.TryGetValue(part, out green)) part = green;
+                Palette.Entry e;
+                Color paint = !skin && Palette.Entries.TryGetValue(part, out e) && inside != Inside.Crystal ? e.Color.linear : Color.white;
+                var to = go.transform.worldToLocalMatrix * f.transform.localToWorldMatrix;
+                bool flip = to.determinant < 0f;
+                int first = v.Count;
+                var mv = mesh.vertices;
+                var mn = mesh.normals;
+                var mc = mesh.colors32;
+                for (int i = 0; i < mv.Length; i++)
+                {
+                    v.Add(to.MultiplyPoint3x4(mv[i]));
+                    n.Add(i < mn.Length ? to.MultiplyVector(mn[i]).normalized : Vector3.up);
+                    Color own = i < mc.Length ? ((Color)mc[i]).linear : Color.white;
+                    c.Add(new Color(own.r * paint.r, own.g * paint.g, own.b * paint.b, 1f).gamma);
+                }
+                var t = mesh.triangles;
+                var into = tri[skin ? 1 : 0];
+                for (int i = 0; i < t.Length; i += 3) { into.Add(first + t[i]); into.Add(first + t[flip ? i + 2 : i + 1]); into.Add(first + t[flip ? i + 1 : i + 2]); }
+            }
+            Object.Destroy(go);
+            m.SetVertices(v);
+            m.SetNormals(n);
+            m.SetColors(c);
+            m.subMeshCount = tri[1].Count > 0 ? 2 : 1;
+            m.SetTriangles(tri[0], 0);
+            if (tri[1].Count > 0) m.SetTriangles(tri[1], 1);
+            m.RecalculateBounds();
+            return m;
+        }
+
+        static readonly Mesh[] NerveMeshes = new Mesh[4];
+        /// <summary>Nerves and veins hanging out of a wound (it looks along +Z), swinging. A size of 1 is for a limb with a radius of 1.</summary>
+        public static void Nerves(Transform wound, float size, int seed)
+        {
+            int k = seed & 3;
+            if (NerveMeshes[k] == null)
+            {
+                var v = new List<Vector3>();
+                var n = new List<Vector3>();
+                var c = new List<Color32>();
+                var t = new List<int>();
+                Strands(v, n, c, t, "Nerve", 7, 1.9f, 0.045f, 0.55f, 11 + k * 5);
+                Strands(v, n, c, t, "Vein", 4, 1.5f, 0.07f, 0.5f, 23 + k * 7);
+                var m = NerveMeshes[k] = new Mesh { name = "Nerves" };
+                m.SetVertices(v);
+                m.SetNormals(n);
+                m.SetColors(c);
+                m.SetTriangles(t, 0);
+                m.RecalculateBounds();
+            }
+            var go = new GameObject("Nerves") { layer = wound.gameObject.layer };
+            go.transform.SetParent(wound, false);
+            go.transform.localScale = Vector3.one * size;
+            go.AddComponent<MeshFilter>().sharedMesh = NerveMeshes[k];
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = Palette.Mat("Meat");
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.AddComponent<Dangler>();
+        }
+
+        /// <summary>Tapering, wavy strings growing out of a wound along +Z. Sizes are in wound sizes.</summary>
+        static void Strands(List<Vector3> v, List<Vector3> n, List<Color32> c, List<int> t, string mat, int count, float length, float thick, float spread, int seed)
+        {
+            var rng = new System.Random(seed);
+            Color32 paint = Palette.Entries[mat].Color;
             System.Func<float> R = () => (float)rng.NextDouble();
             const int rings = 7, sides = 4;
             for (int k = 0; k < count; k++)
@@ -125,8 +255,9 @@ namespace Boscis
                     {
                         float b = s2 * Mathf.PI * 2f / sides;
                         Vector3 o = new Vector3(Mathf.Cos(b), Mathf.Sin(b), 0);
-                        v.Add((p + o * r) * size);
+                        v.Add(p + o * r);
                         n.Add(o);
+                        c.Add(paint);
                     }
                     dir = (dir + new Vector3(Mathf.Sin(ph + f * 7f), Mathf.Cos(ph * 1.3f + f * 6f), 0) * wob * 0.35f).normalized;
                     p += dir * len / (rings - 1f);
@@ -139,23 +270,6 @@ namespace Boscis
                         t.Add(x); t.Add(y); t.Add(x + sides); t.Add(y); t.Add(y + sides); t.Add(x + sides); // both sides, they're thin
                     }
             }
-            var m = new Mesh { name = "Strands" };
-            m.SetVertices(v);
-            m.SetNormals(n);
-            var white = new Color32[v.Count];
-            for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);
-            m.colors32 = white;
-            m.SetTriangles(t, 0);
-            m.RecalculateBounds();
-            var go = new GameObject("Strands") { layer = on.gameObject.layer };
-            go.transform.SetParent(on, false);
-            Vector3 ls = on.lossyScale;
-            go.transform.localScale = new Vector3(1f / Mathf.Max(ls.x, 1e-4f), 1f / Mathf.Max(ls.y, 1e-4f), 1f / Mathf.Max(ls.z, 1e-4f));
-            go.AddComponent<MeshFilter>().sharedMesh = m;
-            var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Palette.ModelMat(mat);
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            go.AddComponent<OwnMesh>();
         }
 
         /// <summary>One drop falls from here. Where it lands it leaves a spot, and drops on the same place grow into a puddle.</summary>
@@ -178,12 +292,12 @@ namespace Boscis
             var rng = new System.Random(seed * 7919 + 13);
             var verts = new List<Vector3>();
             var tris = new List<int>();
-            Blob(verts, tris, rng, Vector3.zero, 0.5f, 18);
+            Blob(verts, tris, rng, Vector3.zero, 0.5f, 44);
             int drops = 4 + rng.Next(5);
             for (int i = 0; i < drops; i++)
             {
                 float a = (float)rng.NextDouble() * Mathf.PI * 2f, d = 0.55f + (float)rng.NextDouble() * 0.45f;
-                Blob(verts, tris, rng, new Vector3(Mathf.Cos(a) * d, 0, Mathf.Sin(a) * d), 0.04f + (float)rng.NextDouble() * 0.08f, 8);
+                Blob(verts, tris, rng, new Vector3(Mathf.Cos(a) * d, 0, Mathf.Sin(a) * d), 0.04f + (float)rng.NextDouble() * 0.08f, 10);
             }
             var mesh = new Mesh { name = "Splat" + seed };
             mesh.SetVertices(verts);
@@ -198,15 +312,26 @@ namespace Boscis
             return mesh;
         }
 
+        /// <summary>A puddle with a soft, uneven edge and a few fingers where it splashed outwards.</summary>
         static void Blob(List<Vector3> verts, List<int> tris, System.Random rng, Vector3 c, float radius, int points)
         {
             int start = verts.Count;
             verts.Add(c);
+            float p2 = (float)rng.NextDouble() * 6.28f, p3 = (float)rng.NextDouble() * 6.28f, p5 = (float)rng.NextDouble() * 6.28f;
+            int fingers = points > 12 ? 3 + rng.Next(4) : 0;
+            var at = new float[fingers];
+            var far = new float[fingers];
+            for (int i = 0; i < fingers; i++) { at[i] = (float)rng.NextDouble() * 6.28f; far[i] = 0.25f + (float)rng.NextDouble() * 0.6f; }
             for (int i = 0; i < points; i++)
             {
                 float a = i / (float)points * Mathf.PI * 2f;
-                float r = radius * (0.65f + (float)rng.NextDouble() * 0.5f);
-                verts.Add(c + new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r));
+                float r = 0.82f + 0.10f * Mathf.Sin(a * 2f + p2) + 0.08f * Mathf.Sin(a * 3f + p3) + 0.05f * Mathf.Sin(a * 5f + p5);
+                for (int k = 0; k < fingers; k++)
+                {
+                    float d = Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, at[k] * Mathf.Rad2Deg)) / 13f;
+                    r += far[k] * Mathf.Exp(-d * d);
+                }
+                verts.Add(c + new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r) * radius);
             }
             for (int i = 0; i < points; i++)
             {
@@ -219,7 +344,7 @@ namespace Boscis
         /// <summary>Fire, smoke and bits. Never blood.</summary>
         public static void Boom(Vector3 pos, float radius)
         {
-            var ps = _fire != null ? _fire : (_fire = MakeSystem("NightGlow", 0.4f, 3f, 9f));
+            var ps = _fire != null ? _fire : (_fire = MakeSystem("NightGlow", 0.4f, 3f, 9f, Chips(), false, 2.2f));
             ps.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(Vector3.up));
             ps.Emit(Mathf.RoundToInt(24 + radius * 10));
             Dust(pos, Vector3.up, 30);
@@ -231,15 +356,72 @@ namespace Boscis
         /// <summary>Something fell in the water.</summary>
         public static void Splash(Vector3 pos)
         {
-            var ps = _water != null ? _water : (_water = MakeSystem("Glass", 1.2f, 2f, 5f));
+            var ps = _water != null ? _water : (_water = MakeSystem("Glass", 1.2f, 2f, 5f, Drops(), true, 1.4f));
             ps.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(Vector3.up));
             ps.Emit(45);
         }
 
-        static ParticleSystem Blood() => _blood != null ? _blood : (_blood = MakeSystem("BloodFresh", 1.4f, 2.5f, 5f));
-        static ParticleSystem Dust() => _dust != null ? _dust : (_dust = MakeSystem("Dust", 0.05f, 0.6f, 1.5f));
+        static ParticleSystem Blood() => _blood != null ? _blood : (_blood = MakeSystem("BloodFresh", 1.4f, 2.5f, 5f, Drops(), true));
+        static ParticleSystem Dust() => _dust != null ? _dust : (_dust = MakeSystem("Dust", 0.05f, 0.6f, 1.5f, Chips(), false));
 
-        static ParticleSystem MakeSystem(string mat, float gravity, float minSpeed, float maxSpeed)
+        static Mesh _drops, _chips;
+
+        /// <summary>A drop with a tail (it flies along +Z).</summary>
+        static Mesh Drops()
+        {
+            if (_drops != null) return _drops;
+            float[] z = { -1.7f, -0.9f, -0.25f, 0.2f, 0.48f, 0.6f }, r = { 0f, 0.13f, 0.38f, 0.5f, 0.32f, 0f };
+            const int around = 6;
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var t = new List<int>();
+            for (int i = 0; i < z.Length; i++)
+                for (int k = 0; k < around; k++)
+                {
+                    float a = k * Mathf.PI * 2f / around;
+                    v.Add(new Vector3(Mathf.Cos(a) * r[i], Mathf.Sin(a) * r[i], z[i]));
+                    n.Add(new Vector3(Mathf.Cos(a), Mathf.Sin(a), i < 3 ? -0.35f : (z[i] - 0.1f) * 2.5f).normalized);
+                    if (i == 0) continue;
+                    int x = v.Count - 1, y = (i * around) + (k + 1) % around;
+                    t.Add(x); t.Add(x - around); t.Add(y);
+                    t.Add(y); t.Add(x - around); t.Add(y - around);
+                }
+            return _drops = Bit("Drop", v, n, t);
+        }
+
+        /// <summary>A crumb of stone.</summary>
+        static Mesh Chips()
+        {
+            if (_chips != null) return _chips;
+            var rng = new System.Random(4);
+            var corner = new List<Vector3>();
+            foreach (var d in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back }) corner.Add(d * (0.38f + (float)rng.NextDouble() * 0.24f));
+            int[] f = { 0, 4, 3, 0, 3, 5, 0, 5, 2, 0, 2, 4, 1, 3, 4, 1, 5, 3, 1, 2, 5, 1, 4, 2 };
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var t = new List<int>();
+            for (int i = 0; i < f.Length; i += 3)
+            {
+                Vector3 a = corner[f[i]], b = corner[f[i + 1]], c = corner[f[i + 2]], up = Vector3.Cross(b - a, c - a).normalized;
+                for (int k = 0; k < 3; k++) { t.Add(v.Count); v.Add(corner[f[i + k]]); n.Add(up); }
+            }
+            return _chips = Bit("Chip", v, n, t);
+        }
+
+        static Mesh Bit(string name, List<Vector3> v, List<Vector3> n, List<int> t)
+        {
+            var m = new Mesh { name = name };
+            m.SetVertices(v);
+            m.SetNormals(n);
+            var white = new Color32[v.Count];
+            for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);
+            m.colors32 = white;
+            m.SetTriangles(t, 0);
+            m.RecalculateBounds();
+            return m;
+        }
+
+        static ParticleSystem MakeSystem(string mat, float gravity, float minSpeed, float maxSpeed, Mesh mesh, bool flies, float size = 1f)
         {
             var go = new GameObject("Fx_" + mat);
             var ps = go.AddComponent<ParticleSystem>();
@@ -250,7 +432,12 @@ namespace Boscis
             main.maxParticles = 600;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.3f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(minSpeed, maxSpeed);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.045f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.012f * size, 0.045f * size);
+            if (!flies)
+            {
+                main.startRotation3D = true;
+                main.startRotationX = main.startRotationY = main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            }
             main.gravityModifier = gravity;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             var emission = ps.emission;
@@ -270,7 +457,8 @@ namespace Boscis
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = Palette.Mat(mat);
             r.renderMode = ParticleSystemRenderMode.Mesh;
-            r.mesh = MeshGen.Primitive(PrimitiveType.Cube);
+            r.mesh = mesh;
+            if (flies) r.alignment = ParticleSystemRenderSpace.Velocity;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return ps;
         }
@@ -306,6 +494,78 @@ namespace Boscis
             _vel = (_vel + (want - _dir) * 90f * dt) * Mathf.Exp(-5f * dt);
             _dir = (_dir + _vel * dt).normalized;
             transform.rotation = Quaternion.LookRotation(_dir, Mathf.Abs(_dir.y) > 0.97f ? transform.parent.up : Vector3.up);
+        }
+    }
+
+    /// <summary>A lump of meat (or a chip of stone) that flies off, lands and lies there for a while. Everybody sees their own.</summary>
+    public class Lump : MonoBehaviour
+    {
+        const int Most = 24;
+        static readonly Queue<Lump> All = new Queue<Lump>();
+        Vector3 _v, _spin;
+        float _age, _size;
+        bool _down;
+        Inside _inside;
+
+        public static void Throw(Vector3 at, Vector3 way, int count, Inside inside, Material skin = null, float size = 1f)
+        {
+            if (inside == Inside.Stuffing || GameMap.Loose == null) return;
+            bool rock = inside == Inside.Stone || inside == Inside.Crystal;
+            for (int i = 0; i < count; i++)
+            {
+                float big = size * Random.Range(0.6f, 1.1f);
+                var go = Gore.Bit(GameMap.Loose, rock ? "Boulder" : "Chunk" + Random.Range(1, 4), Vector3.zero, Random.rotation, rock ? big * 0.16f : big, inside, skin);
+                go.transform.position = at + Random.insideUnitSphere * 0.08f;
+                Toss(go, way * Random.Range(0.5f, 1.1f) + Random.insideUnitSphere * 1.9f + Vector3.up * Random.Range(0.6f, 2.2f), inside);
+            }
+        }
+
+        /// <summary>Anything else that should fly off and lie there for a while.</summary>
+        public static void Toss(GameObject go, Vector3 speed, Inside inside)
+        {
+            foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);
+            go.transform.SetParent(GameMap.Loose, true);
+            Layers.SetRecursive(go, Layers.Actor);
+            var l = go.AddComponent<Lump>();
+            l._size = go.transform.localScale.x;
+            l._inside = inside;
+            l._v = speed;
+            l._spin = Random.insideUnitSphere * 500f;
+            All.Enqueue(l);
+            while (All.Count > Most) { var old = All.Dequeue(); if (old != null) Destroy(old.gameObject); }
+        }
+
+        void Update()
+        {
+            float dt = Mathf.Min(0.05f, Time.deltaTime);
+            _age += dt;
+            if (_age > 22f)
+            {
+                float k = 1f - (_age - 22f) / 1.5f;
+                if (k <= 0f) { Destroy(gameObject); return; }
+                transform.localScale = Vector3.one * _size * k;
+            }
+            if (_down) return;
+            _v += Physics.gravity * dt;
+            Vector3 step = _v * dt;
+            RaycastHit hit;
+            if (!Physics.Raycast(transform.position, step, out hit, step.magnitude + 0.03f, Layers.WorldMask, QueryTriggerInteraction.Ignore))
+            {
+                transform.position += step;
+                transform.Rotate(_spin * dt, Space.World);
+                if (transform.position.y < -60f) Destroy(gameObject);
+                return;
+            }
+            transform.position = hit.point + hit.normal * 0.03f;
+            bool wet = _inside == Inside.Flesh || _inside == Inside.Plant;
+            if (_v.magnitude > 1.2f)
+            {
+                if (wet) Gore.Splat(hit.point, hit.normal, Random.Range(0.1f, 0.24f), _inside == Inside.Plant ? "Sap" : null);
+                Sfx.Play(wet ? Sfx.Splat : Sfx.Step, hit.point, 0.25f);
+            }
+            _v = Vector3.Reflect(_v, hit.normal) * (wet ? 0.16f : 0.35f);
+            _spin *= 0.3f;
+            if (_v.magnitude < 0.6f && hit.normal.y > 0.5f) _down = true;
         }
     }
 

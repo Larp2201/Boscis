@@ -163,8 +163,8 @@ namespace Boscis
             {
                 foreach (var t in NetThing.All.Values)
                 {
-                    if (t == null || t.Kind != NetThing.Monster || t.Variant == (ushort)MonsterKind.BunBun || (t.Anim & NetThing.Mood.Asleep) != 0
-                        || t.Variant == (ushort)MonsterKind.Mimic && (t.Anim & NetThing.Mood.Angry) == 0) continue;
+                    if (t == null || t.Kind != NetThing.Monster || t.Limp || t.Beast == MonsterKind.BunBun || (t.Anim & NetThing.Mood.Asleep) != 0
+                        || t.Beast == MonsterKind.Mimic && (t.Anim & NetThing.Mood.Angry) == 0) continue;
                     float d = (t.transform.position - me).magnitude;
                     if (d < best) { best = d; where = t.transform.position + Vector3.up; }
                 }

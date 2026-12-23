@@ -23,3 +23,5 @@ Said before that and still true: VR (Quest 2) comes first; the PC and phone vers
 6. The cave monster (Gnash) can't move. No trick of his own when a bot plays him; he just hunts you.
 7. The game feels lifeless and blocky. Go off the original idea and make it feel alive.
 8. No needless text, like "Look behind you" on mirrors.
+9. (added later) "Also make the computer more like a computer make it like an old 2000s white box with a normal keyboard"
+10. (added later) "and fix the menues they're so dull, make it have like holographic effects"

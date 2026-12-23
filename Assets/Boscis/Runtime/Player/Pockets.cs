@@ -83,6 +83,7 @@ namespace Boscis
                 case PocketKind.Pickaxe: return "Pickaxe";
                 case PocketKind.Prop: return Props.Label((SpawnItem)p.Variant);
                 case PocketKind.Part:
+                    if (Limbs.IsPiece((ushort)p.Variant)) return MonsterPiece.Label((ushort)p.Variant);
                     switch ((Props.Piece)(p.Variant & 7))
                     {
                         case Props.Piece.Nose: return "Nose";

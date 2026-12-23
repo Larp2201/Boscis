@@ -12,7 +12,8 @@ namespace Boscis
     /// </summary>
     public class NetThing : MonoBehaviour
     {
-        public const byte Runner = 1, Monster = 2, Prop = 3, Item = 4, Part = 5;
+        /// <summary>Corpse: the body of a monkey, one of the players' or a bot's. A monster's stays the thing it was, only limp.</summary>
+        public const byte Runner = 1, Monster = 2, Prop = 3, Item = 4, Part = 5, Corpse = 6;
         [System.Flags] public enum Mood : byte { None = 0, Limp = 1, Armed = 2, Angry = 4, Asleep = 8, Weapon1 = 16, Weapon2 = 32, Weapon4 = 64 }
 
         /// <summary>Everything in the current world by id.</summary>
@@ -22,6 +23,15 @@ namespace Boscis
         public ushort Id { get; private set; }
         public byte Kind { get; private set; }
         public ushort Variant { get; private set; }
+        /// <summary>Host: it's still the same thing, but it has lost something.</summary>
+        public void Change(ushort variant) { if (Puppet) return; Variant = variant; Hurry(); }
+        /// <summary>Host: everybody should hear about this one right away.</summary>
+        public void Hurry() => _nextSend = 0f;
+        /// <summary>A dead monkey: a bit for every part it has lost.</summary>
+        public byte Missing;
+        /// <summary>A monster: which one, whatever it has lost.</summary>
+        public MonsterKind Beast => Limbs.KindOf(Variant);
+        public bool Limp => (Anim & Mood.Limp) != 0;
         public Mood Anim;
         public float Speed;
         /// <summary>A monkey: what it does with its hands while it isn't going anywhere.</summary>
@@ -38,6 +48,8 @@ namespace Boscis
         /// <summary>You're holding a puppet: it follows your hand right away instead of waiting for the host.</summary>
         public Grabber Mine;
         public float LastSeen;
+        /// <summary>When something was last torn off it, as far as this machine knows.</summary>
+        public float TornAt = -9f;
         /// <summary>Host: seconds until it blows up (bombs), and when it's cleaned up (0 = never).</summary>
         public float Fuse, Expires;
         bool _quiet; // the whole world is going away: no need to tell anyone
@@ -48,8 +60,8 @@ namespace Boscis
         GameObject _gun;
         int _gunId = -1;
 
-        public bool CanGrab => (Kind == Prop && Variant != (ushort)SpawnItem.Car || Kind == Part) && Body != null || (Kind == Runner && (Anim & Mood.Limp) != 0) || (Kind == Monster && Variant == (byte)MonsterKind.BunBun);
-        public Vector3 Centre => Kind == Runner && Avatar != null ? Avatar.Body.position + Vector3.down * 0.25f : Kind == Monster ? transform.position + Vector3.up : transform.position;
+        public bool CanGrab => (Kind == Prop && Variant != (ushort)SpawnItem.Car || Kind == Part) && Body != null || (Kind == Runner || Kind == Corpse) && Limp || (Kind == Monster && Beast == MonsterKind.BunBun);
+        public Vector3 Centre => Avatar != null ? Avatar.Body.position - Avatar.Body.up * 0.25f : Kind == Monster ? transform.position + transform.up * (Beast == MonsterKind.Crawler || Beast == MonsterKind.BunBun ? 0.4f : 1f) : transform.position;
 
         public static NetThing Get(int id)
         {
@@ -97,7 +109,7 @@ namespace Boscis
         /// <summary>Moving things go out every time; things that sit still only once a second.</summary>
         public bool Due(float now)
         {
-            bool moved = (transform.position - _sentPos).sqrMagnitude > 1e-5f || Kind == Runner || Kind == Monster || HeldBy >= 0;
+            bool moved = (transform.position - _sentPos).sqrMagnitude > 1e-5f || Kind == Runner || Kind == Monster && !Limp || HeldBy >= 0;
             if (!moved && now < _nextSend) return false;
             _sentPos = transform.position;
             _nextSend = now + 1f;
@@ -106,7 +118,7 @@ namespace Boscis
 
         public ThingState State() => new ThingState
         {
-            Id = Id, Kind = Kind, Variant = Variant, Anim = (byte)Anim, Speed = (byte)Mathf.Clamp(Speed * 20f, 0, 255), More = (byte)Act,
+            Id = Id, Kind = Kind, Variant = Variant, Anim = (byte)Anim, Speed = (byte)Mathf.Clamp(Speed * 20f, 0, 255), More = Kind == Corpse ? Missing : (byte)Act,
             Pos = Num.N(transform.position), Rot = Num.N(transform.rotation),
         };
 
@@ -114,7 +126,17 @@ namespace Boscis
         public static void Hear(ThingState s)
         {
             var t = Get(s.Id);
-            if (t != null && (!t.Puppet || t.Kind != s.Kind || t.Variant != s.Variant))
+            if (t != null && t.Puppet && t.Kind == Monster && s.Kind == Monster && t.Variant != s.Variant && Limbs.KindOf(t.Variant) == Limbs.KindOf(s.Variant))
+            {
+                // The same one, minus a limb. (You may have seen it come off just before the host's next message says so.)
+                int lost = Limbs.LostOf(s.Variant);
+                if (t.Look == null || (t.Look.Lost & ~lost) == 0 || Time.time > t.TornAt + 1.5f)
+                {
+                    t.Variant = s.Variant;
+                    if (t.Look != null) t.Look.SetLost(lost, t.Beast == MonsterKind.Swarm);
+                }
+            }
+            else if (t != null && (!t.Puppet || t.Kind != s.Kind || t.Variant != s.Variant))
             {
                 if (!t.Puppet) return;
                 All.Remove(s.Id);
@@ -131,7 +153,8 @@ namespace Boscis
             t._goRot = Num.U(s.Rot);
             t.Anim = (Mood)s.Anim;
             t.Speed = s.Speed / 20f;
-            t.Act = (Gesture)s.More;
+            if (t.Kind != Corpse) t.Act = (Gesture)s.More;
+            else if (s.More != t.Missing) { byte was = t.Missing; t.Missing = s.More; Carcass.Show(t.Avatar, was, s.More, true); }
             if ((t.transform.position - t._goPos).sqrMagnitude > 9f) t.transform.SetPositionAndRotation(t._goPos, t._goRot);
         }
 
@@ -150,9 +173,17 @@ namespace Boscis
                     break;
                 case Monster:
                     go = new GameObject("Monster");
-                    look = MonsterVisual.Create(go.transform, (MonsterKind)s.Variant, s.Id);
+                    look = MonsterVisual.Create(go.transform, Limbs.KindOf(s.Variant), s.Id);
                     look.Loud = true;
-                    MonsterBot.AddHitbox(go, (MonsterKind)s.Variant, s.Id);
+                    look.MakeTarget(s.Id);
+                    look.SetLost(Limbs.LostOf(s.Variant));
+                    MonsterBot.Steady(go);
+                    break;
+                case Corpse:
+                    go = new GameObject("Body");
+                    avatar = MonkeyAvatar.Create(go.transform, false, Layers.Actor);
+                    avatar.MakeTarget(s.Id);
+                    Carcass.Dress(avatar, s.Variant);
                     break;
                 case Prop: go = Props.Build((SpawnItem)s.Variant, Vector3.zero, 0f); break;
                 case Item: go = StoryItem.Model((byte)s.Variant); break;
@@ -186,7 +217,8 @@ namespace Boscis
                 if (Time.time - LastSeen > 4f) { Destroy(gameObject); return; }
             }
             else if (Expires > 0f && Time.time > Expires && HeldBy < 0) { Destroy(gameObject); return; }
-            if (Look != null)
+            if (Look != null && Limp) Look.Flop();
+            else if (Look != null)
             {
                 Look.SetAwake((Anim & Mood.Asleep) == 0);
                 Look.Act = Act;
@@ -197,24 +229,44 @@ namespace Boscis
 
         void Animate()
         {
-            if ((Anim & Mood.Limp) != 0) { Floppy(); return; }
+            if (Limp) { Floppy(); return; }
+            _swings = false;
             bool armed = (Anim & Mood.Armed) != 0 && Avatar.Has(BodyPart.RightHand);
             ShowGun(armed ? ((int)(Anim & (Mood.Weapon1 | Mood.Weapon2 | Mood.Weapon4)) >> 4) : 0);
             if (_acting == null) _acting = new Acting(Id);
             _acting.Animate(Avatar, transform, Speed, (Anim & Mood.Angry) != 0, armed, Act);
         }
 
-        /// <summary>A limp monkey: the whole thing is one floppy body, arms dangling.</summary>
+        Vector3 _swingL, _swingR, _speedL, _speedR;
+        bool _swings;
+
+        /// <summary>A limp monkey: the whole thing is one floppy body. The arms hang from it and swing, and lie on the floor when there is one.</summary>
         void Floppy()
         {
             ShowGun(0);
             var t = transform;
             Vector3 head = t.TransformPoint(new Vector3(0, 0.62f, 0));
-            Vector3 down = Vector3.down * 0.42f;
-            Vector3 l = t.TransformPoint(new Vector3(-0.2f, 0.42f, 0)) + down + t.right * -0.08f, r = t.TransformPoint(new Vector3(0.2f, 0.42f, 0)) + down + t.right * 0.08f;
-            l.y = Mathf.Max(l.y, t.position.y - 0.12f);
-            r.y = Mathf.Max(r.y, t.position.y - 0.12f);
-            Avatar.PoseLimp(head, t.rotation, l, r);
+            Vector3 sl = head + t.rotation * MonkeyAvatar.ShoulderLeft, sr = head + t.rotation * MonkeyAvatar.ShoulderRight;
+            if (!_swings) { _swings = true; _swingL = Avatar.LeftHand.position; _swingR = Avatar.RightHand.position; _speedL = _speedR = Vector3.zero; }
+            Swing(ref _swingL, ref _speedL, sl, -t.right);
+            Swing(ref _swingR, ref _speedR, sr, t.right);
+            Avatar.PoseLimp(head, t.rotation, _swingL, _swingR);
+        }
+
+        /// <summary>One hand on a dead arm: gravity, the length of the arm, and whatever it lies on.</summary>
+        static void Swing(ref Vector3 hand, ref Vector3 speed, Vector3 shoulder, Vector3 side)
+        {
+            const float arm = 0.6f;
+            float dt = Mathf.Min(0.033f, Time.deltaTime);
+            if (dt <= 0f) return;
+            speed = (speed + Physics.gravity * dt) * Mathf.Exp(-2.2f * dt);
+            Vector3 next = hand + speed * dt + side * 0.15f * dt, way = next - shoulder;
+            if (way.sqrMagnitude > arm * arm) next = shoulder + way.normalized * arm;
+            RaycastHit hit;
+            way = next - shoulder;
+            if (Physics.Raycast(shoulder, way, out hit, way.magnitude + 0.05f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) next = hit.point + hit.normal * 0.045f;
+            speed = Vector3.ClampMagnitude((next - hand) / dt, 8f);
+            hand = next;
         }
 
         void ShowGun(int id)
@@ -338,6 +390,8 @@ namespace Boscis
             public BodyPart? Part;      // null: just their fur
             public Transform On;
             public Vector3 Off;         // where the hand was, seen from the part
+            public MonsterVisual Beast; // a monster's limb: it comes along with your hand
+            public Vector3 Spot;        // ...and where that was
             public float Time;          // PC: how long you've been at it
             public bool Hinted;
         }
@@ -477,6 +531,7 @@ namespace Boscis
         /// <summary>How far you have to pull before it gives.</summary>
         static float Need(BodyPart p)
         {
+            if (LimbPart.Is(p)) { var l = LimbPart.LimbOf(p); return l == Limb.Body ? 0.26f : l == Limb.Head ? 0.24f : 0.2f; }
             switch (p)
             {
                 case BodyPart.Nose: return 0.13f;
@@ -496,8 +551,8 @@ namespace Boscis
             var t = _tug;
             if (t.On == null || !t.On.gameObject.activeInHierarchy) { _tug = null; return; }
             if (t.Part == null) return;
-            Vector3 hand = transform.position, spot = t.On.TransformPoint(t.Off);
-            float pulled = (hand - spot).magnitude, need = Need(t.Part.Value);
+            Vector3 hand = transform.position;
+            float pulled = t.Beast != null ? t.Beast.Pull(LimbPart.LimbOf(t.Part.Value), t.Off, hand) : (hand - t.On.TransformPoint(t.Off)).magnitude, need = Need(t.Part.Value);
             var mate = Other;
             // Tearing somebody in two: the other hand only has to hold on.
             if (t.Part != BodyPart.Half && mate._tug != null && mate._tug.Id == t.Id && mate._tug.Part == BodyPart.Half) return;
@@ -518,12 +573,18 @@ namespace Boscis
         void PullAimed()
         {
             var t = _tug;
-            if (!Controls.GrabHeld || t.On == null || !t.On.gameObject.activeInHierarchy || (t.On.position - _rig.HeadPosition).sqrMagnitude > 9f) { _tug = null; return; }
+            if (!Controls.GrabHeld || t.On == null || !t.On.gameObject.activeInHierarchy || (t.Spot - _rig.HeadPosition).sqrMagnitude > 16f) { _tug = null; return; }
             t.Time += Time.deltaTime;
             _rig.Struggle();
+            Vector3 spot = t.On.position;
+            if (t.Beast != null)
+            {
+                spot = t.Beast.Model != null ? t.Beast.Model.TransformPoint(t.Off) : t.Spot;
+                t.Beast.Pull(LimbPart.LimbOf(t.Part.Value), t.Off, spot + (_rig.HeadPosition + Vector3.down * 0.3f - spot).normalized * (0.1f + t.Time * 0.4f));
+            }
             if (t.Time < 0.55f) return;
             _tug = null;
-            Rip(t.Id, t.Part.Value, t.On.position);
+            Rip(t.Id, t.Part.Value, spot);
         }
 
         void TryGrabNear()
@@ -602,11 +663,19 @@ namespace Boscis
                 if (r != null && r.TargetId != Game.Instance.MyId && d < best) { best = d; rip = r; }
             }
             if (rip == null) return _hint;
+            string hold = Controls.Phone ? "Hold GRAB: rip " : "Hold F: rip ";
+            if (LimbPart.Is(rip.Part))
+            {
+                var beast = NetThing.Get(rip.TargetId);
+                var l = LimbPart.LimbOf(rip.Part);
+                bool bug = beast != null && beast.Beast == MonsterKind.Swarm;
+                return _hint = hold + (bug ? "one out of the air" : l == Limb.Body ? "its belly open" : l == Limb.Head ? "its head off" : l == Limb.ArmL || l == Limb.ArmR ? "its arm off" : "its leg off");
+            }
             switch (rip.Part)
             {
                 case BodyPart.Nose: return _hint = key + "rip nose off";
-                case BodyPart.Head: return _hint = Controls.Phone ? "Hold GRAB: rip head off" : "Hold F: rip head off";
-                case BodyPart.Half: return _hint = Controls.Phone ? "Hold GRAB: rip in two" : "Hold F: rip in two";
+                case BodyPart.Head: return _hint = hold + "head off";
+                case BodyPart.Half: return _hint = hold + "in two";
                 case BodyPart.LeftHand:
                 case BodyPart.RightHand: return _hint = key + "rip hand off";
                 default: return _hint = key + "rip arm off";
@@ -643,8 +712,9 @@ namespace Boscis
                 var table = Hits[i].GetComponentInParent<RouletteTable>();
                 if (table != null && table.Take(Left)) return;
             }
-            // A floppy monkey: the first hand picks it up, but take it by the head, nose, hand or belly and you can still tear that off.
-            if (thing != null) { Hold(thing); return; }
+            // A floppy monkey: the first hand picks it up, and what the other hand takes hold of then can be torn off.
+            bool body = thing != null && (thing.Kind == NetThing.Runner || thing.Kind == NetThing.Corpse);
+            if (thing != null && !(body && rip != null && rip.TargetId == thing.Id && (other.PullsOn(thing.Id) || thing.HeldBy >= 0))) { Hold(thing); return; }
             if (local != null)
             {
                 // PC and phone: straight into the bag.
@@ -661,7 +731,7 @@ namespace Boscis
             if (rack != null) { rack.Take(Left); return; }
             if (rip != null)
             {
-                bool big = rip.Part == BodyPart.Head || rip.Part == BodyPart.Half;
+                bool big = rip.Part == BodyPart.Head || rip.Part == BodyPart.Half || LimbPart.Is(rip.Part);
                 if (!_rig.InVR && !big) { Rip(rip.TargetId, rip.Part, transform.position); return; }
                 Tie(rip.TargetId, rip.Part, rip.transform, at);
                 return;
@@ -675,7 +745,11 @@ namespace Boscis
 
         void Tie(int id, BodyPart? part, Transform on, Vector3 at)
         {
-            _tug = new Tug { Id = id, Part = part, On = on, Off = on.InverseTransformPoint(_rig.InVR ? transform.position : at) };
+            Vector3 hand = _rig.InVR ? transform.position : at;
+            _tug = new Tug { Id = id, Part = part, On = on, Off = on.InverseTransformPoint(hand), Spot = hand };
+            var thing = NetThing.Get(id);
+            // A monster's hit boxes are in the space of the model standing still, whatever the limb is doing.
+            if (part.HasValue && LimbPart.Is(part.Value) && thing != null && thing.Look != null && thing.Look.Model != null) _tug.Beast = thing.Look;
             XRInputs.Buzz(Node, 0.5f, 0.06f);
         }
 

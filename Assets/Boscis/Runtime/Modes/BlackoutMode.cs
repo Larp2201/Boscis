@@ -18,15 +18,16 @@ namespace Boscis
         readonly List<NetThing> _fuses = new List<NetThing>();
         int _need, _got;
         float _think, _warn;
-        MonsterBot _monster;
+        /// <summary>The one that's hunting right now: when it dies, another one comes.</summary>
+        MonsterBot Hunter => Monsters.FirstOrDefault(m => m != null && !m.Dead);
 
         protected override void Setup()
         {
             var kind = Core.Monsters.ForBlackout(Rng);
-            _monster = SpawnMonster(kind, Map.MonsterSpawns[Rng.Next(Map.MonsterSpawns.Count)], (m, a) => { if (!Playing) return; Scare(a, m.Kind); Kill(null, a); }, knowsAll: false);
-            _monster.Frozen = true;
-            _monster.Undying = true;
-            _monster.SeesTorches = true;
+            var first = SpawnMonster(kind, Map.MonsterSpawns[Rng.Next(Map.MonsterSpawns.Count)], (m, a) => { if (!Playing) return; Scare(a, m.Kind); Kill(null, a); }, knowsAll: false);
+            first.Frozen = true;
+            first.Undying = true;
+            first.SeesTorches = true;
             var spots = Shuffled(Map.ItemSpots.Count >= 4 ? Map.ItemSpots : Map.ItemSpots.Concat(Map.RunnerSpawns));
             _need = Mathf.Min(spots.Count, 4 + People.Count() / 2);
             for (int i = 0; i < _need; i++)
@@ -49,8 +50,8 @@ namespace Boscis
 
         protected override void OnStart()
         {
-            _monster.Frozen = false;
-            G.Emit(new NetAct { Kind = ActKind.Sound, A = 19, P = Num.N(_monster.transform.position + Vector3.up) });
+            foreach (var m in Monsters) m.Frozen = false;
+            if (Hunter != null) G.Emit(new NetAct { Kind = ActKind.Sound, A = 19, P = Num.N(Hunter.transform.position + Vector3.up) });
             foreach (var a in People) a.Hud("It's awake.", 1.8f);
         }
 
@@ -70,7 +71,7 @@ namespace Boscis
                     G.Emit(new NetAct { Kind = ActKind.Sound, A = 8, P = Num.N(p) });
                     G.Emit(new NetAct { Kind = ActKind.HudAll, S = $"{a.Name} found a fuse! {_got}/{_need}", F = 2f });
                     a.Quest(QuestKind.CollectStoryItem);
-                    if (_monster != null) _monster.Investigate(p); // that made a noise
+                    if (Hunter != null) Hunter.Investigate(p); // that made a noise
                     Goal();
                     if (_got < _need) continue;
                     Info.Extra = 1; // lights on, for everybody
@@ -82,10 +83,11 @@ namespace Boscis
             _think -= dt;
             if (_think > 0f) return;
             _think = 0.4f;
+            var hunter = Hunter;
             foreach (var b in Bots)
             {
-                bool near = _monster != null && (_monster.transform.position - b.transform.position).sqrMagnitude < 100f;
-                b.Threat = near ? _monster.transform.position : (Vector3?)null;
+                bool near = hunter != null && (hunter.transform.position - b.transform.position).sqrMagnitude < 100f;
+                b.Threat = near ? hunter.transform.position : (Vector3?)null;
                 if (!b.Goal.HasValue || (b.Goal.Value - b.transform.position).sqrMagnitude < 9f || Rng.Next(60) == 0) b.Goal = Map.RunnerSpawns[Rng.Next(Map.RunnerSpawns.Count)];
             }
         }

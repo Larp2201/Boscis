@@ -369,7 +369,7 @@ namespace Boscis
 
         /// <summary>Hands off each other, and nobody gets shoved off their stool.</summary>
         protected override bool CanRip(Actor by, Actor target) => false;
-        public override void Punch(Actor by, int targetId, float power) { }
+        public override void Punch(Actor by, int targetId, float power, int limb = -1) { }
 
         protected override void Setup()
         {

@@ -186,15 +186,23 @@ namespace Boscis
         protected virtual bool CanHurt(Actor by, Actor target) => Combat && Playing && by != target;
 
         /// <summary>Somebody shot somebody (or a monster).</summary>
-        public void Hit(Actor by, int targetId, int damage, Vector3 at, WeaponId with)
+        public void Hit(Actor by, int targetId, int damage, Vector3 at, WeaponId with, int limb = -1)
         {
             if (damage <= 0) return;
             var thing = NetThing.Get(targetId);
             var monster = thing != null ? thing.GetComponent<MonsterBot>() : null;
+            Vector3 way = by != null ? (at - by.Head).normalized : Vector3.up;
             if (monster != null)
             {
-                monster.Hurt(damage, by);
-                Blood(at, by != null ? at - by.Head : Vector3.up);
+                Bleed(thing, at, -way);
+                monster.Hurt(damage, by, limb, way * Mathf.Min(6f, 1.5f + damage * 0.05f));
+                return;
+            }
+            if (thing != null && (thing.Kind == NetThing.Monster || thing.Kind == NetThing.Corpse))
+            {
+                Bleed(thing, at, -way);
+                var body = thing.GetComponent<Carcass>();
+                if (body != null) body.Shot(damage, limb, at, way);
                 return;
             }
             var target = G.FindActor(targetId);
@@ -284,6 +292,7 @@ namespace Boscis
             target.Hp = 0;
             G.Emit(new NetAct { Kind = ActKind.Kill, A = target.Id, B = by != null ? by.Id : -1, P = Num.N(target.Body) });
             target.LastHitBy = by;
+            if (!target.IsBot) Carcass.Leave(target, by != null && by != target ? (target.Body - by.Body).normalized * 2.5f : Vector3.up);
             target.Die();
             if (style.HasValue && by != null && by != target && !by.IsBot) G.Emit(new NetAct { Kind = ActKind.Finisher, A = by.Id, B = target.Id, F = (int)style.Value });
             OnKill(by, target);
@@ -292,12 +301,12 @@ namespace Boscis
         protected virtual void OnKill(Actor by, Actor target) { }
 
         /// <summary>A fist landed. Without combat it's just a shove.</summary>
-        public virtual void Punch(Actor by, int targetId, float power)
+        public virtual void Punch(Actor by, int targetId, float power, int limb = -1)
         {
             var thing = NetThing.Get(targetId);
             var monster = thing != null ? thing.GetComponent<MonsterBot>() : null;
             bool strong = by.Is(PlayerFlags.Strength);
-            if (monster != null) { if (Combat) monster.Hurt(Mathf.RoundToInt(power * (strong ? 14f : 4f)), by); return; }
+            if (monster != null) { monster.Hurt(Mathf.RoundToInt(power * (strong ? 14f : 4f)), by, limb, (monster.transform.position - by.Body).normalized * (strong ? 6f : 2f)); return; }
             var target = G.FindActor(targetId);
             if (target == null || !target.Alive || target == by) return;
             if ((target.Body - by.Body).sqrMagnitude > 9f) return;
@@ -322,7 +331,7 @@ namespace Boscis
                 if (speed > 5f && (by == null || CanHurt(by, a))) { Blood(a.Body, vel); Hurt(by, a, Mathf.RoundToInt((speed - 4f) * 11f)); }
             }
             foreach (var m in Monsters.ToList())
-                if (m != null && !m.Dead && car.Hits(m.Thing.Id, m.transform.position + Vector3.up * 0.7f, vel)) { Blood(m.transform.position + Vector3.up, vel); m.Hurt(Mathf.RoundToInt(speed * 8f), by); }
+                if (m != null && !m.Dead && car.Hits(m.Thing.Id, m.transform.position + Vector3.up * 0.7f, vel)) { Bleed(m.Thing, m.transform.position + Vector3.up, vel); m.Hurt(Mathf.RoundToInt(speed * 8f), by, Any(m.Thing), vel * 0.6f + Vector3.up * 2f); }
         }
 
         static readonly Collider[] Near = new Collider[64];
@@ -345,7 +354,15 @@ namespace Boscis
                 Hit(by, a.Id, Mathf.RoundToInt(damage * (1f - 0.75f * d / radius)), a.Body, WeaponId.Launcher);
             }
             foreach (var m in Monsters.ToList())
-                if (m != null && Vector3.Distance(m.transform.position + Vector3.up, at) < radius + 0.6f) m.Hurt(damage, by);
+                if (m != null && !m.Dead && Vector3.Distance(m.transform.position + Vector3.up, at) < radius + 0.6f)
+                {
+                    var t = m.Thing;
+                    float near = Mathf.Clamp01(1.3f - Vector3.Distance(m.transform.position + Vector3.up, at) / (radius + 0.6f));
+                    m.Hurt(damage, by, Any(t), (t.Centre - at).normalized * 6f * near + Vector3.up * 3f);
+                    if (m.Dead && !Limbs.Stony(t.Beast)) Carcass.Blast(t, at, near * 0.7f);
+                }
+            foreach (var t in NetThing.All.Values.ToList()) // bodies that were lying there already
+                if (t != null && !t.Puppet && t.Kind == NetThing.Monster && t.Limp && t.Body != null && Vector3.Distance(t.Centre, at) < radius) Carcass.Blast(t, at, 0.6f * (1f - Vector3.Distance(t.Centre, at) / radius));
             int n = Physics.OverlapSphereNonAlloc(at, radius * 1.3f, Near, Layers.AllButPlayer, QueryTriggerInteraction.Ignore);
             var done = new HashSet<Rigidbody>();
             for (int i = 0; i < n; i++)
@@ -374,6 +391,9 @@ namespace Boscis
         /// <summary>Somebody tears a piece off somebody: a nose, a hand, an arm, their head, or everything from the waist down.</summary>
         public void Rip(Actor by, int targetId, BodyPart part, Vector3 at)
         {
+            if (LimbPart.Is(part)) { RipBeast(by, NetThing.Get(targetId), LimbPart.LimbOf(part), at); return; }
+            var dead = NetThing.Get(targetId);
+            if (dead != null && dead.Kind == NetThing.Corpse) { RipBody(by, dead, part, at); return; }
             var target = G.FindActor(targetId);
             if (target == null || !by.Alive || !target.Alive && !target.IsBot || target.Avatar == null || !target.Avatar.Has(part)) return;
             if ((by.Body - target.Body).sqrMagnitude > 16f || !CanRip(by, target)) return;
@@ -393,23 +413,13 @@ namespace Boscis
             var turn = avatar.Body.rotation;
             G.Emit(new NetAct { Kind = ActKind.Ripped, A = targetId, B = (int)part });
             Vector3 fling = (by.Body - target.Body).normalized * 1.5f + Vector3.up * 1.5f;
-            switch (part)
-            {
-                case BodyPart.Nose: Shed(Props.Piece.Nose, colour, at, Random.rotation, fling); break;
-                case BodyPart.Head: Shed(Props.Piece.Head, colour, where + turn * Vector3.up * 0.17f, turn, fling + Vector3.up); break;
-                case BodyPart.Half: Shed(Props.Piece.Bottom, colour, where + turn * Vector3.down * 0.12f, turn, fling); break;
-                case BodyPart.LeftHand:
-                case BodyPart.RightHand: Shed(Props.Piece.Hand, colour, at, Random.rotation, fling); break;
-                default: Shed(handless ? Props.Piece.Stump : Props.Piece.Arm, colour, at, Random.rotation, fling); break;
-            }
+            Off(part, handless, colour, at, where, turn, fling);
             if (target.IsBot) { ((BotActor)target).Bot.Scare(); ((BotActor)target).Bot.Threat = by.Body; }
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 11, P = Num.N(target.Head) });
             if (part == BodyPart.Nose && by != target) by.Quest(QuestKind.RipNoses);
             if (!big || !target.Alive) return;
             if (deadly)
             {
-                // A player's body disappears when they die, so the other half has to be a thing too.
-                if (!target.IsBot) Shed(part == BodyPart.Half ? Props.Piece.Top : Props.Piece.Bottom, colour, where + turn * Vector3.up * (part == BodyPart.Half ? 0.2f : -0.3f), turn, -fling * 0.6f);
                 target.Hp = 0;
                 Kill(by, target);
                 return;
@@ -422,9 +432,108 @@ namespace Boscis
             StartCoroutine(Later(18f, () => { if (!bot.Gone && bot.Alive && bot.Bot.Falls == fall) bot.Bot.GetUp(); }));
         }
 
-        void Shed(Props.Piece piece, Color colour, Vector3 at, Quaternion turn, Vector3 speed) => Shed(piece, Props.PartVariant(piece, colour), at, turn, speed);
+        /// <summary>The part that came off a monkey, as a thing of its own.</summary>
+        void Off(BodyPart part, bool handless, Color colour, Vector3 hand, Vector3 where, Quaternion turn, Vector3 fling)
+        {
+            switch (part)
+            {
+                case BodyPart.Nose: Shed(Props.Piece.Nose, colour, hand, Random.rotation, fling); break;
+                case BodyPart.Head: Shed(Props.Piece.Head, colour, where + turn * Vector3.up * 0.17f, turn, fling + Vector3.up); break;
+                case BodyPart.Half: Shed(Props.Piece.Bottom, colour, where + turn * Vector3.down * 0.12f, turn, fling); break;
+                case BodyPart.LeftHand:
+                case BodyPart.RightHand: Shed(Props.Piece.Hand, colour, hand, Random.rotation, fling); break;
+                default: Shed(handless ? Props.Piece.Stump : Props.Piece.Arm, colour, hand, Random.rotation, fling); break;
+            }
+        }
 
-        void Shed(Props.Piece piece, ushort variant, Vector3 at, Quaternion turn, Vector3 speed)
+        // ---------------------------------------------------------------- taking monsters apart
+
+        /// <summary>Somebody pulls on a monster. Arms and legs come off a living one too, the head and the belly only when it's had enough.</summary>
+        void RipBeast(Actor by, NetThing t, Limb l, Vector3 at)
+        {
+            if (t == null || t.Kind != NetThing.Monster || t.Look == null || !by.Alive || (at - by.Body).sqrMagnitude > 12f || (at - t.Centre).sqrMagnitude > 25f) return;
+            var m = t.GetComponent<MonsterBot>();
+            bool alive = m != null && !m.Dead;
+            Vector3 pull = (by.Body - at).normalized * 1.2f + Vector3.up * 1.2f;
+            if (t.Beast == MonsterKind.Swarm)
+            {
+                if (!alive) return;
+                m.Hurt(Mathf.CeilToInt(m.FullHp / (float)Limbs.Bugs), by);
+                Shed(Limbs.Piece(MonsterKind.Swarm, Limb.Body), at, Random.rotation, pull);
+                return;
+            }
+            if (!t.Look.Has(l)) return;
+            if (!alive) { Sever(t, l, at, pull); return; }
+            if (Limbs.Deadly(t.Beast, l) && !m.Weak) { by.Hud("Too strong! Take its arms and legs first", 1.4f); return; }
+            m.Torn(l, by, at, pull);
+        }
+
+        /// <summary>A dead monkey comes apart like a living one.</summary>
+        void RipBody(Actor by, NetThing t, BodyPart part, Vector3 at)
+        {
+            var av = t.Avatar;
+            if (av == null || !av.Has(part) || !by.Alive || (at - by.Body).sqrMagnitude > 12f) return;
+            bool handless = part == BodyPart.LeftArm && !av.Has(BodyPart.LeftHand) || part == BodyPart.RightArm && !av.Has(BodyPart.RightHand);
+            Vector3 where = av.PartPosition(part);
+            var turn = av.Body.rotation;
+            G.Emit(new NetAct { Kind = ActKind.Ripped, A = t.Id, B = (int)part });
+            t.Missing |= (byte)(1 << (int)part);
+            t.Hurry();
+            Off(part, handless, av.Fur.GetColor("_BaseColor"), at, where, turn, (by.Body - at).normalized * 1.5f + Vector3.up * 1.5f);
+        }
+
+        /// <summary>
+        /// This limb comes off that monster, dead or alive: everybody sees it, and the limb is a thing of its own from now on.
+        /// <paramref name="hand"/>: whose hand it ends up in; otherwise it starts where it was.
+        /// </summary>
+        public void Sever(NetThing t, Limb l, Vector3? hand, Vector3 push, bool show = true)
+        {
+            var kind = t.Beast;
+            Vector3 at, way;
+            Quaternion turn;
+            if (kind == MonsterKind.Mimic) t.Look.Where(l, out at, out way, out turn); else MonsterPiece.Place(kind, l, t.Look, out at, out turn);
+            if (show)
+            {
+                t.Change(Limbs.Pack(kind, Limbs.LostOf(t.Variant) | Limbs.Bit(l)));
+                G.Emit(new NetAct { Kind = ActKind.Ripped, A = t.Id, B = (int)LimbPart.Of(l) });
+            }
+            if (hand.HasValue && MonsterPiece.Big(kind, l) == false) at = hand.Value;
+            if (kind != MonsterKind.Mimic) { Shed(Limbs.Piece(kind, l), at, turn, push); return; }
+            Shed(l == Limb.Head ? Props.Piece.Head : l == Limb.Body ? Props.Piece.Bottom : Props.Piece.Arm, t.Look.Monkey.Fur.GetColor("_BaseColor"), at, turn, push);
+        }
+
+        /// <summary>Blood, or whatever else comes out of this one.</summary>
+        void Bleed(NetThing t, Vector3 at, Vector3 dir) => G.Emit(new NetAct { Kind = ActKind.Fx, A = 9, B = t.Id, P = Num.N(at), Q = Num.N(dir.normalized) });
+
+        /// <summary>One of the limbs it still has.</summary>
+        static int Any(NetThing t)
+        {
+            var left = Limbs.Has(t.Beast).Where(l => l != Limb.Body && l != Limb.Head && t.Look.Has(l)).ToList();
+            return left.Count == 0 ? -1 : (int)left[Random.Range(0, left.Count)];
+        }
+
+        /// <summary>That one's dead. Another one comes out of wherever they come from.</summary>
+        public void Again(MonsterBot dead)
+        {
+            var kind = dead.Kind;
+            Vector3 from = Map.MonsterSpawns.Count > 0 ? Map.MonsterSpawns.OrderByDescending(s => (s - dead.transform.position).sqrMagnitude).First() : dead.transform.position;
+            if (dead.Route != null) from = dead.Route[0];
+            StartCoroutine(Later(Random.Range(25f, 35f), () =>
+            {
+                if (Info.Phase == RoundPhase.Over) return;
+                var m = MonsterBot.Spawn(kind, from);
+                m.TakeOver(dead);
+                Monsters.Add(m);
+                G.Emit(new NetAct { Kind = ActKind.Sound, A = 19, P = Num.N(from + Vector3.up) });
+            }));
+        }
+
+        readonly Queue<NetThing> _shed = new Queue<NetThing>();
+        const int MostParts = 26;
+
+        void Shed(Props.Piece piece, Color colour, Vector3 at, Quaternion turn, Vector3 speed) => Shed(Props.PartVariant(piece, colour), at, turn, speed);
+
+        void Shed(ushort variant, Vector3 at, Quaternion turn, Vector3 speed)
         {
             var go = Props.BuildPart(variant, at, turn);
             go.transform.SetParent(GameMap.Loose, true);
@@ -433,12 +542,19 @@ namespace Boscis
             t.Body.linearVelocity = speed;
             t.Body.angularVelocity = Random.insideUnitSphere * 3f;
             t.Expires = Time.time + 90f;
+            _shed.Enqueue(t);
+            for (int i = _shed.Count - MostParts; i > 0; i--)
+            {
+                var old = _shed.Dequeue();
+                if (old == null) continue;
+                if (old.HeldBy >= 0) _shed.Enqueue(old); else Destroy(old.gameObject);
+            }
         }
         /// <summary>Something loose comes out of somebody's slot, into their hand (Grabber.Expect).</summary>
         public void Unstow(Actor who, PocketKind kind, ushort variant, Vector3 at)
         {
             if ((at - who.Body).sqrMagnitude > 9f) at = who.Body;
-            if (kind == PocketKind.Part && Props.FitsPart(variant)) { Shed(Props.PieceOf(variant), variant, at, Random.rotation, Vector3.zero); return; }
+            if (kind == PocketKind.Part && Props.FitsPart(variant)) { Shed(variant, at, Random.rotation, Vector3.zero); return; }
             if (kind != PocketKind.Prop || !System.Enum.IsDefined(typeof(SpawnItem), (byte)variant) || !Props.FitsProp((SpawnItem)variant)) return;
             var go = Props.Build((SpawnItem)variant, at, who.HeadRot.eulerAngles.y);
             go.transform.SetParent(GameMap.Loose, true);

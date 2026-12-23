@@ -111,6 +111,23 @@ namespace Boscis
             _trail.Follow(transform.position);
         }
 
+        /// <summary>Nothing holds the fog together any more: it spreads out and is gone.</summary>
+        public void Fade()
+        {
+            _fade += Time.deltaTime / 1.8f;
+            float k = Mathf.Clamp01(1f - _fade);
+            for (int i = 0; i < Hands; i++) { _hands[i].localScale = Vector3.one * Mathf.Clamp01(k * 1.6f - 0.6f); _hands[i].localRotation *= Quaternion.Euler(0, 260f * Time.deltaTime, 0); }
+            for (int i = 0; i < Puffs; i++)
+            {
+                var p = _puffs[i];
+                p.localPosition += (new Vector3(p.localPosition.x, 0, p.localPosition.z).normalized * 1.6f + Vector3.up * 0.5f) * Time.deltaTime;
+                p.localScale = Vector3.one * 1.4f * k;
+            }
+            _eyes.localScale = new Vector3(1f, k * k, 1f) * k;
+            if (_trail != null) { Destroy(_trail.gameObject); _trail = null; }
+        }
+        float _fade;
+
         // ---------------------------------------------------------------- light
 
         /// <summary>You are the fog: it doesn't bother you.</summary>

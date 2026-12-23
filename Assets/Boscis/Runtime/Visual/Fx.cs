@@ -20,8 +20,9 @@ namespace Boscis
                 case ActKind.Explosion: Gore.Boom(p, Mathf.Clamp(a.F, 0.5f, 6f)); Shake(p, a.F * 3f); break;
                 case ActKind.Fx:
                     if (a.A == 1) Gore.Burst(p, q.sqrMagnitude > 0.01f ? q : Vector3.up, 24);
-                    else if (a.A == 2) { Gore.Burst(p, Vector3.up, 80); Gore.Dust(p, Vector3.up, 25); Sfx.Play(Sfx.Splat, p); }
-                    else if (a.A == 3) { Gore.Burst(p, Vector3.up, 140); Sfx.Play(Sfx.Splat, p); Shake(p, 8f); }
+                    else if (a.A == 9) Bleed(NetThing.Get(a.B), p, q.sqrMagnitude > 0.01f ? q : Vector3.up);
+                    else if (a.A == 2) { Gore.Burst(p, Vector3.up, 40); Lump.Throw(p, Vector3.up * 2f, 4, Save.Gore ? Inside.Flesh : Inside.Stuffing); Sfx.Play(Sfx.Splat, p); }
+                    else if (a.A == 3) { Gore.Burst(p, Vector3.up, 55); Lump.Throw(p, Vector3.up * 3.5f, 6, Save.Gore ? Inside.Flesh : Inside.Stuffing); Sfx.Play(Sfx.Splat, p); Sfx.Play(Sfx.Rip, p); Shake(p, 8f); }
                     else if (a.A == 4) { Gore.Splash(p); Sfx.Play(Sfx.Splash, p); }
                     else if (a.A == 6) { Shock.Show(p, Mathf.Clamp(a.F, 1f, 8f)); Sfx.Play(Sfx.Slam, p); Shake(p, a.F * 2f); }
                     else if (a.A == 7) { Sfx.Play(Sfx.Growl, p); Boulder.Throw(p, q, Mathf.Clamp(a.F, 0.05f, 4f)); }
@@ -30,9 +31,13 @@ namespace Boscis
                     break;
                 case ActKind.Ripped:
                 {
+                    var thing = NetThing.Get(a.A);
+                    if (LimbPart.Is((BodyPart)a.B)) { if (thing != null && thing.Look != null) Tear(thing, LimbPart.LimbOf((BodyPart)a.B)); break; }
                     var av = g.AvatarOf(a.A);
                     var part = (BodyPart)Mathf.Clamp(a.B, 0, 6);
-                    if (av != null) av.LosePart(part);
+                    bool body = thing != null && thing.Kind == NetThing.Corpse;
+                    if (body) thing.Missing |= (byte)(1 << (int)part);
+                    if (av != null) av.LosePart(part, body ? 99999f : 25f);
                     if (a.A == g.MyId) { g.ShowHud(part == BodyPart.Half ? "YOU GOT RIPPED IN TWO!" : part == BodyPart.Head ? "MY HEAD!!" : part == BodyPart.Nose ? "MY NOSE!!" : part == BodyPart.LeftHand || part == BodyPart.RightHand ? "MY HAND!!" : "MY ARM!!", 2f); g.Player.Buzz(1f, 0.3f); }
                     break;
                 }
@@ -50,8 +55,8 @@ namespace Boscis
                 {
                     var av = g.AvatarOf(a.A);
                     Vector3 at = av != null ? av.Body.position + Vector3.down * 0.25f : p;
-                    Gore.Burst(at, Vector3.up, 80);
-                    Sfx.Play(Sfx.Splat, at);
+                    Gore.Burst(at, Vector3.up, 26);
+                    Sfx.Play(Sfx.Splat, at, 0.7f);
                     break;
                 }
                 case ActKind.LaserShow:
@@ -84,6 +89,40 @@ namespace Boscis
                     break;
                 case ActKind.MimicSpeak: Voice.Mimic(a.A, p); break;
             }
+        }
+
+        /// <summary>A limb comes off a monster: what's in there sprays out of the hole.</summary>
+        static void Tear(NetThing t, Limb l)
+        {
+            Vector3 at, way;
+            Quaternion turn;
+            t.Look.Where(l, out at, out way, out turn);
+            var inside = Anatomy.Of(t.Beast);
+            t.TornAt = Time.time;
+            t.Look.SetLost(t.Look.Lost | Limbs.Bit(l), true);
+            if (inside == Inside.Crystal || inside == Inside.Stone)
+            {
+                Gore.Spray(at, way, 30, inside);
+                Lump.Throw(at, way * 1.5f, 4, inside, Anatomy.Skin(t.Beast), 0.8f);
+                Sfx.Play(Sfx.RockBreak, at);
+                Shake(at, 5f);
+                return;
+            }
+            bool big = l == Limb.Head || l == Limb.Body;
+            if (t.Beast != MonsterKind.Mimic) // a Mimic bleeds like the monkey it looks like
+            {
+                Gore.Spray(at, way, big ? 90 : 55, inside);
+                Lump.Throw(at, way * 1.8f, l == Limb.Body ? 5 : big ? 3 : 2, inside, null, l == Limb.Body ? 1.3f : 0.9f);
+                Sfx.Play(Sfx.Splat, at);
+            }
+            Sfx.Play(Sfx.Rip, at);
+            Shake(at, 4f);
+        }
+
+        static void Bleed(NetThing t, Vector3 at, Vector3 dir)
+        {
+            var inside = t != null && t.Kind == NetThing.Monster ? Anatomy.Of(t.Beast) : Save.Gore ? Inside.Flesh : Inside.Stuffing;
+            Gore.Spray(at, dir, 16, inside);
         }
 
         static void Shake(Vector3 at, float reach)
@@ -148,8 +187,13 @@ namespace Boscis
             var go = new GameObject("Boulder");
             go.transform.SetParent(GameMap.Loose, false);
             go.transform.position = a;
-            for (int i = 0; i < 4; i++)
-                Make.Shape(PrimitiveType.Sphere, go.transform, "Rock", Quaternion.Euler(i * 70f, i * 120f, 0) * Vector3.forward * (i == 0 ? 0f : 0.2f), new Vector3(0.62f, 0.5f, 0.56f) * (i == 0 ? 1f : 0.75f), i == 3 ? "Gold" : "Rock").transform.localRotation = Quaternion.Euler(i * 41f, i * 77f, i * 13f);
+            var rock = Make.Model("Boulder", go.transform);
+            if (rock != null)
+            {
+                var size = Make.RenderBounds(rock.transform);
+                rock.transform.localScale *= 0.85f / Mathf.Max(0.1f, Mathf.Max(size.size.x, Mathf.Max(size.size.y, size.size.z)));
+                rock.transform.position += go.transform.position - Make.RenderBounds(rock.transform).center;
+            }
             Layers.SetRecursive(go, Layers.Actor);
             var r = go.AddComponent<Boulder>();
             r._a = a; r._b = b; r._time = time;
