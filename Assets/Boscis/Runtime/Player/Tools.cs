@@ -525,6 +525,7 @@ namespace Boscis
         {
             RaycastHit hit;
             bool on = Physics.Raycast(_rig.AimRay, out hit, 7f, Layers.AllButPlayer, QueryTriggerInteraction.Collide) && hit.collider.GetComponent<PokeButton>() != null;
+            if (on) { PokeButton.Aimed = hit.collider.GetComponent<PokeButton>(); PokeButton.AimedAt = Time.frameCount; }
             if (_dot == null)
             {
                 if (!on) return;

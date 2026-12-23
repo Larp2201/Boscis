@@ -32,8 +32,9 @@ namespace Boscis
 
         public void CloseMenu()
         {
-            if (_menu != null) Destroy(_menu.gameObject);
+            if (_menu != null) _menu.Shut();
             _menu = null;
+            _side = null;
         }
 
         public void ShowPage(int page) { _page = Mathf.Clamp(page, 0, Pages.Length - 1); CloseMenu(); OpenMenu(); }
@@ -50,6 +51,8 @@ namespace Boscis
             _menu = WorldBoard.Create(new Pose(pos, rot), new Vector2(2.9f, 2.2f), "", solid: false);
             _menu.transform.localScale = Vector3.one * (_rig.InVR ? 0.24f : 0.4f);
             _menu.transform.position += _menu.transform.rotation * new Vector3(0.86f * _menu.transform.localScale.x, 0, 0); // room for the panel beside it
+            if (_rig.InVR) _menu.Light.From(_rig.Tools.Left ? _rig.LeftHandVisual : _rig.RightHandVisual, new Vector3(0, 0.02f, 0.16f));
+            Sfx.Play(Sfx.Power, pos, 0.16f);
             _look = _selected;
             Fill();
         }
@@ -151,7 +154,7 @@ namespace Boscis
                 _menu.AddButton(back ? "MONKEY AGAIN" : Monsters.Get(kinds[i]).Name, At(i, 0.36f), new Vector2(0.84f, 0.3f), () => { _look = index; Fill(); })
                     .SetStyle(i == _look ? "Yellow" : back ? "ButtonOn" : !Save.Profile.Has(kinds[i]) ? "ButtonOff" : _rig.AsMonster == kinds[i] ? "ButtonOn" : "Button");
             }
-            _menu.ContentLabel("Touch a monkey while you're a monster and it's dinner", new Vector2(0, -0.98f), 0.075f, new Color(0.85f, 0.9f, 1f));
+            _menu.ContentLabel("Grab a monkey with one hand and pull with the other", new Vector2(0, -0.98f), 0.075f, new Color(0.85f, 0.9f, 1f));
             bool monkey = _look == kinds.Count;
             var kind = monkey ? MonsterKind.Brute : kinds[_look];
             var info = Monsters.Get(kind);

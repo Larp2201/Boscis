@@ -6,7 +6,7 @@ using UnityEngine.XR;
 namespace Boscis
 {
     /// <summary>
-    /// A board with text and buttons. VR: poke buttons with a hand. PC: aim and left-click (or E).
+    /// A board with text and buttons, made of light (UI/Holo.cs). VR: poke buttons with a hand. PC: aim and left-click (or E).
     /// Positions are as you read the board: x right, y up, in metres from the middle. The board looks at you (+Z is the front),
     /// so your right is its own left: that's why x is turned around in here, and only in here.
     /// </summary>
@@ -15,23 +15,35 @@ namespace Boscis
         static readonly Quaternion TextFacing = Quaternion.Euler(0, 180f, 0);
         readonly List<PokeButton> _buttons = new List<PokeButton>();
         Transform _content;
+        Hologram _holo;
+        /// <summary>Everything on it hangs from this: it's what folds open and shut.</summary>
+        public Transform Body { get; private set; }
+        public Hologram Light => _holo;
         public Vector2 Size { get; private set; }
         public TextMesh Title { get; private set; }
 
-        public static WorldBoard Create(Pose spot, Vector2 size, string title, bool solid = true, Transform parent = null)
+        /// <param name="solid">It hangs on a wall (and has a projector); otherwise it floats and you reach through it.</param>
+        /// <param name="holo">Made of light. False: only a place for text and buttons, on something you build yourself.</param>
+        public static WorldBoard Create(Pose spot, Vector2 size, string title, bool solid = true, Transform parent = null, bool holo = true)
         {
             var go = new GameObject("Board_" + title);
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(spot.position, spot.rotation);
             var b = go.AddComponent<WorldBoard>();
             b.Size = size;
-            var back = Make.Box(go.transform, "Backing", new Vector3(0, 0, 0.03f), new Vector3(size.x, size.y, 0.06f), "Board", 0f, true, 0.025f);
-            back.layer = solid ? Layers.World : Layers.Actor;
-            var frame = Make.Box(go.transform, "Frame", new Vector3(0, size.y / 2 + 0.03f, 0.04f), new Vector3(size.x + 0.08f, 0.07f, 0.09f), "Trim", 0f, solid, 0.03f);
-            frame.layer = back.layer;
-            b.Title = b.Label(title, new Vector2(0, size.y / 2 - 0.13f), 0.12f, new Color(1f, 0.85f, 0.3f));
+            b.Body = new GameObject("Body").transform;
+            b.Body.SetParent(go.transform, false);
+            if (holo)
+            {
+                var back = new GameObject("Backing") { layer = solid ? Layers.World : Layers.Actor };
+                back.transform.SetParent(go.transform, false);
+                back.transform.localPosition = new Vector3(0, 0, 0.03f);
+                back.AddComponent<BoxCollider>().size = new Vector3(size.x, size.y, 0.06f);
+            }
+            b.Title = b.Label(title, new Vector2(0, size.y / 2 - 0.15f), 0.12f, new Color(1f, 0.85f, 0.3f));
             b._content = new GameObject("Content").transform;
-            b._content.SetParent(go.transform, false);
+            b._content.SetParent(b.Body, false);
+            if (holo) b._holo = Hologram.Create(go, b.Body, size, solid);
             return b;
         }
 
@@ -40,7 +52,7 @@ namespace Boscis
 
         public TextMesh Label(string text, Vector2 pos, float size, Color color, Transform parent = null)
         {
-            var t = Make.Text(parent != null ? parent : transform, text, new Vector3(-pos.x, pos.y, 0.068f), size * TextScale, color);
+            var t = Make.Text(parent != null ? parent : Body, text, new Vector3(-pos.x, pos.y, 0.068f), size * TextScale, color);
             t.transform.localRotation = TextFacing;
             return t;
         }
@@ -49,13 +61,15 @@ namespace Boscis
 
         public PokeButton AddButton(string label, Vector2 pos, Vector2 size, Action onPress)
         {
-            var go = Make.Box(_content, "Button", new Vector3(-pos.x, pos.y, 0.085f), new Vector3(size.x, size.y, 0.05f), "Button", 0f, false, 0.02f);
+            GameObject go;
+            if (_holo != null) go = Holo.Show(_content, "Button", new Vector3(-pos.x, pos.y, 0.085f), Holo.Plate(size, Mathf.Min(0.07f, size.y * 0.28f), 0.035f, Holo.Tint("Button")), _holo.Buttons).gameObject;
+            else go = Make.Box(_content, "Button", new Vector3(-pos.x, pos.y, 0.085f), new Vector3(size.x, size.y, 0.05f), "Button", 0f, false, 0.02f);
             go.layer = Layers.Actor;
             var col = go.AddComponent<BoxCollider>();
             col.size = new Vector3(size.x, size.y, 0.05f);
             col.isTrigger = true;
             var btn = go.AddComponent<PokeButton>();
-            btn.Init(label, size, onPress);
+            btn.Init(label, size, onPress, _holo);
             _buttons.Add(btn);
             return btn;
         }
@@ -70,15 +84,27 @@ namespace Boscis
             Material m;
             if (!_pictures.TryGetValue(pic, out m) || m == null)
             {
-                m = new Material(Palette.Mat("Screen"));
-                m.SetTexture("_BaseMap", pic);
-                m.SetColor("_BaseColor", Color.white);
+                if (_holo != null) m = Holo.PictureMat(pic);
+                else
+                {
+                    m = new Material(Palette.Mat("Screen"));
+                    m.SetTexture("_BaseMap", pic);
+                    m.SetColor("_BaseColor", Color.white);
+                }
                 _pictures[pic] = m;
             }
             q.GetComponent<Renderer>().sharedMaterial = m;
             return q;
         }
-        static readonly Dictionary<Texture, Material> _pictures = new Dictionary<Texture, Material>();
+        readonly Dictionary<Texture, Material> _pictures = new Dictionary<Texture, Material>();
+
+        /// <summary>Folds up and goes away.</summary>
+        public void Shut()
+        {
+            var all = GetComponentsInChildren<Hologram>();
+            if (all.Length == 0) { Destroy(gameObject); return; }
+            foreach (var h in all) h.Shut();
+        }
 
         /// <summary>Remove all buttons and content text (title and frame stay).</summary>
         public void Clear()
@@ -86,6 +112,8 @@ namespace Boscis
             _buttons.Clear();
             foreach (Transform c in _content) Destroy(c.gameObject);
         }
+
+        void OnDestroy() { foreach (var m in _pictures.Values) if (m != null) Destroy(m); }
     }
 
     public class PokeButton : MonoBehaviour
@@ -99,9 +127,19 @@ namespace Boscis
         bool _wasInside = true; // a button that appears under your finger doesn't press itself
         string _mat = "Button";
         Vector2 _size;
+        Hologram _holo;
+        Mesh _plate;
+        float _near, _flash, _shown = -1f;
+        static readonly Color[] Four = new Color[4];
 
-        public void Init(string label, Vector2 size, Action onPress)
+        /// <summary>The button somebody points at from further away, and when.</summary>
+        public static PokeButton Aimed;
+        public static int AimedAt;
+
+        public void Init(string label, Vector2 size, Action onPress, Hologram holo = null)
         {
+            _holo = holo;
+            if (holo != null) _plate = GetComponent<MeshFilter>().sharedMesh;
             OnPress = onPress;
             _size = size;
             _renderer = GetComponent<Renderer>();
@@ -125,8 +163,26 @@ namespace Boscis
         public void SetStyle(string mat)
         {
             _mat = mat;
-            if (_renderer != null) _renderer.sharedMaterial = Palette.Mat(mat);
+            _shown = -1f;
+            if (_plate == null && _renderer != null) _renderer.sharedMaterial = Palette.Mat(mat);
         }
+
+        /// <summary>Made of light: it lights up when your finger comes near, and blinks when you press it.</summary>
+        void Glow()
+        {
+            float now = _near + _flash * 3f;
+            if (Mathf.Abs(now - _shown) < 0.02f) return;
+            _shown = now;
+            var c = Holo.Tint(_mat);
+            float heat = Mathf.Lerp(c.a, Mathf.Max(c.a, 0.55f) + 0.25f, _near);
+            c = Color.Lerp(c, Color.white, _flash * 0.8f);
+            c.a = Mathf.Lerp(heat, 1f, _flash);
+            for (int i = 0; i < 4; i++) Four[i] = c;
+            _plate.colors = Four;
+            transform.localScale = Vector3.one * (1f + _near * 0.025f - _flash * 0.05f);
+        }
+
+        void OnDestroy() { if (_plate != null) Destroy(_plate); }
 
         public void SetLabel(string label)
         {
@@ -142,7 +198,8 @@ namespace Boscis
             _cooldown = 0.3f;
             XRInputs.Buzz(hand, 0.5f, 0.05f);
             Sfx.Play(Sfx.Click, transform.position, 0.5f);
-            if (isActiveAndEnabled) StartCoroutine(Flash());
+            if (_plate != null) { _flash = 1f; _holo.Jolt(); }
+            else if (isActiveAndEnabled) StartCoroutine(Flash());
             OnPress?.Invoke();
         }
 
@@ -150,6 +207,14 @@ namespace Boscis
         {
             _cooldown -= Time.deltaTime;
             var player = Game.Instance != null ? Game.Instance.Player : null;
+            if (_plate != null)
+            {
+                float want = Aimed == this && Time.frameCount - AimedAt < 3 ? 1f : 0f;
+                if (want < 1f && player != null && player.InVR) want = Mathf.Max(Nearly(player.LeftHandVisual, player.LeftFist), Nearly(player.RightHandVisual, player.RightFist));
+                _near = Mathf.MoveTowards(_near, Interactable ? want : 0f, Time.deltaTime * 8f);
+                _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 6f);
+                Glow();
+            }
             if (player == null || !player.InVR) { _wasInside = false; return; }
             bool left = Touched(player.LeftHandVisual, player.LeftFist);
             bool right = Touched(player.RightHandVisual, player.RightFist);
@@ -159,7 +224,16 @@ namespace Boscis
         }
 
         /// <summary>With your fingertips, or your knuckles when it's a fist.</summary>
-        bool Touched(Transform hand, bool fist) => Inside(hand.position + hand.forward * (fist ? 0.045f : 0.1f));
+        bool Touched(Transform hand, bool fist) => Inside(Tip(hand, fist));
+        static Vector3 Tip(Transform hand, bool fist) => hand.position + hand.forward * (fist ? 0.045f : 0.1f);
+
+        /// <summary>1 = your finger is on it, 0 = more than a hand away, or beside it.</summary>
+        float Nearly(Transform hand, bool fist)
+        {
+            Vector3 p = transform.InverseTransformPoint(Tip(hand, fist));
+            if (Mathf.Abs(p.x) > _size.x * 0.5f || Mathf.Abs(p.y) > _size.y * 0.5f) return 0f;
+            return Mathf.Clamp01(1f - Mathf.Abs(p.z) * transform.lossyScale.z / 0.14f);
+        }
 
         bool Inside(Vector3 world)
         {

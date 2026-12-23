@@ -202,7 +202,7 @@ namespace Boscis
         void ChessPicker()
         {
             bool want = _mode == GameMode.ChessBattle && _info.Phase == RoundPhase.Countdown && _time > 0.6f && Me.HasValue && Me.Value.Look >= 100;
-            if (!want) { if (_picker != null) { Destroy(_picker.gameObject); _picker = null; } return; }
+            if (!want) { if (_picker != null) { _picker.Shut(); _picker = null; } return; }
             if (_picker != null) return;
             _picker = Close("PICK YOUR PIECE", new Vector2(2.9f, 1.5f));
             for (int i = 0; i < 6; i++)

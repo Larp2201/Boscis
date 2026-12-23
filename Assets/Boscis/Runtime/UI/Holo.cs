@@ -197,6 +197,9 @@ namespace Boscis
             _beam.RecalculateBounds();
         }
 
+        /// <summary>It's on already: no unfolding, only a jump.</summary>
+        public void Now() { _t = Opening; _jolt = 1f; _body.localScale = Vector3.one; Update(); }
+
         /// <summary>Something was pressed: the picture jumps.</summary>
         public void Jolt() => _jolt = 1f;
 
@@ -205,7 +208,7 @@ namespace Boscis
         {
             if (_close >= 0f) return;
             _close = 0f;
-            foreach (var b in GetComponentsInChildren<PokeButton>()) { b.Interactable = false; Destroy(b); }
+            foreach (var b in GetComponentsInChildren<PokeButton>()) { b.Interactable = false; b.enabled = false; }
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
         }
 

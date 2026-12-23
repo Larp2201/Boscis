@@ -94,7 +94,7 @@ namespace Boscis
 
         public void Close()
         {
-            if (_menu != null) Destroy(_menu.gameObject);
+            if (_menu != null) _menu.Shut();
             _menu = null;
             _side = null;
             IsOpen = false;
@@ -115,6 +115,8 @@ namespace Boscis
             G.ShowHud("", 0.01f);
             _menu = WorldBoard.Create(_at, new Vector2(3.5f, 2.4f), "", false);
             _menu.transform.localScale = Vector3.one * (vr ? 0.23f : Controls.Phone ? 0.4f : 0.36f);
+            if (vr && _strap != null && _strap.gameObject.activeSelf) _menu.Light.From(_strap, new Vector3(0, 0, 0.05f));
+            Sfx.Play(Sfx.Power, _at.position, 0.16f);
             Fill();
         }
 

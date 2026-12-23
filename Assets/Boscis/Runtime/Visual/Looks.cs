@@ -90,7 +90,7 @@ namespace Boscis
             _lit.Clear();
             _lit.SetFloat("_Emission", much);
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
-                if (r.GetComponent<TextMesh>() == null) r.SetPropertyBlock(_lit);
+                if (r.GetComponent<TextMesh>() == null && !Holo.Is(r.sharedMaterial)) r.SetPropertyBlock(_lit);
         }
 
         static GameObject Ball(Transform p, Vector3 at, Vector3 size, string mat) => Make.Shape(PrimitiveType.Sphere, p, "Ball", at, size, mat);
@@ -185,7 +185,6 @@ namespace Boscis
     /// </summary>
     public class SidePanel : MonoBehaviour
     {
-        WorldBoard _board;
         Transform _model;
         MonsterVisual _alive;
         float _t;
@@ -195,29 +194,29 @@ namespace Boscis
         public static SidePanel Open(WorldBoard menu, SidePanel old, string title, string text, GameObject look, string button, string style, Action press)
         {
             const float wide = 1.75f;
-            float t = old != null ? old._t : 0f;
-            if (old != null) Destroy(old.gameObject);
+            bool again = old != null;
+            if (again) Destroy(old.gameObject);
             var m = menu.transform;
             var b = WorldBoard.Create(new Pose(m.TransformPoint(new Vector3(-(menu.Size.x + wide) * 0.5f - 0.03f, 0, 0.1f)), m.rotation * Quaternion.Euler(0, 13f, 0)), new Vector2(wide, menu.Size.y), "", false, m);
             var p = b.gameObject.AddComponent<SidePanel>();
-            p._board = b;
-            p._t = Mathf.Min(t, 0.12f);
+            if (again) b.Light.Now();
             p.Shows = title;
             b.ContentLabel(title, new Vector2(0, menu.Size.y * 0.5f - 0.2f), 0.115f, new Color(1f, 0.85f, 0.3f));
             b.ContentLabel(Wrap(text, 30), new Vector2(0, -menu.Size.y * 0.5f + 0.68f), 0.062f, new Color(0.88f, 0.93f, 1f));
             if (button != null) b.AddButton(button, new Vector2(0, -menu.Size.y * 0.5f + 0.24f), new Vector2(wide - 0.3f, 0.3f), press).SetStyle(style);
-            Make.Shape(PrimitiveType.Cylinder, b.transform, "Plate", new Vector3(0, -menu.Size.y * 0.5f + 0.96f, 0.4f), new Vector3(0.85f, 0.02f, 0.85f), "HullDark");
-            Make.Shape(PrimitiveType.Cylinder, b.transform, "PlateLight", new Vector3(0, -menu.Size.y * 0.5f + 0.985f, 0.4f), new Vector3(0.72f, 0.012f, 0.72f), "Glow");
+            // It turns on rings of light.
+            for (int i = 0; i < 3; i++) Make.Shape(PrimitiveType.Cylinder, b.Body, "Ring", new Vector3(0, -menu.Size.y * 0.5f + 0.95f + i * 0.02f, 0.42f), new Vector3(0.86f - i * 0.2f, 0.004f, 0.86f - i * 0.2f), "Glow");
             if (look != null)
             {
                 p._model = new GameObject("Spin").transform;
-                p._model.SetParent(b.transform, false);
+                p._model.SetParent(b.Body, false);
                 p._model.localPosition = new Vector3(0, 0.27f, 0.42f);
                 look.transform.SetParent(p._model, false);
                 p._alive = look.GetComponentInChildren<MonsterVisual>();
                 p._model.localRotation = Quaternion.Euler(0, 25f, 0);
             }
             Layers.SetRecursive(b.gameObject, Layers.Actor);
+            Holo.Ghost(b.gameObject);
             Looks.Lit(b.gameObject);
             p.Update();
             return p;
@@ -242,8 +241,8 @@ namespace Boscis
         void Update()
         {
             _t += Time.deltaTime;
-            float k = Mathf.SmoothStep(0.02f, 1f, Mathf.Clamp01(_t / 0.18f));
-            transform.localScale = new Vector3(k, Mathf.Lerp(0.6f, 1f, k), 1f);
+            // The model is drawn from the feet up.
+            if (_model != null) { float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_t / 0.35f)); _model.localScale = new Vector3(Mathf.Lerp(0.55f, 1f, k), Mathf.Lerp(0.05f, 1f, k), Mathf.Lerp(0.55f, 1f, k)); }
             if (_model != null) _model.Rotate(0, 48f * Time.deltaTime, 0, Space.Self);
             if (_alive != null) _alive.Animate(0f, false);
         }

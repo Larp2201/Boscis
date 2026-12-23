@@ -39,13 +39,13 @@ namespace Boscis
             Make.Shape(PrimitiveType.Sphere, t, "PowerLed", new Vector3(-1.38f, 0.92f, 0.06f), Vector3.one * 0.05f, "NeonGreen");
             var c = go.AddComponent<Computer>();
             c._nameText = Save.Data.Name;
-            c._screenBoard = WorldBoard.Create(new Pose(t.TransformPoint(new Vector3(-0.3f, 1.64f, 0.045f)), t.rotation), new Vector2(2.24f, 1.28f), "", true, t);
+            c._screenBoard = WorldBoard.Create(new Pose(t.TransformPoint(new Vector3(-0.3f, 1.64f, 0.045f)), t.rotation), new Vector2(2.24f, 1.28f), "", true, t, false);
             Make.Box(c._screenBoard.transform, "Glassy", new Vector3(0, 0, 0.058f), new Vector3(2.12f, 1.16f, 0.012f), "Screen", 0f, false, 0.004f);
             c._head = c._screenBoard.Label("", new Vector2(0, 0.42f), 0.1f, Color.white);
             c._big = c._screenBoard.Label("", new Vector2(0, 0.08f), 0.2f, Lime);
             c._small = c._screenBoard.Label("", new Vector2(0, -0.34f), 0.066f, new Color(0.7f, 0.95f, 0.8f));
             // The keyboard, tilted towards you.
-            c._board = WorldBoard.Create(new Pose(t.TransformPoint(new Vector3(-0.3f, 0.79f, 0.46f)), t.rotation * Quaternion.Euler(-42f, 0, 0)), new Vector2(2.75f, 1.16f), "", true, t);
+            c._board = WorldBoard.Create(new Pose(t.TransformPoint(new Vector3(-0.3f, 0.79f, 0.46f)), t.rotation * Quaternion.Euler(-42f, 0, 0)), new Vector2(2.75f, 1.16f), "", true, t, false);
             // You, in the colour you picked, on a little turntable.
             Make.Shape(PrimitiveType.Cylinder, t, "Turntable", new Vector3(1.36f, 0.49f, 0.1f), new Vector3(0.58f, 0.03f, 0.58f), "HullDark");
             Make.Shape(PrimitiveType.Cylinder, t, "TurntableLight", new Vector3(1.36f, 0.525f, 0.1f), new Vector3(0.5f, 0.008f, 0.5f), "Glow");
