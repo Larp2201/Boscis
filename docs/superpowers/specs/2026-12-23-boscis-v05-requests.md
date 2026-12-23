@@ -20,3 +20,25 @@ Larp, 2026-12-23: "dont make it yet we plan rn then i tell you when to start mak
 - Arms: `NetThing.Struggle` swings a held bot's arms.
 - Explosions: `Gore.Boom` is glowing chips, dust and a flash.
 - Voices: Fish Audio's free plan is for personal, non-commercial use, its paid API allows more. Chatterbox (Resemble AI) is MIT and can be downloaded here; how fast and how good it is without a graphics card isn't tried yet. Neither is CC0: needs Larp's yes, and a line in `CREDITS.md`.
+
+## Added later that evening
+11. Only bots left in a round: a vote to end the match.
+12. Hollow is the stick-figure one: new model. Ore Golem: scarier, and only in the Mineshaft. Gnash (the mine under the lab): a bit slower.
+13. "do what you did to the school to every other map".
+14. Blackout: you see more. Every 30 seconds everybody but the monster shows up blue through walls.
+15. PvP bots "have AIMBOT": make them miss like people do.
+16. Loading: no Unity logo, but a pixelated proboscis head that changes style about every 70 ms, like a glitch.
+17. Remove the finishers.
+18. Music with an option: a bass-boosted song like "Them Changes" when you die, calm music in the background, scary cave music in the caves. "dont use copyrighted songs".
+
+## My calls (Larp can say no)
+- "Them Changes" and Minecraft's music are copyrighted: everything gets made from scratch, in that mood.
+- The glitching head keeps the same brightness: 14 bright flashes a second can set off seizures, above all in a headset.
+- Everybody sees the blue pings, so who doesn't ping is the monster.
+- Held people flail their arms wildly and funnily, unless Larp says it was a bug report.
+- Statue stays as it is: only Hollow was named.
+- Bots now roll dice for a hit and then always hit the middle (`RunnerBot.Fight`): give them real spread, and time to notice you.
+
+## Proposed split
+- Update 1 (overnight): bugs, aim, end vote, no finishers, Blackout, jumpscare text, explosions, headshots, throwing, ripping top to bottom, cheese, Hollow, Golem, Gnash, loading head, music, bot voices.
+- Update 2: every map rebuilt like the school, planes and landmarks, animations, honour, story.
