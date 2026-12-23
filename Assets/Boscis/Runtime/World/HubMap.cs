@@ -381,7 +381,9 @@ namespace Boscis
         void MineTunnel()
         {
             const float x = 2.6f, z0 = -23.65f, h = 3.9f;
-            Box("TunnelFloor", new Vector3(-x, -0.2f, z0 - 0.4f), new Vector3(x, 0f, Z0), "Concrete");
+            // The rock begins inside the end wall, and a doorstep covers where the two floors meet: nothing to fall through.
+            Box("TunnelFloor", new Vector3(-x, -0.2f, z0 - 0.1f), new Vector3(x, 0f, Z0), "Concrete");
+            Box("Doorstep", new Vector3(-1.6f, -0.3f, z0 - 0.45f), new Vector3(1.6f, 0.025f, z0 + 0.35f), "HullDark");
             WallZ("TunnelW", -x, z0, Z0, h, "Concrete");
             WallZ("TunnelE", x, z0, Z0, h, "Concrete");
             NoNav(Box("TunnelRoof", new Vector3(-x, h, z0 - 0.2f), new Vector3(x, h + 0.3f, Z0), "Concrete"));

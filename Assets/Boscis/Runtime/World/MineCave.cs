@@ -10,7 +10,8 @@ namespace Boscis
     /// </summary>
     public static class MineCave
     {
-        public static readonly Vector3 Min = new Vector3(-34f, -5.6f, -118.4f), Max = new Vector3(34f, 11.2f, -24f);
+        /// <summary>It ends inside the wall of the lab's corridor (z -23.8 to -23.5): no slot to fall through where rock and floor meet.</summary>
+        public static readonly Vector3 Min = new Vector3(-34f, -5.6f, -118.4f), Max = new Vector3(34f, 11.2f, -23.25f);
         public const float Cell = 0.8f;
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
@@ -66,11 +67,11 @@ namespace Boscis
             // South: past the camp to the gold.
             c.Tunnel(2.1f, 3.4f, V(1.5f, 0, -55f), V(3.4f, 0, -66f), V(0.6f, 0, -79f), V(-3f, 0, -94.5f));
             // So low you have to crawl: from the lake to the gold.
-            c.Tunnel(1.2f, 1.8f, V(16f, 0, -78f), V(9.4f, 0, -84f), V(5.6f, 0, -89f), V(2f, 0, -96f));
+            c.Tunnel(1.4f, 2.1f, V(16f, 0, -78f), V(9.4f, 0, -84f), V(5.6f, 0, -89f), V(2f, 0, -96f));
             // Down to the Nest, from both sides.
-            c.Tunnel(1.75f, 2.9f, V(-8.6f, 0, -53f), V(-14.6f, -0.8f, -60f), V(-20f, -2.4f, -68f), V(-21.4f, -3f, -73f));
-            c.Tunnel(1.6f, 2.6f, V(-10.5f, 0, -99.5f), V(-16.6f, -1.6f, -95f), V(-20.6f, -3f, -87.5f));
-            c.Pillar(5.2f, -44.6f, 1.1f).Pillar(-3.8f, -42.4f, 0.8f).Pillar(-1.6f, -51.4f, 0.7f).Pillar(18.4f, -73.6f, 0.7f).Pillar(-6.4f, -101.6f, 0.7f).Pillar(-19f, -79f, 0.8f).Pillar(-25.4f, -82.6f, 0.6f);
+            c.Tunnel(2.2f, 3.4f, V(-8.6f, 0, -53f), V(-14.6f, -0.8f, -60f), V(-20f, -2.4f, -68f), V(-21.4f, -3f, -73f));
+            c.Tunnel(2.1f, 3.2f, V(-9.5f, 0, -99.9f), V(-16.6f, -1.6f, -95f), V(-20.6f, -3f, -86f));
+            c.Pillar(5.2f, -44.6f, 1.1f).Pillar(-3.8f, -42.4f, 0.8f).Pillar(-1.6f, -51.4f, 0.7f).Pillar(18.4f, -73.6f, 0.7f).Pillar(-6.4f, -101.6f, 0.7f).Pillar(-18f, -78f, 0.8f, -3f).Pillar(-25.4f, -83.4f, 0.6f, -3f);
 
             var rng = new System.Random(12);
             System.Func<float, float, float> r = (a, b) => a + (float)rng.NextDouble() * (b - a);

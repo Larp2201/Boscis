@@ -39,11 +39,11 @@ namespace Boscis
             c.Tunnel(2.2f, 3.4f, V(11f, Low, 0), V(20f, Low, 1.6f), V(26f, Low, 3f));
             c.Tunnel(2.1f, 3.5f, V(1f, Bottom, -10f), V(3f, Bottom, -22f), V(4f, Bottom, -30f));
             c.Tunnel(2.0f, 3.3f, V(-3f, Bottom, 10f), V(-6f, -8.2f, 21f), V(-9f, -10f, 29f));
-            c.Tunnel(1.8f, 3f, V(-34f, High, 1f), V(-37f, 2f, 13f), V(-31f, -4f, 23f), V(-20f, -9f, 31f), V(-13f, -10f, 33.4f));
-            c.Tunnel(1.8f, 3f, V(31f, Low, -4f), V(30f, -2f, -17f), V(21f, -5f, -27f), V(10f, Bottom, -31.6f));
-            c.Tunnel(1.8f, 3f, V(29f, Low, 12f), V(24f, -4f, 25f), V(9f, -9f, 34f), V(-4f, -10f, 35f));
-            c.Tunnel(1.3f, 2f, V(-30f, High, -9.4f), V(-24f, 1f, -23f), V(-12f, -4f, -31f), V(-2f, Bottom, -33.6f));
-            c.Pillar(24.6f, 7f, 0.8f).Pillar(-37f, -1.4f, 0.7f).Pillar(-1.6f, -36f, 0.8f).Pillar(-12.4f, 36.4f, 0.8f);
+            c.Tunnel(2.1f, 3.3f, V(-34f, High, 1f), V(-37f, 2f, 13f), V(-31f, -4f, 23f), V(-20f, -9f, 31f), V(-13f, -10f, 33.4f));
+            c.Tunnel(2f, 3.2f, V(31f, Low, -4f), V(30f, -2f, -17f), V(21f, -5f, -27f), V(10f, Bottom, -31.6f));
+            c.Tunnel(2f, 3.2f, V(29f, Low, 12f), V(24f, -4f, 25f), V(9f, -9f, 34f), V(-4f, -10f, 35f));
+            c.Tunnel(1.6f, 2.4f, V(-30f, High, -8.4f), V(-24f, 1f, -23f), V(-12f, -4f, -31f), V(-2f, Bottom, -33.6f));
+            c.Pillar(24.6f, 7f, 0.8f).Pillar(-37f, -1.4f, 0.7f, High).Pillar(-1.6f, -36f, 0.8f, Bottom).Pillar(-12.4f, 36.4f, 0.8f, -10f);
             var rng = new System.Random(31);
             System.Func<float, float, float> r = (a, b) => a + (float)rng.NextDouble() * (b - a);
             foreach (var room in new[] { new Vector4(31f, 0, 4f, 9f), new Vector4(4f, -6f, -34f, 9f), new Vector4(-10f, -10f, 34f, 7.6f), new Vector4(-32f, 5f, -4f, 8f), new Vector4(0, 3f, 0, 9f) })
@@ -162,7 +162,11 @@ namespace Boscis
             var ne = Quaternion.Euler(0, 45f, 0);
             Ramp(ne * V(-7.4f, 0, Mid - 0.6f) + Vector3.up * Bottom, ne * V(4.4f, 0, Mid - 0.6f) + Vector3.up * Low, 3f, "Plank");
             var se = Quaternion.Euler(0, 135f, 0);
-            Ramp(se * V(-5.4f, 0, Mid + 0.7f) + Vector3.up * Low, se * V(4.6f, 0, Mid + 0.7f) + Vector3.up * High, 2.2f, "Plank");
+            Ramp(se * V(-6f, 0, Mid + 0.4f) + Vector3.up * Low, se * V(3.4f, 0, Mid + 0.4f) + Vector3.up * High, 2.3f, "Plank");
+            BoxAt("Ring", se * V(5f, 0, Mid) + Vector3.up * (High - 0.112f), V(3.4f, 0.2f, 3.2f), 135f, "Plank");
+            // Planks from the rings into the tunnels, over the crack along the rock.
+            Ramp(V(13.4f, Low + 0.012f, 0.42f), V(18.2f, Low + 0.03f, 1.28f), 3.2f, "Plank", 0.12f);
+            Ramp(V(-13f, High + 0.012f, -0.44f), V(-18f, High + 0.03f, -1.55f), 3f, "Plank", 0.12f);
             ClimbPaths.Add(new[] { V(-3.6f, Bottom, -3f), V(-2.4f, -3f, -2.4f), V(-2.4f, Low, -2.4f), V(-2.4f, 2.6f, -2.4f), V(-1.4f, High + 0.02f, -1.4f) });
         }
 
@@ -180,6 +184,8 @@ namespace Boscis
             for (float y = Bottom + 1.6f; y < 9.5f; y += 2.6f)
                 for (int i = 0; i < 4; i++)
                 {
+                    // None across the way onto the bridges.
+                    if (i == 1 && y > Low && y < Low + 2.4f || i == 3 && y > High && y < High + 2.4f) continue;
                     var b = BoxAt("Brace", Quaternion.Euler(0, i * 90f, 0) * V(0, 0, 2.2f) + Vector3.up * y, V(5f, 0.14f, 0.12f), i * 90f, "Wood", false);
                     b.transform.localRotation = Quaternion.Euler(0, i * 90f, 0) * Quaternion.Euler(0, 0, 24f);
                 }

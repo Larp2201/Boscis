@@ -1,0 +1,25 @@
+# Boscis v0.4: what Larp asked for after playing v0.2.41 on a Quest 2
+
+Word for word:
+
+> No its not laggy as in fps, but there is bugs check for bugs, like at the cave theres a little gap where you fall through the map and when you
+> spawn in your hands are in the ground, on russian roulette make it so theres an actual gun that you have to shoot yourself with, and if its a
+> blank you can shoot yourself again, or on every round you get you can choose to shoot someone else, also fix the hitboxes of models, theres like
+> an invisible block outsude so you can ever really touch the model, and how many times have i told you to fix gore? on the monster make it so
+> they dont just explode into blood, you have to rip them apart, and use real proper models no blocks then fix the cave monster he cant move just
+> make him have no unique thing when your not playing as him and make him chase you and still something felt missing while playing it, idk if it was
+> because everything was blocky or something, go off my original idea and add something idk what it is but make the game feel less lifeless yk?
+> and remove random unnecessary text like "Look behind you" on mirrors
+
+Said before that and still true: VR (Quest 2) comes first; the PC and phone versions may stay buggy, they go away later.
+
+## The list
+
+1. The cave: a gap where you fall through the map. Look for more of those on every map.
+2. When you spawn, your hands are in the ground.
+3. Russian Roulette: a real gun you pick up and shoot yourself with. Blank: go again, or shoot somebody else instead. Your choice, every turn.
+4. Hitboxes: an invisible block around models keeps your hands off them. They have to fit the model.
+5. Gore: monsters must not burst into a cloud of blood. You rip them apart, limb by limb, and the pieces are real models, no blocks.
+6. The cave monster (Gnash) can't move. No trick of his own when a bot plays him; he just hunts you.
+7. The game feels lifeless and blocky. Go off the original idea and make it feel alive.
+8. No needless text, like "Look behind you" on mirrors.

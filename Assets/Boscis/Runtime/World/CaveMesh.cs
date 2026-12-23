@@ -9,11 +9,12 @@ namespace Boscis
     /// </summary>
     public sealed class CaveMesh
     {
-        struct Hole { public bool Room; public Vector3 A, B, R; }
+        struct Hole { public bool Room; public Vector3 A, B, R; public Vector3[] Way; }
         struct Lantern { public Vector3 At; public Color Color; public float Range; }
 
         readonly List<Hole> _holes = new List<Hole>();
         readonly List<Vector3> _pillars = new List<Vector3>(), _spikes = new List<Vector3>();
+        readonly List<float> _waists = new List<float>();
         readonly List<Lantern> _lights = new List<Lantern>();
         public Color Dark = new Color(0.055f, 0.05f, 0.062f);
         /// <summary>Straight, solid walls here don't get bumps (the way in has to meet the hill).</summary>
@@ -29,12 +30,12 @@ namespace Boscis
         /// <summary>A tunnel along these floor points.</summary>
         public CaveMesh Tunnel(float half, float high, params Vector3[] floor)
         {
-            for (int i = 0; i + 1 < floor.Length; i++) _holes.Add(new Hole { A = floor[i], B = floor[i + 1], R = new Vector3(half, high * 0.62f, high * 0.38f) });
+            _holes.Add(new Hole { Way = floor, R = new Vector3(half, high * 0.62f, high * 0.38f) });
             return this;
         }
 
-        /// <summary>A stone column from floor to roof: x, z and how thick its waist is (y).</summary>
-        public CaveMesh Pillar(float x, float z, float thick) { _pillars.Add(new Vector3(x, thick, z)); return this; }
+        /// <summary>A stone column from floor to roof, thinnest a bit above your head: x, z, how thick it is there, and how high the floor is.</summary>
+        public CaveMesh Pillar(float x, float z, float thick, float floor = 0f) { _pillars.Add(new Vector3(x, thick, z)); _waists.Add(floor + 2.6f); return this; }
 
         /// <summary>A pointy rock that hangs from the roof (length above zero) or stands on the floor (below zero): x, length, z, seen from height y.</summary>
         public CaveMesh Spike(float x, float z, float length, float eye = 1f) { _spikes.Add(new Vector3(x, length, z)); _eyes.Add(eye); return this; }
@@ -64,11 +65,7 @@ namespace Boscis
                 }
                 else
                 {
-                    float dx = h.B.x - h.A.x, dz = h.B.z - h.A.z;
-                    float t = Mathf.Clamp01(((p.x - h.A.x) * dx + (p.z - h.A.z) * dz) / Mathf.Max(1e-4f, dx * dx + dz * dz));
-                    floor = Mathf.Lerp(h.A.y, h.B.y, t);
-                    float ex = (p.x - h.A.x - dx * t), ez = (p.z - h.A.z - dz * t);
-                    float across = Mathf.Sqrt(ex * ex + ez * ez) / h.R.x, up = (p.y - floor - h.R.z) / h.R.y;
+                    float across = Beside(h.Way, p, out floor) / h.R.x, up = (p.y - floor - h.R.z) / h.R.y;
                     body = (Mathf.Sqrt(across * across + up * up) - 1f) * Mathf.Min(h.R.x, h.R.y);
                 }
                 float cut = floor - p.y;
@@ -80,7 +77,8 @@ namespace Boscis
                 if (body < 1.9f && body > -1.9f)
                 {
                     if (float.IsNaN(bumps)) bumps = bump();
-                    body += bumps;
+                    // Rough, but never so rough that it closes a tunnel: whoever lives here has to get through.
+                    body += h.Room ? bumps : Mathf.Min(bumps, 0.3f * Mathf.Min(h.R.x, h.R.y));
                 }
                 body = Mathf.Max(body, cut);
                 if (body > d + 0.35f) continue;
@@ -88,9 +86,10 @@ namespace Boscis
                 float k = Mathf.Clamp01(0.5f + 0.5f * (d - body) / 0.35f);
                 d = Mathf.Lerp(d, body, k) - 0.35f * k * (1f - k) * (p.y - floor > 0.5f ? 1f : 0f);
             }
-            foreach (var c in _pillars)
+            for (int i = 0; i < _pillars.Count; i++)
             {
-                float ex = p.x - c.x, ez = p.z - c.z, wide = c.y * (1f + 0.045f * (p.y - 2.6f) * (p.y - 2.6f));
+                Vector3 c = _pillars[i];
+                float ex = p.x - c.x, ez = p.z - c.z, wide = c.y * (1f + 0.045f * (p.y - _waists[i]) * (p.y - _waists[i]));
                 float far = wide - Mathf.Sqrt(ex * ex + ez * ez);
                 if (far < d - 1f) continue;
                 if (float.IsNaN(bumps)) bumps = bump();
@@ -99,16 +98,31 @@ namespace Boscis
             return d;
         }
 
+        /// <summary>How far to the side of a tunnel's middle line this is, and how high its floor is there. The whole line at once: a slope goes on smoothly round a bend.</summary>
+        static float Beside(Vector3[] way, Vector3 p, out float floor)
+        {
+            float best = float.MaxValue;
+            floor = 0f;
+            for (int i = 0; i + 1 < way.Length; i++)
+            {
+                float dx = way[i + 1].x - way[i].x, dz = way[i + 1].z - way[i].z;
+                float t = Mathf.Clamp01(((p.x - way[i].x) * dx + (p.z - way[i].z) * dz) / Mathf.Max(1e-4f, dx * dx + dz * dz));
+                float ex = p.x - way[i].x - dx * t, ez = p.z - way[i].z - dz * t, e = ex * ex + ez * ez;
+                if (e >= best) continue;
+                best = e;
+                floor = Mathf.Lerp(way[i].y, way[i + 1].y, t);
+            }
+            return Mathf.Sqrt(best);
+        }
+
         bool OnFloor(Vector3 p)
         {
             foreach (var h in _holes)
             {
-                float t = 0f, reach = 1f + 0.5f / h.R.x;
-                Vector3 to = h.Room ? Vector3.zero : new Vector3(h.B.x - h.A.x, 0, h.B.z - h.A.z);
-                if (!h.Room) t = Mathf.Clamp01(((p.x - h.A.x) * to.x + (p.z - h.A.z) * to.z) / Mathf.Max(1e-4f, to.sqrMagnitude));
-                float dx = (p.x - h.A.x - to.x * t) / h.R.x, dz = (p.z - h.A.z - to.z * t) / (h.Room ? h.R.z : h.R.x);
-                float up = p.y - (h.Room ? h.A.y : Mathf.Lerp(h.A.y, h.B.y, t));
-                if (dx * dx + dz * dz < reach * reach && Mathf.Abs(up) < 0.4f) return true;
+                float reach = 1f + 0.5f / h.R.x, floor = h.A.y, far;
+                if (h.Room) { float dx = (p.x - h.A.x) / h.R.x, dz = (p.z - h.A.z) / h.R.z; far = Mathf.Sqrt(dx * dx + dz * dz); }
+                else far = Beside(h.Way, p, out floor) / h.R.x;
+                if (far < reach && Mathf.Abs(p.y - floor) < 0.4f) return true;
             }
             return false;
         }
