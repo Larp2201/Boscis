@@ -125,7 +125,7 @@ namespace Boscis.Core
         /// <summary>Things per packet, so an unreliable packet never needs splitting.</summary>
         public const int ThingsPerPacket = 34;
         /// <summary>Goes up whenever the messages change, so old and new versions don't mix.</summary>
-        public const byte Version = 6;
+        public const byte Version = 7;
 
         delegate void Writer(BinaryWriter w);
         static byte[] Pack(byte type, Writer f)

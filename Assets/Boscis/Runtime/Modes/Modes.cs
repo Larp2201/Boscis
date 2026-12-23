@@ -22,7 +22,7 @@ namespace Boscis
             foreach (var a in People) a.Hud($"Something is waking up...\n{info.Name}: {info.Tip}", 5f);
         }
 
-        void Caught(MonsterBot m, Actor a) { if (!Playing) return; Scare(a, m.Kind); Kill(null, a); }
+        void Caught(MonsterBot m, Actor a) { if (!Playing) return; Scare(a, m.Kind); Maul(m, a); }
 
         protected override void OnStart()
         {
@@ -81,10 +81,11 @@ namespace Boscis
             _hunter.Freeze(true);
             Become(_kind);
             if (_kind == MonsterKind.BunBun) _bun = new BunBunTimer(Rng, 40f, 60f);
-            Info.Goal = $"Catch every monkey before time runs out";
+            Info.Goal = "Grab them and tear them apart before time runs out";
             foreach (var a in People) if (a != _hunter) a.Give(WeaponId.None, true);
             string tip = $"\n{Core.Monsters.Get(_kind).Perk}: {Core.Monsters.Get(_kind).PerkTip}";
-            foreach (var a in People) a.Hud(a == _hunter ? $"You are THE MONSTER: {Core.Monsters.Get(_kind).Name}!{tip}" : $"{_hunter.Name} is a monster. RUN AND HIDE!", 5.5f);
+            string how = _kind == MonsterKind.BunBun ? "" : "\nGrab them with one hand, tear with the other";
+            foreach (var a in People) a.Hud(a == _hunter ? $"You are THE MONSTER: {Core.Monsters.Get(_kind).Name}!{tip}{how}" : $"{_hunter.Name} is a monster. RUN AND HIDE!", 5.5f);
         }
 
         void Become(MonsterKind k)
@@ -122,19 +123,15 @@ namespace Boscis
                 _unseen = seen ? 0f : _unseen + dt;
                 float pace = PaceOf(MonsterKind.Statue) * 0.62f * StatueRules.Speed(_unseen);
                 if (Mathf.Abs(pace - _pace) > 0.08f) { _pace = pace; _hunter.Speed(pace); }
-                if (seen) return;
             }
-            if (Time.time < _hunter.StunAt - 2.5f) return; // twitching: can't grab anybody
-            float reach = Core.Monsters.Get(_kind).Reach;
-            if (reach <= 0f) return;
-            foreach (var a in Actors.ToList())
-            {
-                if (a == _hunter || !a.Alive || a.Unseen || !Touches(_hunter, a, Mathf.Clamp(reach * 0.42f, 0.4f, 0.8f))) continue;
-                _caught++;
-                Scare(a, _kind);
-                Kill(_hunter, a);
-                _hunter.Quest(QuestKind.CatchMonkeys);
-            }
+            // Catching somebody: take them in your hand, and tear (ModeController.Seize and Rip).
+        }
+
+        /// <summary>The Statue can't close its hand while somebody's looking.</summary>
+        public override void Seize(Actor by, Actor target, bool left, Vector3 at)
+        {
+            if (_kind == MonsterKind.Statue && _held && target != null && !target.IsBot) { by.Hud("Somebody's looking at you", 1f); return; }
+            base.Seize(by, target, left, at);
         }
 
         protected override void Hatch(Actor who)
@@ -160,6 +157,7 @@ namespace Boscis
 
         protected override void OnKill(Actor by, Actor target)
         {
+            if (by == _hunter) { _caught++; _hunter.Quest(QuestKind.CatchMonkeys); }
             if (!target.IsBot) target.Hud("Caught!\nFloat around and watch.", 3f);
             if (!Actors.Any(a => a != _hunter && a.Alive)) Finish($"{_hunter.Name} CAUGHT EVERYONE!", a => a == _hunter, 60);
         }

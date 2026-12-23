@@ -25,3 +25,17 @@ Said before that and still true: VR (Quest 2) comes first; the PC and phone vers
 8. No needless text, like "Look behind you" on mirrors.
 9. (added later) "Also make the computer more like a computer make it like an old 2000s white box with a normal keyboard"
 10. (added later) "and fix the menues they're so dull, make it have like holographic effects"
+
+## Put right by Larp (same day)
+> i meant you could rip people apart as the monster not rip the monster apart
+
+So item 5 is: when YOU are the monster, catching somebody doesn't make them burst. You grab them and tear them apart with your hands. Monsters themselves don't come apart.
+> but in sandbox let you rip apart the monsters
+
+Sandbox: monsters come apart. Every other mode: they don't.
+
+## Added later that day
+> Also fix the sniper scope, and make it so when you shoot people a hole goes through them
+
+11. The sniper's scope works (you look into it and see the target, bigger, with the crosshair where the bullet goes).
+12. A shot leaves a hole that goes right through the body: in at the front, out at the back, you can see through it.

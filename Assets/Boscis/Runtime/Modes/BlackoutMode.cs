@@ -24,7 +24,7 @@ namespace Boscis
         protected override void Setup()
         {
             var kind = Core.Monsters.ForBlackout(Rng);
-            var first = SpawnMonster(kind, Map.MonsterSpawns[Rng.Next(Map.MonsterSpawns.Count)], (m, a) => { if (!Playing) return; Scare(a, m.Kind); Kill(null, a); }, knowsAll: false);
+            var first = SpawnMonster(kind, Map.MonsterSpawns[Rng.Next(Map.MonsterSpawns.Count)], (m, a) => { if (!Playing) return; Scare(a, m.Kind); Maul(m, a); }, knowsAll: false);
             first.Frozen = true;
             first.Undying = true;
             first.SeesTorches = true;

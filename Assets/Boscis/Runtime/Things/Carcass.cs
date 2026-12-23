@@ -153,6 +153,8 @@ namespace Boscis
             Show(t.Avatar, 0, t.Missing, true);
             t.Avatar.PoseLimp(av.Body.position, turn, av.LeftHand.position, av.RightHand.position);
             t.Anim = NetThing.Mood.Limp;
+            // The holes it was shot with are still in it.
+            if (av.ShotThrough > 0) foreach (var h in av.Shot.Told) Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 11, B = t.Id, F = (int)h.Key, S = h.Value });
             go.AddComponent<Carcass>().Monkey(t, push);
         }
 
@@ -179,7 +181,7 @@ namespace Boscis
         public void Shot(int damage, int limb, Vector3 at, Vector3 way)
         {
             _body.AddForceAtPosition(way.normalized * Mathf.Min(12f, damage * 0.25f) * Mathf.Sqrt(_body.mass), at, ForceMode.Impulse);
-            if (_t.Kind != NetThing.Monster || limb < 0 || limb >= _shot.Length || !_t.Look.Has((Limb)limb)) return;
+            if (_t.Kind != NetThing.Monster || !Game.Instance.Mode.Breakable || limb < 0 || limb >= _shot.Length || !_t.Look.Has((Limb)limb)) return;
             _shot[limb] += damage;
             if (_shot[limb] < 0.16f * Monsters.Get(_t.Beast).Hp) return;
             Game.Instance.Mode.Sever(_t, (Limb)limb, null, way.normalized * 3f + Vector3.up);
@@ -188,6 +190,7 @@ namespace Boscis
         /// <summary>An explosion right next to it: that's a limb or three.</summary>
         public static void Blast(NetThing t, Vector3 at, float strength)
         {
+            if (!Game.Instance.Mode.Breakable) return;
             var left = new List<Limb>();
             foreach (var l in Limbs.Has(t.Beast)) if (t.Look.Has(l)) left.Add(l);
             for (int n = Mathf.CeilToInt(strength * 3f); n > 0 && left.Count > 0; n--)

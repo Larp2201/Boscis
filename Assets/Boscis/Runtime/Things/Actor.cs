@@ -23,6 +23,9 @@ namespace Boscis
         public float PerkAt, StunAt, Pain;
         public WeaponId Weapon;
         public Actor LastHitBy;
+        /// <summary>The monster that has this player in its fist, and since when. (Bots are things: NetThing.HeldBy.)</summary>
+        public Actor Seizer;
+        public float SeizedAt;
         /// <summary>The PvP ability and the monster they picked in the hub.</summary>
         public virtual Ability Skill { get; set; }
         public virtual MonsterKind Monster { get; set; }
@@ -78,6 +81,8 @@ namespace Boscis
         /// <summary>Faster (or slower) for a while.</summary>
         public void Boost(float scale, float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 4, F = scale, P = new System.Numerics.Vector3(seconds, 0, 0) });
         public void Stun(float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 5, F = seconds });
+        /// <summary>You're in this one's fist now (null: free again, and off you fly).</summary>
+        public void Seize(Actor by, bool left, Vector3 push) => Command(new NetAct { Kind = ActKind.Buzz, A = 7, B = by != null ? by.Id : -1, F = left ? 1f : 0f, P = Num.N(push) });
         /// <summary>Your ore bag's empty: something took it.</summary>
         public void LoseOre() => Command(new NetAct { Kind = ActKind.Buzz, A = 6 });
         /// <summary>Ouch: a flash of red and a buzz in the hands.</summary>
@@ -91,7 +96,7 @@ namespace Boscis
         /// <summary>Back to an ordinary monkey for the next mode.</summary>
         public void Reset()
         {
-            Team = 0; Flags &= ActorFlags.Bot | ActorFlags.Dead; Score = 0; Look = 0; Timer = PerkAt = StunAt = Pain = 0; MaxHp = Hp = 100; LastHitBy = null;
+            Team = 0; Flags &= ActorFlags.Bot | ActorFlags.Dead; Score = 0; Look = 0; Timer = PerkAt = StunAt = Pain = 0; MaxHp = Hp = 100; LastHitBy = null; Seizer = null;
             if (!Alive) Revive();
             Give(WeaponId.None);
             Freeze(false);

@@ -181,6 +181,7 @@ namespace Boscis
             { "ButtonOff", new Entry("#5E636B", smooth: 0.4f) },
             { "ButtonRed", new Entry("#D8443B", smooth: 0.4f) },
             { "Highlight", new Entry("#FFD34D", Kind.Unlit) },
+            { "Lens", new Entry("#0A1830", smooth: 1f) },
             { "Screen", new Entry("#0E1A22", Kind.Unlit) },
 
             // Gore

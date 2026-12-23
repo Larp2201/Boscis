@@ -490,6 +490,15 @@ namespace Boscis
             _r = Vector3.Lerp(_r, Num.U(State.Right), k);
             _lRot = Quaternion.Slerp(_lRot, Num.U(State.LeftRot), k);
             _rRot = Quaternion.Slerp(_rRot, Num.U(State.RightRot), k);
+            // In your fist: right where your hand is, not where it was when their machine last heard from yours.
+            var me = Game.Instance.Player;
+            var fist = me.LeftGrab.Grips(Id) ? me.LeftHandVisual : me.RightGrab.Grips(Id) ? me.RightHandVisual : null;
+            if (fist != null)
+            {
+                Vector3 shift = fist.position + Grabber.ChestToEyes - _head;
+                Avatar.Pose(_head + shift, _headRot, _l + shift, _lRot, _r + shift, _rRot, Fingers3(true), Fingers3(false));
+                return;
+            }
             var f = (PlayerFlags)State.Flags;
             var doing = (Doing)State.Doing;
             Avatar.Effects.Show(doing);

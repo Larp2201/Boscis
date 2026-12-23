@@ -304,6 +304,7 @@ namespace Boscis
                 case ActKind.Grab:
                 {
                     var t = NetThing.Get(a.A);
+                    if (t == null ? a.A < 1000 : t.Kind == NetThing.Runner && !t.Limp) { Mode.Seize(who, FindActor(a.A), a.B == 1, Num.U(a.P)); return; }
                     if (t == null || !t.CanGrab || !who.Alive || (who.Body - t.transform.position).sqrMagnitude > 36f) return;
                     t.PickUp(who.Id, a.B == 1, Num.U(a.P), a.B == 1 ? who.LeftRot : who.RightRot);
                     return;
@@ -311,6 +312,7 @@ namespace Boscis
                 case ActKind.Release:
                 {
                     var t = NetThing.Get(a.A);
+                    if (t == null && a.A < 1000) { Mode.Free(who, FindActor(a.A), Num.U(a.P)); return; }
                     if (t == null || t.HeldBy != who.Id) return;
                     Vector3 q = Num.U(a.Q);
                     if ((q - t.transform.position).sqrMagnitude < 25f) { t.transform.position = q; if (t.Body != null) t.Body.position = q; }
@@ -340,7 +342,7 @@ namespace Boscis
                 {
                     var w = Weapons.Get((WeaponId)(int)a.F);
                     if (w == null || !who.Alive) return;
-                    Mode.Hit(who, a.A, Mathf.Clamp(a.B, 0, w.Damage * w.Pellets), Num.U(a.P), w.Id, (int)a.Q.X - 1);
+                    Mode.Hit(who, a.A, Mathf.Clamp(a.B, 0, w.Damage * w.Pellets), Num.U(a.P), w.Id, (int)a.Q.X - 1, a.S);
                     return;
                 }
                 case ActKind.Punch: if (who.Alive) Mode.Punch(who, a.A, Mathf.Clamp(a.F, 0f, 9f), (int)a.Q.X - 1); return;
@@ -376,6 +378,7 @@ namespace Boscis
                     else if (a.A == 4) Player.Boost(a.F, a.P.X);
                     else if (a.A == 5) Player.Stun(a.F);
                     else if (a.A == 6) OreSack.Lose();
+                    else if (a.A == 7) Player.Seized(a.B, a.F > 0f, Num.U(a.P));
                     else { Player.Buzz(0.8f, 0.12f); Player.Avatar.Flash(); if (View != null) View.Hurt(); }
                     break;
                 case ActKind.Reward:
@@ -546,6 +549,13 @@ namespace Boscis
             var h = t.GetComponentsInChildren<Hitbox>().Where(x => x.Limb == (int)l).Select(x => x.GetComponent<Collider>()).FirstOrDefault(c => c != null && c.enabled);
             if (h != null) _found = h.bounds.center;
         }
+        /// <summary>Where's that part ("LeftArm", or "Chest") of the nearest bot? Shows up in the report as "found".</summary>
+        public void DevPart(string part)
+        {
+            var b = DevNearest;
+            BodyPart p;
+            _found = b == null ? (Vector3?)null : Enum.TryParse(part, out p) ? b.Actor.Avatar.PartPosition(p) : b.Actor.Avatar.Body.TransformPoint(new Vector3(0, -0.28f, 0.08f));
+        }
         public void DevCoins(string n) => Save.Profile.AddBananas((int)Floats(n)[0]);
         static string F(float x) => x.ToString("0.000", CultureInfo.InvariantCulture);
         static string F(Curl c) => string.Format(CultureInfo.InvariantCulture, "[{0:0.00},{1:0.00},{2:0.00}]", c.Index, c.Middle, c.Thumb);
@@ -595,7 +605,7 @@ namespace Boscis
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)
                 + ",\"leftFingers\":" + v(p.LeftHandVisual.forward) + ",\"rightFingers\":" + v(p.RightHandVisual.forward) + ",\"leftBack\":" + v(p.LeftHandVisual.up) + ",\"rightBack\":" + v(p.RightHandVisual.up)
-                + ",\"aim\":" + v(p.AimRay.direction) + ",\"xp\":" + Save.Data.Xp + ",\"level\":" + Save.Profile.Level + ",\"bananas\":" + Save.Data.Bananas + ",\"holding\":" + (p.RightGrab.Holding ? "true" : "false") + ",\"chunks\":[" + string.Join(",", FindObjectsByType<OreChunk>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"arms\":" + ((p.Avatar.Has(BodyPart.LeftArm) ? 1 : 0) + (p.Avatar.Has(BodyPart.RightArm) ? 1 : 0)) + ",\"gone\":\"" + string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !p.Avatar.Has(x)).Select(x => x.ToString()).ToArray()) + "\",\"fingers\":[" + F(p.LeftCurl) + "," + F(p.RightCurl) + "],\"slots\":\"" + string.Join("|", Enumerable.Range(0, p.Tools.Slots.Count).Select(i => (i == p.Tools.Slots.Out ? "*" : "") + Pockets.Label(p.Tools.Slots[i])).ToArray()) + "\",\"driving\":" + (p.Driving ? "true" : "false") + ",\"wheel\":" + F(p.Wheel) + ",\"wheelAt\":" + (p.Car != null ? v(p.Car.WheelCentre) : "null") + ",\"carYaw\":" + (p.Car != null ? F(p.Car.Yaw) : "0") + ",\"steer\":" + (p.Car != null ? F(p.Car.Steer) : "0") + ",\"cars\":[" + string.Join(",", FindObjectsByType<Car>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"look\":" + (p.AsMonster.HasValue ? (int)p.AsMonster.Value : -1) + ",\"bag\":\"" + (OreSack.Mine != null ? OreSack.Mine.Bag.Count + "/" + OreSack.Mine.Bag.Size + "/" + OreSack.Mine.Bag.Worth : "") + "\",\"bot\":\"" + (DevNearest == null ? "" : string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !DevNearest.Actor.Avatar.Has(x)).Select(x => x.ToString()).ToArray())) + "\",\"botAt\":" + (DevNearest == null ? "null" : v(DevNearest.transform.position)) + ",\"tool\":\"" + p.Tools.Current + "\",\"gun\":\"" + p.Tools.Gun + "\",\"status\":\"" + Net.Status.Replace("\n", " ").Replace("\"", "'") + "\",\"parts\":" + NetThing.All.Values.Count(t => t != null && t.Kind == NetThing.Part) + ",\"corpses\":" + NetThing.All.Values.Count(t => t != null && t.Kind == NetThing.Corpse) + ",\"revolver\":" + (RouletteTable.Now != null ? v(RouletteTable.Now.GunAt) : "null") + ",\"myTurn\":" + (RouletteTable.Now != null && RouletteTable.Now.Mine ? "true" : "false") + ",\"items\":[" + string.Join(",", FindObjectsByType<StoryItem>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"exit\":" + (Map != null ? v(Map.Exit.position) : "null") + ",\"pieces\":" + Stills.Meshes + ",\"triangles\":" + Stills.Triangles + ",\"pace\":" + Pace.Level + ",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
+                + ",\"aim\":" + v(p.AimRay.direction) + ",\"xp\":" + Save.Data.Xp + ",\"level\":" + Save.Profile.Level + ",\"bananas\":" + Save.Data.Bananas + ",\"holding\":" + (p.RightGrab.Holding ? "true" : "false") + ",\"chunks\":[" + string.Join(",", FindObjectsByType<OreChunk>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"arms\":" + ((p.Avatar.Has(BodyPart.LeftArm) ? 1 : 0) + (p.Avatar.Has(BodyPart.RightArm) ? 1 : 0)) + ",\"gone\":\"" + string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !p.Avatar.Has(x)).Select(x => x.ToString()).ToArray()) + "\",\"fingers\":[" + F(p.LeftCurl) + "," + F(p.RightCurl) + "],\"slots\":\"" + string.Join("|", Enumerable.Range(0, p.Tools.Slots.Count).Select(i => (i == p.Tools.Slots.Out ? "*" : "") + Pockets.Label(p.Tools.Slots[i])).ToArray()) + "\",\"driving\":" + (p.Driving ? "true" : "false") + ",\"wheel\":" + F(p.Wheel) + ",\"wheelAt\":" + (p.Car != null ? v(p.Car.WheelCentre) : "null") + ",\"carYaw\":" + (p.Car != null ? F(p.Car.Yaw) : "0") + ",\"steer\":" + (p.Car != null ? F(p.Car.Steer) : "0") + ",\"cars\":[" + string.Join(",", FindObjectsByType<Car>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"look\":" + (p.AsMonster.HasValue ? (int)p.AsMonster.Value : -1) + ",\"bag\":\"" + (OreSack.Mine != null ? OreSack.Mine.Bag.Count + "/" + OreSack.Mine.Bag.Size + "/" + OreSack.Mine.Bag.Worth : "") + "\",\"bot\":\"" + (DevNearest == null ? "" : string.Join(" ", Enum.GetValues(typeof(BodyPart)).Cast<BodyPart>().Where(x => !DevNearest.Actor.Avatar.Has(x)).Select(x => x.ToString()).ToArray())) + "\",\"botAt\":" + (DevNearest == null ? "null" : v(DevNearest.transform.position)) + ",\"botAlive\":" + (DevNearest != null && DevNearest.Actor.Alive ? "true" : "false") + ",\"botHeld\":" + (DevNearest != null ? DevNearest.Thing.HeldBy : -1) + ",\"holes\":" + (DevNearest != null ? DevNearest.Actor.Avatar.ShotThrough : 0) + ",\"scope\":" + (Scope.On ? "true" : "false") + ",\"tool\":\"" + p.Tools.Current + "\",\"gun\":\"" + p.Tools.Gun + "\",\"status\":\"" + Net.Status.Replace("\n", " ").Replace("\"", "'") + "\",\"parts\":" + NetThing.All.Values.Count(t => t != null && t.Kind == NetThing.Part) + ",\"corpses\":" + NetThing.All.Values.Count(t => t != null && t.Kind == NetThing.Corpse) + ",\"revolver\":" + (RouletteTable.Now != null ? v(RouletteTable.Now.GunAt) : "null") + ",\"myTurn\":" + (RouletteTable.Now != null && RouletteTable.Now.Mine ? "true" : "false") + ",\"items\":[" + string.Join(",", FindObjectsByType<StoryItem>(FindObjectsSortMode.None).Select(c => v(c.transform.position)).ToArray()) + "],\"exit\":" + (Map != null ? v(Map.Exit.position) : "null") + ",\"pieces\":" + Stills.Meshes + ",\"triangles\":" + Stills.Triangles + ",\"pace\":" + Pace.Level + ",\"fps\":" + (1f / Mathf.Max(0.001f, Time.smoothDeltaTime)).ToString("0", CultureInfo.InvariantCulture) + "}");
         }
 
         void OnApplicationPause(bool paused) { if (paused) Save.Flush(); }

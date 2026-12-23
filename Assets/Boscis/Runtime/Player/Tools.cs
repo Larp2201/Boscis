@@ -53,6 +53,8 @@ namespace Boscis
 
         PlayerRig _rig;
         GameObject _model;
+        Scope _scope;
+        float _nextHole;
         Transform _spin;
         SpawnGun _spawner;
         Pockets _pockets;
@@ -282,6 +284,7 @@ namespace Boscis
             _model.transform.SetParent(_rig.transform, false);
             _spin = Make.Find(m.transform, "Metal_Spin");
             Layers.SetRecursive(_model, Layers.Player);
+            _scope = _shownKind == ToolKind.Weapon && _shownGun == WeaponId.Sniper ? Scope.Create(_rig, _model) : null;
             _spawner.Dress(_shownKind == ToolKind.SpawnGun ? _model : null);
             PlaceTool();
         }
@@ -331,6 +334,7 @@ namespace Boscis
             var q = _shownKind == ToolKind.Pickaxe ? Fist.Stick(hand.rotation, Left)
                 : _rig.InVR ? Quaternion.LookRotation(_rig.AimRay.direction, Fist.Gun(hand.rotation, Left) * Vector3.up) * Quaternion.Euler(-Kick * 9f, 0, 0) : Fist.Gun(hand.rotation, false);
             _model.transform.SetPositionAndRotation(hand.position + hand.rotation * Fist.Palm, q);
+            if (_scope != null) _scope.Aim();
         }
 
         void Update()
@@ -411,6 +415,7 @@ namespace Boscis
             var damage = new Dictionary<int, int>();
             var where = new Dictionary<int, Vector3>();
             var limbs = new Dictionary<int, int>();
+            var holes = new Dictionary<int, string>();
             for (int i = 0; i < w.Pellets; i++)
             {
                 Vector2 c = Random.insideUnitCircle * w.Spread;
@@ -419,7 +424,12 @@ namespace Boscis
                 if (!Trace(ray.origin, dir, w.Range, out hit)) { if (i == 0) end = ray.origin + dir * w.Range; continue; }
                 if (i == 0) end = hit.point;
                 int id = TargetOf(hit.collider);
-                if (id >= 0) { int d; damage.TryGetValue(id, out d); damage[id] = d + w.Damage; where[id] = hit.point; int l = LimbAt(hit.collider); if (l >= 0) limbs[id] = l; }
+                if (id >= 0) { int d; damage.TryGetValue(id, out d); damage[id] = d + w.Damage; where[id] = hit.point; int l = LimbAt(hit.collider); if (l >= 0) limbs[id] = l;
+                    // Right through them. (Four holes from one shotgun shell will do, and a minigun doesn't need one for every bullet.)
+                    string h;
+                    if (!holes.TryGetValue(id, out h)) h = "";
+                    if (i < 4 && (!w.Auto || Time.time > _nextHole)) { holes[id] = h + Holes.Aim(id, ray.origin, dir, w.Id); if (w.Auto) _nextHole = Time.time + 0.18f; }
+                }
                 else if (hit.rigidbody != null && !hit.rigidbody.isKinematic) hit.rigidbody.AddForceAtPosition(dir * w.Damage * 0.12f, hit.point, ForceMode.Impulse);
             }
             Game.Instance.Emit(new NetAct { Kind = ActKind.Shot, A = (int)w.Id, B = Game.Instance.MyId, P = Num.N(muzzle), Q = Num.N(end) });
@@ -427,7 +437,9 @@ namespace Boscis
             foreach (var kv in damage)
             {
                 int l;
-                Game.Instance.Do(new NetAct { Kind = ActKind.Hit, A = kv.Key, B = kv.Value, P = Num.N(where[kv.Key]), Q = Limb(limbs.TryGetValue(kv.Key, out l) ? l : -1), F = (int)w.Id });
+                string through;
+                holes.TryGetValue(kv.Key, out through);
+                Game.Instance.Do(new NetAct { Kind = ActKind.Hit, A = kv.Key, B = kv.Value, P = Num.N(where[kv.Key]), Q = Limb(limbs.TryGetValue(kv.Key, out l) ? l : -1), F = (int)w.Id, S = through });
             }
         }
 

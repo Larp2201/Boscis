@@ -16,6 +16,18 @@ Shader "Boscis/Surface"
         _Gain ("Texture brightness", Float) = 1
         _Tri ("Texture from three sides, times per metre (0 = the mesh has its own uv)", Float) = 0
         _Still ("Lamplight is painted into the mesh (Stills.cs)", Float) = 0
+        [HideInInspector] _HoleA0 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleB0 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleA1 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleB1 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleA2 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleB2 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleA3 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleB3 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleA4 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleB4 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleA5 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _HoleB5 ("", Vector) = (0,0,0,0)
         [HideInInspector] _SrcBlend ("", Float) = 1
         [HideInInspector] _DstBlend ("", Float) = 0
         [HideInInspector] _ZWrite ("", Float) = 1
@@ -39,6 +51,12 @@ Shader "Boscis/Surface"
             half _Gain;
             float _Tri;
             half _Still;
+            float4 _HoleA0, _HoleB0;
+            float4 _HoleA1, _HoleB1;
+            float4 _HoleA2, _HoleB2;
+            float4 _HoleA3, _HoleB3;
+            float4 _HoleA4, _HoleB4;
+            float4 _HoleA5, _HoleB5;
         CBUFFER_END
         // Set for the whole game by Torches.cs: up to four head torches, and one ball of darkness (Umbra).
         float4 _BoscisTorchPos[4];      // where, reach
@@ -88,6 +106,7 @@ Shader "Boscis/Surface"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fog
+            #pragma multi_compile_local_fragment _ _HOLES
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -187,6 +206,35 @@ Shader "Boscis/Surface"
                 return SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.xy).rgb;
             }
 
+            #if defined(_HOLES)
+            // Bullet holes (Avatar/Holes.cs). A: where it went in, how wide. B: from there to where it came out, and a number that makes every hole different.
+            // Both in the mesh's own space; s brings that to metres, however the part is stretched. Below 1 = inside the hole.
+            float Hole(float3 p, float3 s, float4 a, float4 b)
+            {
+                if (a.w <= 0.0) return 9.0;
+                float3 d = (p - a.xyz) * s, w = b.xyz * s;
+                float len = max(length(w), 1e-4);
+                w /= len;
+                float t = dot(d, w), k = saturate(t / len);
+                float3 q = d - w * t;
+                float r = length(q);
+                float3 n = q / max(r, 1e-5);
+                float torn = sin(dot(n, float3(4.1, 3.3, 3.7)) + b.w) * 0.09 + sin(dot(n, float3(9.7, 11.3, 8.9)) + b.w * 2.3) * 0.06;
+                return r / (a.w * lerp(1.0, 1.4, k) * (1.0 + torn * lerp(0.6, 1.5, k)));
+            }
+
+            half Holes(float3 ws)
+            {
+                float4x4 m = GetObjectToWorldMatrix();
+                float3 s = float3(length(m._m00_m10_m20), length(m._m01_m11_m21), length(m._m02_m12_m22)), p = TransformWorldToObject(ws);
+                float near = min(min(min(Hole(p, s, _HoleA0, _HoleB0), Hole(p, s, _HoleA1, _HoleB1)), min(Hole(p, s, _HoleA2, _HoleB2), Hole(p, s, _HoleA3, _HoleB3))),
+                    min(Hole(p, s, _HoleA4, _HoleB4), Hole(p, s, _HoleA5, _HoleB5)));
+                clip(near - 1.0);
+                half rim = saturate((1.8 - near) / 0.8);
+                return rim * rim * (3.0 - 2.0 * rim);
+            }
+            #endif
+
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -204,12 +252,19 @@ Shader "Boscis/Surface"
                 half3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half3 paint = skin * _BaseColor.rgb;
                 half3 albedo = paint * i.color.rgb;
+                #if defined(_HOLES)
+                    half wet = Holes(i.positionWS);
+                    albedo = lerp(albedo, half3(0.13, 0.004, 0.006), wet * 0.94);
+                #endif
                 half3 torch = TorchLight(i.positionWS, n);
                 half gloom = Gloom(i.positionWS);
                 // The mesh knows how light it is, but not about the texture's bumps: lit a little from above.
                 if (_Baked > 0.0) albedo *= saturate(1.0 + dot(n - even, half3(0.25, 0.8, 0.35)) * 0.9);
                 if (_Baked > 0.0) return half4(MixFog((albedo + paint * torch * 0.75) * gloom, i.fogFactor), 1);
                 half gloss = _Smoothness * _Smoothness * 0.7 * min(skin.g, 1.5);
+                #if defined(_HOLES)
+                    gloss = lerp(gloss, 0.5, wet);
+                #endif
 
                 half3 ambient = SampleSH(n);
                 half3 col = albedo * ambient;

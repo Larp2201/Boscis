@@ -21,6 +21,7 @@ namespace Boscis
         protected override bool CanHurt(Actor by, Actor target) => by != target;
 
         protected override bool Mortal => true;
+        public override bool Breakable => true;
 
         protected override void Setup()
         {
@@ -75,13 +76,14 @@ namespace Boscis
 
         void Touched(MonsterBot m, Actor a)
         {
-            if (a.IsBot) { Kill(null, a); return; }
+            if (a.IsBot) { Maul(m, a); return; }
             a.Push((a.Body - m.transform.position).normalized * 7f + Vector3.up * 4f);
             a.Ouch();
         }
 
         protected override void OnKill(Actor by, Actor target)
         {
+            if (by != null && Perks.IsMonster(by)) by.Quest(QuestKind.CatchMonkeys);
             if (!target.IsBot) StartCoroutine(Later(3f, () => { if (!target.Gone) { target.Revive(); target.Teleport(Map.Spawn.position, 0f); } }));
         }
 
@@ -96,7 +98,7 @@ namespace Boscis
 
         static void Wake(Rigidbody b) { b.isKinematic = false; b.WakeUp(); }
 
-        /// <summary>Somebody who turned into a monster: monkeys run from them, and die when touched.</summary>
+        /// <summary>Somebody who turned into a monster: monkeys run from them. Catch one and tear it apart.</summary>
         protected override void Tick(float dt)
         {
             foreach (var m in People.ToList())
@@ -106,9 +108,6 @@ namespace Boscis
                 {
                     if (a == m || !a.Alive || a.Look != 0 || a.Unseen) continue;
                     if (a.IsBot && m.Look != 1 + (int)MonsterKind.BunBun && (a.Body - m.Body).sqrMagnitude < 81f) ((BotActor)a).Bot.Threat = m.Body;
-                    if (!Touches(m, a)) continue;
-                    Kill(m, a);
-                    m.Quest(QuestKind.CatchMonkeys);
                 }
             }
         }
@@ -120,7 +119,7 @@ namespace Boscis
             who.Speed(PaceOf(kind));
             who.Fly(kind == MonsterKind.Swarm);
             G.Emit(new NetAct { Kind = ActKind.Fx, A = 5, P = Num.N(who.Body) });
-            who.Hud($"You're the {Core.Monsters.Get(kind).Name}!\n{Core.Monsters.Get(kind).Perk} (ability button): {Core.Monsters.Get(kind).PerkTip}", 4f);
+            who.Hud($"You're the {Core.Monsters.Get(kind).Name}!\n{Core.Monsters.Get(kind).Perk} (ability button): {Core.Monsters.Get(kind).PerkTip}" + (kind == MonsterKind.BunBun ? "" : "\nGrab somebody with one hand, pull with the other"), 4f);
             Dirty();
         }
 

@@ -94,6 +94,7 @@ namespace Boscis
             for (int i = Actors.Count - 1; i >= 0; i--) if (Actors[i].Gone) Actors.RemoveAt(i);
             Monsters.RemoveAll(m => m == null || m.Dead);
             float dt = Time.deltaTime;
+            Fists();
             if (Info.Phase != RoundPhase.None) Info.Time = Mathf.Max(0f, Info.Time - dt);
             if (Info.Phase == RoundPhase.Countdown)
             {
@@ -186,7 +187,7 @@ namespace Boscis
         protected virtual bool CanHurt(Actor by, Actor target) => Combat && Playing && by != target;
 
         /// <summary>Somebody shot somebody (or a monster).</summary>
-        public void Hit(Actor by, int targetId, int damage, Vector3 at, WeaponId with, int limb = -1)
+        public void Hit(Actor by, int targetId, int damage, Vector3 at, WeaponId with, int limb = -1, string holes = null)
         {
             if (damage <= 0) return;
             var thing = NetThing.Get(targetId);
@@ -200,7 +201,7 @@ namespace Boscis
             }
             if (thing != null && (thing.Kind == NetThing.Monster || thing.Kind == NetThing.Corpse))
             {
-                Bleed(thing, at, -way);
+                if (!Pierce(targetId, with, holes)) Bleed(thing, at, -way);
                 var body = thing.GetComponent<Carcass>();
                 if (body != null) body.Shot(damage, limb, at, way);
                 return;
@@ -224,7 +225,7 @@ namespace Boscis
                 if (by != null && by != target && !by.Is(PlayerFlags.Parry)) Hurt(target, by, damage, Ability.Parry);
                 return;
             }
-            Blood(at, by != null ? at - by.Head : Vector3.up);
+            if (!Pierce(targetId, with, holes)) Blood(at, by != null ? at - by.Head : Vector3.up);
             Ability? style = with == WeaponId.BananaGun ? Ability.BananaGun : by != null && by.Is(PlayerFlags.Strength) ? Ability.SuperStrength : by != null && by.Is(PlayerFlags.Speed) ? Ability.SuperSpeed : (Ability?)null;
             Hurt(by, target, damage, style);
         }
@@ -272,6 +273,14 @@ namespace Boscis
 
         /// <summary>A monster got you: it's the last thing you see.</summary>
         protected void Scare(Actor victim, MonsterKind kind) => G.Emit(new NetAct { Kind = ActKind.Scare, A = 0, B = victim.Id, F = (int)kind });
+
+        /// <summary>The bullet went right through (Holes.Aim says where).</summary>
+        bool Pierce(int id, WeaponId with, string holes)
+        {
+            if (string.IsNullOrEmpty(holes)) return false;
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 10, B = id, F = (int)with, S = holes });
+            return true;
+        }
 
         protected void Blood(Vector3 at, Vector3 dir) => G.Emit(new NetAct { Kind = ActKind.Fx, A = 1, P = Num.N(at), Q = Num.N(dir.normalized) });
 
@@ -396,24 +405,19 @@ namespace Boscis
             if (dead != null && dead.Kind == NetThing.Corpse) { RipBody(by, dead, part, at); return; }
             var target = G.FindActor(targetId);
             if (target == null || !by.Alive || !target.Alive && !target.IsBot || target.Avatar == null || !target.Avatar.Has(part)) return;
+            bool beast = Hunts(by);
             if ((by.Body - target.Body).sqrMagnitude > 16f || !CanRip(by, target)) return;
             bool big = part == BodyPart.Head || part == BodyPart.Half;
-            bool deadly = Combat || Mortal;
+            bool deadly = Combat || Mortal || beast;
             if (big)
             {
                 if (by == target) return;
                 if (!deadly && World.Mode >= 0) { by.Hud("Only noses, hands and arms come off in this mode", 1.5f); return; }
-                if (Combat && target.Alive && (!CanHurt(by, target) || target.Hp > target.MaxHp * 0.4f)) { by.Hud(CanHurt(by, target) ? "Too strong! Hurt them first" : "They're on your side!", 1.2f); return; }
+                if (Combat && !beast && target.Alive && (!CanHurt(by, target) || target.Hp > target.MaxHp * 0.4f)) { by.Hud(CanHurt(by, target) ? "Too strong! Hurt them first" : "They're on your side!", 1.2f); return; }
             }
             if ((at - target.Body).sqrMagnitude > 9f) at = target.Body;
-            var avatar = target.Avatar;
-            var colour = avatar.Fur.GetColor("_BaseColor");
-            bool handless = part == BodyPart.LeftArm && !avatar.Has(BodyPart.LeftHand) || part == BodyPart.RightArm && !avatar.Has(BodyPart.RightHand);
-            Vector3 where = avatar.PartPosition(part);
-            var turn = avatar.Body.rotation;
-            G.Emit(new NetAct { Kind = ActKind.Ripped, A = targetId, B = (int)part });
-            Vector3 fling = (by.Body - target.Body).normalized * 1.5f + Vector3.up * 1.5f;
-            Off(part, handless, colour, at, where, turn, fling);
+            if (by != target) target.LastHitBy = by;
+            TearOff(target, part, at, (by.Body - target.Body).normalized * 1.5f + Vector3.up * 1.5f);
             if (target.IsBot) { ((BotActor)target).Bot.Scare(); ((BotActor)target).Bot.Threat = by.Body; }
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 11, P = Num.N(target.Head) });
             if (part == BodyPart.Nose && by != target) by.Quest(QuestKind.RipNoses);
@@ -430,6 +434,80 @@ namespace Boscis
             bot.Bot.Fall(by.Body);
             int fall = bot.Bot.Falls; // floored again before then: that one has its own wait
             StartCoroutine(Later(18f, () => { if (!bot.Gone && bot.Alive && bot.Bot.Falls == fall) bot.Bot.GetUp(); }));
+        }
+
+        void TearOff(Actor target, BodyPart part, Vector3 hand, Vector3 fling)
+        {
+            var avatar = target.Avatar;
+            var colour = avatar.Fur.GetColor("_BaseColor");
+            bool handless = part == BodyPart.LeftArm && !avatar.Has(BodyPart.LeftHand) || part == BodyPart.RightArm && !avatar.Has(BodyPart.RightHand);
+            Vector3 where = avatar.PartPosition(part);
+            var turn = avatar.Body.rotation;
+            G.Emit(new NetAct { Kind = ActKind.Ripped, A = target.Id, B = (int)part });
+            Off(part, handless, colour, hand, where, turn, fling);
+        }
+
+        // ---------------------------------------------------------------- people in a monster's hands
+
+        /// <summary>A player who's a monster that catches people. (A bunny doesn't, until it hatches.)</summary>
+        static bool Hunts(Actor a) => Perks.IsMonster(a) && a.Alive && a.Look != 1 + (int)MonsterKind.BunBun;
+
+        /// <summary>A monster closes its fist around somebody. They can't get away any more; what happens next is up to its other hand.</summary>
+        public virtual void Seize(Actor by, Actor target, bool left, Vector3 at)
+        {
+            if (target == null || target == by || !Hunts(by) || !target.Alive || target.Unseen || Perks.IsMonster(target) || Info.Phase == RoundPhase.Countdown || Info.Phase == RoundPhase.Over) return;
+            if (Time.time < by.StunAt - 2.5f || (at - target.Body).sqrMagnitude > 9f || (at - by.Body).sqrMagnitude > 12f) return;
+            var bot = target as BotActor;
+            if (bot != null)
+            {
+                if (bot.Bot.Thing.HeldBy >= 0) return;
+                bot.Bot.Seized();
+                bot.Bot.Thing.PickUp(by.Id, left, at, left ? by.LeftRot : by.RightRot);
+            }
+            else
+            {
+                if (target.Seizer != null) return;
+                target.Seizer = by;
+                target.SeizedAt = Time.time;
+                target.Seize(by, left, Vector3.zero);
+                Scare(target, (MonsterKind)(by.Look - 1));
+            }
+            G.Emit(new NetAct { Kind = ActKind.Sound, A = 12, P = Num.N(target.Head) });
+        }
+
+        /// <summary>It opens its hand again.</summary>
+        public void Free(Actor by, Actor target, Vector3 push)
+        {
+            if (target == null || target.Seizer == null || by != null && target.Seizer != by) return;
+            target.Seizer = null;
+            target.Seize(null, false, Vector3.ClampMagnitude(push, 14f));
+        }
+
+        const float Slippery = 14f;
+        void Fists()
+        {
+            foreach (var a in Actors)
+            {
+                var by = a.Seizer;
+                if (by == null) continue;
+                if (by.Gone || !Hunts(by) || !a.Alive || Time.time < by.StunAt - 2.5f || Info.Phase == RoundPhase.Over) Free(null, a, Vector3.up * 2f);
+                else if (Time.time - a.SeizedAt > Slippery) { Free(null, a, (a.Body - by.Body).normalized * 7f + Vector3.up * 3f); a.Hud("You wriggled loose! RUN!", 1.5f); }
+            }
+        }
+
+        /// <summary>No arms left, and nobody to help.</summary>
+        public void BledOut(Actor who) { if (who.Alive) Kill(who.LastHitBy, who); }
+
+        /// <summary>A monster with nobody playing it got its hands on somebody: it does the same as you would, only faster.</summary>
+        protected void Maul(MonsterBot m, Actor target)
+        {
+            var av = target.Avatar;
+            if (av == null || !target.Alive) return;
+            var parts = Random.value < 0.4f ? new[] { BodyPart.Half, BodyPart.LeftArm } : Random.value < 0.6f ? new[] { BodyPart.Head, BodyPart.RightArm } : new[] { BodyPart.LeftArm, BodyPart.RightArm, BodyPart.Head };
+            Vector3 way = (target.Body - m.transform.position).normalized;
+            foreach (var p in parts)
+                if (av.Has(p)) TearOff(target, p, av.PartPosition(p), way * Random.Range(1f, 3.5f) + Vector3.up * Random.Range(2f, 3.5f) + Random.insideUnitSphere * 1.5f);
+            Kill(null, target);
         }
 
         /// <summary>The part that came off a monkey, as a thing of its own.</summary>
@@ -452,6 +530,7 @@ namespace Boscis
         void RipBeast(Actor by, NetThing t, Limb l, Vector3 at)
         {
             if (t == null || t.Kind != NetThing.Monster || t.Look == null || !by.Alive || (at - by.Body).sqrMagnitude > 12f || (at - t.Centre).sqrMagnitude > 25f) return;
+            if (!Breakable) return;
             var m = t.GetComponent<MonsterBot>();
             bool alive = m != null && !m.Dead;
             Vector3 pull = (by.Body - at).normalized * 1.2f + Vector3.up * 1.2f;
@@ -562,6 +641,8 @@ namespace Boscis
         }
 
         protected virtual bool CanRip(Actor by, Actor target) => true;
+        /// <summary>Monsters come apart too: you can shoot and tear limbs off them. Only in the Sandbox.</summary>
+        public virtual bool Breakable => false;
         /// <summary>Losing your head or your bottom half kills you here, even though it isn't a fight (Sandbox).</summary>
         protected virtual bool Mortal => false;
 

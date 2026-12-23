@@ -96,9 +96,9 @@ namespace Boscis
 
         void Update()
         {
-            Thing.Anim = _ragdoll != null ? NetThing.Mood.Limp : Weapon != WeaponId.None ? Thing.WithWeapon(Weapon) : NetThing.Mood.None;
+            Thing.Anim = _ragdoll != null ? NetThing.Mood.Limp | (_seized && Thing.HeldBy >= 0 ? NetThing.Mood.Angry : 0) : Weapon != WeaponId.None ? Thing.WithWeapon(Weapon) : NetThing.Mood.None;
             Thing.Act = _ragdoll != null ? Gesture.None : Act;
-            if (_ragdoll != null) { Thing.Speed = 0; return; }
+            if (_ragdoll != null) { Thing.Speed = 0; if (_seized) Struggle(); return; }
             if (Watch.HasValue && !Hopping && Thing.Speed < 0.3f)
             {
                 Vector3 to = Watch.Value - transform.position;
@@ -179,7 +179,7 @@ namespace Boscis
             Vector3 end = Foe.Body + (hit ? Random.insideUnitSphere * 0.08f : Quaternion.LookRotation(d) * new Vector3(Random.value < 0.5f ? -0.6f : 0.6f, Random.Range(-0.2f, 0.6f), 1.5f));
             Game.Instance.Emit(new NetAct { Kind = ActKind.Shot, A = (int)w.Id, B = Actor.Id, P = Num.N(muzzle), Q = Num.N(end) });
             if (w.Splash > 0f) Game.Instance.Mode.Explode(Actor, end, w, 0.25f);
-            else if (hit) Game.Instance.Mode.Hit(Actor, Foe.Id, w.Damage * (w.Pellets > 1 ? Mathf.Clamp(Mathf.RoundToInt(w.Pellets * (1.1f - dist / w.Range)), 1, w.Pellets) : 1), end, w.Id);
+            else if (hit) Game.Instance.Mode.Hit(Actor, Foe.Id, w.Damage * (w.Pellets > 1 ? Mathf.Clamp(Mathf.RoundToInt(w.Pellets * (1.1f - dist / w.Range)), 1, w.Pellets) : 1), end, w.Id, -1, Holes.Aim(Foe.Id, muzzle, end - muzzle, w.Id));
         }
 
         /// <summary>Shoot at a monster (waves).</summary>
@@ -271,6 +271,39 @@ namespace Boscis
             return _ragdoll;
         }
 
+        bool _seized;
+        float _loose, _yell;
+
+        /// <summary>A monster has it in its fist. It hangs there, kicking, until it's let go or torn apart.</summary>
+        public void Seized()
+        {
+            Ragdoll();
+            _seized = true;
+            _loose = 0f;
+            _yell = 0.5f;
+            Scare();
+        }
+
+        void Struggle()
+        {
+            if (!Actor.Alive) { _seized = false; return; }
+            if (Thing.HeldBy >= 0)
+            {
+                _loose = 0f;
+                _yell -= Time.deltaTime;
+                if (_yell > 0f) return;
+                _yell = Random.Range(1.6f, 3f);
+                Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 11, P = Num.N(Actor.Head) });
+                return;
+            }
+            // Dropped alive: up and away. Without arms it isn't going anywhere, except out of blood.
+            _loose += Time.deltaTime;
+            if (Actor.Avatar.Arms == 0) { if (_loose > 6f) Game.Instance.Mode.BledOut(Actor); return; }
+            if (_loose < 1.5f) return;
+            GetUp(false);
+            Scare();
+        }
+
         /// <summary>How often it has been floored.</summary>
         public int Falls { get; private set; }
         public void Fall(Vector3 from)
@@ -279,12 +312,16 @@ namespace Boscis
             var body = Ragdoll();
             Vector3 push = Thing.Centre - from;
             push.y = 0;
+            if (body.isKinematic) return; // it's in somebody's hand, and stays there
             body.linearVelocity = (push.sqrMagnitude > 0.01f ? push.normalized : Random.onUnitSphere) * 4f + Vector3.up * 3f;
             body.angularVelocity = Random.insideUnitSphere * 6f;
         }
 
-        public void GetUp()
+        public void GetUp() => GetUp(true);
+        /// <summary><paramref name="whole"/>: with everything it has lost back on.</summary>
+        public void GetUp(bool whole)
         {
+            _seized = false;
             if (_ragdoll == null) return;
             foreach (var j in GetComponents<Joint>()) Destroy(j);
             // The body is only gone at the end of the frame: until then it may not pull us back to where we were lying.
@@ -295,7 +332,7 @@ namespace Boscis
             _ragdoll = null;
             Thing.Body = null;
             Thing.HeldBy = -1;
-            Thing.Avatar.Heal();
+            if (whole) Thing.Avatar.Heal();
             transform.rotation = Quaternion.Euler(0, transform.eulerAngles.y, 0);
             Vector3 p;
             GameMap.NavPoint(transform.position, 6f, out p);
@@ -497,7 +534,7 @@ namespace Boscis
                 int dead = Limbs.DeadBugs(Hp, _info.Hp);
                 if (dead > Lost && Hp > 0) { Thing.Change(Limbs.Pack(Kind, dead)); Thing.Look.SetLost(dead, true); }
             }
-            else if (limb >= 0 && limb < _shot.Length && Thing.Look.Has((Limb)limb))
+            else if (Game.Instance.Mode.Breakable && limb >= 0 && limb < _shot.Length && Thing.Look.Has((Limb)limb))
             {
                 _shot[limb] += damage;
                 if (Hp <= 0 || limb != (int)Limb.Body && _shot[limb] >= Limbs.Share(Kind, (Limb)limb) * _info.Hp) Lose((Limb)limb, by, null, push + Vector3.up);

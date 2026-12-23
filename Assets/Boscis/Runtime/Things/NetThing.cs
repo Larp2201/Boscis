@@ -61,6 +61,8 @@ namespace Boscis
         int _gunId = -1;
 
         public bool CanGrab => (Kind == Prop && Variant != (ushort)SpawnItem.Car || Kind == Part) && Body != null || (Kind == Runner || Kind == Corpse) && Limp || (Kind == Monster && Beast == MonsterKind.BunBun);
+        /// <summary>A monster takes hold of a monkey that's still on its feet, too.</summary>
+        public bool CanTake(bool monster) => CanGrab || monster && Kind == Runner && !Limp;
         public Vector3 Centre => Avatar != null ? Avatar.Body.position - Avatar.Body.up * 0.25f : Kind == Monster ? transform.position + transform.up * (Beast == MonsterKind.Crawler || Beast == MonsterKind.BunBun ? 0.4f : 1f) : transform.position;
 
         public static NetThing Get(int id)
@@ -198,6 +200,7 @@ namespace Boscis
             t.Body = go.GetComponent<Rigidbody>();
             if (t.Body != null) t.Body.isKinematic = true;
             t.Init(s.Id, s.Kind, s.Variant, true);
+            if (avatar != null) Holes.Catch(s.Id);
             return t;
         }
 
@@ -248,9 +251,24 @@ namespace Boscis
             Vector3 head = t.TransformPoint(new Vector3(0, 0.62f, 0));
             Vector3 sl = head + t.rotation * MonkeyAvatar.ShoulderLeft, sr = head + t.rotation * MonkeyAvatar.ShoulderRight;
             if (!_swings) { _swings = true; _swingL = Avatar.LeftHand.position; _swingR = Avatar.RightHand.position; _speedL = _speedR = Vector3.zero; }
+            // Alive, and in somebody's fist: it kicks and claws at it.
+            if ((Anim & Mood.Angry) != 0) { Struggle(ref _speedL, Id); Struggle(ref _speedR, Id + 40); }
             Swing(ref _swingL, ref _speedL, sl, -t.right);
             Swing(ref _swingR, ref _speedR, sr, t.right);
+            if (Time.time - _tugLAt < 0.12f) { _swingL = sl + Vector3.ClampMagnitude(_tugL - sl, 1.1f); _speedL = Vector3.zero; }
+            if (Time.time - _tugRAt < 0.12f) { _swingR = sr + Vector3.ClampMagnitude(_tugR - sr, 1.1f); _speedR = Vector3.zero; }
             Avatar.PoseLimp(head, t.rotation, _swingL, _swingR);
+        }
+
+        Vector3 _tugL, _tugR;
+        float _tugLAt = -9f, _tugRAt = -9f;
+        /// <summary>Somebody's pulling on this arm: it stretches along with their hand.</summary>
+        public void Tug(bool left, Vector3 hand) { if (left) { _tugL = hand; _tugLAt = Time.time; } else { _tugR = hand; _tugRAt = Time.time; } }
+
+        static void Struggle(ref Vector3 speed, float seed)
+        {
+            float t = Time.time + seed * 0.37f;
+            speed += new Vector3(Mathf.Sin(t * 13f), Mathf.Sin(t * 17f + 1f) * 1.2f + 0.3f, Mathf.Cos(t * 11f)) * (46f * Mathf.Min(0.033f, Time.deltaTime));
         }
 
         /// <summary>One hand on a dead arm: gravity, the length of the arm, and whatever it lies on.</summary>
@@ -292,7 +310,7 @@ namespace Boscis
         {
             if (Puppet || HeldBy < 0 || Body == null) return;
             var a = Game.Instance.FindActor(HeldBy);
-            if (a == null || !a.Alive) { LetGo(Vector3.zero); return; }
+            if (a == null || !a.Alive || Kind == Runner && Time.time < a.StunAt - 2.5f) { LetGo(Vector3.zero); return; }
             Quaternion hand = HeldLeft ? a.LeftRot : a.RightRot;
             Body.MovePosition((HeldLeft ? a.LeftHand : a.RightHand) + hand * HeldAt);
             Body.MoveRotation(hand * HeldTurn);
@@ -380,6 +398,7 @@ namespace Boscis
         byte _expectKind;               // ...is one of these
         float _stowUntil;
         Tug _tug;
+        float _heldAt;
         readonly Queue<Vector3> _vels = new Queue<Vector3>();
         static readonly Collider[] Hits = new Collider[32];
 
@@ -394,7 +413,21 @@ namespace Boscis
             public Vector3 Spot;        // ...and where that was
             public float Time;          // PC: how long you've been at it
             public bool Hinted;
+            public bool Holds;          // a player, and this hand has all of them (monsters)
         }
+
+        /// <summary>Lets go of whoever this hand was holding on to.</summary>
+        void Untie()
+        {
+            var t = _tug;
+            _tug = null;
+            if (t != null && t.Holds) Game.Instance.Do(new NetAct { Kind = ActKind.Release, A = t.Id, P = Num.N(Velocity * 1.35f) });
+        }
+
+        /// <summary>A monster has this player in its fist: they hang where that hand is.</summary>
+        public bool Grips(int id) => _tug != null && _tug.Holds && _tug.Id == id;
+        /// <summary>From the fist round somebody's chest up to their eyes.</summary>
+        public static readonly Vector3 ChestToEyes = Vector3.up * 0.3f;
 
         Grabber Other => Left ? _rig.RightGrab : _rig.LeftGrab;
         /// <summary>The host is about to give us one of these (something you ripped off, or out of a slot).</summary>
@@ -422,7 +455,9 @@ namespace Boscis
             // No hand, no holding.
             bool handless = !_rig.Avatar.Has(Left ? BodyPart.LeftHand : BodyPart.RightHand);
             if (Holding && handless) Drop();
-            if (handless || _rig.Dead) _tug = null;
+            if (handless || _rig.Dead) Untie();
+            // The host didn't let you have it.
+            if (HeldThing != null && HeldThing.Kind == NetThing.Runner && !HeldThing.Limp && Time.time > _heldAt + 0.8f) Drop();
 
             if (!_rig.Dead)
             {
@@ -434,7 +469,7 @@ namespace Boscis
                     if (!gripping && _wasGripping)
                     {
                         _expect = 0f;
-                        _tug = null;
+                        Untie();
                         if (_rig.Tools.GripReleased(Left, this)) _stowUntil = Time.time + 1f;
                     }
                     if (!gripping && Holding && Time.time > _stowUntil) Drop();
@@ -549,9 +584,11 @@ namespace Boscis
         void Pull()
         {
             var t = _tug;
-            if (t.On == null || !t.On.gameObject.activeInHierarchy) { _tug = null; return; }
+            if (t.On == null || !t.On.gameObject.activeInHierarchy) { Untie(); return; }
             if (t.Part == null) return;
             Vector3 hand = transform.position;
+            var floppy = NetThing.Get(t.Id);
+            if (floppy != null && floppy.Limp && IsArm(t.Part.Value)) floppy.Tug(t.Part == BodyPart.LeftArm || t.Part == BodyPart.LeftHand, hand);
             float pulled = t.Beast != null ? t.Beast.Pull(LimbPart.LimbOf(t.Part.Value), t.Off, hand) : (hand - t.On.TransformPoint(t.Off)).magnitude, need = Need(t.Part.Value);
             var mate = Other;
             // Tearing somebody in two: the other hand only has to hold on.
@@ -568,6 +605,8 @@ namespace Boscis
             _tug = null;
             Rip(t.Id, t.Part.Value, hand);
         }
+
+        static bool IsArm(BodyPart p) => p == BodyPart.LeftArm || p == BodyPart.RightArm || p == BodyPart.LeftHand || p == BodyPart.RightHand;
 
         /// <summary>PC and phone: big parts come off after half a second of holding the button.</summary>
         void PullAimed()
@@ -592,7 +631,7 @@ namespace Boscis
             Vector3 palm = transform.position;
             // On the steering wheel you're steering, not grabbing.
             if (_rig.Driving && _rig.OnWheel(Left)) return;
-            int n = Physics.OverlapSphereNonAlloc(palm, 0.13f, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
+            int n = Physics.OverlapSphereNonAlloc(palm, 0.13f * _rig.HandSize, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
             Grab(n, palm);
         }
 
@@ -688,6 +727,7 @@ namespace Boscis
         void Grab(int n, Vector3 at)
         {
             int me = Game.Instance.MyId;
+            bool hunts = _rig.InVR && _rig.Hunting, beasts = Game.Instance.Mode != null ? Game.Instance.Mode.Breakable : Game.Instance.Playing == GameMode.Sandbox;
             RipSpot rip = null;
             NetThing thing = null;
             Grabbable local = null;
@@ -700,11 +740,11 @@ namespace Boscis
             {
                 float d = (Hits[i].bounds.center - at).sqrMagnitude;
                 var r = Hits[i].GetComponent<RipSpot>();
-                if (r != null && r.TargetId != me && Away(Hits[i], at) < bestRip) { rip = r; bestRip = Away(Hits[i], at); }
+                if (r != null && r.TargetId != me && (beasts || !LimbPart.Is(r.Part)) && Away(Hits[i], at) < bestRip) { rip = r; bestRip = Away(Hits[i], at); }
                 var h = Hits[i].GetComponent<Hitbox>();
                 if (h != null && h.TargetId != me && Game.Instance.AvatarOf(h.TargetId) != null) fur = h;
                 var t = Hits[i].GetComponentInParent<NetThing>();
-                if (t != null && t.CanGrab && t.Mine == null && t != other.HeldThing && d < best) { thing = t; local = null; best = d; }
+                if (t != null && t.CanTake(hunts) && t.Mine == null && t != other.HeldThing && d < best) { thing = t; local = null; best = d; }
                 var g = Hits[i].GetComponentInParent<Grabbable>();
                 if (g != null && g.HeldBy == null && d < best) { local = g; thing = null; best = d; }
                 if (car == null) car = Hits[i].GetComponentInParent<Car>();
@@ -729,6 +769,15 @@ namespace Boscis
                 return;
             }
             if (rack != null) { rack.Take(Left); return; }
+            // A monster takes a whole player in its fist. What its other hand gets hold of after that comes off.
+            int prey = fur != null ? fur.TargetId : rip != null ? rip.TargetId : -1;
+            if (hunts && prey >= 0 && prey < 1000 && !other.PullsOn(prey))
+            {
+                Tie(prey, null, fur != null ? fur.transform : rip.transform, at);
+                _tug.Holds = true;
+                Game.Instance.Do(new NetAct { Kind = ActKind.Grab, A = prey, B = Left ? 1 : 0, P = Num.N(transform.position) });
+                return;
+            }
             if (rip != null)
             {
                 bool big = rip.Part == BodyPart.Head || rip.Part == BodyPart.Half || LimbPart.Is(rip.Part);
@@ -746,8 +795,10 @@ namespace Boscis
         void Tie(int id, BodyPart? part, Transform on, Vector3 at)
         {
             Vector3 hand = _rig.InVR ? transform.position : at;
-            _tug = new Tug { Id = id, Part = part, On = on, Off = on.InverseTransformPoint(hand), Spot = hand };
             var thing = NetThing.Get(id);
+            // A floppy arm comes along with your hand: how far you've pulled it is measured from the body.
+            if (part.HasValue && IsArm(part.Value) && thing != null && thing.Limp && thing.Avatar != null) on = thing.transform;
+            _tug = new Tug { Id = id, Part = part, On = on, Off = on.InverseTransformPoint(hand), Spot = hand };
             // A monster's hit boxes are in the space of the model standing still, whatever the limb is doing.
             if (part.HasValue && LimbPart.Is(part.Value) && thing != null && thing.Look != null && thing.Look.Model != null) _tug.Beast = thing.Look;
             XRInputs.Buzz(Node, 0.5f, 0.06f);
@@ -756,6 +807,7 @@ namespace Boscis
         void Hold(NetThing t)
         {
             HeldThing = t;
+            _heldAt = Time.time;
             Offset(t, transform.position, transform.rotation, Left, out _at, out _turn);
             if (t.Puppet) t.Mine = this;
             Game.Instance.Do(new NetAct { Kind = ActKind.Grab, A = t.Id, B = Left ? 1 : 0, P = Num.N(transform.position) });

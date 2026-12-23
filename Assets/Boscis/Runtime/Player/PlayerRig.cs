@@ -62,6 +62,10 @@ namespace Boscis
         float Belly => VRBelly * Size;
         float Eye => _monster != null ? _monster.Eye : DesktopEye;
         public MonsterKind? AsMonster => Avatar.AsMonster;
+        /// <summary>You're a monster that takes people in its hands.</summary>
+        public bool Hunting => AsMonster.HasValue && AsMonster != MonsterKind.BunBun && !Dead && !Stunned;
+        /// <summary>Your hands compared to a monkey's: a bigger one gets hold of more.</summary>
+        public float HandSize => _monster != null ? Mathf.Max(1f, _monster.HandSize) : 1f;
         /// <summary>1 = normal. The mode sets it for monsters.</summary>
         public float SpeedScale { get; set; } = 1f;
         /// <summary>The Swarm flies.</summary>
@@ -87,8 +91,17 @@ namespace Boscis
 
         /// <summary>What you're aiming at: from your eyes on PC and phone, along the gun in VR.</summary>
         public Ray AimRay => InVR
-            ? new Ray((Tools.Left ? LeftHandVisual : RightHandVisual).position + _tracking.rotation * XRInputs.AimRotation(Tools.Node) * new Vector3(0, 0.05f, 0.1f), _tracking.rotation * XRInputs.AimRotation(Tools.Node) * Vector3.forward)
+            ? new Ray((Tools.Left ? LeftHandVisual : RightHandVisual).position + Aiming * new Vector3(0, 0.05f, 0.1f), Aiming * Vector3.forward)
             : new Ray(Camera.transform.position, Camera.transform.forward);
+
+        /// <summary>Which way the gun hand points. Through a scope every tremble is five times as big: there it follows small movements slowly.</summary>
+        Quaternion Aiming => Scope.On ? _steady : _tracking.rotation * XRInputs.AimRotation(Tools.Node);
+        Quaternion _steady = Quaternion.identity;
+        void Steady()
+        {
+            var to = _tracking.rotation * XRInputs.AimRotation(Tools.Node);
+            _steady = Scope.On ? Quaternion.Slerp(_steady, to, 1f - Mathf.Exp(-Mathf.Lerp(7f, 50f, Quaternion.Angle(_steady, to) / 3f) * Time.deltaTime)) : to;
+        }
 
         const float DesktopEye = 0.95f;       // monkey-height eyes on PC
         /// <summary>In VR your belly rests on the floor this far under your eyes, so the ground is in easy reach.</summary>
@@ -304,7 +317,7 @@ namespace Boscis
             _beamWait -= dt;
             bool monster = AsMonster.HasValue, floats = Dead || monster || Mods.Fly || Flying;
             Mover.Frozen = Frozen;
-            Mover.Hanging = Dead || Mods.Fly || Flying || Driving;
+            Mover.Hanging = Dead || Mods.Fly || Flying || Driving || Captive;
             Remember(dt);
             Mover.LeftGone = !floats && !Avatar.Has(BodyPart.LeftArm);
             Mover.RightGone = !floats && !Avatar.Has(BodyPart.RightArm);
@@ -486,6 +499,7 @@ namespace Boscis
         void SwitchMode(bool vr)
         {
             LeaveCar(false);
+            Seized(-1, false, Vector3.zero);
             Vector3 feet = InVR ? _head.position + Vector3.down * Belly : transform.position;
             InVR = vr;
             Mover.enabled = vr;
@@ -532,6 +546,7 @@ namespace Boscis
             if (Mods.Fly && !Dead) speed = Save.Data.FlySpeed * (Controls.Run ? 1.6f : 1f);
             Vector3 wish = Frozen ? Vector3.zero : (fly ? _head : transform).TransformDirection(new Vector3(move.x, 0, move.y)) * speed;
             if (Driving) { RideHands(); return; }
+            if (Captive) { Hands(false, Vector3.zero); return; }
             var v = Body.linearVelocity;
             bool grounded = Grounded();
             Vector3 power;
@@ -607,6 +622,8 @@ namespace Boscis
         void LateUpdate()
         {
             if (!ReferenceEquals(Car, null)) FollowCar();
+            if (Captive) FollowFist();
+            if (InVR) Steady();
             PlaceHands(true);
             LeftGrab.Tick();
             RightGrab.Tick();
@@ -839,6 +856,44 @@ namespace Boscis
             RightCurl = Tools.Current == ToolKind.Pickaxe ? Curl.OnHandle : tool ? Curl.OnGun(Controls.UseHeld ? 1f : 0f) : LeftCurl;
         }
 
+        // ---------------------------------------------------------------- in a monster's fist
+
+        int _captor = -1;
+        bool _captorLeft;
+        /// <summary>A monster has you. You can look around and flail, and that's it.</summary>
+        public bool Captive => _captor >= 0;
+
+        /// <summary>The host: this one has got you, in that hand. Or, with -1, it let you go: <paramref name="push"/>.</summary>
+        public void Seized(int by, bool left, Vector3 push)
+        {
+            if (by < 0)
+            {
+                if (_captor < 0) return;
+                _captor = -1;
+                Solid(true);
+                Vector3 back;
+                // Squeezed into a wall? Then back to the last good place.
+                if (!Dead && Physics.CheckSphere(HeadPosition, 0.1f, Layers.WorldMask, QueryTriggerInteraction.Ignore) && LastStood(out back)) Teleport(back, _head.eulerAngles.y);
+                else Push(push);
+                return;
+            }
+            LeaveCar(false);
+            LeftGrab.Drop();
+            RightGrab.Drop();
+            _captor = by;
+            _captorLeft = left;
+            Solid(false);
+            Buzz(1f, 0.6f);
+        }
+
+        void FollowFist()
+        {
+            var av = Game.Instance.AvatarOf(_captor);
+            if (av == null || Dead) { Seized(-1, false, Vector3.zero); return; }
+            Vector3 to = (_captorLeft ? av.LeftHand : av.RightHand).position + Grabber.ChestToEyes;
+            transform.position += (to - _head.position) * (1f - Mathf.Exp(-16f * Time.deltaTime));
+        }
+
         // ---------------------------------------------------------------- orders
 
         Vector3 _lastFeet;
@@ -859,7 +914,7 @@ namespace Boscis
         /// </summary>
         void LiftHands(float? floor = null)
         {
-            if (!InVR || Dead || Driving) return;
+            if (!InVR || Dead || Driving || Captive) return;
             RaycastHit under;
             if (!floor.HasValue) { if (!Mover.Floor(out under)) return; floor = under.point.y; }
             Mover.Rise(Mover.HandsBelow(floor.Value));
@@ -873,7 +928,7 @@ namespace Boscis
 
         void Remember(float dt)
         {
-            if (Dead || Frozen || Driving || Flying || Mods.Fly || !Grounded()) { _standing = 0f; return; }
+            if (Dead || Frozen || Driving || Captive || Flying || Mods.Fly || !Grounded()) { _standing = 0f; return; }
             _standing += dt;
             if (_standing < 0.35f) return;
             _standing = 0f;
@@ -891,6 +946,7 @@ namespace Boscis
         {
             if (Car != null) Car.AskOut();
             LeaveCar(false);
+            Seized(-1, false, Vector3.zero);
             if (!keepHolding) { LeftGrab.Drop(); RightGrab.Drop(); }
             float headYaw = InVR ? _head.localEulerAngles.y : 0f;
             transform.rotation = Quaternion.Euler(0, yaw - headYaw, 0);
@@ -913,6 +969,7 @@ namespace Boscis
             LeftGrab.Drop();
             RightGrab.Drop();
             LeaveCar(false);
+            Seized(-1, false, Vector3.zero);
             Tools.Holster();
             _bodyCollider.enabled = _headCollider.enabled = !dead;
             if (!dead) Avatar.Heal();

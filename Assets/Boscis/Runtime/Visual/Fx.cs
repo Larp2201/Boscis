@@ -20,6 +20,7 @@ namespace Boscis
                 case ActKind.Explosion: Gore.Boom(p, Mathf.Clamp(a.F, 0.5f, 6f)); Shake(p, a.F * 3f); break;
                 case ActKind.Fx:
                     if (a.A == 1) Gore.Burst(p, q.sqrMagnitude > 0.01f ? q : Vector3.up, 24);
+                    else if (a.A == 10 || a.A == 11) Holes.Show(a.B, (WeaponId)(int)a.F, a.S, a.A == 11);
                     else if (a.A == 9) Bleed(NetThing.Get(a.B), p, q.sqrMagnitude > 0.01f ? q : Vector3.up);
                     else if (a.A == 2) { Gore.Burst(p, Vector3.up, 40); Lump.Throw(p, Vector3.up * 2f, 4, Save.Gore ? Inside.Flesh : Inside.Stuffing); Sfx.Play(Sfx.Splat, p); }
                     else if (a.A == 3) { Gore.Burst(p, Vector3.up, 55); Lump.Throw(p, Vector3.up * 3.5f, 6, Save.Gore ? Inside.Flesh : Inside.Stuffing); Sfx.Play(Sfx.Splat, p); Sfx.Play(Sfx.Rip, p); Shake(p, 8f); }
@@ -55,8 +56,7 @@ namespace Boscis
                 {
                     var av = g.AvatarOf(a.A);
                     Vector3 at = av != null ? av.Body.position + Vector3.down * 0.25f : p;
-                    Gore.Burst(at, Vector3.up, 26);
-                    Sfx.Play(Sfx.Splat, at, 0.7f);
+                    Gore.Burst(at, Vector3.up, 8);
                     break;
                 }
                 case ActKind.LaserShow:

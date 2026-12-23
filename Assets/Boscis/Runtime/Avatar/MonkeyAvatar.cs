@@ -69,6 +69,21 @@ namespace Boscis
                 return _effects;
             }
         }
+        Holes _shot;
+        /// <summary>The bullet holes in this one.</summary>
+        public Holes Shot => _shot != null ? _shot : (_shot = Holes.On(this));
+        public int ShotThrough => _shot != null ? _shot.Count : 0;
+        /// <summary>It's really this monkey you see: no costume over it.</summary>
+        public bool Skinned => !HideMonkey;
+        /// <summary>The parts a bullet can go through: 0 body, 1-3 left upper arm, lower arm, hand, 4-6 right.</summary>
+        public Transform PartOf(int i)
+        {
+            if (i == 0) return Body;
+            var a = i < 4 ? _left : _right;
+            i = (i - 1) % 3;
+            return a == null ? null : i == 0 ? a.Upper : i == 1 ? a.Lower : a.Hand;
+        }
+
         /// <summary>How many arms are still on.</summary>
         public int Arms => (Has(BodyPart.LeftArm) ? 1 : 0) + (Has(BodyPart.RightArm) ? 1 : 0);
 
@@ -212,6 +227,7 @@ namespace Boscis
             Color c = _tint.HasValue ? Color.Lerp(_furColor, _tint.Value, 0.82f) : _furColor;
             if (_flash > 0f) c = Color.Lerp(c, new Color(1f, 0.25f, 0.2f), Mathf.Clamp01(_flash * 4f));
             Fur.SetColor("_BaseColor", c);
+            if (_shot != null) _shot.Paint(Fur, c);
         }
 
         bool _changedClothes;
@@ -377,12 +393,14 @@ namespace Boscis
                 Sfx.Play(Sfx.Splat, at);
             }
             _gone[(int)p] = growBack;
+            if (_shot != null) _shot.Lost(p);
             Refresh();
         }
 
         public void Heal()
         {
             for (int i = 0; i < _gone.Length; i++) _gone[i] = 0f;
+            if (_shot != null) _shot.Clear();
             foreach (var w in GetComponentsInChildren<WoundTag>(true)) Destroy(w.gameObject);
             Refresh();
         }
@@ -430,6 +448,7 @@ namespace Boscis
             int piece = look >= 100 ? look - 100 : -1;
             if (_dead == dead && AsMonster == monster && _disguiseKind == prop && _crownKind == piece) return;
             _dead = dead;
+            if (_shot != null && (AsMonster != monster || _disguiseKind != prop)) _shot.Clear();
             if (AsMonster != monster)
             {
                 AsMonster = monster;

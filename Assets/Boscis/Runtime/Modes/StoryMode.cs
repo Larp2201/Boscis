@@ -70,7 +70,7 @@ namespace Boscis
 
         void Hunt(MonsterKind kind, int spawn)
         {
-            var m = SpawnMonster(kind, Map.MonsterSpawns[spawn % Map.MonsterSpawns.Count], (x, a) => { if (!Playing) return; Scare(a, x.Kind); Kill(null, a); }, knowsAll: false);
+            var m = SpawnMonster(kind, Map.MonsterSpawns[spawn % Map.MonsterSpawns.Count], (x, a) => { if (!Playing) return; Scare(a, x.Kind); Maul(x, a); }, knowsAll: false);
             m.Frozen = true;
             m.Undying = true;
         }

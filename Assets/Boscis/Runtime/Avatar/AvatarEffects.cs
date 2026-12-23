@@ -45,6 +45,7 @@ namespace Boscis
 
         void Unskin()
         {
+            if (_avatar.ShotThrough > 0) _avatar.Shot.Clear(); // the holes are cut into what it wears now
             foreach (var kv in _skin) if (kv.Key != null) kv.Key.sharedMaterials = kv.Value;
             _skin.Clear();
         }
@@ -52,6 +53,7 @@ namespace Boscis
         void Skin()
         {
             if (!Ghostly && !Suited) return;
+            if (_avatar.ShotThrough > 0) _avatar.Shot.Clear();
             foreach (var r in _avatar.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (r.GetComponent<TextMesh>() != null || r.GetComponentInParent<WoundTag>(true) != null || r.GetComponentInParent<BlobShadow>(true) != null) continue;

@@ -1,5 +1,5 @@
 // Plays the browser build like a person would: PC, phone, a pretend Quest 3 (vr) and Quest 2 (vr:quest2), and two players in one room.
-//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,online,live, or a share like maps:0]
+//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrpeople,online,live, or a share like maps:0]
 // Pictures land in tools/.out/playtest. With PRINT_SHOTS=1 they're also printed into the log as text (IMG lines), so they
 // can be looked at from places that can only read the log: see tools/playtest/shots.py.
 import { chromium, devices } from 'playwright';
@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(process.argv[2] || 'site');
-const parts = (process.argv[3] || 'pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,online').split(',');
+const parts = (process.argv[3] || 'pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrpeople,online').split(',');
 // "maps:1" is every map of the second share, so several machines can split the work.
 const share = (name, of) => { const p = parts.find((x) => x.startsWith(name + ':')); return (list) => p ? list.filter((_, i) => i % of === +p.split(':')[1]) : list; };
 const out = path.resolve('tools/.out/playtest');
@@ -719,6 +719,90 @@ await part('vrplay', async () => {
     check('you pull the trigger: a blank or the end', r.dead || r.gun === 'Revolver', `dead ${r.dead} gun ${r.gun}`);
     await p.shot('roulette-pulled');
   } else check("it's your turn at some point", r.dead, 'somebody shot you first');
+  await p.page.context().close();
+});
+
+// You against people in VR: tearing them apart as a monster, holes that go right through, the sniper's scope.
+await part('vrpeople', async () => {
+  const [p, r0] = await putOnHeadset('vrq');
+  if (!check('VR starts', r0.vr)) return;
+  const button = (which, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [which, b, v]);
+  const reach = async (which, r, at, q = [0, 0, 0, 1]) => p.page.evaluate(([w, x, y, z, q]) => hand(w, x, y, z, q), [which, at[0] - r.head[0], at[1] - r.head[1] + 1.5, -(at[2] - r.head[2]), q]);
+  /** Hand to a place in the world, whatever size your arms are now: look where it ends up and put that right. */
+  const put = async (which, at, q) => {
+    let aim = at, r = await p.report();
+    for (let i = 0; i < 4; i++) {
+      await reach(which, r, aim, q); await p.rest(250);
+      r = await p.report();
+      const off = [0, 1, 2].map((k) => at[k] - r[which][k]);
+      if (Math.hypot(...off) < 0.02) break;
+      aim = aim.map((a, k) => a + off[k]);
+    }
+    return r;
+  };
+  const rest = () => p.page.evaluate(() => { hand('left', -0.3, 1.3, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.3, -0.2, [0, 0, 0, 1]); });
+
+  // You're the monster: take somebody in your fist and pull them apart. Only touching them does nothing.
+  await p.send('DevUnlock'); await p.send('DevMonster', 0); await rest();
+  await p.send('DevMode', 'BeTheMonster,parkinglot');
+  let m = await p.until("you're the monster", (x) => x.mode >= 0 && x.look === 0, 60000);
+  await p.send('DevSkip'); await p.rest(1000);
+  await p.send('DevTeleport', '0,0,0,0'); await p.send('DevBot', '0,0,1,180'); await p.rest(2500);
+  m = await p.report();
+  check('a monster that only stands next to you does not kill you', m.botAlive && m.bot === '', `${m.botAlive} ${m.bot} ${m.botAt}`);
+  await p.shot('monster-near');
+  const tear = async (part) => {
+    await button('right', 'squeeze', 0); await p.send('DevPart', part);
+    const f = (await p.report()).found;
+    await put('right', f); await button('right', 'squeeze', 1); await p.rest(400);
+    for (let i = 1; i <= 8; i++) { await put('right', [f[0] + (part === 'Head' ? 0.02 : 0.09) * i, f[1] + (part === 'Head' ? 0.08 : 0.02) * i, f[2] - 0.02 * i]); }
+    await p.rest(800);
+    return p.report();
+  };
+  await p.send('DevPart', 'Chest');
+  await put('left', (await p.report()).found); await button('left', 'squeeze', 1); await p.rest(1200);
+  m = await p.report(); await p.shot('monster-grab');
+  if (check('a monster takes a living monkey in its fist', m.botHeld >= 0 && m.botAlive, `held by ${m.botHeld} alive ${m.botAlive}`)) {
+    const l = m.left;
+    await put('left', [l[0], l[1] + 0.35, l[2]]); await p.rest(700); await p.shot('monster-lift');
+    m = await p.report();
+    check('and lifts it off the ground', m.botAt[1] > 0.15, `${m.botAt}`);
+    m = await tear('LeftArm'); await p.shot('monster-arm');
+    check('its other hand tears an arm off', m.bot.includes('LeftArm') && m.botAlive, `${m.bot} alive ${m.botAlive}`);
+    m = await tear('Head'); await p.shot('monster-head');
+    check('and the head, and that is the end of it', m.bot.includes('Head') && !m.botAlive, `${m.bot} alive ${m.botAlive}`);
+    await button('left', 'squeeze', 0); await button('right', 'squeeze', 0); await p.rest(1500); await p.shot('monster-after');
+  }
+  for (const h of ['left', 'right']) await button(h, 'squeeze', 0);
+
+  // Guns: a bullet leaves a hole you can look through, and the sniper has a scope that shows what it will hit.
+  await rest();
+  await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox for guns', (x) => x.mode >= 0 && x.map === 'town' && x.look !== 0); await p.send('DevSkip'); await p.rest(1200);
+  await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBot', '0.1,0,16,180'); await p.rest(1200);
+  const fire = async () => { await button('right', 'trigger', 1); await p.rest(500); await button('right', 'trigger', 0); await p.rest(900); };
+  for (const [name, id] of [['Pistol', 1], ['Shotgun', 3], ['Sniper', 4]]) {
+    await p.send('DevBot', '0.1,0,15.6,180'); await p.send('DevGun', id); await p.rest(700);
+    m = await p.report();
+    await put('right', [m.botAt[0] + 0.01, 0.42, m.head[2] + 0.3]);
+    if (name === 'Pistol') await p.shot('gun-aim');
+    await fire();
+    m = await p.report(); await p.shot(`hole-${name}`);
+    check(`${name}: a hole right through`, m.holes > 0, `${m.holes} holes, alive ${m.botAlive}`);
+    await rest(); await p.send('DevTeleport', '0.1,0,14.9,0'); await p.rest(900); await p.shot(`hole-${name}-close`);
+    await p.send('DevTeleport', '0.1,0,16.35,180'); await p.rest(900); await p.shot(`hole-${name}-back`);
+    await p.send('DevTeleport', '0,0,14,0'); await p.rest(500);
+  }
+  await p.send('DevBot', '0.1,0,34,180'); await p.send('DevGun', 4); await p.rest(900);
+  m = await p.report(); await p.shot('scope-down');
+  check('the scope is off while you hold the gun down', !m.scope);
+  // The eyepiece eight centimetres in front of the right eye.
+  await put('right', [m.head[0] + 0.032, m.head[1] - 0.10, m.head[2] + 0.13]); await p.rest(1200);
+  m = await p.report(); await p.shot('scope');
+  check('bring it to your eye and the scope is on', m.scope, `head ${m.head} right ${m.right}`);
+  await p.send('DevBot', `${m.right[0]},0,34,180`); await p.rest(900); await p.shot('scope-target');
+  await fire(); await p.rest(600);
+  m = await p.report(); await p.shot('scope-shot');
+  check('what is in the cross gets hit', m.holes > 0, `${m.holes} holes, bot at ${m.botAt}`);
   await p.page.context().close();
 });
 

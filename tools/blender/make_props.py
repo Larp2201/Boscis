@@ -298,16 +298,19 @@ def Shotgun():
     done("Shotgun", h + [join(barrels, "Gunmetal_Barrels"), join(body, "Black_Body"), join(metal, "Metal_Parts"), join(pump, "Wood_Pump"), join(cuts, "Black_Cuts"), join(shells, "Red_Shells"), join(caps + [ball((0, -.462, z + .020), .0046, sub=2)], "Gold_Caps")], {"Wood_Pump": speck(.35, 40), "Wood_Panels": speck(.35, 40)}, dist=.05)
 
 def Sniper():
-    reset(); z = .056; s = z + .056
+    reset(); z = .056; s = z + .064 # the middle of the scope: Player/Scope.cs puts its picture there
     body = [box((0, -.085, z - .002), (.036, .260, .044), bevel=.008), box((0, -.30, z - .008), (.040, .200, .036), bevel=.011), box((0, -.12, z + .024), (.018, .27, .007), bevel=.0015)]
     stock = [tube([(0, .036, -.070), (0, .10, -.062), (0, .19, -.030), (0, .262, -.022)], [.011, .0105, .012, .015], 10), box((0, .262, -.002), (.030, .026, .118), bevel=.009), box((0, .205, .046), (.026, .115, .024), (-3, 0, 0), .009), tube([(0, .030, z), (0, .10, .054), (0, .17, .048)], [.0095, .0085, .009], 10)]
     metal = [cyl((0, -.39, z), (0, -.80, z), .0095, .0082, 14), cyl((0, -.20, z), (0, -.41, z), .0125, seg=14), tube([(-.018, -.028, z + .008), (-.036, -.022, z + .002), (-.050, -.016, z - .010)], [.004, .004, .004], 8), ball((-.052, -.015, z - .012), .0078, sub=2), box((-.0175, -.075, z + .006), (.004, .052, .017), bevel=.0015)]
     brake = [cyl((0, -.79, z), (0, -.862, z), .0160, seg=16, bevel=.003)]
     cuts = [both(box((.0150, y, z), (.004, .007, .014), bevel=0)) for y in (-.812, -.828, -.844)] + [_bore(-.8622, z, .0072)] + [both(box((.0200, -.24 - k * .030, z - .008), (.002, .016, .010), bevel=.0008)) for k in range(5)]
-    scope = [cyl((0, .020, s), (0, -.200, s), .0150, seg=18), cyl((0, -.165, s), (0, -.205, s), .0150, .0245, 18), cyl((0, -.204, s), (0, -.262, s), .0245, seg=18, bevel=.002), cyl((0, .012, s), (0, .052, s), .0205, .0225, 18, .002), cyl((0, -.085, s), (0, -.085, s + .026), .0092, seg=12, bevel=.001), cyl((0, -.085, s), (.026, -.085, s), .0092, seg=12, bevel=.001)] + [box((0, y, z + .034), (.016, .018, .022), bevel=.002) for y in (-.03, -.145)] + [ring((0, y, s), .0158, .0032, (90, 0, 0), 18, 6) for y in (-.03, -.145)]
+    # A fat eyepiece: you have to be able to find it with your eye.
+    scope = [cyl((0, .000, s), (0, -.200, s), .0165, seg=20), cyl((0, -.165, s), (0, -.205, s), .0165, .0270, 20), cyl((0, -.204, s), (0, -.268, s), .0270, seg=22, bevel=.002), ring((0, -.268, s), .0252, .0028, (90, 0, 0), 24, 6),
+             cyl((0, .012, s), (0, -.022, s), .0325, .0165, 22), cyl((0, .010, s), (0, .056, s), .0325, seg=26, bevel=.002), ring((0, .056, s), .0312, .0030, (90, 0, 0), 28, 8), ring((0, .032, s), .0326, .0024, (90, 0, 0), 28, 6),
+             cyl((0, -.085, s), (0, -.085, s + .028), .0105, seg=14, bevel=.001), cyl((0, -.085, s), (.029, -.085, s), .0105, seg=14, bevel=.001)] + [box((0, y, z + .036), (.018, .018, .030), bevel=.002) for y in (-.045, -.150)] + [ring((0, y, s), .0172, .0034, (90, 0, 0), 20, 6) for y in (-.045, -.150)]
     legs = [both(tube([(.012, -.375, z - .020), (.018, -.270, z - .032), (.020, -.215, z - .034)], [.0045, .0045, .0055], 8)), box((0, -.378, z - .020), (.032, .018, .012), bevel=.003)]
     mag = [box((0, -.122, .006), (.022, .062, .058), (-6, 0, 0), .005)]
-    done("Sniper", _handle("Rubber", w=.025) + [join(body + stock, "Camo_Stock"), join(metal, "Metal_Barrel"), join(brake + mag + legs, "Gunmetal_Brake"), join(cuts, "Black_Cuts"), join(scope, "Black_Scope"), join([ball((0, -.2615, s), (.0215, .004, .0215), sub=2), ball((0, .0515, s), (.0185, .003, .0185), sub=2)], "Glow_Lens")], dist=.06)
+    done("Sniper", _handle("Rubber", w=.025) + [join(body + stock, "Camo_Stock"), join(metal, "Metal_Barrel"), join(brake + mag + legs, "Gunmetal_Brake"), join(cuts, "Black_Cuts"), join(scope, "Black_Scope"), join([ball((0, -.2655, s), (.0245, .005, .0245), sub=3)], "Lens_Front")], dist=.06)
 
 def Minigun():
     reset(); z = .062; n = 6; c = lambda r: [(r * math.cos(k * 2 * math.pi / n), z + r * math.sin(k * 2 * math.pi / n)) for k in range(n)]
