@@ -74,7 +74,7 @@ namespace Boscis
             OreSack.Wear();
             _wait = 0f;
             Sfx.Play(Sfx.Click, transform.position, 0.8f);
-            Game.Instance.ShowHud(Game.Instance.Player.InVR ? "Swing it at the rocks!\nDrop chunks in the bag on your left side" : Controls.Phone ? "Hold USE on a rock to break it.\nGRAB chunks: they go in your bag" : "Hold click (or E) on a rock to break it.\nF or right-click on a chunk: into your bag", 4.5f);
+            Game.Instance.ShowHud(Game.Instance.Player.InVR ? "Swing it at the rocks!\nDrop chunks in the bag on your left side" : "Hold click (or E) on a rock to break it.\nF or right-click on a chunk: into your bag", 4.5f);
         }
 
         void Update()
@@ -233,7 +233,7 @@ namespace Boscis
             _pour = 0.09f;
             foreach (var ore in Kept.Take(1)) cart.Load(ore, Mouth);
             Refresh();
-            if (Kept.Count == 0) Game.Instance.ShowHud(rig.InVR ? "Bag's empty. Push the cart!" : Controls.Phone ? "Bag's empty. USE the cart to push it!" : "Bag's empty. Click the cart to push it!", 3f);
+            if (Kept.Count == 0) Game.Instance.ShowHud(rig.InVR ? "Bag's empty. Push the cart!" : "Bag's empty. Click the cart to push it!", 3f);
         }
     }
 
@@ -295,7 +295,7 @@ namespace Boscis
             int chunks = Ore == "Copper" ? 3 : 2;
             for (int i = 0; i < chunks; i++) OreChunk.Spawn(Ore, transform.position + Vector3.up * 0.7f + Random.insideUnitSphere * 0.25f);
             if (OreSack.Mine == null) Game.Instance.ShowHud($"{Ore}! Put the chunks in the cart", 2.5f);
-            else Game.Instance.ShowHud($"{Ore}! " + (Game.Instance.Player.InVR ? "Grab the chunks and drop them in your bag" : Controls.Phone ? "GRAB the chunks" : "Right-click or F on the chunks"), 2.5f);
+            else Game.Instance.ShowHud($"{Ore}! " + (Game.Instance.Player.InVR ? "Grab the chunks and drop them in your bag" : "Right-click or F on the chunks"), 2.5f);
             Game.Instance.Quest(QuestKind.MineOre);
             Game.Instance.StartCoroutine(Respawn(_parent, _home, _depth));
             Destroy(gameObject);

@@ -72,3 +72,9 @@ Larp, 2026-12-23 ~21:55 UTC: "good, yeah like always focus on vr, dont let pc bu
 
 ## One update after all
 Larp, while it was being built: "do everything in this one update, we have like 10-15 hours dont worry". So Updates 1, 2 and 3 go out together, when everything is in and every test passes. Something that isn't good enough by then: tell Larp before publishing without it.
+
+## Added while building (23 December, late evening)
+- The Mimic's arms are wrong in the menus.
+- Pictures of what Bun-Bun and the Mimic look like transformed.
+- Bun-Bun: a way to turn back into a bunny.
+- Website menu: black background, half see-through liquid glass buttons, the glitching proboscis head from the loading screen big behind them. Preview as an artifact.

@@ -129,7 +129,7 @@ namespace Boscis
             if (!Public) _lobby.AddButton("START", new Vector2(0, -1.6f), new Vector2(2.1f, 0.42f), StartPressed).SetStyle("ButtonOn");
             _lobby.AddButton(Public ? "LEAVE" : "PLAY WITH ANYONE", new Vector2(2.3f, -1.6f), new Vector2(1.9f, 0.34f), () => { if (Public) G.Net.Leave(); else G.Net.JoinPublic(); }).SetStyle(Public ? "ButtonRed" : "Yellow");
             if (!Public && G.Net.InRoom) _lobby.AddButton("LEAVE ROOM", new Vector2(4.2f, -1.6f), new Vector2(1.5f, 0.34f), () => G.Net.Leave()).SetStyle("ButtonRed");
-            else _lobby.ContentLabel("Monster, ability, settings:\non your wrist " + (G.Player.InVR ? "(look at your watch)" : Controls.Phone ? "(MENU)" : "(press M)"), new Vector2(4.25f, -1.58f), 0.062f, Gold);
+            else _lobby.ContentLabel("Monster, ability, settings:\non your wrist " + (G.Player.InVR ? "(look at your watch)" : "(press M)"), new Vector2(4.25f, -1.58f), 0.062f, Gold);
         }
 
         void BuildVote()
@@ -264,7 +264,7 @@ namespace Boscis
             _refresh = 0.2f;
             var r = G.Round;
             if (r.Stage == 0) _vote = "";
-            string now = Public + "|" + G.Net.InRoom + "|" + (Public ? r.Stage + string.Join("|", r.Options.ToArray()) : "") + G.Player.InVR + Controls.Phone;
+            string now = Public + "|" + G.Net.InRoom + "|" + (Public ? r.Stage + string.Join("|", r.Options.ToArray()) : "") + G.Player.InVR;
             if (now != _shown) { _shown = now; BuildLobby(); }
             string rules = Public + "|" + Boss + r.Rules + r.Votes;
             if (rules != _rulesShown) { _rulesShown = rules; BuildRules(); }

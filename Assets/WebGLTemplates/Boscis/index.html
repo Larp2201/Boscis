@@ -2,11 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#000000">
     <title>{{{ PRODUCT_NAME }}}</title>
-    <meta name="description" content="A monkey VR game you can play right in the browser: Quest, PC or phone.">
+    <meta name="description" content="A monkey VR game you can play right in your Quest's browser.">
     <link rel="stylesheet" href="page.css">
     <script>
       // If the browser refuses to capture the mouse, Unity treats that as a crash and stops the game. It isn't one.
@@ -20,29 +20,19 @@
   <body>
     <canvas id="unity-canvas" class="game" tabindex="-1"></canvas>
 
-    <div id="pad" class="pad" hidden>
-      <div id="look" class="look"></div>
-      <div id="stick" class="stick"><div id="knob" class="knob"></div></div>
-      <div class="row">
-        <button data-b="hub">HUB</button><button data-b="wrist">MENU</button><button data-b="torch">LIGHT</button><button data-b="menu">ITEMS</button><button data-b="tool">TOOL</button><button data-b="ability">POWER</button><button data-b="rip" id="rip" hidden>RIP</button>
+    <main id="menu" class="menu">
+      <canvas id="word" class="word" aria-hidden="true"></canvas>
+      <canvas id="head" class="head" aria-hidden="true"></canvas>
+      <h1>{{{ PRODUCT_NAME }}}</h1>
+      <div class="dock">
+        <button id="vr" class="glass big" disabled><i id="bar" class="fill"></i><b id="vrname">Loading</b><span id="note" role="status">Waking up the monkeys</span></button>
+        <div class="row">
+          <a class="glass" href="https://github.com/larp2201/Boscis/releases/latest"><b>Get the Quest app</b></a>
+          <button id="pc" class="glass" disabled hidden><b>Test</b></button>
+        </div>
+        <p>v{{{ PRODUCT_VERSION }}} &middot; By Jay Mccue/Larpfx</p>
       </div>
-      <button class="round jump" data-b="jump">JUMP</button>
-      <button class="round use" data-b="use">USE</button>
-      <button class="round grab" data-b="grab">GRAB</button>
-      <div class="turn">Turn your phone sideways for a bigger picture</div>
-    </div>
-
-    <div id="menu" class="menu">
-      <h1>BOSCIS</h1>
-      <p id="note" class="note">Loading the jungle...</p>
-      <div class="bar"><div id="bar" class="fill"></div></div>
-      <div class="choices">
-        <button id="vr" disabled><b>PLAY IN VR</b><span id="vrnote">Checking for a headset...</span></button>
-        <button id="pc" disabled><b>PLAY ON PC</b><span>WASD + mouse</span></button>
-        <button id="phone" disabled><b>PLAY ON PHONE</b><span>Touch: walk, look, tap</span></button>
-      </div>
-      <p class="small">v{{{ PRODUCT_VERSION }}} &middot; By Jay Mccue/Larpfx</p>
-    </div>
+    </main>
 
     <script>
       var buildUrl = "Build";
@@ -57,6 +47,7 @@
       };
       var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
     </script>
+    <script src="look.js"></script>
     <script src="page.js"></script>
   </body>
 </html>

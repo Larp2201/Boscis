@@ -223,7 +223,6 @@ namespace Boscis
         public void ApplyLook()
         {
             var d = Save.Data;
-            Page.PadButton("rip", d.SelfRip);
             Avatar.SetLook(Save.PlayerColor, d.Hat, d.Face, d.Vip);
             Avatar.OwnLayers(Layers.MirrorOnly, Layers.Player);
             if (!Ability.Active) Ability.Ability = Core.Abilities.Clamp(d.Ability);
@@ -313,7 +312,7 @@ namespace Boscis
             Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 8, P = Num.N(HeadPosition) });
             Buzz(0.7f, 0.15f);
             if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) });
-            if (Using(Core.Ability.IronBoscis)) Game.Instance.ShowHud("IRON BOSCIS\n" + (InVR ? "Left trigger: fly where you look   Right trigger: laser" : Controls.Phone ? "Fly where you look. USE: laser" : "Fly where you look. Click: laser"), 3.5f);
+            if (Using(Core.Ability.IronBoscis)) Game.Instance.ShowHud("IRON BOSCIS\n" + (InVR ? "Left trigger: fly where you look   Right trigger: laser" : "Fly where you look. Click: laser"), 3.5f);
             if (Using(Core.Ability.Jet)) _jetFor = 0f;
         }
 
@@ -545,7 +544,7 @@ namespace Boscis
         {
             bool busy = Tools.MenuOpen || WristMenu.IsOpen;
             // Click the game to grab the mouse; Esc lets go.
-            if (!Controls.Phone && Keys.MouseDown(0) && Cursor.lockState != CursorLockMode.Locked) Cursor.lockState = CursorLockMode.Locked;
+            if (Keys.MouseDown(0) && Cursor.lockState != CursorLockMode.Locked) Cursor.lockState = CursorLockMode.Locked;
             if (Keys.Down(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
 
             Vector2 look = Controls.TakeLook();
@@ -556,7 +555,7 @@ namespace Boscis
             _head.localRotation = Quaternion.Euler(_pitch, 0, 0);
 
             Vector2 move = Controls.Move;
-            if (busy && !Controls.Phone) move = Vector2.zero;
+            if (busy) move = Vector2.zero;
             bool fly = Mods.Fly || Dead || Flying;
             float speed = (Controls.Run ? 6.8f : 4.4f) * (Mods.Speed ? 2f : 1f) * (Using(Core.Ability.SuperSpeed) ? 2.2f : 1f) * SpeedScale * Pace;
             if (Mods.Fly && !Dead) speed = Save.Data.FlySpeed * (Controls.Run ? 1.6f : 1f);
@@ -740,9 +739,9 @@ namespace Boscis
             _gripL = _gripR = null;
             FollowCar();
             Physics.SyncTransforms();
-            Game.Instance.ShowHud(seat > 0 ? "Along for the ride!\n" + (InVR ? "B: get out" : Controls.Phone ? "JUMP: get out" : "F or Space: get out")
+            Game.Instance.ShowHud(seat > 0 ? "Along for the ride!\n" + (InVR ? "B: get out" : "F or Space: get out")
                 : InVR ? "Hold the wheel to steer (or use the left stick)\nRight trigger: gas   Left trigger: brake\nB: get out"
-                : Controls.Phone ? "Left thumb drives. JUMP: get out" : "W A S D drives\nF or Space: get out", 4f);
+                : "W A S D drives\nF or Space: get out", 4f);
         }
 
         /// <summary>Your body doesn't bump into anything while you sit in a car.</summary>
@@ -794,7 +793,7 @@ namespace Boscis
             }
             else
             {
-                Vector2 m = Tools.MenuOpen && !Controls.Phone ? Vector2.zero : Controls.Move;
+                Vector2 m = Tools.MenuOpen ? Vector2.zero : Controls.Move;
                 _wheel = Mathf.MoveTowards(_wheel, m.x * Car.Lock, (Mathf.Abs(m.x) > 0.05f ? 190f : 300f) * Time.deltaTime);
                 steer = _wheel / Car.Lock;
                 gas = Mathf.Clamp01(m.y * 1.2f);

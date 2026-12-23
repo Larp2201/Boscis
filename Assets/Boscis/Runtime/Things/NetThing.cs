@@ -737,7 +737,7 @@ namespace Boscis
             if (_rig.Dead || _rig.Driving || _rig.Tools.MenuOpen || Holding || _tug != null) return _hint;
             RaycastHit hit;
             if (!Aimed(out hit)) return _hint;
-            string key = Controls.Phone ? "GRAB: " : "F: ";
+            string key = "F: ";
             if (hit.collider.GetComponentInParent<Car>() != null) return _hint = key + "get in";
             if (hit.collider.GetComponentInParent<PickRack>() != null) return _hint = key + "take the pickaxe";
             if (hit.collider.GetComponentInParent<RouletteTable>() != null) return _hint = key + "pick up the gun";
@@ -756,7 +756,7 @@ namespace Boscis
                 if (r != null && r.TargetId != Game.Instance.MyId && d < best) { best = d; rip = r; }
             }
             if (rip == null) return _hint;
-            string hold = Controls.Phone ? "Hold GRAB: rip " : "Hold F: rip ";
+            string hold = "Hold F: rip ";
             if (LimbPart.Is(rip.Part))
             {
                 var beast = NetThing.Get(rip.TargetId);

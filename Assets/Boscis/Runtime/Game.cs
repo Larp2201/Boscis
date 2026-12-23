@@ -90,7 +90,7 @@ namespace Boscis
             Make.AlwaysOnTop(_hud);
             Make.AlwaysOnTop(_objective);
             GoHub();
-            ShowHud("Welcome to Boscis!\n" + (Player.InVR ? "Push the ground with your hands to move." : Controls.Phone ? "Left thumb walks, right thumb looks. Tap buttons to press them." : "Click to play. WASD + mouse. Esc frees the mouse."), 6f);
+            ShowHud("Welcome to Boscis!\n" + (Player.InVR ? "Push the ground with your hands to move." : "Click to play. WASD + mouse. Esc frees the mouse."), 6f);
             StartCoroutine(SayReady());
         }
 
@@ -477,13 +477,7 @@ namespace Boscis
 
         // ------------------------------------------------------------ from the web page
 
-        public void PadMove(string xy) => Controls.PadMove(xy);
-        public void PadLook(string xy) => Controls.PadLook(xy);
-        public void PadDown(string b) => Controls.PadDown(b);
-        public void PadUp(string b) => Controls.PadUp(b);
-        public void PadTap(string xy) => Controls.PadTap(xy);
         /// <summary>"phone" or "pc": which kind of screen the page decided this is.</summary>
-        public void PadMode(string kind) { Controls.Phone = kind == "phone"; Pace.Restart(); }
 
         // ------------------------------------------------------------ testing helpers
         // Only reachable from the browser's developer console, e.g.

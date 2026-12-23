@@ -39,7 +39,7 @@ namespace Boscis
                 if (choice == 1) return 2;
                 if (choice == 2) return 0;
                 if (VR || Application.platform == RuntimePlatform.Android) return SystemInfo.graphicsDeviceName.Contains("650") ? 2 : 1; // 650: Quest 2's chip
-                return Controls.Phone ? 1 : 0;
+                return 0;
             }
         }
 

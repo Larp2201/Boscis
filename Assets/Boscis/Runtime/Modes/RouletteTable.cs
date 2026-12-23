@@ -74,7 +74,7 @@ namespace Boscis
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 26, P = Num.N(_at) });
             if (_toldAim) return true;
             _toldAim = true;
-            G.ShowHud(G.Player.InVR ? "Hold it to your own head, or point it at somebody else.\nThen pull the trigger" : "Look at somebody to aim at them, look away to aim at yourself.\nThen " + (Controls.Phone ? "USE" : "click"), 5f);
+            G.ShowHud(G.Player.InVR ? "Hold it to your own head, or point it at somebody else.\nThen pull the trigger" : "Look at somebody to aim at them, look away to aim at yourself.\nThen " + "click", 5f);
             return true;
         }
 
@@ -138,7 +138,7 @@ namespace Boscis
             G.Player.Buzz(0.5f, 0.12f);
             if (_toldGrab) return;
             _toldGrab = true;
-            G.ShowHud("YOUR TURN\n" + (G.Player.InVR ? "Pick up the gun" : Controls.Phone ? "GRAB the gun" : "Click the gun to pick it up"), 3f);
+            G.ShowHud("YOUR TURN\n" + (G.Player.InVR ? "Pick up the gun" : "Click the gun to pick it up"), 3f);
         }
 
         bool InHand(int id)

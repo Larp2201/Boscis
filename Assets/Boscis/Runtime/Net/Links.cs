@@ -345,9 +345,7 @@ namespace Boscis
         public const bool Here = true;
         /// <summary>Tell the page that the buttons may work now.</summary>
         public static void Ready() => BoscisReady();
-        [DllImport("__Internal")] static extern void BoscisPadButton(string id, int on);
         /// <summary>Show or hide one of the phone buttons.</summary>
-        public static void PadButton(string id, bool on) => BoscisPadButton(id, on ? 1 : 0);
         public static void MicStart() => BoscisMicStart();
         public static void MicStop() => BoscisMicStop();
         public static int MicRead(float[] into) => BoscisMicRead(into, into.Length);
@@ -355,7 +353,6 @@ namespace Boscis
 #else
         public const bool Here = false;
         public static void Ready() { }
-        public static void PadButton(string id, bool on) { }
         public static void MicStart() { }
         public static void MicStop() { }
         public static int MicRead(float[] into) => 0;

@@ -65,7 +65,7 @@ namespace Boscis
                 if (i > 0) b.Append("     ");
                 bool on = i == s.Out;
                 b.Append(on ? "<color=#FFD94D>" : s[i].Empty ? "<color=#9AA3B5>" : "<color=#FFFFFF>");
-                if (!Controls.Phone) b.Append(i + 1).Append(' ');
+                b.Append(i + 1).Append(' ');
                 b.Append(Label(s[i])).Append("</color>");
             }
             bool any = false;

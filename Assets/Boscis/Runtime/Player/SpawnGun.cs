@@ -183,7 +183,7 @@ namespace Boscis
             CloseMenu();
             if (id == (byte)SandTool.Clear) { Game.Instance.Do(new NetAct { Kind = ActKind.Tool, A = id, B = -1 }); return; }
             _selected = id;
-            Game.Instance.ShowHud("Spawn gun: " + Label(id) + (id == (byte)SpawnItem.Car ? "\n" + (_rig.InVR ? "Grab the steering wheel to drive it" : Controls.Phone ? "GRAB it to get in" : "F to get in") : ""), 2f);
+            Game.Instance.ShowHud("Spawn gun: " + Label(id) + (id == (byte)SpawnItem.Car ? "\n" + (_rig.InVR ? "Grab the steering wheel to drive it" : "F to get in") : ""), 2f);
             Redress();
         }
 

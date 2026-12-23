@@ -114,7 +114,7 @@ namespace Boscis
             _at = vr ? new Pose(cam.position + f * 0.55f + Vector3.down * 0.12f, Quaternion.LookRotation(-f)) : new Pose(cam.TransformPoint(new Vector3(0, 0, 1.15f)), Quaternion.LookRotation(-cam.forward, cam.up));
             G.ShowHud("", 0.01f);
             _menu = WorldBoard.Create(_at, new Vector2(3.5f, 2.4f), "", false);
-            _menu.transform.localScale = Vector3.one * (vr ? 0.23f : Controls.Phone ? 0.4f : 0.36f);
+            _menu.transform.localScale = Vector3.one * (vr ? 0.23f : 0.36f);
             if (vr && _strap != null && _strap.gameObject.activeSelf) _menu.Light.From(_strap, new Vector3(0, 0, 0.05f));
             Sfx.Play(Sfx.Power, _at.position, 0.16f);
             Fill();
@@ -197,7 +197,7 @@ namespace Boscis
                 _menu.AddButton(Abilities.Name(a) + (a == mine ? "  *" : has ? "" : "  (shop)"), new Vector2(i % 2 == 0 ? -0.85f : 0.85f, 0.66f - (i / 2) * 0.37f), new Vector2(1.62f, 0.31f), () => { _picked = a.ToString(); Fill(); })
                     .SetStyle(_picked == a.ToString() ? "Yellow" : a == mine ? "ButtonOn" : has ? "Button" : "ButtonOff");
             }
-            _menu.ContentLabel((G.Player.InVR ? "A button" : Controls.Phone ? "POWER" : "Q") + " uses it. Kill with it in PvP for a finisher!", new Vector2(0, -1.05f), 0.066f, Soft);
+            _menu.ContentLabel((G.Player.InVR ? "A button" : "Q") + " uses it", new Vector2(0, -1.05f), 0.066f, Soft);
             var pick = all.FirstOrDefault(a => a.ToString() == _picked);
             bool own = p.Has(pick);
             var item = ShopCatalog.For(pick);

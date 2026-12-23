@@ -1,5 +1,5 @@
 """Builds the monkey, hands, arms and monsters. Run: python3 tools/blender/make_characters.py [Name ...]   (pip install bpy)"""
-import os, sys
+import os, sys, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 from kit import _only
@@ -325,39 +325,97 @@ def _rock(loc, r, seed, sub=2):
     return o
 
 
+def _shard(at, way, length, r, seed, lean=0.0):
+    """A splinter of rock or crystal: six uneven sides that run to a point."""
+    rng = random.Random(seed)
+    d = V(way).normalized(); q = d.to_track_quat("Z", "Y"); a = V(at)
+    bm = bmesh.new(); rows = []
+    for h, w in ((0, 0.75), (0.28, 1.0), (0.66, 0.78)):
+        rows.append([bm.verts.new(a + q @ V((math.cos(k * math.pi / 3 + seed) * r * w * (0.75 + rng.random() * 0.5), math.sin(k * math.pi / 3 + seed) * r * w * (0.75 + rng.random() * 0.5), length * h))) for k in range(6)])
+    tip = bm.verts.new(a + q @ V((r * (rng.random() - .5) * .8, r * (rng.random() - .5) * .8, length)))
+    for x, y in zip(rows, rows[1:]):
+        for k in range(6): bm.faces.new((x[k], x[(k + 1) % 6], y[(k + 1) % 6], y[k]))
+    for k in range(6): bm.faces.new((rows[-1][k], rows[-1][(k + 1) % 6], tip))
+    bm.faces.new(list(reversed(rows[0])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("shard"); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("shard", me); bpy.context.collection.objects.link(o)
+    return o
+
+
+def _skull(at, size, turn):
+    """What's left of somebody who dug too deep: a monkey's skull. Bone, and the holes in it."""
+    q = Matrix.Translation(V(at)) @ Matrix.Rotation(math.radians(turn[2]), 4, "Z") @ Matrix.Rotation(math.radians(turn[0]), 4, "X") @ Matrix.Rotation(math.radians(turn[1]), 4, "Y") @ Matrix.Scale(size, 4)
+    bone = fuse([ball((0, 0.02, 0.03), (0.085, 0.095, 0.08)), ball((0, -0.06, -0.035), (0.052, 0.05, 0.045)), both(ball((0.045, -0.055, 0.03), (0.036, 0.03, 0.03))), both(ball((0.06, -0.02, -0.01), (0.02, 0.05, 0.016)))], "tmp", 0.011, 1, 420)
+    hole = join(both(ball((0.036, -0.088, 0.018), (0.023, 0.016, 0.022), sub=1)) + [ball((0, -0.107, -0.012), (0.011, 0.01, 0.017), sub=1)], "tmp2")
+    teeth = join([box((x, -0.098, -0.062), (0.009, 0.012, 0.022), bevel=0) for x in (-.03, -.015, 0, .015, .03)], "tmp3")
+    for o in (bone, hole, teeth): o.data.transform(q)
+    return [bone, teeth], hole
+
+
 def OreGolem():
+    """Whatever the miners woke up. A hunched heap of splintered rock with a furnace behind its teeth, and the last shift still stuck in it."""
     reset()
     def chunky(objs, name, tris):
         o = join(objs, name)
-        m = o.modifiers.new("d", "DECIMATE"); m.decimate_type = "DISSOLVE"; m.angle_limit = math.radians(17)
+        m = o.modifiers.new("d", "DECIMATE"); m.decimate_type = "DISSOLVE"; m.angle_limit = math.radians(13)
         _only(o); bpy.ops.object.modifier_apply(modifier="d")
         bpy.ops.object.shade_flat()
         return o
-    body = chunky([_rock((0, 0, 1.35), (0.52, 0.38, 0.45), 1, 3), _rock((0, 0.05, 0.92), (0.36, 0.30, 0.26), 2), _rock((0.35, 0.05, 1.68), (0.25, 0.25, 0.22), 3), _rock((-0.35, 0.05, 1.68), (0.27, 0.25, 0.2), 4), _rock((0, 0.28, 1.65), (0.3, 0.22, 0.25), 5)], "Rock_Body", 0)
-    head = chunky([_rock((0, -0.28, 1.86), (0.19, 0.2, 0.17), 6, 3), _rock((0, -0.36, 1.74), (0.17, 0.15, 0.08), 7)], "Rock_Head", 0)
-    eyes = join(both(ball((0.075, -0.455, 1.88), (0.032, 0.03, 0.02), sub=2)), "Crystal_HeadEyes")
-    for o in (head, eyes):
+    # The body leans forward; ribs of rock around a fire.
+    ribs = []
+    for i in range(4):
+        for s in (1, -1):
+            z = 1.50 - i * 0.155
+            ribs.append(_shard((0.34 * s, 0.02, z + 0.05), (-0.62 * s, -0.86, -0.18), 0.52 - i * 0.045, 0.075, 40 + i * 3 + s))
+    body = chunky([_rock((0, 0.20, 1.42), (0.46, 0.30, 0.44), 1, 3), _rock((0, 0.12, 0.90), (0.33, 0.27, 0.22), 2), _rock((0.40, 0.08, 1.70), (0.27, 0.27, 0.24), 3), _rock((-0.42, 0.10, 1.74), (0.34, 0.31, 0.28), 4), _rock((0, 0.34, 1.76), (0.34, 0.26, 0.24), 5), _rock((0, 0.02, 1.70), (0.22, 0.18, 0.14), 23)]
+                  + ribs + [_shard((x, y, z), w, l, r, 60 + k) for k, (x, y, z, w, l, r) in enumerate(((-.52, .16, 1.88, (-.5, .3, 1), .46, .12), (-.30, .30, 1.94, (-.2, .4, 1), .55, .13), (.50, .16, 1.82, (.6, .3, .9), .34, .10), (.05, .48, 1.80, (.1, .9, .8), .42, .13), (-.62, .05, 1.70, (-1, 0, .5), .30, .10), (.18, .46, 1.40, (.3, 1, .2), .30, .11), (-.2, .46, 1.30, (-.3, 1, .1), .34, .11)))], "Rock_Body", 0)
+    fire = fuse([ball((0, -0.02, 1.33), (0.27, 0.16, 0.30)), ball((0, -0.02, 1.02), (0.17, 0.12, 0.13))], "Ember_Body", 0.03, 1, 260)
+    # A head that's mostly jaw, pushed out in front.
+    head = chunky([_rock((0, -0.30, 1.96), (0.215, 0.23, 0.14), 6, 3), _rock((0, -0.44, 1.99), (0.17, 0.10, 0.065), 27), _shard((0.13, -0.24, 2.03), (0.5, 0.5, 0.9), 0.32, 0.07, 81), _shard((-0.12, -0.22, 2.04), (-0.55, 0.45, 0.9), 0.42, 0.08, 82), _shard((0.0, -0.18, 2.06), (0.05, 0.7, 0.9), 0.26, 0.07, 83),
+                   _rock((0.175, -0.26, 1.80), (0.06, 0.12, 0.10), 28), _rock((-0.175, -0.26, 1.80), (0.06, 0.12, 0.10), 29),
+                   _rock((0, -0.36, 1.655), (0.19, 0.185, 0.062), 7), _rock((0, -0.50, 1.66), (0.11, 0.06, 0.05), 30)]
+                  + [_shard((0.165 * math.sin(a), -0.33 - 0.165 * math.cos(a), 1.90), (0.1 * math.sin(a), 0.05, -1), 0.13 + 0.05 * (i % 2), 0.032, 90 + i) for i, a in enumerate([-1.25, -.85, -.42, 0, .42, .85, 1.25])]
+                  + [_shard((0.15 * math.sin(a), -0.35 - 0.16 * math.cos(a), 1.68), (0.1 * math.sin(a), 0.05, 1), 0.11 + 0.05 * ((i + 1) % 2), 0.03, 110 + i) for i, a in enumerate([-1.05, -.63, -.21, .21, .63, 1.05])], "Rock_Head", 0)
+    throat = fuse([ball((0, -0.30, 1.79), (0.135, 0.15, 0.10))], "Ember_HeadThroat", 0.02, 1, 160)
+    eyes = join(both(ball((0.088, -0.522, 1.952), (0.036, 0.022, 0.015), (0, -24, 0), sub=2)), "MonsterEye_HeadEyes")
+    for o in (head, throat, eyes):
         pivot(o, (0, -0.1, 1.8))
-    cr = []
-    for (x, y, z, dx, dy, dz, l, r) in ((.3, .2, 1.85, .3, .3, 1, .42, .06), (.42, .12, 1.8, .7, .1, .8, .3, .045), (-.3, .25, 1.82, -.4, .4, 1, .38, .055), (0, .4, 1.75, 0, .8, 1, .46, .07), (.12, .42, 1.55, .2, 1, .4, .3, .05), (-.15, .42, 1.5, -.3, 1, .3, .26, .045), (.12, -.36, 1.4, .2, -1, .2, .16, .045), (-.16, -.34, 1.25, -.2, -1, 0, .14, .04), (0, -.36, 1.12, 0, -1, -.2, .13, .035)):
-        d = V((dx, dy, dz)).normalized(); a = V((x, y, z)); q = d.to_track_quat("Z", "Y")
-        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=r, depth=l, location=a + d * l * .3, rotation=q.to_euler()); c1 = bpy.context.active_object
-        bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=r, radius2=0, depth=r * 2, location=a + d * (l * .8 + r), rotation=q.to_euler()); c2 = bpy.context.active_object
-        cr += [c1, c2]
-    for o in cr:
-        _only(o); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    crystals = join(cr, "Crystal_Body"); _only(crystals); bpy.ops.object.shade_flat()
-    out = [body, head, eyes, crystals]
+    crystals = join([_shard((x, y, z), w, l, r, 130 + k) for k, (x, y, z, w, l, r) in enumerate(((-.40, .30, 1.86, (-.3, .5, 1), .62, .075), (-.22, .40, 1.84, (0, .7, 1), .48, .06), (-.54, .24, 1.80, (-.8, .5, .9), .42, .055), (.36, .30, 1.80, (.4, .6, 1), .38, .055), (.12, .52, 1.62, (.2, 1, .5), .36, .055), (-.30, .46, 1.50, (-.5, 1, .2), .28, .05), (.44, -.12, 1.62, (.5, -.8, .5), .20, .04)))], "Crystal_Body")
+    _only(crystals); bpy.ops.object.shade_flat()
+    bones, holes = [], []
+    for at, size, turn in (((0.30, -0.23, 1.70), 1.15, (-12, 14, 22)), ((-0.30, -0.21, 1.06), 1.05, (10, -28, -30)), ((-0.50, -0.18, 1.80), 1.1, (-18, 10, -28))):
+        b, h = _skull(at, size, turn); bones += b; holes.append(h)
+    # An arm that's still trying to get out.
+    bones += [tube([(0.20, -0.20, 1.02), (0.30, -0.36, 1.00), (0.34, -0.47, 1.10)], [0.020, 0.017, 0.016], 7)] + [tube([(0.34, -0.47, 1.10), (0.34 + x, -0.52, 1.16), (0.34 + x * 1.5, -0.50, 1.23)], [0.009, 0.008, 0.005], 5) for x in (-.03, 0, .03)]
+    bones = join(bones, "Bone_Body"); holes = join(holes, "Black_BodyHoles")
+    # and somebody's pickaxe
+    axe = join([tube([(0.14, 0.44, 1.66), (0.26, 0.76, 2.06)], [0.019, 0.017], 7)], "Wood_BodyAxe")
+    iron = join([tube([(0.09, 0.80, 2.03), (0.25, 0.745, 2.055), (0.41, 0.66, 2.01)], [0.008, 0.026, 0.007], 6)], "Metal_BodyAxe")
+    out = [body, fire, head, throat, eyes, crystals, bones, holes, axe, iron]
     for s, side in ((1, "L"), (-1, "R")):
+        big = 1.0 if s > 0 else 1.2                                      # one of them is a club
         sh = (0.55 * s, 0, 1.6)
-        a = chunky([_rock((0.62 * s, 0, 1.35), (0.18, 0.18, 0.25), 8 + s), _rock((0.68 * s, -0.08, 0.92), (0.2, 0.2, 0.26), 10 + s), _rock((0.68 * s, -0.16, 0.5), (0.25, 0.25, 0.23), 12 + s, 3)], "Rock_Arm" + side, 0)
+        fist = (0.70 * s, -0.20, 0.50)
+        a = chunky([_rock((0.66 * s, 0.02, 1.36), (0.17 * big, 0.17 * big, 0.26), 8 + s), _rock((0.74 * s, -0.05, 0.95), (0.19 * big, 0.19 * big, 0.27), 10 + s), _rock(fist, (0.24 * big, 0.22 * big, 0.19 * big), 12 + s, 3),
+                    _shard((0.80 * s, 0.10, 1.02), (0.7 * s, 0.7, 0.5), 0.34 * big, 0.09, 150 + s), _shard((0.78 * s, 0.08, 1.38), (0.8 * s, 0.5, 0.7), 0.30 * big, 0.08, 152 + s)]
+                   + [_shard((fist[0] + x * big, fist[1] - 0.13 * big, fist[2] - 0.06), (x * 0.9, -0.55, -0.9), 0.40 * big, 0.062 * big, 155 + k + s) for k, x in enumerate((-.13, 0, .13))], "Rock_Arm" + side, 0)
+        gem = join([_shard((0.80 * s, 0.10, 0.80), (0.8 * s, 0.6, 0.6), 0.26 * big, 0.045, 170 + s), _shard((0.73 * s, 0.13, 0.92), (0.4 * s, 0.9, 0.6), 0.22 * big, 0.04, 172 + s)], "Crystal_Arm" + side)
+        _only(gem); bpy.ops.object.shade_flat()
         hip = (0.22 * s, 0.03, 0.82)
-        g = chunky([_rock((0.24 * s, 0.0, 0.58), (0.17, 0.17, 0.22), 14 + s), _rock((0.25 * s, -0.05, 0.2), (0.2, 0.25, 0.2), 16 + s)], "Rock_Leg" + side, 0)
-        pivot(a, sh); pivot(g, hip); out += [a, g]
+        g = chunky([_rock((0.25 * s, -0.03, 0.58), (0.18, 0.19, 0.23), 14 + s), _rock((0.27 * s, -0.05, 0.19), (0.20, 0.24, 0.19), 16 + s)] + [_shard((0.27 * s + x, -0.22, 0.10), (x, -1, -0.12), 0.17, 0.055, 180 + s) for x in (-.09, .09)] + [_shard((0.27 * s, -0.20, 0.60), (0.2 * s, -0.8, 0.6), 0.24, 0.07, 184 + s)], "Rock_Leg" + side, 0)
+        for o in (a, gem): pivot(o, sh)
+        pivot(g, hip); out += [a, gem, g]
     def rp(p, n):
-        k = 0.85 + noise.fractal(p * 7, 1, 2, 3) * 0.35
-        return mix((k, k, k), (1.0, 0.72, 0.42), step(.25, .4, noise.noise(p * 11)) * .6)
-    shade(out, {o.name: rp for o in out if o.name.startswith("Rock")}, ao=0.65, dist=0.3)
+        k = 0.50 + noise.fractal(p * 7, 1, 2, 3) * 0.30 + 0.12 * max(0, n.z)
+        c = mix((k, k * .96, k * .94), (0.95, 0.55, 0.28), step(.28, .42, noise.noise(p * 11)) * .5)
+        hot = max(step(0.30, 0.06, (p - V((0, -0.10, 1.3))).length * 0.8), step(0.24, 0.08, (p - V((0, -0.36, 1.79))).length))
+        return mix(c, (2.2, 0.75, 0.25), hot * .75)                      # the fire shines on the rock around it
+    def fp(p, n):
+        k = noise.fractal(p * 13, 1, 2, 3)
+        return mix((1, .9, .8), (1.15, 2.6, 2.4), step(.05, .5, k))
+    def bp(p, n): return mix((.86, .80, .66), (.38, .27, .18), step(-.1, .5, noise.fractal(p * 22, 1, 2, 3)))
+    shade(out, {**{o.name: rp for o in out if o.name.startswith("Rock")}, "Ember_Body": fp, "Ember_HeadThroat": fp, "Bone_Body": bp}, ao=0.7, dist=0.3)
     export("OreGolem", out)
 
 
@@ -390,33 +448,99 @@ def BunBun():
 
 
 def Hollow():
-    """Huge, skinny, long arms. ~3.2 m."""
+    """What was inside Bun-Bun: ~3.2 m of raw sinew that still wears its skin as a hood, and a chest that opens like a mouth."""
     reset()
-    ribs = [tube([(0.02 * s, 0.10, 2.15 - i * .1), (0.17 * s, 0.02, 2.12 - i * .1), (0.14 * s, -0.12, 2.06 - i * .1), (0.02 * s, -0.16, 2.03 - i * .1)], [0.018, 0.02, 0.018, 0.012]) for i in range(5) for s in (1, -1)]
-    body = fuse([tube([(0, 0.05, 1.35), (0, 0.13, 1.7), (0, 0.10, 2.1), (0, 0.0, 2.45), (0, -0.12, 2.65)], [0.10, 0.065, 0.075, 0.075, 0.055]), both(tube([(0, 0.05, 2.32), (0.18, 0.03, 2.33), (0.27, 0.02, 2.28)], [0.07, 0.05, 0.06])),
-                 ball((0, 0.05, 1.32), (0.13, 0.09, 0.09))] + ribs + [cone((0, 0.12 + .03 * (i % 2), 1.55 + i * .13), (0, 0.24, 1.6 + i * .13), 0.028) for i in range(7)], "Hollow_Body", 0.0135, 1, 3200, 0.004, 18)
-    head = fuse([ball((0, -0.18, 2.78), (0.115, 0.14, 0.15)), ball((0, -0.27, 2.64), (0.075, 0.075, 0.11)), both(tube([(0.06, -0.1, 2.9), (0.11, -0.03, 3.12), (0.20, 0.03, 3.22), (0.24, 0.0, 3.08)], [0.04, 0.045, 0.035, 0.008]))], "Hollow_Head", 0.0125, 2, 1500, 0.005, 16)
-    eyes = join(both(ball((0.05, -0.292, 2.80), (0.034, 0.025, 0.042), sub=2)) + [ball((0, -0.325, 2.635), (0.042, 0.03, 0.09), sub=2)], "Black_HeadHoles")
-    pup = join(both(ball((0.05, -0.314, 2.80), 0.009, sub=1)), "MonsterEye_Head")
-    teeth = join([cone((x, -0.345, 2.71), (x, -0.355, 2.665), 0.008) for x in (-.025, -.008, .008, .025)] + [cone((x, -0.34, 2.565), (x, -0.355, 2.61), 0.008) for x in (-.025, -.008, .008, .025)], "Teeth_Head")
-    for o in (head, eyes, pup, teeth):
-        pivot(o, (0, -0.08, 2.6))
-    out = [body, head, eyes, pup, teeth]
+    # --- the trunk: a big ribcage on a waist that's far too thin, spine poking through
+    back = [tube([(0, 0.06, 1.28), (0, 0.15, 1.52), (0, 0.18, 1.85), (0, 0.13, 2.15), (0, 0.02, 2.42), (0, -0.10, 2.62)], [0.115, 0.075, 0.095, 0.115, 0.095, 0.072])]
+    back += both(tube([(0.05, 0.10, 2.30), (0.18, 0.06, 2.37), (0.30, 0.03, 2.30)], [0.10, 0.105, 0.10]))                       # shoulders
+    back += both(tube([(0.06, 0.17, 2.24), (0.15, 0.16, 2.05), (0.17, 0.12, 1.86), (0.09, 0.14, 1.62)], [0.07, 0.085, 0.07, 0.035]))   # the muscles down its back
+    back += both(tube([(0.05, -0.06, 2.50), (0.13, 0.02, 2.40), (0.24, 0.03, 2.34)], [0.035, 0.04, 0.05]))                       # neck to shoulder
+    back += both(ball((0.075, 0.05, 1.31), (0.10, 0.10, 0.10))) + [ball((0, 0.04, 1.25), (0.09, 0.09, 0.09))]
+    back += both(tube([(0.04, 0.0, 1.36), (0.07, -0.02, 1.50), (0.10, 0.02, 1.66)], [0.045, 0.030, 0.030]))                      # what's left of its belly
+    ribs = []
+    for i in range(6):
+        z = 2.20 - i * 0.092; w = 0.225 - 0.012 * abs(i - 2); gape = 0.055 + 0.028 * i
+        for s in (1, -1):
+            ribs.append(tube([(0.05 * s, 0.17, z + 0.03), (w * s, 0.09, z), (w * 0.98 * s, -0.06, z - 0.05), ((gape + 0.055) * s, -0.185, z - 0.085)], [0.026, 0.030, 0.027, 0.020]))
+    chest = both(tube([(0.045, -0.10, 2.31), (0.14, -0.08, 2.31), (0.22, -0.02, 2.31)], [0.05, 0.055, 0.05]))                    # collar bones
+    knobs = [cone((0, 0.20 + .035 * math.sin(i * .5), 1.50 + i * .105), (0, 0.33 + .035 * math.sin(i * .5), 1.56 + i * .105), 0.036) for i in range(8)]
+    body = fuse(back + ribs + chest + knobs, "Hollow_Body", 0.0125, 2, 3300, 0.006, 17)
+    # The ribs in front are teeth.
+    fangs = []
+    for i in range(6):
+        z = 2.20 - i * 0.092; gape = 0.055 + 0.028 * i
+        for s in (1, -1): fangs.append(tube([((gape + 0.055) * s, -0.180, z - 0.085), ((gape + 0.010) * s, -0.225, z - 0.095), ((gape - 0.045) * s, -0.205, z - 0.115)], [0.021, 0.015, 0.002], 4))
+    fangs = join(fangs, "Teeth_Body")
+    inside = fuse([ball((0, 0.03, 1.98), (0.175, 0.115, 0.27)), ball((0, 0.05, 1.70), (0.10, 0.09, 0.14))], "GnashMouth_Body", 0.016, 2, 420, 0.008, 14)
+    heart = fuse([ball((0.02, -0.095, 2.03), (0.045, 0.04, 0.056)), tube([(0.02, -0.08, 2.07), (0.05, -0.05, 2.16)], [0.02, 0.014]), tube([(0.0, -0.08, 2.0), (-0.07, -0.05, 1.90)], [0.016, 0.012])], "Organ_Body", 0.008, 2, 380)
+    # --- the head: a rabbit's skull, torn open at the corners of the mouth
+    P = (0, -0.08, 2.6)
+    head = fuse([ball((0, -0.15, 2.81), (0.135, 0.16, 0.135)), ball((0, -0.30, 2.765), (0.072, 0.115, 0.065)), both(tube([(0.115, -0.13, 2.75), (0.110, -0.24, 2.735), (0.065, -0.35, 2.745)], [0.040, 0.034, 0.026])),
+                 both(tube([(0.045, -0.265, 2.905), (0.095, -0.235, 2.89), (0.135, -0.17, 2.84)], [0.028, 0.034, 0.03])),            # brows
+                 both(tube([(0.118, -0.10, 2.72), (0.112, -0.17, 2.60), (0.070, -0.31, 2.515), (0, -0.365, 2.50)], [0.034, 0.028, 0.027, 0.030])),  # jaw, hanging wide open
+                 both(tube([(0.06, -0.09, 2.92), (0.10, -0.03, 3.10), (0.13, 0.05, 3.27), (0.115, 0.03, 3.42)], [0.042, 0.052, 0.040, 0.010])),
+                 ball((0, -0.06, 2.68), (0.085, 0.085, 0.11))], "Hollow_Head", 0.0098, 2, 2200, 0.005, 18)
+    # one ear hangs down, broken
+    for v in head.data.vertices:
+        if v.co.x < -0.03 and v.co.z > 3.12:
+            k = (v.co.z - 3.12); v.co.z = 3.12 + k * 0.25 - k * k * 2.2; v.co.x -= k * 0.75; v.co.y -= k * 0.25
+    socket = join(both(ball((0.075, -0.262, 2.835), (0.043, 0.036, 0.045), sub=2)) + both(ball((0.020, -0.408, 2.775), (0.010, 0.010, 0.016), sub=1)), "Black_HeadHoles")
+    maw = fuse([ball((0, -0.20, 2.63), (0.095, 0.135, 0.085)), ball((0, -0.10, 2.64), (0.08, 0.09, 0.09))], "GnashMouth_Head", 0.009, 2, 420)
+    tongue = fuse([tube([(0, -0.18, 2.555), (0.01, -0.30, 2.55), (0.035, -0.40, 2.49), (0.05, -0.425, 2.36), (0.045, -0.40, 2.26)], [0.035, 0.032, 0.026, 0.020, 0.005])], "GnashMouth_HeadTongue", 0.0075, 2, 320)
+    pup = join(both(ball((0.073, -0.290, 2.835), 0.0125, sub=2)), "MonsterEye_Head")
+    teeth = []
+    for i in range(11):
+        a = (i / 10 - .5) * 2.3; x, y = 0.094 * math.sin(a), -0.20 - 0.175 * math.cos(a)
+        teeth.append(cone((x, y, 2.728), (x * .92, y + .012, 2.728 - 0.048 - .034 * ((i * 7) % 3) / 2), 0.0105))
+        teeth.append(cone((x * .92, y + .02, 2.520 + 0.05 * abs(math.sin(a))), (x * .9, y + .03, 2.585 + 0.05 * abs(math.sin(a)) + .02 * ((i * 5) % 3) / 2), 0.0095))
+    teeth += both(tube([(0.013, -0.402, 2.735), (0.014, -0.412, 2.67), (0.012, -0.398, 2.615)], [0.0125, 0.012, 0.004], 6))        # two long ones, it was a rabbit once
+    teeth = join(teeth, "Teeth_Head")
+    # Bun-Bun's skin, worn like a hood: it hangs in strips over head and shoulders.
+    hood = fuse([ball((0, -0.085, 2.86), (0.140, 0.145, 0.125)), both(tube([(0.075, -0.05, 2.93), (0.115, 0.0, 3.08), (0.142, 0.066, 3.20)], [0.052, 0.058, 0.044]))]
+                + [cone((0.125 * math.sin(a), -0.06 - 0.12 * math.cos(a), 2.84), (0.155 * math.sin(a), -0.05 - 0.13 * math.cos(a), 2.62 - 0.07 * (i % 3)), 0.042, 0.004) for i, a in enumerate((1.5, 1.95, 2.4, 2.9, 3.4, 3.9, 4.35, 4.8))], "White_HeadHood", 0.0105, 1, 900, 0.006, 26)
+    for v in hood.data.vertices:
+        if v.co.x < -0.03 and v.co.z > 3.12:
+            k = (v.co.z - 3.12); v.co.z = 3.12 + k * 0.25 - k * k * 2.2; v.co.x -= k * 0.75; v.co.y -= k * 0.25
+    bm = bmesh.new(); bm.from_mesh(hood.data)                                       # open in front, so the skull looks out
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -0.165 + 0.35 * max(0, v.co.z - 2.93) and v.co.z < 3.0], context="VERTS"); bm.to_mesh(hood.data); bm.free()
+    for o in (head, socket, maw, tongue, pup, teeth, hood): pivot(o, P)
+    rag = fuse(both(ball((0.18, 0.05, 2.395), (0.16, 0.115, 0.055))) + [ball((0, 0.10, 2.40), (0.13, 0.10, 0.065))]
+               + [cone((x, y, 2.38), (x * 1.12, y * 1.15, 2.05 - l), 0.058, 0.004) for x, y, l in ((.30, -.03, .10), (.22, .15, .22), (.10, .19, .05), (-.02, .20, .28), (-.14, .19, .02), (-.25, .14, .24), (-.32, -.02, .02), (.16, -.08, -.10), (-.18, -.08, -.02))], "White_Rags", 0.0125, 1, 1000, 0.007, 24)
+    out = [body, fangs, inside, heart, head, socket, maw, tongue, pup, teeth, hood, rag]
     for s, side in ((1, "L"), (-1, "R")):
-        sh = (0.27 * s, 0.02, 2.28)
-        a = fuse([tube([sh, (0.42 * s, 0.10, 1.75), (0.46 * s, 0.08, 1.55)], [0.055, 0.04, 0.05]), tube([(0.46 * s, 0.08, 1.55), (0.46 * s, -0.12, 1.05), (0.44 * s, -0.24, 0.72)], [0.05, 0.034, 0.03]), ball((0.44 * s, -0.27, 0.64), (0.055, 0.045, 0.075)),
-                  [tube([((0.44 + x) * s, -0.28, 0.6), ((0.44 + x * 1.7) * s, -0.34, 0.40), ((0.44 + x * 1.6) * s, -0.33, 0.16)], [0.017, 0.016, 0.004]) for x in (-.045, -.015, .015, .045)]], "Hollow_Arm" + side, 0.0105, 1, 1300, 0.003, 20)
-        hip = (0.09 * s, 0.05, 1.3)
-        g = fuse([tube([hip, (0.16 * s, -0.12, 0.75), (0.15 * s, 0.10, 0.36), (0.15 * s, -0.02, 0.07)], [0.07, 0.045, 0.04, 0.035]), ball((0.15 * s, -0.10, 0.035), (0.05, 0.14, 0.035))], "Hollow_Leg" + side, 0.0115, 1, 800, 0.003, 20)
-        pivot(a, sh); pivot(g, hip); out += [a, g]
-    # torn bits of white bunny fur still hanging on
-    rag = fuse([ball((0.1, -0.02, 2.36), (0.1, 0.08, 0.045)), ball((-0.12, 0.02, 2.36), (0.09, 0.08, 0.04)), [cone((x, -0.08, 2.36), (x * 1.1, -0.13, 2.2 - abs(x) * .5), 0.03) for x in (-.16, -.08, 0.02, .1, .17)]], "White_Rags", 0.013, 1, 700, 0.006, 24)
-    out.append(rag)
+        sh = (0.30 * s, 0.02, 2.28)
+        w = (0.50 * s, -0.24, 0.80)
+        a = fuse([tube([sh, (0.40 * s, 0.07, 2.02), (0.47 * s, 0.11, 1.62)], [0.088, 0.070, 0.050]), ball((0.375 * s, 0.10, 1.96), (0.048, 0.055, 0.15), (0, -14 * s, 0)), ball((0.39 * s, 0.005, 1.92), (0.045, 0.045, 0.14), (0, -12 * s, 0)),   # upper arm, two muscles
+                  ball((0.475 * s, 0.13, 1.60), (0.055, 0.060, 0.065)), cone((0.48 * s, 0.15, 1.60), (0.50 * s, 0.27, 1.66), 0.032),                                                             # an elbow with a spur
+                  tube([(0.475 * s, 0.11, 1.60), (0.50 * s, 0.0, 1.25), w], [0.052, 0.058, 0.036]), ball((0.50 * s, 0.045, 1.40), (0.055, 0.062, 0.16), (18, 0, 0)),
+                  ball((w[0], -0.275, 0.72), (0.070, 0.050, 0.090))]
+                 + [tube([(w[0] + x * s, -0.29, 0.68), (w[0] + x * 1.7 * s, -0.37, 0.52), (w[0] + x * 1.75 * s, -0.36, 0.38)], [0.025, 0.021, 0.016]) for x in (-.050, -.017, .017, .050)]
+                 + [tube([(w[0] - 0.05 * s, -0.25, 0.76), (w[0] - 0.13 * s, -0.31, 0.66), (w[0] - 0.14 * s, -0.36, 0.55)], [0.024, 0.020, 0.014])], "Hollow_Arm" + side, 0.0115, 2, 1400, 0.005, 20)
+        claws = join([tube([(w[0] + x * 1.75 * s, -0.362, 0.40), (w[0] + x * 1.9 * s, -0.40, 0.27), (w[0] + x * 1.7 * s, -0.36, 0.12)], [0.0175, 0.015, 0.002], 4) for x in (-.050, -.017, .017, .050)] + [tube([(w[0] - 0.14 * s, -0.355, 0.57), (w[0] - 0.155 * s, -0.40, 0.47), (w[0] - 0.14 * s, -0.385, 0.36)], [0.016, 0.013, 0.002], 4)], "Claw_Arm" + side)
+        hip = (0.11 * s, 0.05, 1.3)
+        g = fuse([tube([hip, (0.17 * s, -0.10, 1.03), (0.185 * s, -0.17, 0.80)], [0.105, 0.098, 0.066]), ball((0.165 * s, -0.01, 1.05), (0.075, 0.080, 0.19), (-20, 0, 0)), ball((0.185 * s, -0.185, 0.79), (0.058, 0.055, 0.065)),
+                  tube([(0.185 * s, -0.17, 0.80), (0.18 * s, 0.05, 0.52), (0.175 * s, 0.17, 0.33)], [0.062, 0.062, 0.036]), ball((0.18 * s, 0.035, 0.60), (0.055, 0.065, 0.13), (35, 0, 0)),       # a hare's hind leg
+                  tube([(0.175 * s, 0.17, 0.33), (0.175 * s, 0.10, 0.16), (0.175 * s, -0.02, 0.05)], [0.038, 0.036, 0.040]), ball((0.175 * s, -0.09, 0.040), (0.062, 0.135, 0.038))], "Hollow_Leg" + side, 0.0118, 2, 1000, 0.005, 20)
+        toes = join([cone(((0.175 + x) * s, -0.19, 0.036), ((0.175 + x * 1.35) * s, -0.31, 0.012), 0.019) for x in (-.04, 0, .04)], "Claw_Leg" + side)
+        for o in (a, claws): pivot(o, sh)
+        for o in (g, toes): pivot(o, hip)
+        out += [a, claws, g, toes]
     def hp(p, n):
-        k = 0.85 + noise.fractal(p * 9, 1, 2, 3) * 0.4
-        return mix((k, k, k), (0.55, 0.12, 0.12), step(0.95, 0.35, p.z) * step(.25, .4, abs(p.x)) * .8)
-    def ragp(p, n): return mix((.95, .93, .9), (.6, .1, .1), step(0.1, .4, noise.noise(p * 14)))
-    shade(out, {**{o.name: hp for o in out if o.name.startswith("Hollow")}, "White_Rags": ragp}, ao=0.65, dist=0.3)
+        # raw muscle: grey-pink with fibres running down it, darker and wetter towards the hands and the open chest
+        k = 0.84 + noise.fractal(p * 8, 1, 2, 3) * 0.32
+        fibre = noise.noise(V((p.x * 62, p.y * 62, p.z * 7))) * 0.5 + 0.5
+        c = mix((k * .96, k * .72, k * .68), (k * .62, k * .26, k * .25), fibre * .75)
+        c = mix(c, (k * 1.1, k * 1.02, k * .92), step(.10, .02, abs(noise.noise(p * 9 + V((4, 4, 4))))) * .45)       # sinew
+        c = mix(c, (.34, .05, .06), step(1.1, .4, p.z) * step(.30, .42, abs(p.x)) * .8)
+        return mix(c, (.42, .06, .07), step(.24, .05, abs(p.x)) * step(-.02, -.15, p.y) * step(1.4, 1.6, p.z) * step(2.4, 2.2, p.z) * .7)
+    def headp(p, n):
+        k = 0.92 + noise.fractal(p * 14, 1, 2, 3) * 0.25
+        c = (k, k * .93, k * .84)
+        c = mix(c, (.40, .10, .10), step(2.68, 2.55, p.z) * .8)
+        return mix(c, (.22, .05, .05), step(.085, .045, (V((abs(p.x), p.y, p.z)) - V((.075, -.265, 2.835))).length) * .9)
+    def ragp(p, n): return mix(mix((.80, .77, .72), (.52, .47, .42), step(.0, .5, noise.fractal(p * 9, 1, 2, 3))), (.36, .04, .05), step(-0.05, .28, noise.noise(p * 11)) * .85)
+    def wetp(p, n): return mix((1, .8, .8), (.45, .3, .35), step(0, .5, noise.fractal(p * 18, 1, 2, 3)))
+    shade(out, {**{o.name: hp for o in out if o.name.startswith("Hollow_")}, "Hollow_Head": headp, "White_Rags": ragp, "White_HeadHood": ragp, "GnashMouth_Body": wetp}, ao=0.72, dist=0.25)
     export("Hollow", out)
 
 
