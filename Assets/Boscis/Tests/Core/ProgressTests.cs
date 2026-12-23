@@ -230,10 +230,9 @@ namespace Boscis.Tests
         }
 
         [Test]
-        public void SandboxOnlyVotesForTownAndHubIsNeverVoted()
+        public void SandboxFitsEveryMapButTheHub()
         {
-            var maps = MapCatalog.CandidatesFor(GameMode.Sandbox, new Random(1));
-            CollectionAssert.AreEqual(new[] { "town" }, maps.Select(m => m.Id).ToArray());
+            foreach (var m in MapCatalog.All) Assert.AreEqual(m.Id != "hub", m.Fits(GameMode.Sandbox), m.Id);
             for (int i = 0; i < 20; i++)
                 Assert.IsFalse(MapCatalog.CandidatesFor(GameMode.BotIsMonster, new Random(i)).Any(m => m.Id == "hub"));
         }

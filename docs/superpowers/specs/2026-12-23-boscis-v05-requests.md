@@ -85,3 +85,13 @@ Larp, while it was being built: "do everything in this one update, we have like 
 - Better models for the plane, the go-kart and the bike (it's an E-bike).
 - The e-bike should look like a Sur-Ron: an electric dirt bike (no logos).
 - Gore: a limb stretches a little before it comes off, like a cheese pull, but faster.
+
+## Added 2026-12-23, 23:00: the roadman bundle (first bundle)
+Larp: "first bundle, roadman bundle it will be on display in a reworked shop, you take a elevator to a shopping center, you can buy guns for
+your enventory in the lab, then the bundle will be on display, it will be free for now you get a free weapon, a knife, you get a puffer jacket
+with a monterex logo, but change up the logo a bit, you get a balaclava, with a nose hole, on town lets a day and night cycle 4 min day 4 min night,
+at night roadman monkeys go about, you also get the vehicle ability you choose wether it spawns a surron or a e scooter for 20 seconds in a game"
+- Lift in the lab down to a shopping centre (the reworked shop): a gun shop (bought guns are kept: your inventory in the lab), masks, pickaxes, the bundle on a stand.
+- Bundle, free: knife, puffer jacket (made-up brand and logo, "MONKEREX" with a banana, not the real one), balaclava with a hole for the nose, vehicle ability.
+- Vehicle ability: choose e-bike or e-scooter; spawns under you for 20 seconds in a game.
+- Town: 4 min day, 4 min night; at night roadman monkeys walk about (puffer, balaclava).

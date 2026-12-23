@@ -148,8 +148,10 @@ await part('pc', async () => {
   // Shopping: buy the second hat off its shelf with the mouse, then buy a level at the desk.
   const click = async (x, y, z, at) => {
     await p.send('DevTeleport', at); await p.rest(700);
-    const h = (await p.report()).head;
-    await p.send('DevLook', Math.atan2(h[1] - y, Math.hypot(x - h[0], z - h[2])) * 180 / Math.PI); await p.rest(600);
+    for (let i = 0; i < 2; i++) { // twice: you may still be landing the first time
+      const h = (await p.report()).head;
+      await p.send('DevLook', Math.atan2(h[1] - y, Math.hypot(x - h[0], z - h[2])) * 180 / Math.PI); await p.rest(500);
+    }
     await p.key('KeyE'); await p.rest(900);
     return p.report();
   };
@@ -208,8 +210,11 @@ await part('pc', async () => {
     await p.send('DevTeleport', `10,0,-9,${Math.atan2(side, 1.1) * 180 / Math.PI}`);
     await p.send('DevLook', Math.atan2(h[1] - y, 1.05) * 180 / Math.PI); await p.rest(700);
     await p.shot('rip-' + part + '-before');
-    await p.page.keyboard.down('KeyF'); await p.rest(2200); await p.page.keyboard.up('KeyF');
-    const after = await p.report();
+    // Let go once it's off: whoever keeps pulling at a half pulls that apart too.
+    await p.page.keyboard.down('KeyF');
+    let after;
+    for (let i = 0; i < 16; i++) { await p.rest(200); after = await p.report(); if (after.bot.split(' ').includes(part)) break; }
+    await p.page.keyboard.up('KeyF');
     check(`F rips off what you point at (${part})`, after.bot.split(' ').includes(part), `${after.bot} (monkey at ${after.botAt})`);
     check(`it's in your hand (${part})`, after.holding, String(after.holding));
     await p.shot('rip-' + part);
@@ -218,12 +223,10 @@ await part('pc', async () => {
     await p.send('DevTeleport', '0,0,9,0'); await p.rest(400);
   }
   // Pick a mode and a map on the big screen, no bots, START.
-  // Several switches say OFF, all above each other: the bots' is right under the word BOTS.
-  await p.send('DevTeleport', '7.7,0,13,0'); await p.rest(600); await p.send('DevFind', 'OFF');
+  // Several switches say OFF: the bots' is the one nearest to the word BOTS.
+  await p.send('DevTeleport', '7.7,0,13,0'); await p.rest(600); await p.send('DevFind', 'BOTS>OFF');
   const off = (await p.report()).found;
-  await p.send('DevFind', 'BOTS');
-  const above = (await p.report()).found[1] - 0.23;
-  let g = await click(off[0], above, off[2], `7.7,0,13,${Math.atan2(off[0] - 7.7, off[2] - 13) * 180 / Math.PI}`);
+  let g = await click(off[0], off[1], off[2], `7.7,0,13,${Math.atan2(off[0] - 7.7, off[2] - 13) * 180 / Math.PI}`);
   check('the board switches bots off', (g.rules & 1) === 0, String(g.rules));
   await p.press('King of the Hill', '-2.6,0,11.6');
   await p.press('Abandoned Mall', '0.9,0,12.2'); await p.shot('lobby-picked');
@@ -259,10 +262,16 @@ await part('sandbox', async () => {
   for (let i = 0; i < 3; i++) { await p.rest(900); await p.key('KeyX'); }
   r = await p.until('X again and again: both arms gone', (x) => x.arms === 0, 8000);
   check('X again and again: both arms gone', r.arms === 0, r.gone);
-  await p.rest(600); await p.shot('no-arms');
-  const stuck = await p.report();
-  await p.page.keyboard.down('KeyW'); await p.rest(1500); await p.page.keyboard.up('KeyW');
-  const still = await p.report();
+  await p.shot('no-arms');
+  // They grow back in ten seconds: only a try in which they stayed off counts.
+  let stuck, still;
+  for (let i = 0; i < 4; i++) {
+    for (let k = 0; k < 6 && (await p.report()).arms > 0; k++) { await p.key('KeyX'); await p.rest(700); }
+    stuck = await p.report();
+    await p.page.keyboard.down('KeyW'); await p.rest(1000); await p.page.keyboard.up('KeyW');
+    still = await p.report();
+    if (still.arms === 0) break;
+  }
   check("without arms you can't move", dist(stuck.head, still.head) < 0.35, `${stuck.head} -> ${still.head}`);
   // Drive the nearest parked car.
   r = await p.until('both arms are back', (x) => x.arms === 2, 60000);
@@ -691,6 +700,103 @@ await part('vr', async () => {
   await p.page.context().close();
 });
 
+// Everything you can ride, with your hands.
+await part('vrrides', async () => {
+  const [p, r0] = await putOnHeadset('vrd');
+  if (!check('VR starts', r0.vr)) return;
+  const button = (which, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [which, b, v]);
+  const stick = (which, x, y) => p.page.evaluate(([w, x, y]) => xr.controllers[w].updateAxes('thumbstick', x, y), [which, x, y]);
+  const rest = async () => { for (const h of ['left', 'right']) { await button(h, 'trigger', 0); await button(h, 'squeeze', 0); await stick(h, 0, 0); } await button('right', 'a-button', 0); };
+  const get = async (item, at) => {
+    await rest();
+    await p.send('DevFrames', 0);
+    await p.send('DevTeleport', '0,0,-4,0'); await p.rest(700);
+    await p.send('DevRide', `${item},${at}`);
+    const r = await p.until(`you sit on the ${item}`, (x) => x.ride, 15000);
+    check(`you get on the ${item}`, !!r.ride, JSON.stringify(r.ride));
+    await p.rest(700);
+    await p.send('DevFrames', 30); // every picture is 1/30 of a second, however slow this machine is
+    return r;
+  };
+  // Until something is so, for that many pictures.
+  const ride = async (n, ok) => { let r; const f0 = (await p.report()).frame; do { await p.rest(60, 1); r = await p.report(); } while (!ok(r) && r.frame - f0 < n); return r; };
+  await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1500);
+  await p.send('DevSafe', 1);
+  for (const [item, at, fast] of [['GoKart', '-60,-0.3,-98,90', 9], ['Ebike', '-60,-0.3,-98,90', 9], ['Escooter', '-60,-0.3,-98,90', 7], ['Skateboard', '-60,-0.3,-98,90', 6]]) {
+    let r = await get(item, at);
+    if (!r.ride) continue;
+    r = await p.report();
+    check(`${item} stands up straight`, r.ride.up > 0.95 && !r.ride.air, JSON.stringify(r.ride));
+    await p.shot('ride-' + item);
+    await button('right', 'trigger', 1);
+    r = await ride(240, (x) => !x.ride || x.ride.speed > fast);
+    check(`${item} goes`, r.ride && r.ride.speed > fast && r.ride.up > 0.9, JSON.stringify(r.ride));
+    if (item === 'Ebike' || item === 'Escooter') {
+      await button('right', 'a-button', 1);
+      r = await ride(90, (x) => !x.ride || x.ride.nose > 25);
+      await p.shot('wheelie-' + item);
+      check(`${item} does a wheelie`, r.ride && r.ride.nose > 25, JSON.stringify(r.ride));
+      await button('right', 'a-button', 0);
+      r = await ride(90, (x) => !x.ride || Math.abs(x.ride.nose) < 6);
+      check(`${item} comes down again and you're still on it`, r.ride && Math.abs(r.ride.nose) < 6 && r.ride.up > 0.9, JSON.stringify(r.ride));
+    }
+    if (item === 'Skateboard') {
+      await button('right', 'a-button', 1); r = await ride(12, (x) => x.ride && x.ride.air); await button('right', 'a-button', 0);
+      check('A jumps with the board', r.ride && r.ride.air, JSON.stringify(r.ride));
+      await stick('left', -1, 0); r = await ride(8, (x) => x.ride && x.ride.trick === 'Kickflip'); await p.shot('kickflip'); await stick('left', 0, 0);
+      check('the stick in the air is a kickflip', r.ride && r.ride.trick === 'Kickflip', JSON.stringify(r.ride));
+      r = await ride(60, (x) => x.ride && !x.ride.air);
+      check('and you land it', r.ride && !r.ride.air && r.ride.up > 0.9, JSON.stringify(r.ride));
+    }
+    const yaw = r.carYaw;
+    await stick('left', 0.8, 0);
+    r = await ride(90, (x) => !x.ride || Math.abs(((x.carYaw - yaw + 540) % 360) - 180) > 25);
+    check(`${item} turns right`, r.ride && ((r.carYaw - yaw + 540) % 360) - 180 > 25, `${yaw} -> ${r.carYaw}`);
+    await p.shot('turn-' + item);
+    await rest();
+    await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
+    check(`B gets off the ${item}`, !r.ride);
+  }
+  let r = await get('Plane', '-70,-0.3,-98,90');
+  if (r.ride) {
+    await p.shot('ride-Plane');
+    await button('right', 'trigger', 1);
+    r = await ride(400, (x) => !x.ride || x.ride.speed > 14);
+    check('the plane gets up to speed', r.ride && r.ride.speed > 14, JSON.stringify(r.ride));
+    await stick('left', 0, 0.8);
+    r = await ride(300, (x) => !x.ride || x.ride.at[1] > 12);
+    check('pull back and it flies', r.ride && r.ride.at[1] > 12, JSON.stringify(r.ride));
+    await p.shot('flying');
+    await stick('left', 0, 0);
+    r = await ride(90, () => false);
+    check('it levels itself', r.ride && Math.abs(r.ride.nose) < 12 && r.ride.up > 0.85, JSON.stringify(r.ride));
+    const yaw = r.carYaw;
+    await stick('left', 0.9, 0);
+    r = await ride(200, (x) => !x.ride || Math.abs(((x.carYaw - yaw + 540) % 360) - 180) > 60);
+    check('it turns', r.ride && Math.abs(((r.carYaw - yaw + 540) % 360) - 180) > 60 && r.ride.at[1] > 3, `${yaw} -> ${r.carYaw} ${JSON.stringify(r.ride)}`);
+    await p.shot('banking');
+    await stick('left', 0, 0.5); await ride(90, () => false);
+    await stick('left', 0, 0);
+    // A whole minute by itself: it has to stay over the map and in the air.
+    let far = 0, low = 99;
+    for (let i = 0; i < 12; i++) { r = await ride(75, () => false); if (!r.ride) break; far = Math.max(far, Math.hypot(r.ride.at[0], r.ride.at[2])); low = Math.min(low, r.ride.at[1]); }
+    check('it stays over the map and in the air by itself', r.ride && far < 146 && low > 4, `${far} away, ${low} high`);
+    await stick('left', 0, -1);
+    r = await ride(400, (x) => !x.ride);
+    check('nose down: it crashes and you are out', !r.ride && !r.dead, JSON.stringify(r.ride));
+    r = await ride(90, (x) => /Chute/.test(x.doing));
+    await p.shot('parachute');
+    check('you hang on a parachute', /Chute/.test(r.doing), `${r.doing} ${r.head}`);
+    await rest();
+    r = await ride(500, (x) => !/Chute/.test(x.doing));
+    check('and land on your feet', !/Chute/.test(r.doing) && !r.dead, `${r.doing} ${r.head}`);
+  }
+  await p.send('DevFrames', 0);
+  // The skate park and the airfield.
+  for (const [name, at, look] of [['skatepark', '28,3,-14,60', 14], ['skatepark-2', '52,2.6,12,215', 12], ['airfield', '14,1.5,-108,-40', 0], ['plaza', '7,1,-8,-35', 8]]) { await p.send('DevTeleport', at); await p.send('DevLook', look); await p.rest(1200); await p.shot(name); }
+  await p.page.context().close();
+});
+
 /** The hands of a pretend headset, while you look along +Z: `reach` or `put` one somewhere in the world, press its `button`s, hold them up (`rest`) or let them `hang`. */
 const handsOf = (p) => {
   const button = (which, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [which, b, v]);
@@ -810,7 +916,7 @@ await part('vrbeasts', async () => {
     await button('right', 'squeeze', 0); await p.rest(2500); await p.shot(`beast-${name}-down`);
     const lying = beast(await p.report());
     check(`${name}: the body stays on the ground`, lying && lying[1][1] > -0.5 && lying[1][1] < 2, JSON.stringify(lying));
-    r = await rip('LegL');
+    for (const leg of ['LegL', 'LegR', 'LegL']) { r = await rip(leg); if (beast(r)[3] !== lying[3]) break; } // it may lie on one of them
     check(`${name}: a dead one still comes apart`, beast(r)[3] !== lying[3], JSON.stringify(r.monsters));
     check(`${name}: and its body stays where it was`, Math.hypot(beast(r)[1][0] - lying[1][0], beast(r)[1][2] - lying[1][2]) < 1.5, `${lying[1]} -> ${beast(r)[1]}`);
     await p.shot(`beast-${name}-leg`);
@@ -1034,7 +1140,7 @@ await part('online', async () => {
   check('the public button finds a room', /public/.test(r.status), r.status);
   r = await b.until('the vote for a map', (x) => x.stage === 1, 40000);
   await b.send('DevTeleport', '0,0,8.6,0'); await wait(900); await b.shot('vote-map');
-  r = await b.until('then the vote for a mode', (x) => x.stage === 2, 50000);
+  r = await b.until('then the vote for a mode', (x) => x.stage === 2 || x.map === 'chessboard' && x.mode >= 0, 50000); // the chess board only has one mode: no vote
   await wait(900); await b.shot('vote-mode');
   r = await b.until('then it starts', (x) => x.mode >= 0 && x.map !== 'hub' && x.stage !== 2, 60000);
   check('a public room votes and then plays', r.map !== 'hub', `${r.map} ${r.goal}`);

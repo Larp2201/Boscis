@@ -513,6 +513,7 @@ namespace Boscis
         // ---------------------------------------------------------------- tricks: what you see
 
         Trick _trick;
+        public Trick LastTrick => _trick;
         float _trickAt = -9f;
         public void Show(Trick t)
         {

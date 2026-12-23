@@ -557,10 +557,32 @@ namespace Boscis
         /// <summary>Get behind the wheel of the nearest car, wherever it is.</summary>
         public void DevSit(string _)
         {
-            var car = FindObjectsByType<Car>(FindObjectsSortMode.None).OrderBy(c => (c.transform.position - Player.HeadPosition).sqrMagnitude).FirstOrDefault();
+            var car = FindObjectsByType<Car>(FindObjectsSortMode.None).Where(c => c.Kind == RideKind.Car && c.Seats > 1).OrderBy(c => (c.transform.position - Player.HeadPosition).sqrMagnitude).FirstOrDefault();
             if (car == null) return;
             Player.Teleport(car.Beside(0), car.Yaw);
             car.Ask(Player.HeadPosition);
+        }
+        /// <summary>'Ebike,x,y,z,yaw': one of those appears there and you're on it.</summary>
+        public void DevRide(string what)
+        {
+            int cut = what.IndexOf(',');
+            var at = Floats(what.Substring(cut + 1));
+            var item = (SpawnItem)Enum.Parse(typeof(SpawnItem), what.Substring(0, cut));
+            var go = Props.Build(item, new Vector3(at[0], at[1], at[2]), at[3]);
+            go.transform.SetParent(GameMap.Loose, true);
+            NetThing.Host(go, NetThing.Prop, (byte)item).Body = go.GetComponent<Rigidbody>();
+            var car = go.GetComponent<Car>();
+            Player.Teleport(car.Beside(0), car.Yaw);
+            _devRide = car;
+            Invoke("DevMount", 0.3f);
+        }
+        Car _devRide;
+        void DevMount() { if (_devRide != null) _devRide.Ask(Player.HeadPosition); }
+        string DevRiding(Func<Vector3, string> v)
+        {
+            var c = Player.Car;
+            if (c == null) return "null";
+            return "{\"name\":\"" + c.Spec.Name + "\",\"at\":" + v(c.transform.position) + ",\"speed\":" + F(c.Thing.Speed) + ",\"nose\":" + F(Mathf.Asin(c.transform.forward.y) * Mathf.Rad2Deg) + ",\"up\":" + F(c.transform.up.y) + ",\"air\":" + (c.InTheAir ? "true" : "false") + ",\"trick\":\"" + c.LastTrick + "\"}";
         }
         /// <summary>0 = by itself, 1 = fast, 2 = pretty.</summary>
         public void DevGraphics(string how) { Save.Data.Graphics = (int)Floats(how)[0]; Pace.Restart(); }
@@ -583,7 +605,11 @@ namespace Boscis
         /// <summary>Where's the nearest text that says this? Shows up in the report as "found".</summary>
         public void DevFind(string text)
         {
-            var t = FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Where(x => x.text == text && x.gameObject.activeInHierarchy).OrderBy(x => (x.transform.position - Player.HeadPosition).sqrMagnitude).FirstOrDefault();
+            // 'BOTS>OFF' = the OFF that belongs to the word BOTS.
+            Vector3 near = Player.HeadPosition;
+            int by = text.IndexOf('>');
+            if (by > 0) { DevFind(text.Substring(0, by)); if (_found.HasValue) near = _found.Value; text = text.Substring(by + 1); }
+            var t = FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Where(x => x.text == text && x.gameObject.activeInHierarchy).OrderBy(x => (x.transform.position - near).sqrMagnitude).FirstOrDefault();
             _found = t != null ? t.GetComponent<Renderer>().bounds.center : text.StartsWith("key ") && Keyboard.Here != null ? Keyboard.Here.Where(text.Substring(4)) : null;
         }
         Vector3? _found;
@@ -600,7 +626,7 @@ namespace Boscis
             Func<Vector3, string> v = x => string.Format(CultureInfo.InvariantCulture, "[{0:0.000},{1:0.000},{2:0.000}]", x.x, x.y, x.z);
             Debug.Log("[Boscis-report] {\"tag\":\"" + tag + "\",\"frame\":" + Time.frameCount + ",\"found\":" + (_found.HasValue ? v(_found.Value) : "null") + ",\"torch\":" + (p.Torch.On ? "true" : "false") + ",\"black\":" + (Map.Lights.Black ? "true" : "false") + ",\"doing\":\"" + p.Doing + "\",\"frights\":" + Dread.Frights + ",\"wrist\":" + (WristMenu.IsOpen ? "true" : "false")
                 + ",\"rules\":" + Round.Rules + ",\"stage\":" + Round.Stage + ",\"goal\":\"" + (Round.Goal ?? "").Replace("\n", " ").Replace("\"", "'") + "\",\"color\":[" + Save.Profile.ColorLevel(0) + "," + Save.Profile.ColorLevel(1) + "," + Save.Profile.ColorLevel(2) + "],\"name\":\"" + Save.Data.Name + "\",\"monsters\":[" + DevMonsters(v) + "]"
-                + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
+                + ",\"ride\":" + DevRiding(v) + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
                 + ",\"map\":\"" + World.Map + "\",\"mode\":" + World.Mode + ",\"phase\":\"" + Round.Phase + "\",\"time\":" + Round.Time.ToString("0.0", CultureInfo.InvariantCulture)
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"topSpeed\":" + p.Mover.maxJumpSpeed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)
