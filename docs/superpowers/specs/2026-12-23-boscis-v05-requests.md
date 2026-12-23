@@ -42,3 +42,22 @@ Larp, 2026-12-23: "dont make it yet we plan rn then i tell you when to start mak
 ## Proposed split
 - Update 1 (overnight): bugs, aim, end vote, no finishers, Blackout, jumpscare text, explosions, headshots, throwing, ripping top to bottom, cheese, Hollow, Golem, Gnash, loading head, music, bot voices.
 - Update 2: every map rebuilt like the school, planes and landmarks, animations, honour, story.
+
+## Added after that
+19. The settings vote gets: can NPCs fight back or not.
+20. NPCs do random things, have expressions, and their eyes move to look at you. Shoot one: it looks sad and says something like "you don't have to do this". If they may fight back: punch one and it punches back or rips your arm off, and 20 percent of the time it pulls a handgun and shoots.
+21. Vehicles: go-kart, skateboard, plane, e-bike, e-scooter.
+22. Maps: Eiffel Tower, some place in New York, Duke Street in Glasgow, and one more of our choice.
+23. Football stadium map and a football mode: boots instead of hands, played like VRFS.
+24. Skiing mode: hands turn into skis, trigger to go forward, a big map, a button that teleports you to the top of a mountain, a vote for a randomly made path that never ends, and unnecessarily fast.
+
+## My calls on those (Larp can say no)
+- New York = Times Square, with made-up adverts. No planes on that map.
+- The one more = the pyramids in Egypt.
+- Skiing: a setting that darkens the edges of your view at high speed, against feeling sick. Speed itself stays silly.
+- No real brands, club badges or logos.
+
+## Split in three (replaces the one above)
+- Update 1: as above, plus 19 and 20 (they need the voices anyway).
+- Update 2: vehicles, the four new maps, every old map rebuilt like the school.
+- Update 3: football, skiing, animations, honour, story.
