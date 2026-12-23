@@ -464,7 +464,7 @@ namespace Boscis
             RackSpot = new Pose(new Vector3(-2.35f, 0, -21.9f), Quaternion.Euler(0, 90f, 0));
             BoardSpots["minestats"] = new Pose(new Vector3(2.4f, 1.6f, -21.9f), Quaternion.Euler(0, -90f, 0));
 
-            var cave = MineCave.Plan();
+            var cave = _cave = MineCave.Plan();
             cave.Build(Geo, MineCave.Min, MineCave.Max, MineCave.Cell, "CaveWall", "CaveGround");
             // Timber where the rock starts, and props every now and then.
             Timber(new Vector3(0, 0, -24.4f), 0f, 1.75f, 3.1f);
@@ -544,6 +544,8 @@ namespace Boscis
         }
 
         public override bool InCave(Vector3 at) => at.z < -24.6f;
+        CaveMesh _cave;
+        public override bool InRock(Vector3 at) => at.z < -25f && _cave != null && (at.x < -28.6f || _cave.Distance(at) > 0.45f);
 
         protected override void AfterBuild()
         {

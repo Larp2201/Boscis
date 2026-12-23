@@ -33,6 +33,17 @@ namespace Boscis
         public bool Dead { get; private set; }
         /// <summary>Can't walk (countdowns, waiting for your turn).</summary>
         public bool Frozen { get => _held || _stun > 0f; set => _held = value; }
+
+        /// <summary>
+        /// Held in place (on a stool, before the start)? Then nothing shoves you sideways either. Leaning over the roulette table to
+        /// get the gun used to push you back a bit every time, for ever.
+        /// </summary>
+        void Pin()
+        {
+            var want = RigidbodyConstraints.FreezeRotation;
+            if (_held && InVR && !Dead && !Captive) want |= RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ;
+            if (Body.constraints != want) Body.constraints = want;
+        }
         bool _held;
         float _stun, _boost = 1f, _boostLeft;
         public bool Stunned => _stun > 0f;
@@ -243,6 +254,7 @@ namespace Boscis
             if (!ReferenceEquals(Car, null)) RideUpdate();
 
             PlaceBody();
+            OutOfRock();
             _crosshair.gameObject.SetActive(!InVR && !Dead);
             string hint = InVR || Dead ? "" : RightGrab.Hint();
             if (_hint.text != hint) _hint.text = hint;
@@ -455,6 +467,7 @@ namespace Boscis
 
         void FixedUpdate()
         {
+            Pin();
             if (Body.isKinematic) return;
             Vector3 thrust;
             if (Thrust(out thrust))
@@ -922,6 +935,28 @@ namespace Boscis
             if (!floor.HasValue) { if (!Mover.Floor(out under)) return; floor = under.point.y; }
             Mover.Rise(Mover.HandsBelow(floor.Value));
             Body.position = transform.position;
+        }
+
+        Vector3 _air;
+        bool _hasAir;
+
+        /// <summary>
+        /// The mine is one thin skin of rock with nothing behind it. However you got through (fast, flying, or with your real head in the
+        /// wall), you're back where you still had air around you.
+        /// </summary>
+        void OutOfRock()
+        {
+            var map = Game.Instance != null ? Game.Instance.Map : null;
+            if (map == null || Dead || Driving) { _hasAir = false; return; }
+            Vector3 head = HeadPosition;
+            if (!map.InRock(head)) { _air = head; _hasAir = true; return; }
+            if (!_hasAir || (_air - head).sqrMagnitude > 25f) { Game.Instance.Fell(); return; }
+            transform.position += _air - head;
+            Body.position = transform.position;
+            Body.linearVelocity = Vector3.zero;
+            Physics.SyncTransforms();
+            PlaceBody();
+            Mover.Snap();
         }
 
         // Where you last stood on something real. Should you ever fall out of the map, that's where you go back to.

@@ -172,6 +172,8 @@ namespace Boscis
 
         /// <summary>Underground?</summary>
         public virtual bool InCave(Vector3 at) => false;
+        /// <summary>Inside solid rock: nobody belongs there (PlayerRig.OutOfRock).</summary>
+        public virtual bool InRock(Vector3 at) => false;
         public float Brightness => Ambient.grayscale;
         Material _sky;
 

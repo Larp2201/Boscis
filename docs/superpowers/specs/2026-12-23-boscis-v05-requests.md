@@ -1,4 +1,4 @@
-# Boscis v0.5: Larp's list (being planned, NOT approved to build yet)
+# Boscis v0.5: Larp's list (Update 1 approved)
 
 Larp, 2026-12-23: "dont make it yet we plan rn then i tell you when to start making it". Wanted "for the morning". VR first.
 
@@ -61,3 +61,14 @@ Larp, 2026-12-23: "dont make it yet we plan rn then i tell you when to start mak
 - Update 1: as above, plus 19 and 20 (they need the voices anyway).
 - Update 2: vehicles, the four new maps, every old map rebuilt like the school.
 - Update 3: football, skiing, animations, honour, story.
+
+## Go-ahead
+Larp, 2026-12-23 ~21:55 UTC: "good, yeah like always focus on vr, dont let pc bugs stop you... no what js remove the pc and mobile versions, start now and publish and when your halfway done and done a feature send me a pic of it, and if you adding new models send me pics, send me a lot of pics but not too many". So: Update 1 gets built and published (Quest + VR in the browser) if every test passes. Players lose the PC and phone versions; the keyboard stays only as the way in for the automatic tests.
+
+## Added while Update 1 was being built
+25. Make the jumpscares themselves better, not only without text.
+26. A setting that turns PvP off in the lobby, so players can't rip your head off.
+27. Regenerate faster. Ripping a head off kills.
+
+## One update after all
+Larp, while it was being built: "do everything in this one update, we have like 10-15 hours dont worry". So Updates 1, 2 and 3 go out together, when everything is in and every test passes. Something that isn't good enough by then: tell Larp before publishing without it.
