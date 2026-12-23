@@ -404,6 +404,9 @@ namespace Boscis
                 if (m != null && !m.Dead && car.Hits(m.Thing.Id, m.transform.position + Vector3.up * 0.7f, vel)) { Bleed(m.Thing, m.transform.position + Vector3.up, vel); m.Hurt(Mathf.RoundToInt(speed * 8f), by, Any(m.Thing), vel * 0.6f + Vector3.up * 2f); }
         }
 
+        /// <summary>A plane that hit something: fire and a bang for whoever stands there. Buildings don't care about planes, ever.</summary>
+        public void Fireball(Vector3 at) => Boom(null, at, 70, 4f);
+
         static readonly Collider[] Near = new Collider[64];
         public void Explode(Actor by, Vector3 at, Weapon w, float delay) { if (w != null && w.Splash > 0f) StartCoroutine(ExplodeSoon(by, at, w.Damage, w.Splash, delay)); }
 
@@ -419,7 +422,7 @@ namespace Boscis
             foreach (var a in Actors.ToList())
             {
                 float d = Vector3.Distance(a.Body, at);
-                if (!a.Alive || d > radius || Physics.Linecast(at + Vector3.up * 0.2f, a.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore) && d > 1f) continue;
+                if (!a.Alive || d > radius || Time.time < a.ClearUntil || Physics.Linecast(at + Vector3.up * 0.2f, a.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore) && d > 1f) continue;
                 a.Push((a.Body - at).normalized * 7f * (1f - d / radius) + Vector3.up * 4f);
                 Hit(by, a.Id, Mathf.RoundToInt(damage * (1f - 0.75f * d / radius)), a.Body, WeaponId.Launcher);
                 // Right on top of it: they're all over the place.

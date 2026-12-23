@@ -22,8 +22,9 @@ namespace Boscis
         GameObject _ghost;
         int _ghostOf = -1;
         float _flash;
-        static readonly string[] Pages = { "THINGS", "ALIVE", "TOOLS", "GUNS", "BECOME" };
-        static readonly SpawnItem[] Things = { SpawnItem.Crate, SpawnItem.Barrel, SpawnItem.Cone, SpawnItem.Ball, SpawnItem.Car, SpawnItem.Bench, SpawnItem.Tree, SpawnItem.Lamp, SpawnItem.Boulder, SpawnItem.Table, SpawnItem.Banana, SpawnItem.Plank, SpawnItem.Bomb, SpawnItem.Cannon, SpawnItem.Fern, SpawnItem.Balloon };
+        static readonly string[] Pages = { "THINGS", "RIDES", "ALIVE", "TOOLS", "GUNS", "BECOME" };
+        static readonly SpawnItem[] Things = { SpawnItem.Crate, SpawnItem.Barrel, SpawnItem.Cone, SpawnItem.Ball, SpawnItem.Bench, SpawnItem.Tree, SpawnItem.Lamp, SpawnItem.Boulder, SpawnItem.Table, SpawnItem.Banana, SpawnItem.Plank, SpawnItem.Bomb, SpawnItem.Cannon, SpawnItem.Fern, SpawnItem.Balloon };
+        static readonly SpawnItem[] Drive = { SpawnItem.Car, SpawnItem.GoKart, SpawnItem.Skateboard, SpawnItem.Ebike, SpawnItem.Escooter, SpawnItem.Plane };
         static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Gnash, SpawnItem.Umbra, SpawnItem.Hollow };
         static readonly SandTool[] ToolList = { SandTool.Weld, SandTool.Spin, SandTool.Freeze, SandTool.Lift, SandTool.Explode, SandTool.Remove, SandTool.Clear };
 
@@ -63,9 +64,9 @@ namespace Boscis
             for (int i = 0; i < Pages.Length; i++)
             {
                 int p = i;
-                _menu.AddButton(Pages[i], new Vector2(-1.12f + i * 0.56f, 0.8f), new Vector2(0.53f, 0.26f), () => { _page = p; _look = -1; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
+                _menu.AddButton(Pages[i], new Vector2(-1.15f + i * 0.46f, 0.8f), new Vector2(0.44f, 0.26f), () => { _page = p; _look = -1; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
             }
-            if (_page == 3) FillGuns(); else if (_page == 4) FillMonsters(); else FillThings();
+            if (_page == 4) FillGuns(); else if (_page == 5) FillMonsters(); else FillThings();
             Layers.SetRecursive(_menu.gameObject, Layers.Actor);
             Looks.Lit(_menu.gameObject);
         }
@@ -75,14 +76,15 @@ namespace Boscis
 
         void FillThings()
         {
-            int n = _page == 0 ? Things.Length : _page == 1 ? Alive.Length : ToolList.Length;
+            bool flies = Game.Instance.Map == null || Game.Instance.Map.Planes;
+            int n = _page == 0 ? Things.Length : _page == 1 ? Drive.Length - (flies ? 0 : 1) : _page == 2 ? Alive.Length : ToolList.Length;
             for (int i = 0; i < n; i++)
             {
-                byte id = _page == 0 ? (byte)Things[i] : _page == 1 ? (byte)Alive[i] : (byte)ToolList[i];
+                byte id = _page == 0 ? (byte)Things[i] : _page == 1 ? (byte)Drive[i] : _page == 2 ? (byte)Alive[i] : (byte)ToolList[i];
                 var b = _menu.AddButton(Label(id), At(i), new Vector2(0.84f, 0.22f), () => { _look = id; Fill(); });
                 b.SetStyle(id == _look ? "Yellow" : id == _selected ? "ButtonOn" : id == (byte)SandTool.Remove || id == (byte)SandTool.Clear ? "ButtonRed" : "Button");
             }
-            if (_look < 0) _look = _page == 0 ? (int)Things[0] : _page == 1 ? (int)Alive[0] : (int)ToolList[0];
+            if (_look < 0) _look = _page == 0 ? (int)Things[0] : _page == 1 ? (int)Drive[0] : _page == 2 ? (int)Alive[0] : (int)ToolList[0];
             byte show = (byte)_look;
             bool tool = show >= 100;
             _side = SidePanel.Open(_menu, _side, Label(show).ToUpperInvariant(), Tell(show), tool ? Props.Picture(PocketKind.SpawnGun, 0, 0.45f) : Looks.Thing((SpawnItem)show, 0.95f),
@@ -104,9 +106,9 @@ namespace Boscis
             var i = (SpawnItem)id;
             if (i == SpawnItem.Monkey) return "A friend. Or something to test guns on.";
             if (Props.IsAlive(i)) { var m = Monsters.Get((MonsterKind)(i - SpawnItem.Brute)); return m.Tip + "\n" + m.Perk + ": " + m.PerkTip; }
+            if (Rides.Is(i)) return Rides.Get(i).Tip;
             switch (i)
             {
-                case SpawnItem.Car: return "Drive it! Grab the wheel to get in.";
                 case SpawnItem.Bomb: return "Drop it, or throw it. Then run.";
                 case SpawnItem.Cannon: return "Loud, heavy, and it shoots.";
                 case SpawnItem.Banana: return "Slippery and delicious.";
@@ -183,7 +185,7 @@ namespace Boscis
             CloseMenu();
             if (id == (byte)SandTool.Clear) { Game.Instance.Do(new NetAct { Kind = ActKind.Tool, A = id, B = -1 }); return; }
             _selected = id;
-            Game.Instance.ShowHud("Spawn gun: " + Label(id) + (id == (byte)SpawnItem.Car ? "\n" + (_rig.InVR ? "Grab the steering wheel to drive it" : "F to get in") : ""), 2f);
+            Game.Instance.ShowHud("Spawn gun: " + Label(id) + (id < 100 && Rides.Is((SpawnItem)id) ? "\n" + (_rig.InVR ? "Grab it to get on" : "F to get on") : ""), 2f);
             Redress();
         }
 

@@ -5,55 +5,55 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>
-    /// A buggy you can drive (Sandbox). The host's machine does the physics: four springy wheels, an engine and grip. Whoever sits
-    /// in it rides along on their own machine (PlayerRig.Ride) and the one behind the wheel sends what they're doing.
-    /// VR: grab the car to get in, turn the wheel with your hands (or the left stick), triggers = gas and brake, B = get out.
-    /// PC and phone: F / GRAB gets in, walk controls drive, jump or F gets out.
+    /// Everything you can ride: the buggy, the go-kart, the skateboard, the e-bike, the e-scooter and the plane (what makes them different is in
+    /// Rides.cs). The host's machine does the physics: springy wheels, an engine and grip. Whoever sits in it rides along on their own
+    /// machine (PlayerRig.Ride) and the one who drives sends what they're doing.
+    /// VR: grab it to get on, turn the wheel or the handlebars with your hands (or the left stick), triggers = gas and brake, B = get off.
     /// </summary>
     public class Car : MonoBehaviour
     {
-        public const int Seats = 4;
-        const float Radius = 0.36f, Top = 0.75f, Travel = 0.85f, Spring = 2943f, Damping = 420f, Fast = 17f;
-        /// <summary>Where your eyes are in each seat; the first one drives.</summary>
-        static readonly Vector3[] Eyes = { new Vector3(-0.39f, 1.2f, -0.06f), new Vector3(0.39f, 1.2f, -0.06f), new Vector3(-0.39f, 1.2f, -0.96f), new Vector3(0.39f, 1.2f, -0.96f) };
-        static readonly Vector3[] Hubs = { new Vector3(-0.78f, Radius, 1.3f), new Vector3(0.78f, Radius, 1.3f), new Vector3(-0.78f, Radius, -1.3f), new Vector3(0.78f, Radius, -1.3f) };
-        /// <summary>How far the steering wheel turns each way, in degrees: far enough to feel, near enough to do without letting go.</summary>
-        public const float Lock = 75f;
-        public const float RimSize = 0.165f;
-        static readonly string[] Names = { "FL", "FR", "BL", "BR" };
-        static readonly Vector3 WheelAt = new Vector3(-0.38f, 0.965f, 0.42f), WheelAxis = new Vector3(0, 0.469f, -0.883f);
         static readonly Color[] Paints = { new Color(0.85f, 0.12f, 0.1f), new Color(0.1f, 0.35f, 0.85f), new Color(0.95f, 0.7f, 0.08f), new Color(0.12f, 0.6f, 0.25f), new Color(0.95f, 0.45f, 0.1f), new Color(0.55f, 0.2f, 0.75f) };
 
         public NetThing Thing { get; private set; }
+        public RideSpec Spec { get; private set; }
+        public RideKind Kind => Spec.Kind;
+        public int Seats => Spec.Eyes.Length;
+        /// <summary>How far the steering wheel turns each way, in degrees: far enough to feel, near enough to do without letting go.</summary>
+        public float Lock => Spec.Lock;
+        public float RimSize => Spec.Rim;
         /// <summary>Host: who sits where.</summary>
-        readonly Actor[] _in = new Actor[Seats];
-        float _steer, _gas, _brake, _heard = -9f, _tipped;
+        Actor[] _in;
+        float _steer, _gas, _brake, _heard = -9f, _tipped, _lift, _pitch, _power;
         Pose _parked;
         readonly Dictionary<int, float> _ran = new Dictionary<int, float>();
+        int _ground;
 
         // what it looks like, on every machine
-        readonly Transform[] _tyres = new Transform[4], _rims = new Transform[4];
-        readonly Quaternion[] _tyreRest = new Quaternion[4], _rimRest = new Quaternion[4];
-        readonly float[] _low = new float[4];
-        Transform _wheel;
-        Quaternion _wheelRest;
-        float _roll, _show;
+        Transform[] _tyres, _rims, _bars;
+        Quaternion[] _tyreRest, _rimRest, _barRest;
+        float[] _low;
+        Transform _model;
+        Transform[] _prop;
+        Quaternion _modelRest;
+        float _roll, _show, _bank;
         Vector3 _last;
         AudioSource _engine;
 
         /// <summary>The model, its colliders and its weight. Called while it stands straight at its own origin.</summary>
-        public static void Dress(GameObject go)
+        public static void Dress(GameObject go, SpawnItem item)
         {
-            Make.Model("Buggy", go.transform);
-            Shapes.Fit(go, "Buggy");
-            foreach (var h in Hubs)
+            var spec = Rides.Get(item);
+            var model = Make.Model(spec.Model, go.transform);
+            Shapes.Fit(go, spec.Model);
+            for (int i = 0; i < spec.Hubs.Length; i++)
             {
+                if (spec.Radius[i] < 0.08f) continue;
                 // Hands feel the tyres; the ground doesn't, the springs keep them off it.
                 var t = new GameObject("Tyre");
                 t.transform.SetParent(go.transform, false);
-                t.transform.localPosition = h;
+                t.transform.localPosition = spec.Hubs[i];
                 t.transform.localRotation = Quaternion.Euler(0, 0, 90f);
-                t.transform.localScale = new Vector3(Radius * 2f, 0.14f, Radius * 2f);
+                t.transform.localScale = new Vector3(spec.Radius[i] * 2f, spec.Wide, spec.Radius[i] * 2f);
                 var round = t.AddComponent<MeshCollider>();
                 round.convex = true;
                 round.sharedMesh = MeshGen.Primitive(PrimitiveType.Cylinder);
@@ -64,23 +64,41 @@ namespace Boscis
             door.transform.SetParent(go.transform, false);
             var box = door.AddComponent<BoxCollider>();
             box.isTrigger = true;
-            box.center = new Vector3(0, 1.2f, -0.35f);
-            box.size = new Vector3(1.7f, 0.85f, 2.3f);
-            go.AddComponent<Car>();
+            box.center = spec.DoorAt;
+            box.size = spec.DoorSize;
+            var car = go.AddComponent<Car>();
+            car.Know(spec, model != null ? model.transform : null);
         }
 
-        void Awake()
+        void Know(RideSpec spec, Transform model)
         {
+            Spec = spec;
+            _model = model;
+            _in = new Actor[spec.Eyes.Length];
+            int n = spec.Hubs.Length;
+            _tyres = new Transform[n];
+            _rims = new Transform[n];
+            _tyreRest = new Quaternion[n];
+            _rimRest = new Quaternion[n];
+            _low = new float[n];
             var inv = Quaternion.Inverse(transform.rotation);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < n; i++)
             {
-                _tyres[i] = Make.Find(transform, "Rubber_" + Names[i]);
-                _rims[i] = Make.Find(transform, "Metal_" + Names[i]);
+                _tyres[i] = Make.Find(transform, "Rubber_" + spec.Wheels[i]);
+                _rims[i] = Make.Find(transform, "Metal_" + spec.Wheels[i]);
+                if (_rims[i] == null) _rims[i] = Make.Find(transform, "Gold_" + spec.Wheels[i]);
                 if (_tyres[i] != null) _tyreRest[i] = inv * _tyres[i].rotation;
                 if (_rims[i] != null) _rimRest[i] = inv * _rims[i].rotation;
             }
-            _wheel = Make.Find(transform, "Black_Steer");
-            if (_wheel != null) _wheelRest = inv * _wheel.rotation;
+            _bars = new Transform[spec.SteerParts.Length];
+            _barRest = new Quaternion[_bars.Length];
+            for (int i = 0; i < _bars.Length; i++)
+            {
+                _bars[i] = Make.Find(transform, spec.SteerParts[i]);
+                if (_bars[i] != null) _barRest[i] = inv * _bars[i].rotation;
+            }
+            if (_model != null) _modelRest = _model.localRotation;
+            if (Kind == RideKind.Plane) _prop = new[] { Make.Find(transform, "Wood_Prop"), Make.Find(transform, "Yellow_PropTips") };
         }
 
         void Start()
@@ -92,25 +110,25 @@ namespace Boscis
             if (rb != null)
             {
                 rb.automaticCenterOfMass = false;
-                rb.centerOfMass = new Vector3(0, 0.3f, 0);
+                rb.centerOfMass = Spec.Centre;
                 rb.angularDamping = 0.6f;
                 rb.maxAngularVelocity = 6f;
                 // It weighs what a plain block that size would, wherever its bars and seats are.
                 rb.automaticInertiaTensor = false;
-                rb.inertiaTensor = new Vector3(170f, 190f, 24.8f);
+                rb.inertiaTensor = Spec.Spin;
                 rb.inertiaTensorRotation = Quaternion.identity;
             }
             if (Thing != null)
             {
                 var paint = Palette.Tinted("Paint", Paints[Thing.Id % Paints.Length]);
-                foreach (var r in GetComponentsInChildren<Renderer>()) if (r.name == "Paint_Body") r.sharedMaterial = paint;
+                foreach (var r in GetComponentsInChildren<Renderer>()) if (r.name.StartsWith("Paint_")) r.sharedMaterial = paint;
             }
             _engine = gameObject.AddComponent<AudioSource>();
-            _engine.clip = Sfx.Engine;
+            _engine.clip = Kind == RideKind.Board ? Sfx.Rolling : Spec.Electric ? Sfx.Motor : Sfx.Engine;
             _engine.loop = true;
             _engine.spatialBlend = 1f;
             _engine.minDistance = 2f;
-            _engine.maxDistance = 45f;
+            _engine.maxDistance = Kind == RideKind.Plane ? 90f : 45f;
             _engine.rolloffMode = AudioRolloffMode.Linear;
             _engine.volume = 0f;
         }
@@ -119,7 +137,7 @@ namespace Boscis
 
         public static Car Of(NetThing t) => t != null ? t.GetComponent<Car>() : null;
         /// <summary>Where the eyes of whoever sits here are.</summary>
-        public Vector3 Eye(int seat) => transform.TransformPoint(Eyes[Mathf.Clamp(seat, 0, Seats - 1)]);
+        public Vector3 Eye(int seat) => transform.TransformPoint(Spec.Eyes[Mathf.Clamp(seat, 0, Seats - 1)]);
         /// <summary>Which way it faces, ignoring slopes.</summary>
         public float Yaw
         {
@@ -129,15 +147,15 @@ namespace Boscis
                 return f.sqrMagnitude > 0.01f ? Quaternion.LookRotation(f).eulerAngles.y : transform.eulerAngles.y;
             }
         }
-        public Vector3 WheelCentre => transform.TransformPoint(WheelAt);
-        public Vector3 WheelNormal => transform.TransformDirection(WheelAxis);
+        public Vector3 WheelCentre => transform.TransformPoint(Spec.SteerAt);
+        public Vector3 WheelNormal => transform.TransformDirection(Spec.SteerAxis);
         /// <summary>Somewhere to stand next to this seat.</summary>
         public Vector3 Beside(int seat)
         {
             float side = seat % 2 == 0 ? -1f : 1f;
             for (int i = 0; i < 4; i++)
             {
-                Vector3 off = i < 2 ? new Vector3(side * 1.45f, 1.1f, Eyes[seat].z) : new Vector3(0, 1.1f, i == 2 ? -2.7f : 2.7f);
+                Vector3 off = i < 2 ? new Vector3(side * Spec.Beside, 1.1f, Spec.Eyes[Mathf.Clamp(seat, 0, Seats - 1)].z) : new Vector3(0, 1.1f, (i == 2 ? -1f : 1f) * (Spec.Box.z + 0.3f));
                 side = -side;
                 Vector3 from = Eye(seat), to = transform.TransformPoint(off);
                 RaycastHit hit;
@@ -174,7 +192,9 @@ namespace Boscis
             if (!on)
             {
                 if (was >= 0) _in[was] = null;
-                who.Command(new NetAct { Kind = ActKind.Seat, A = Thing.Id, B = -1 });
+                // Out of a plane in the air: that's what the parachute is for.
+                if (was >= 0 && Kind == RideKind.Plane && Aloft(transform.position, 4f)) Off(who, was, Thing.Body != null ? Thing.Body.linearVelocity * 0.5f + Vector3.up * 5f : Vector3.up * 5f);
+                else who.Command(new NetAct { Kind = ActKind.Seat, A = Thing.Id, B = -1 });
                 return;
             }
             if (was >= 0 || !who.Alive || (who.Body - transform.position).sqrMagnitude > 36f) return;
@@ -192,23 +212,38 @@ namespace Boscis
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 5, P = Num.N(transform.position) });
         }
 
+        /// <summary>Nothing under this spot for a while.</summary>
+        static bool Aloft(Vector3 at, float high) => !Physics.Raycast(at + Vector3.up * 0.2f, Vector3.down, high, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+
+        /// <summary>Host: thrown out of the seat, this fast. High up you get a parachute.</summary>
+        void Off(Actor who, int seat, Vector3 way)
+        {
+            if (seat >= 0) _in[seat] = null;
+            who.ClearUntil = Time.time + 1.2f;
+            who.Command(new NetAct { Kind = ActKind.Seat, A = Thing.Id, B = -2, P = Num.N(way) });
+        }
+
         static Game G => Game.Instance;
         int SeatOf(Actor a) { for (int i = 0; i < Seats; i++) if (_in[i] != null && _in[i] == a) return i; return -1; }
 
         /// <summary>Host: what the driver's hands and feet are doing.</summary>
-        public void Control(Actor who, float steer, float gas, float brake)
+        public void Control(Actor who, float steer, float gas, float brake, float lift, int trick)
         {
             if (_in[0] == null || _in[0] != who) return;
             _steer = Mathf.Clamp(steer, -1f, 1f);
             _gas = Mathf.Clamp01(gas);
             _brake = Mathf.Clamp01(brake);
+            _lift = Mathf.Clamp(lift, -1f, 1f);
             _heard = Time.time;
+            if (trick > 0 && trick <= (int)Trick.Backflip) Do((Trick)trick);
         }
 
         /// <summary>How far the front wheels turn: less when you're fast, or you'd spin.</summary>
-        static float Angle(float speed) => Mathf.Lerp(36f, 15f, Mathf.Clamp01(Mathf.Abs(speed) / Fast));
+        float Angle(float speed) => Mathf.Lerp(Spec.Wide1, Spec.Wide2, Mathf.Sqrt(Mathf.Clamp01(Mathf.Abs(speed) / Spec.Fast)));
         /// <summary>For the automatic playtest.</summary>
         public float Steer => _steer;
+        public float Lift => _pitch;
+        public bool InTheAir => _ground == 0;
 
         // ---------------------------------------------------------------- driving (host)
 
@@ -218,70 +253,302 @@ namespace Boscis
             var rb = Thing.Body;
             for (int i = 0; i < Seats; i++) if (_in[i] != null && (_in[i].Gone || !_in[i].Alive)) _in[i] = null;
             bool driver = _in[0] != null;
-            if (!driver || Time.time - _heard > 0.7f) { _steer = Mathf.MoveTowards(_steer, 0, Time.fixedDeltaTime * 3f); _gas = _brake = 0f; }
+            float dt = Time.fixedDeltaTime;
+            if (!driver || Time.time - _heard > 0.7f) { _steer = Mathf.MoveTowards(_steer, 0, dt * 3f); _gas = _brake = _lift = 0f; }
             Thing.Anim = (NetThing.Mood)(byte)Mathf.RoundToInt(128f + _steer * 100f);
             if (transform.position.y < G.Map.FallY - 3f)
             {
                 rb.position = _parked.position + Vector3.up * 0.5f;
                 rb.rotation = _parked.rotation;
                 rb.linearVelocity = rb.angularVelocity = Vector3.zero;
+                _power = 0f;
                 return;
             }
             Vector3 vel = rb.linearVelocity;
             Thing.Speed = vel.magnitude;
             if (rb.isKinematic || rb.IsSleeping() && !driver) return;
+            if (Slide(rb, dt)) return;
 
-            float along = Vector3.Dot(vel, transform.forward), load = rb.mass * 0.25f;
+            int n = Spec.Hubs.Length;
+            float along = Vector3.Dot(vel, transform.forward), load = rb.mass / n, travel = Spec.Top + Spec.Sink;
             float turn = Angle(along) * _steer;
-            int ground = 0;
-            for (int i = 0; i < 4; i++)
+            _was = vel;
+            _ground = 0;
+            Vector3 floor = Vector3.zero;
+            bool rear = false;
+            for (int i = 0; i < n; i++)
             {
-                Vector3 from = transform.TransformPoint(new Vector3(Hubs[i].x, Top, Hubs[i].z));
+                Vector3 from = transform.TransformPoint(new Vector3(Spec.Hubs[i].x, Spec.Top, Spec.Hubs[i].z));
+                float reach = travel - (Spec.Hubs[i].y - Spec.Radius[i]);
                 RaycastHit hit;
-                if (!Meets(from, -transform.up, Travel, out hit)) continue;
-                ground++;
+                if (!Meets(from, -transform.up, reach, out hit)) continue;
+                _ground++;
+                floor += hit.normal;
+                if (i >= n - 1) rear = true;
                 Vector3 v = rb.GetPointVelocity(hit.point);
-                float push = Mathf.Max(0f, (Travel - hit.distance) * Spring - Vector3.Dot(v, transform.up) * Damping);
+                float push = Mathf.Max(0f, (reach - hit.distance) * Spec.Spring - Vector3.Dot(v, transform.up) * Spec.Damping);
                 push = Mathf.Min(push, load * 60f);
                 rb.AddForceAtPosition(transform.up * push, from);
 
-                Quaternion way = i < 2 ? Quaternion.AngleAxis(turn, transform.up) * transform.rotation : transform.rotation;
+                Quaternion way = i < Spec.Front ? Quaternion.AngleAxis(turn, transform.up) * transform.rotation : transform.rotation;
                 Vector3 fwd = Vector3.ProjectOnPlane(way * Vector3.forward, hit.normal).normalized, side = Vector3.ProjectOnPlane(way * Vector3.right, hit.normal).normalized;
                 float vf = Vector3.Dot(v, fwd), vs = Vector3.Dot(v, side);
                 float drive = 0f;
-                if (_gas > 0.05f) drive += vf < -0.5f ? 14f * _gas : 9f * _gas * Mathf.Clamp01(1.05f - vf / Fast);
-                if (_brake > 0.05f) drive -= vf > 0.5f ? 16f * _brake : 6f * _brake * Mathf.Clamp01(1.05f + vf / 6f);
-                if (_gas < 0.05f && _brake < 0.05f) drive -= Mathf.Clamp(vf * (driver ? 0.7f : 5f), -9f, 9f);
-                Vector3 force = (fwd * drive - side * Mathf.Clamp(vs * 10f, -15f, 15f)) * load;
+                if (Kind != RideKind.Plane)
+                {
+                    // On one wheel, that wheel does all the work.
+                    float work = Kind == RideKind.Bike && _pitch > 6f ? 1.8f : 1f;
+                    if (_gas > 0.05f) drive += (vf < -0.5f ? Spec.Pull * 1.55f * _gas : Spec.Pull * _gas * Mathf.Clamp01(1.05f - vf / Spec.Fast)) * work;
+                    if (_brake > 0.05f) drive -= vf > 0.5f ? Spec.Stop * _brake : Spec.Pull * 0.66f * _brake * Mathf.Clamp01(1.05f + vf / 6f);
+                }
+                else if (_power < 0.05f && _brake > 0.05f) drive -= Mathf.Clamp(vf * 4f, -Spec.Stop, Spec.Stop);
+                if (_gas < 0.05f && _brake < 0.05f && _power < 0.05f) drive -= Mathf.Clamp(vf * (driver ? Spec.Drag : 5f), -9f, 9f);
+                Vector3 force = (fwd * drive - side * Mathf.Clamp(vs * 10f, -Spec.Grip, Spec.Grip)) * load;
                 // Pushing a bit above the ground keeps it from flipping in corners.
-                rb.AddForceAtPosition(force, hit.point + transform.up * 0.24f);
+                rb.AddForceAtPosition(force, hit.point + transform.up * (Kind == RideKind.Car ? 0.24f * Spec.Top / 0.75f : Spec.Centre.y));
             }
             // It goes round the corner the wheel asks for, whatever the tyres and the bumps think of it.
-            if (ground >= 2 && Mathf.Abs(along) > 0.4f)
+            float round = 0f;
+            if (_ground >= (n + 1) / 2 && Mathf.Abs(along) > 0.4f)
             {
-                float most = 14f / Mathf.Abs(along), round = Mathf.Clamp(along * Mathf.Tan(turn * Mathf.Deg2Rad) / 2.6f, -most, most);
+                float most = Spec.Grip * 0.93f / Mathf.Abs(along);
+                round = Mathf.Clamp(along * Mathf.Tan(turn * Mathf.Deg2Rad) / Spec.Base, -most, most);
                 rb.AddTorque(transform.up * ((round - Vector3.Dot(rb.angularVelocity, transform.up)) * 7f), ForceMode.Acceleration);
             }
-            // On its side or roof with somebody in it: roll back over.
-            _tipped = driver && transform.up.y < 0.35f && vel.sqrMagnitude < 4f ? _tipped + Time.fixedDeltaTime : 0f;
-            if (_tipped > 1.2f)
+            if (Kind == RideKind.Plane) Fly(rb, driver, dt);
+            else if (Kind != RideKind.Car) Balance(rb, floor, along, round, rear, driver, dt);
+            else
             {
-                _tipped = 0f;
-                rb.position += Vector3.up * 1.1f;
-                rb.rotation = Quaternion.Euler(0, Yaw, 0);
-                rb.linearVelocity = rb.angularVelocity = Vector3.zero;
+                // On its side or roof with somebody in it: roll back over.
+                _tipped = driver && transform.up.y < 0.35f && vel.sqrMagnitude < 4f ? _tipped + dt : 0f;
+                if (_tipped > 1.2f)
+                {
+                    _tipped = 0f;
+                    rb.position += Vector3.up * 1.1f;
+                    rb.rotation = Quaternion.Euler(0, Yaw, 0);
+                    rb.linearVelocity = rb.angularVelocity = Vector3.zero;
+                }
+                else if (_ground == 0) rb.AddTorque(Vector3.Cross(transform.up, Vector3.up) * rb.mass * 2.5f);
             }
-            else if (ground == 0) rb.AddTorque(Vector3.Cross(transform.up, Vector3.up) * rb.mass * 2.5f);
             if (vel.sqrMagnitude > 9f && G.Mode != null) G.Mode.RunOver(_in[0], this, vel);
         }
+        Vector3 _was;
+
+        /// <summary>Two wheels (or four tiny ones) don't stay up by themselves: lean into corners, and pull the front up for a wheelie.</summary>
+        void Balance(Rigidbody rb, Vector3 floor, float along, float round, bool rear, bool driver, float dt)
+        {
+            Vector3 up = _ground > 0 ? floor.normalized : Vector3.up, fwd = Vector3.ProjectOnPlane(transform.forward, up).normalized;
+            if (fwd.sqrMagnitude < 0.1f) fwd = Vector3.ProjectOnPlane(transform.up, up).normalized;
+            float lean = Mathf.Clamp(Mathf.Atan(along * round / 9.81f) * Mathf.Rad2Deg, -42f, 42f) * (Kind == RideKind.Board ? 0.25f : 0.8f);
+            if (!driver) lean = Kind == RideKind.Bike ? 7f : 0f; // on its stand
+            // A wheelie needs the back wheel on the ground and a bit of speed or gas.
+            bool can = Kind == RideKind.Bike && driver && _lift > 0.05f && (rear || _pitch > 5f) && (along > 1.5f || _gas > 0.3f);
+            _pitch = Mathf.MoveTowards(_pitch, can ? 16f + 40f * _lift : 0f, dt * (can ? 95f : 130f));
+            var want = Quaternion.LookRotation(fwd, up) * Quaternion.Euler(-_pitch, 0, -lean);
+            // Turn towards that, the short way round, without touching which way it's heading.
+            Vector3 fix = Vector3.Cross(transform.up, want * Vector3.up) + transform.right * Vector3.Dot(Vector3.Cross(transform.forward, want * Vector3.forward), transform.right) * 0.5f;
+            Vector3 spin = rb.angularVelocity - transform.up * Vector3.Dot(rb.angularVelocity, transform.up);
+            float firm = _ground > 0 || _pitch > 1f ? 1f : 0.45f;
+            rb.AddTorque((fix * 170f - spin * 21f) * firm, ForceMode.Acceleration);
+            if (_ground == 0 && Kind == RideKind.Board) rb.AddTorque(-transform.up * Vector3.Dot(rb.angularVelocity, transform.up) * 4f, ForceMode.Acceleration);
+        }
+
+        // ---------------------------------------------------------------- tricks (host)
+
+        Rail _rail;
+        float _slid = -9f, _tricked = -9f;
+
+        void Do(Trick t)
+        {
+            var rb = Thing.Body;
+            if (rb == null || Kind != RideKind.Board || Time.time - _tricked < 0.25f) return;
+            if (t == Trick.Ollie)
+            {
+                if (_ground < 2 && _rail == null) return;
+                _rail = null;
+                _slid = Time.time;
+                rb.linearVelocity += Vector3.up * 4.4f;
+            }
+            else if (_ground > 0 || _rail != null) return;
+            _tricked = Time.time;
+            Tell(t);
+        }
+
+        void Tell(Trick t) => G.Emit(new NetAct { Kind = ActKind.Fx, A = 15, B = Thing.Id, P = Num.N(transform.position), F = (int)t });
+
+        /// <summary>On a rail the board goes where the rail goes.</summary>
+        bool Slide(Rigidbody rb, float dt)
+        {
+            if (Kind != RideKind.Board || _in[0] == null) { _rail = null; return false; }
+            Vector3 at;
+            if (_rail == null)
+            {
+                if (_ground > 1 || Time.time - _slid < 0.35f || rb.linearVelocity.y > 1.2f) return false;
+                var r = Rail.Near(transform.position, 0.45f, out at);
+                if (r == null || Mathf.Abs(Vector3.Dot(rb.linearVelocity, (r.B - r.A).normalized)) < 1.5f) return false;
+                _rail = r;
+                Tell(Trick.Grind);
+            }
+            Vector3 way = (_rail.B - _rail.A).normalized;
+            float speed = Vector3.Dot(rb.linearVelocity, way);
+            Rail.Near(transform.position, 3f, out at);
+            Vector3 a = _rail.A, b = _rail.B;
+            float along = Vector3.Dot(transform.position - a, way) + speed * dt;
+            if (along < 0f || along > (b - a).magnitude || Mathf.Abs(speed) < 0.8f)
+            {
+                _rail = null;
+                _slid = Time.time;
+                rb.linearVelocity += Vector3.up * 1.2f;
+                return false;
+            }
+            rb.linearVelocity = way * Mathf.MoveTowards(speed, 0f, dt * 0.6f) + Vector3.ClampMagnitude((a + way * along + Vector3.up * 0.02f - transform.position) * 14f, 5f);
+            var turn = Quaternion.LookRotation(Vector3.ProjectOnPlane(speed > 0f ? way : -way, Vector3.up));
+            rb.MoveRotation(Quaternion.Slerp(rb.rotation, turn, dt * 9f));
+            rb.angularVelocity = Vector3.zero;
+            return true;
+        }
+
+        // ---------------------------------------------------------------- flying (host)
+
+        /// <summary>
+        /// An easy plane: the faster it goes the better the wings carry, it goes where its nose points, banking turns it, and with your
+        /// hand off the stick it levels itself. It can't leave the map: near the edge it turns back by itself.
+        /// </summary>
+        void Fly(Rigidbody rb, bool driver, float dt)
+        {
+            _power = Mathf.Clamp01(_power + (driver ? _gas * 0.7f - _brake * 0.9f : -0.35f) * dt);
+            Vector3 v = rb.linearVelocity;
+            float s = Vector3.Dot(v, transform.forward), carry = Mathf.Clamp01(s / 11f);
+            carry *= carry;
+            rb.AddForce(transform.forward * (_power * Spec.Pull - s * Mathf.Abs(s) * Spec.Pull / (Spec.Fast * Spec.Fast)), ForceMode.Acceleration);
+            rb.AddForce(transform.up * (-Physics.gravity.y * carry * Mathf.Lerp(1f, Mathf.Clamp(1f / Mathf.Max(0.35f, transform.up.y), 1f, 1.5f), 0.8f)), ForceMode.Acceleration);
+            if (_ground == 0)
+            {
+                // The air pushes it straight along its nose.
+                Vector3 want = transform.forward * v.magnitude;
+                rb.linearVelocity = Vector3.Lerp(v, new Vector3(want.x, Mathf.Lerp(v.y, want.y, carry), want.z), 1f - Mathf.Exp(-2.6f * carry * dt));
+            }
+            float roll = -Mathf.Asin(Mathf.Clamp(transform.right.y, -1f, 1f)) * Mathf.Rad2Deg, nose = Mathf.Asin(Mathf.Clamp(transform.forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+            float bank = _steer, pull = _lift;
+            Vector3 home = G.Map.Middle - transform.position;
+            home.y = 0f;
+            float away = home.magnitude - G.Map.Wide;
+            if (_ground == 0 && away > 0f)
+            {
+                float off = Vector3.SignedAngle(Vector3.ProjectOnPlane(transform.forward, Vector3.up), home, Vector3.up);
+                bank = Mathf.Lerp(bank, Mathf.Clamp(off / 25f, -1f, 1f), Mathf.Clamp01(away / 14f));
+            }
+            if (transform.position.y > G.Map.Middle.y + G.Map.High) pull = Mathf.Min(pull, -0.35f);
+            float wantRoll = bank * 58f, wantNose = pull * 48f - (carry < 0.6f && _ground == 0 ? 28f * (1f - carry) : 0f);
+            if (_ground > 0 && s < 9f) { wantNose = Mathf.Min(wantNose, 0f); return; }
+            // Looping isn't in it, but steep climbs, dives and tight turns are.
+            float turn = Mathf.Sin(roll * Mathf.Deg2Rad) * 46f * carry * Mathf.Clamp(20f / Mathf.Max(8f, s), 0.6f, 1.6f);
+            Vector3 rate = transform.right * (Mathf.Clamp((nose - wantNose) * 2.4f, -62f, 62f) * Mathf.Deg2Rad)
+                         - transform.forward * (Mathf.Clamp((wantRoll - roll) * 3f, -115f, 115f) * Mathf.Deg2Rad * (_ground > 0 ? 0.15f : 1f))
+                         + Vector3.up * (turn * Mathf.Deg2Rad);
+            rb.angularVelocity = Vector3.Lerp(rb.angularVelocity, rate, 1f - Mathf.Exp(-7f * Mathf.Max(0.15f, carry) * dt));
+        }
+
+        /// <summary>Hit something. A bike or a board stops and you don't; a plane doesn't survive it.</summary>
+        void OnCollisionEnter(Collision c)
+        {
+            if (Thing == null || Thing.Puppet || Thing.Body == null || c.contactCount == 0 || _over) return;
+            if (c.rigidbody != null && c.rigidbody.mass < Spec.Mass * 0.3f) return;
+            if (c.collider.name == "Barrier") return; // the edge of the world: it only pushes back
+            Vector3 n = c.GetContact(0).normal;
+            float hard = Mathf.Max(Mathf.Abs(Vector3.Dot(c.relativeVelocity, n)), -Vector3.Dot(_was, n));
+            if (Kind == RideKind.Plane)
+            {
+                bool wheels = n.y > 0.7f && transform.up.y > 0.8f; // a bad landing
+                if (hard > (wheels ? 11f : 4.5f)) Crash(c.GetContact(0).point);
+                return;
+            }
+            // The ground isn't what throws you off, unless you land on your head.
+            if (hard < Spec.Throw || n.y > 0.6f && transform.up.y > 0.4f) return;
+            for (int i = 0; i < Seats; i++) if (_in[i] != null) Off(_in[i], i, _was * 0.55f + Vector3.up * 3.2f);
+            G.Emit(new NetAct { Kind = ActKind.Sound, A = 1, P = Num.N(transform.position) });
+        }
+
+        bool _over;
+        /// <summary>Host: it breaks into its parts, and everybody in it hangs on a parachute. The building doesn't notice.</summary>
+        void Crash(Vector3 at)
+        {
+            if (_over) return;
+            _over = true;
+            for (int i = 0; i < Seats; i++) if (_in[i] != null) Off(_in[i], i, new Vector3(-_was.x * 0.25f, 11f, -_was.z * 0.25f));
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 16, B = Thing.Id, P = Num.N(at), Q = Num.N(_was) });
+            if (G.Mode != null) G.Mode.Fireball(at);
+            Destroy(gameObject, 0.15f);
+        }
+
+        /// <summary>Everybody: the plane comes apart into the pieces it was built from.</summary>
+        public void Scatter(Vector3 at, Vector3 speed)
+        {
+            if (_model == null || GameMap.Loose == null) return;
+            var bits = new List<Transform>();
+            foreach (var r in _model.GetComponentsInChildren<MeshRenderer>()) if (r.name.Contains("_") && !r.name.StartsWith("White_Dials") && !r.name.StartsWith("Red_Needles") && !r.name.StartsWith("Metal_Wires")) bits.Add(r.transform);
+            foreach (var b in bits)
+            {
+                var mesh = b.GetComponent<MeshFilter>();
+                if (mesh == null || mesh.sharedMesh == null) continue;
+                var go = new GameObject("Wreck") { layer = Layers.Actor };
+                go.transform.SetParent(GameMap.Loose, false);
+                go.transform.SetPositionAndRotation(b.position, b.rotation);
+                go.transform.localScale = b.lossyScale;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh.sharedMesh;
+                go.AddComponent<MeshRenderer>().sharedMaterials = b.GetComponent<MeshRenderer>().sharedMaterials;
+                var box = go.AddComponent<BoxCollider>();
+                box.center = mesh.sharedMesh.bounds.center;
+                box.size = mesh.sharedMesh.bounds.size * 0.8f;
+                var body = go.AddComponent<Rigidbody>();
+                body.mass = 5f;
+                Vector3 mid = go.transform.TransformPoint(box.center);
+                body.linearVelocity = -speed * 0.12f + (mid - at).normalized * Random.Range(2f, 6f) + Vector3.up * Random.Range(1f, 5f);
+                body.angularVelocity = Random.insideUnitSphere * 7f;
+                Destroy(go, Random.Range(7f, 11f));
+            }
+            _model.gameObject.SetActive(false);
+        }
+
+        // ---------------------------------------------------------------- tricks: what you see
+
+        Trick _trick;
+        float _trickAt = -9f;
+        public void Show(Trick t)
+        {
+            _trick = t;
+            _trickAt = Time.time;
+            Sfx.Play(t == Trick.Grind ? Sfx.Whirr : Sfx.Click, transform.position, 0.7f);
+            if (t == Trick.Grind) Gore.Dust(transform.position, Vector3.up, 12);
+            if (G.Player != null && G.Player.Car == this && t != Trick.Ollie) G.ShowHud(t == Trick.Shove ? "360 SHOVE-IT!" : t.ToString().ToUpperInvariant() + "!", 1.1f);
+        }
+
+        /// <summary>The board spins under your feet; the thing itself stays level.</summary>
+        void Flip()
+        {
+            if (_model == null) return;
+            float t = (Time.time - _trickAt) / 0.48f;
+            if (t > 1f) { if (_flipped) { _flipped = false; _model.localRotation = _modelRest; _model.localPosition = Vector3.zero; } return; }
+            _flipped = true;
+            float e = t * t * (3f - 2f * t);
+            Quaternion q = Quaternion.identity;
+            if (_trick == Trick.Kickflip) q = Quaternion.Euler(0, 0, 360f * e);
+            else if (_trick == Trick.Heelflip) q = Quaternion.Euler(0, 0, -360f * e);
+            else if (_trick == Trick.Shove) q = Quaternion.Euler(0, 360f * e, 0);
+            else if (_trick == Trick.Backflip) q = Quaternion.Euler(-360f * e, 0, 0);
+            else if (_trick == Trick.Ollie) q = Quaternion.Euler(-32f * Mathf.Sin(t * Mathf.PI), 0, 0);
+            _model.localRotation = q * _modelRest;
+            _model.localPosition = new Vector3(0, 0.1f, 0) - q * new Vector3(0, 0.1f, 0);
+        }
+        bool _flipped;
 
         /// <summary>Host: is this spot being hit by the car right now? Once per person per bump.</summary>
         public bool Hits(int id, Vector3 body, Vector3 vel)
         {
             Vector3 p = transform.InverseTransformPoint(body), v = transform.InverseTransformDirection(vel);
-            if (Mathf.Abs(p.x) > 1.1f || Mathf.Abs(p.z) > 2.4f || p.y < -0.4f || p.y > 1.5f) return false;
+            if (Mathf.Abs(p.x) > Spec.Box.x || Mathf.Abs(p.z) > Spec.Box.z || p.y < -0.4f || p.y > Spec.Box.y) return false;
             // On the bonnet or in the back isn't in front of it.
-            if (p.y > 0.95f && Mathf.Abs(p.x) < 0.8f && Mathf.Abs(p.z) < 1.9f || v.z * p.z < 0f && Mathf.Abs(p.x) < 0.9f) return false;
+            if (Spec.Model == "Buggy" && p.y > 0.95f && Mathf.Abs(p.x) < 0.8f && Mathf.Abs(p.z) < 1.9f || v.z * p.z < 0f && Mathf.Abs(p.x) < 0.9f) return false;
             float until;
             if (_ran.TryGetValue(id, out until) && Time.time < until) return false;
             _ran[id] = Time.time + 0.9f;
@@ -300,36 +567,61 @@ namespace Boscis
             float speed = moved.sqrMagnitude > 25f ? 0f : Vector3.Dot(moved, transform.forward) / dt;
             float want = Thing.Anim == NetThing.Mood.None ? 0f : ((byte)Thing.Anim - 128f) / 100f;
             // The wheel in your own hands turns with them, right away.
-            _show = G.Player != null && G.Player.AtTheWheel(this) ? G.Player.Wheel / Lock : Mathf.Lerp(_show, want, 1f - Mathf.Exp(-14f * dt));
+            bool mine = G.Player != null && G.Player.AtTheWheel(this);
+            _show = mine ? G.Player.Wheel / Lock : Mathf.Lerp(_show, want, 1f - Mathf.Exp(-14f * dt));
+            _bank = mine ? G.Player.Stick : 0f;
             Sound(Mathf.Abs(speed));
-            if (Mathf.Abs(speed) < 0.03f && Mathf.Abs(_show - _drawn) < 0.004f && Time.time > _again) return;
+            if (_prop != null)
+            {
+                _turned = Mathf.Repeat(_turned + _engine.volume / Spec.Loud * 2600f * dt, 360f);
+                foreach (var p in _prop) if (p != null) p.localRotation = PropAt(p);
+            }
+            if (Kind == RideKind.Board) Flip();
+            if (Mathf.Abs(speed) < 0.03f && Mathf.Abs(_show - _drawn) < 0.004f && Mathf.Abs(_bank - _drawnBank) < 0.01f && Time.time > _again) return;
             if (Mathf.Abs(speed) >= 0.03f) _again = Time.time + 1f;
             _drawn = _show;
-            _roll = Mathf.Repeat(_roll + speed * dt / Radius * Mathf.Rad2Deg, 360f);
+            _drawnBank = _bank;
+            bool bike = Kind == RideKind.Bike, plane = Kind == RideKind.Plane;
+            var steer = plane ? Quaternion.Euler(-_bank * Lock, 0, -_show * Lock) : Quaternion.AngleAxis(_show * Lock, Spec.SteerAxis);
             float turn = Angle(speed) * _show;
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < Spec.Hubs.Length; i++)
             {
+                if (_tyres[i] == null) continue;
+                _roll = i == 0 ? Mathf.Repeat(_roll + speed * dt / Spec.Radius[0] * Mathf.Rad2Deg, 360f) : _roll;
                 RaycastHit hit;
-                float down = Travel;
-                if (Meets(transform.TransformPoint(new Vector3(Hubs[i].x, Top, Hubs[i].z)), -transform.up, Travel, out hit)) down = hit.distance;
-                _low[i] = Mathf.Lerp(_low[i], Mathf.Clamp(Top - down, -0.12f, 0.16f), 0.4f);
-                var rot = transform.rotation * Quaternion.AngleAxis(i < 2 ? turn : 0f, Vector3.up) * Quaternion.AngleAxis(_roll, Vector3.right);
-                Vector3 at = transform.TransformPoint(Hubs[i] + Vector3.up * _low[i]);
-                if (_tyres[i] != null) _tyres[i].SetPositionAndRotation(at, rot * _tyreRest[i]);
+                float reach = Spec.Top + Spec.Sink - (Spec.Hubs[i].y - Spec.Radius[i]), down = reach;
+                if (Meets(transform.TransformPoint(new Vector3(Spec.Hubs[i].x, Spec.Top, Spec.Hubs[i].z)), -transform.up, reach, out hit)) down = hit.distance;
+                _low[i] = Mathf.Lerp(_low[i], Mathf.Clamp(reach - Spec.Sink - down, -Spec.Shift, Spec.Shift * 1.33f), 0.4f);
+                bool front = i < Spec.Front;
+                var way = !front ? Quaternion.identity : bike ? steer : Quaternion.AngleAxis(turn, Vector3.up);
+                var rot = transform.rotation * way * Quaternion.AngleAxis(_roll * Spec.Radius[0] / Spec.Radius[i], Vector3.right);
+                Vector3 hub = front && bike ? Spec.SteerPivot + steer * (Spec.Hubs[i] - Spec.SteerPivot) : Spec.Hubs[i];
+                Vector3 at = transform.TransformPoint(hub + Vector3.up * _low[i]);
+                _tyres[i].SetPositionAndRotation(at, rot * _tyreRest[i]);
                 if (_rims[i] != null) _rims[i].SetPositionAndRotation(at, rot * _rimRest[i]);
             }
-            if (_wheel != null) _wheel.rotation = transform.rotation * Quaternion.AngleAxis(_show * Lock, WheelAxis) * _wheelRest;
+            for (int i = 0; i < _bars.Length; i++) if (_bars[i] != null) _bars[i].rotation = transform.rotation * steer * _barRest[i];
         }
-        float _drawn = 9f, _again = 1f;
+        float _drawn = 9f, _drawnBank, _again = 1f, _turned;
+        readonly Dictionary<Transform, Quaternion> _propWas = new Dictionary<Transform, Quaternion>();
+        Quaternion PropAt(Transform p)
+        {
+            Quaternion q;
+            if (!_propWas.TryGetValue(p, out q)) _propWas[p] = q = Quaternion.Inverse(transform.rotation) * p.rotation;
+            // Round the way it flies, whatever way the model's own axes point.
+            return Quaternion.Inverse(p.parent.rotation) * transform.rotation * Quaternion.AngleAxis(_turned, Vector3.forward) * q;
+        }
 
         void Sound(float speed)
         {
             if (_engine == null) return;
             var me = G.Player;
             bool on = speed > 0.4f || me != null && me.Car == this || _in[0] != null;
-            float vol = on ? 0.16f + Mathf.Clamp01(speed / Fast) * 0.3f : 0f;
+            float fast = Mathf.Clamp01(speed / Spec.Fast);
+            float vol = !on ? 0f : Kind == RideKind.Board ? (_flipped ? 0f : fast * Spec.Loud) : Spec.Loud * (0.35f + fast * 0.65f);
+            if (Spec.Electric) vol = on ? Spec.Loud * (0.05f + fast * 0.95f) : 0f;
             _engine.volume = Mathf.MoveTowards(_engine.volume, vol, Time.deltaTime * 0.8f);
-            _engine.pitch = 0.7f + speed / Fast * 1.5f;
+            _engine.pitch = Mathf.Lerp(Spec.PitchLow, Spec.PitchHigh, fast);
             if (_engine.volume > 0.01f && !_engine.isPlaying) _engine.Play();
             else if (_engine.volume <= 0.01f && _engine.isPlaying) _engine.Stop();
         }
@@ -337,8 +629,15 @@ namespace Boscis
         /// <summary>Where a hand holds the steering wheel; -1 left, 1 right.</summary>
         public void Rim(float side, out Vector3 at, out Quaternion rot)
         {
-            var spin = Quaternion.AngleAxis(_show * Lock, WheelAxis);
-            at = transform.TransformPoint(WheelAt + spin * new Vector3(side * RimSize, 0, 0) - new Vector3(0, 0, 0.03f));
+            if (Kind == RideKind.Plane || Kind == RideKind.Board)
+            {
+                bool stick = Kind == RideKind.Plane && side > 0f;
+                at = transform.TransformPoint(stick ? Spec.SteerAt : Spec.Eyes[0] + new Vector3(side * 0.28f, -0.45f, 0.18f));
+                rot = transform.rotation * Quaternion.Euler(stick ? -60f : 20f, 0, 0);
+                return;
+            }
+            var spin = Quaternion.AngleAxis(_show * Lock, Spec.SteerAxis);
+            at = transform.TransformPoint(Spec.SteerAt + spin * new Vector3(side * RimSize, 0, 0) - new Vector3(0, 0, 0.03f));
             rot = transform.rotation * spin * Quaternion.Euler(-38f, side * -14f, side * 24f);
         }
     }

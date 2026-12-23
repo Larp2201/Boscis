@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.AI;
@@ -26,6 +27,12 @@ namespace Boscis
         public readonly List<Pose> Seats = new List<Pose>();
         /// <summary>Sandbox: where the parked cars are. They're real ones there (Car.cs).</summary>
         public readonly List<Pose> Parking = new List<Pose>();
+        public struct Parked { public SpawnItem Item; public Pose At; }
+        /// <summary>Other things to ride that stand here in the Sandbox.</summary>
+        public readonly List<Parked> Garage = new List<Parked>();
+        /// <summary>Can you fly here? (Not over New York.)</summary>
+        public virtual bool Planes => true;
+        protected void Leave(SpawnItem item, Vector3 pos, float yaw) => Garage.Add(new Parked { Item = item, At = new Pose(pos, Quaternion.Euler(0, yaw, 0)) });
         /// <summary>Don't Splash: water height at the start and at the end.</summary>
         public float WaterFrom { get; protected set; } = -0.6f;
         public float WaterTo { get; protected set; } = 9f;
@@ -33,6 +40,21 @@ namespace Boscis
         public Vector3 Centre { get; protected set; }
         /// <summary>Fall below this and you're put back on the map.</summary>
         public float FallY { get; protected set; } = -40f;
+        /// <summary>How far a plane may go: a circle round the middle of the map, and how high over it.</summary>
+        public Vector3 Middle { get; private set; }
+        public float Wide { get; private set; } = 60f;
+        public float High { get; protected set; } = 55f;
+        protected float PlaneRoom = 45f;
+        void Measure()
+        {
+            var b = new Bounds(Spawn.position, Vector3.one * 10f);
+            foreach (var s in RunnerSpawns) b.Encapsulate(s);
+            foreach (var s in MonsterSpawns) b.Encapsulate(s);
+            foreach (var s in ItemSpots) b.Encapsulate(s);
+            Middle = new Vector3(b.center.x, Spawn.position.y, b.center.z);
+            Wide = Mathf.Max(b.extents.x, b.extents.z) + PlaneRoom;
+        }
+
         /// <summary>1 = Earth.</summary>
         public float Gravity { get; protected set; } = 1f;
 
@@ -69,6 +91,7 @@ namespace Boscis
             _walk = new Walkable(transform);
             Join();
             Stills.Merge(Geo, Lights.Painted());
+            Measure();
             Life = Critters.Fill(this);
             AfterBuild();
         }
@@ -312,6 +335,102 @@ namespace Boscis
             Material m;
             if (!Tints.TryGetValue(key, out m) || m == null) Tints[key] = m = Palette.Tinted(name, c);
             return m;
+        }
+
+        /// <summary>A shape of your own making, solid, flat or smooth: corners, and three of them for every triangle (clockwise from outside).</summary>
+        protected GameObject Piece(string name, IList<Vector3> corners, IList<int> triangles, string mat, bool collider = true, bool smooth = false, Transform parent = null)
+        {
+            var m = new Mesh { name = name };
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            if (smooth) { v.AddRange(corners); t.AddRange(triangles); }
+            else foreach (int i in triangles) { t.Add(v.Count); v.Add(corners[i]); }
+            if (v.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.SetVertices(v);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            var go = new GameObject(name) { layer = Layers.World };
+            go.transform.SetParent(parent != null ? parent : Geo, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            go.AddComponent<MeshRenderer>().sharedMaterial = Palette.Mat(mat);
+            if (collider) go.AddComponent<MeshCollider>().sharedMesh = m;
+            return go;
+        }
+
+        /// <summary>
+        /// Pushes an outline (x = along, y = up, going round clockwise when you look along +Z) out sideways: ramps, steps, roofs, kerbs.
+        /// <paramref name="yaw"/> turns it; its middle is at <paramref name="pos"/>.
+        /// </summary>
+        protected GameObject Extrude(string name, Vector2[] outline, Vector3 pos, float yaw, float width, string mat, bool collider = true)
+        {
+            var q = Quaternion.Euler(0, yaw, 0);
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            int n = outline.Length;
+            float turn = 0f;
+            for (int i = 0; i < n; i++) { Vector2 a = outline[i], b = outline[(i + 1) % n]; turn += a.x * b.y - b.x * a.y; }
+            foreach (float z in new[] { -width / 2f, width / 2f }) foreach (var p in outline) v.Add(pos + q * new Vector3(p.x, p.y, z));
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n;
+                if (turn < 0f) t.AddRange(new[] { i, j + n, j, i, i + n, j + n }); else t.AddRange(new[] { i, j, j + n, i, j + n, i + n });
+            }
+            // The two ends: cut off one ear after the other.
+            var left = Enumerable.Range(0, n).ToList();
+            while (left.Count > 2)
+            {
+                int ear = -1;
+                for (int k = 0; k < left.Count && ear < 0; k++)
+                {
+                    int ia = left[(k + left.Count - 1) % left.Count], ib = left[k], ic = left[(k + 1) % left.Count];
+                    if (Side(outline[ia], outline[ib], outline[ic]) * turn <= 0f) continue;
+                    bool free = true;
+                    foreach (int o in left)
+                        if (o != ia && o != ib && o != ic && Side(outline[ia], outline[ib], outline[o]) * turn > 0f && Side(outline[ib], outline[ic], outline[o]) * turn > 0f && Side(outline[ic], outline[ia], outline[o]) * turn > 0f) { free = false; break; }
+                    if (free) ear = k;
+                }
+                if (ear < 0) ear = 0;
+                int a = left[(ear + left.Count - 1) % left.Count], b = left[ear], c = left[(ear + 1) % left.Count];
+                if (turn < 0f) { t.AddRange(new[] { a, b, c }); t.AddRange(new[] { a + n, c + n, b + n }); }
+                else { t.AddRange(new[] { a, c, b }); t.AddRange(new[] { a + n, b + n, c + n }); }
+                left.RemoveAt(ear);
+            }
+            return Piece(name, v, t, mat, collider);
+        }
+        static float Side(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+
+        /// <summary>A pipe on posts, or the metal edge of something: skateboards slide along it.</summary>
+        protected void Grind(Vector3 a, Vector3 b, float posts = 0f, float thick = 0.06f)
+        {
+            Vector3 d = b - a;
+            var pipe = Make.Shape(PrimitiveType.Cylinder, Geo, "Rail", (a + b) * 0.5f, new Vector3(thick, d.magnitude * 0.5f, thick), "Metal", true);
+            pipe.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d);
+            NoNav(pipe);
+            if (posts > 0f)
+                foreach (float f in new[] { 0.06f, 0.94f })
+                {
+                    Vector3 p = a + d * f;
+                    NoNav(Make.Shape(PrimitiveType.Cylinder, Geo, "RailPost", p - Vector3.up * posts * 0.5f, new Vector3(thick * 0.9f, posts * 0.5f, thick * 0.9f), "Metal", true));
+                }
+            var r = new GameObject("Grind").AddComponent<Rail>();
+            r.transform.SetParent(transform, false);
+            r.A = transform.TransformPoint(a + Vector3.up * thick * 0.5f);
+            r.B = transform.TransformPoint(b + Vector3.up * thick * 0.5f);
+        }
+
+        /// <summary>A quarter pipe: its foot is at <paramref name="pos"/> and it goes up along the way it's turned (+X), with a deck behind it and a pipe on the edge.</summary>
+        protected void Quarter(Vector3 pos, float yaw, float width, float high, float round, float deck, string mat)
+        {
+            var line = new List<Vector2> { new Vector2(0, -0.12f) };
+            float most = Mathf.Acos(Mathf.Clamp(1f - high / round, -1f, 1f));
+            for (int i = 0; i <= 14; i++) { float a = most * i / 14f; line.Add(new Vector2(Mathf.Sin(a) * round, (1f - Mathf.Cos(a)) * round)); }
+            float x = line[line.Count - 1].x;
+            line.Add(new Vector2(x + deck, high));
+            line.Add(new Vector2(x + deck, -0.12f));
+            Extrude("Quarter", line.ToArray(), pos, yaw, width, mat);
+            var q = Quaternion.Euler(0, yaw, 0);
+            Grind(pos + q * new Vector3(x, high, -width / 2f), pos + q * new Vector3(x, high, width / 2f));
         }
 
         /// <summary>Scenery in most modes, a car you can drive in the Sandbox.</summary>

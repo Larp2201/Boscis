@@ -69,7 +69,7 @@ namespace Boscis
         GameObject _gun;
         int _gunId = -1;
 
-        public bool CanGrab => (Kind == Prop && Variant != (ushort)SpawnItem.Car || Kind == Part) && Body != null || (Kind == Runner || Kind == Corpse) && Limp || (Kind == Monster && Beast == MonsterKind.BunBun);
+        public bool CanGrab => (Kind == Prop && !Rides.Is((SpawnItem)Variant) || Kind == Part) && Body != null || (Kind == Runner || Kind == Corpse) && Limp || (Kind == Monster && Beast == MonsterKind.BunBun);
         /// <summary>A monster takes hold of a monkey that's still on its feet, too.</summary>
         public bool CanTake(bool monster) => CanGrab || monster && Kind == Runner && !Limp;
         public Vector3 Centre => Avatar != null ? Avatar.Body.position - Avatar.Body.up * 0.25f : Kind == Monster ? transform.position + transform.up * (Beast == MonsterKind.Crawler || Beast == MonsterKind.BunBun ? 0.4f : 1f) : transform.position;
@@ -746,7 +746,7 @@ namespace Boscis
             RaycastHit hit;
             if (!Aimed(out hit)) return _hint;
             string key = "F: ";
-            if (hit.collider.GetComponentInParent<Car>() != null) return _hint = key + "get in";
+            if (hit.collider.GetComponentInParent<Car>() != null) return _hint = key + "get on";
             if (hit.collider.GetComponentInParent<PickRack>() != null) return _hint = key + "take the pickaxe";
             if (hit.collider.GetComponentInParent<RouletteTable>() != null) return _hint = key + "pick up the gun";
             if (OreSack.Mine != null && hit.collider.GetComponentInParent<OreChunk>() != null) return _hint = key + "in the bag";

@@ -340,7 +340,7 @@ namespace Boscis
                     if (car != null) car.Sit(who, a.B >= 0, Num.U(a.P)); else who.Command(new NetAct { Kind = ActKind.Seat, B = -1 });
                     return;
                 }
-                case ActKind.Steer: { var car = Car.Of(NetThing.Get(a.A)); if (car != null) car.Control(who, a.P.X, a.P.Y, a.P.Z); return; }
+                case ActKind.Steer: { var car = Car.Of(NetThing.Get(a.A)); if (car != null) car.Control(who, a.P.X, a.P.Y, a.P.Z, a.F, a.B); return; }
                 case ActKind.Rip: if (a.B >= 0 && a.B <= (int)BodyPart.Side || a.B >= (int)LimbPart.Of(Limb.Body) && a.B <= (int)LimbPart.Of(Limb.LegR2)) Mode.Rip(who, a.A, (BodyPart)a.B, Num.U(a.P)); return;
                 case ActKind.Hit:
                 {
@@ -371,7 +371,7 @@ namespace Boscis
                     Player.Tools.Give((WeaponId)a.A, (a.B & 2) != 0);
                     break;
                 case ActKind.Stowed: Player.Tools.Stowed(a.A, new Pocket((PocketKind)a.B, (int)a.F)); break;
-                case ActKind.Seat: Player.Ride(Car.Of(NetThing.Get(a.A)), a.B); break;
+                case ActKind.Seat: if (a.B == -2) Player.Thrown(Num.U(a.P)); else Player.Ride(Car.Of(NetThing.Get(a.A)), a.B); break;
                 case ActKind.Die: Player.SetDead(true); Player.Buzz(1f, 0.4f); break;
                 case ActKind.Revive: Player.SetDead(false); break;
                 case ActKind.Push: Player.Push(Num.U(a.P)); break;

@@ -36,6 +36,7 @@ namespace Boscis
                 if (bx == 1 && bz == 1) Plaza(c);
                 else if (bx == 0 && bz == 2) Park(c);
                 else if (bx == 2 && bz == 0) Tower(c);
+                else if (bx == 2 && bz == 1) SkatePark(c);
                 else Houses(x0, z0, rng, bx * 3 + bz);
                 // Lamp posts at block corners
                 Prop("LampPost", new Vector3(x0 + 1, 0, z0 + 1), 225, true);
@@ -58,6 +59,8 @@ namespace Boscis
             }
 
             Country(rng);
+            Airfield();
+            PlaneRoom = 62f;
             Spawn = new Pose(new Vector3(0, 0, -4f), Quaternion.identity);
             for (int i = 0; i < 8; i++) RunnerSpawns.Add(new Vector3(-10 + i * 3, 0.05f, 10.6f));
             MonsterSpawns.Add(new Vector3(40, 0, 40));
@@ -154,8 +157,11 @@ namespace Boscis
                 for (int i = 0; i < 2; i++) Prop("QuarterPipe", c + new Vector3(s * 10f, 0.04f, 4.2f + i * 3.6f), s * -90f);
             Box("FunBox", c + new Vector3(-1.6f, 0, 4), c + new Vector3(1.6f, 0.8f, 8), "Concrete");
             foreach (int s in new[] { -1, 1 }) Ramp(c + new Vector3(s * 4.1f, 0.03f, 6), c + new Vector3(s * 1.6f, 0.8f, 6), 4f, "Concrete");
-            Box("Rail", c + new Vector3(-6, 0.9f, -6.05f), c + new Vector3(6, 1f, -5.95f), "Metal", false);
-            for (int i = -6; i <= 6; i += 4) Box("RailPost", c + new Vector3(i - 0.05f, 0, -6.05f), c + new Vector3(i + 0.05f, 0.9f, -5.95f), "Metal", false);
+            Grind(c + new Vector3(-6, 0.55f, -6f), c + new Vector3(6, 0.55f, -6f), 0.5f);
+            Leave(SpawnItem.Skateboard, c + new Vector3(3f, 0.06f, -2.4f), 60f);
+            Leave(SpawnItem.Escooter, c + new Vector3(-3.4f, 0.06f, -2.2f), 20f);
+            Leave(SpawnItem.Ebike, c + new Vector3(-5.4f, 0.06f, -1.8f), 15f);
+            Leave(SpawnItem.GoKart, c + new Vector3(5.6f, 0.06f, -1.8f), -10f);
             Prop("Bench", c + new Vector3(-10, 0.05f, -10), 45, true);
             Prop("Bench", c + new Vector3(10, 0.05f, -10), -45, true);
             Prop("Fountain", c + new Vector3(0, 0.05f, -10.4f), 0);
@@ -165,6 +171,77 @@ namespace Boscis
                 foreach (float z in new[] { -12.6f, 12.6f }) { Round("Planter", c + new Vector3(s * 12.4f, 0.3f, z), 0.95f, 0.6f, "Planter", true, true); Prop("Tree", c + new Vector3(s * 12.4f, 0.55f, z), z * 9f); }
                 Prop("Bush", c + new Vector3(s * 4.2f, 0.04f, -12.2f), s * 50f);
             }
+        }
+
+        /// <summary>Thirty metres of concrete: big quarters at both ends, a pyramid with a rail over it, steps, ledges, a spine and a small half pipe.</summary>
+        void SkatePark(Vector3 c)
+        {
+            System.Func<float, float, float, Vector3> v = (x, y, z) => c + new Vector3(x, y, z);
+            Box("SkateFloor", v(-14.6f, 0f, -14.6f), v(14.6f, 0.04f, 14.6f), "Concrete");
+            // Both ends
+            Quarter(v(-1.5f, 0.04f, 9.9f), -90f, 25f, 1.7f, 2.1f, 2.2f, "Concrete");
+            Quarter(v(4f, 0.04f, -9.9f), 90f, 16f, 1.3f, 1.8f, 2.6f, "Concrete");
+            // The pyramid in the middle: four slopes, a flat top, a rail and a ledge
+            Extrude("Pyramid", new[] { new Vector2(-4.6f, -0.1f), new Vector2(-4.6f, 0f), new Vector2(-1.7f, 0.85f), new Vector2(1.7f, 0.85f), new Vector2(4.6f, 0f), new Vector2(4.6f, -0.1f) }, v(-3f, 0.04f, 1.2f), 90f, 3.4f, "Concrete");
+            Extrude("PyramidSide", new[] { new Vector2(-4.4f, -0.1f), new Vector2(-4.4f, 0f), new Vector2(-1.7f, 0.85f), new Vector2(1.7f, 0.85f), new Vector2(4.4f, 0f), new Vector2(4.4f, -0.1f) }, v(-3f, 0.045f, 1.2f), 0f, 3.4f, "Concrete");
+            Grind(v(-3f, 1.32f, -0.4f), v(-3f, 1.32f, 2.8f), 0.45f);
+            // Steps with a handrail and a wide ledge next to them
+            Box("Deck", v(8f, 0f, 1.5f), v(14.4f, 1.04f, 7.2f), "Concrete");
+            for (int i = 0; i < 5; i++) Box("Step", v(9.6f, 0f, 1.5f - (i + 1) * 0.42f), v(13f, 1.04f - (i + 1) * 0.2f, 1.5f - i * 0.42f), "Concrete");
+            Grind(v(11.3f, 1.62f, 2.0f), v(11.3f, 0.62f, -1.0f), 0.55f);
+            Extrude("Hubba", new[] { new Vector2(0.6f, 0f), new Vector2(0.6f, 1.5f), new Vector2(0f, 1.5f), new Vector2(-2.4f, 0.45f), new Vector2(-2.4f, 0f) }, v(8.9f, 0.04f, 1.5f), -90f, 1.0f, "Red");
+            Grind(v(8.4f, 1.55f, 1.5f), v(8.4f, 0.5f, -0.9f));
+            Extrude("Bank", new[] { new Vector2(-3.4f, -0.1f), new Vector2(-3.4f, 0f), new Vector2(0f, 1.0f), new Vector2(0f, -0.1f) }, v(8f, 0.04f, 4.4f), 0f, 5.6f, "Concrete");
+            // Ledges and a flat bar
+            foreach (float x in new[] { -11.5f, -8.9f })
+            {
+                Box("Ledge", v(x - 0.4f, 0f, -5f), v(x + 0.4f, 0.46f, 0.2f), x < -10f ? "Blue" : "Yellow");
+                foreach (int s in new[] { -1, 1 }) Grind(v(x + s * 0.4f, 0.46f, -5f), v(x + s * 0.4f, 0.46f, 0.2f), 0f, 0.04f);
+            }
+            Grind(v(-1f, 0.42f, -6.2f), v(-7f, 0.42f, -6.2f), 0.38f);
+            // A spine: two quarters back to back
+            Quarter(v(2.6f, 0.04f, -5.3f), 0f, 4.4f, 0.95f, 1.5f, 0.06f, "Concrete");
+            Quarter(v(5.25f, 0.04f, -5.3f), 180f, 4.4f, 0.95f, 1.5f, 0.06f, "Concrete");
+            // Somebody has been here with spray cans
+            Box("Wall", v(-14.6f, 0f, 3.6f), v(-14.2f, 2.6f, 9f), "Brick", false);
+            string[] spray = { "NeonPink", "NeonBlue", "NeonGreen", "NeonOrange", "Yellow" };
+            for (int i = 0; i < 12; i++) Deco("Paint", v(-14.19f, 0.6f + i * 0.61f % 1.5f, 4.1f + i * 0.39f), new Vector3(0.012f, 0.24f + i % 3 * 0.2f, 0.5f + i % 4 * 0.16f), spray[i % 5]);
+            Sign("SKATE", v(-14.17f, 1.6f, 6.3f), 90f, 0.95f, Color.white);
+            foreach (float z in new[] { -12f, 12.9f }) foreach (float x in new[] { -13.4f, 13.4f }) Prop("LampPost", v(x, 0.04f, z), x > 0 ? 225f : 45f);
+            Prop("Bench", v(-12.6f, 0.04f, -8.6f), 90f);
+            Prop("Vending", v(-13.8f, 0.04f, -11f), 90f);
+            Leave(SpawnItem.Skateboard, v(-6f, 0.05f, -9f), 10f);
+            Leave(SpawnItem.Skateboard, v(-7.2f, 0.05f, -9.4f), -20f);
+            Leave(SpawnItem.Skateboard, v(-8.4f, 0.05f, -9f), 5f);
+            Leave(SpawnItem.Escooter, v(-10f, 0.05f, -9.4f), 90f);
+            Leave(SpawnItem.Ebike, v(-10.6f, 0.05f, -11f), 90f);
+        }
+
+        /// <summary>South of the town: a strip of tarmac, a shed and two planes.</summary>
+        void Airfield()
+        {
+            const float z = -98f;
+            Box("Runway", new Vector3(-78f, -0.44f, z - 7f), new Vector3(78f, -0.36f, z + 7f), "Asphalt");
+            for (int i = -9; i <= 9; i++) Deco("RunwayLine", new Vector3(i * 7.6f, -0.355f, z), new Vector3(3.6f, 0.01f, 0.35f), "White");
+            foreach (int s in new[] { -1, 1 }) for (int k = -3; k <= 3; k++) Deco("Threshold", new Vector3(s * 74f, -0.355f, z + k * 1.7f), new Vector3(5f, 0.01f, 0.7f), "White");
+            foreach (int s in new[] { -1, 1 }) for (int i = -7; i <= 7; i++) Make.Shape(PrimitiveType.Sphere, Geo, "RunwayLight", new Vector3(i * 10.4f, -0.3f, z + s * 7.4f), Vector3.one * 0.22f, "NightGlow");
+            Box("Apron", new Vector3(-24f, -0.43f, z + 7f), new Vector3(24f, -0.365f, z + 24f), "Concrete");
+            Box("Taxi", new Vector3(-3.5f, -0.42f, z + 24f), new Vector3(3.5f, -0.35f, -65f), "Asphalt");
+            // The shed: a round roof on two walls, open in front
+            var roof = new System.Collections.Generic.List<Vector2>();
+            for (int i = 0; i <= 14; i++) { float a = Mathf.PI * i / 14f; roof.Add(new Vector2(-Mathf.Cos(a) * 7.2f, Mathf.Sin(a) * 4.6f)); }
+            for (int i = 14; i >= 0; i--) { float a = Mathf.PI * i / 14f; roof.Add(new Vector2(-Mathf.Cos(a) * 6.95f, Mathf.Sin(a) * 4.38f)); }
+            Extrude("Hangar", roof.ToArray(), new Vector3(-14f, -0.4f, z + 19f), 0f, 10f, "Metal");
+            Box("HangarBack", new Vector3(-21f, -0.4f, z + 23.8f), new Vector3(-7f, 2.4f, z + 24f), "Metal", false);
+            Prop("LampPost", new Vector3(8f, -0.36f, z + 22f), 180f);
+            Prop("Barrel", new Vector3(-8.6f, -0.36f, z + 20f), 0f);
+            Prop("Barrel", new Vector3(-8.7f, -0.36f, z + 21f), 40f);
+            // A windsock
+            Make.Shape(PrimitiveType.Cylinder, Geo, "Pole", new Vector3(19f, 1.6f, z + 12f), new Vector3(0.1f, 2f, 0.1f), "White", true);
+            Deco("Sock", new Vector3(18.1f, 3.3f, z + 12f), new Vector3(1.8f, 0.4f, 0.4f), "Orange", 0f);
+            Leave(SpawnItem.Plane, new Vector3(-14f, -0.36f, z + 18f), 180f);
+            Leave(SpawnItem.Plane, new Vector3(4f, -0.36f, z + 15f), 200f);
+            Leave(SpawnItem.Ebike, new Vector3(12f, -0.36f, z + 20f), 180f);
         }
 
         void Park(Vector3 c)
@@ -190,7 +267,7 @@ namespace Boscis
             {
                 float a = i * 2.39996f, r = 78f + (float)rng.NextDouble() * 52f;
                 var p = new Vector3(Mathf.Cos(a) * r, -0.42f, Mathf.Sin(a) * r);
-                if (Mathf.Abs(p.x) < 72f && Mathf.Abs(p.z) < 72f) continue;
+                if (Mathf.Abs(p.x) < 72f && Mathf.Abs(p.z) < 72f || p.z < -76f && Mathf.Abs(p.x) < 104f) continue;
                 Prop(i % 4 == 3 ? "Bush" : "Tree", p, i * 41f).transform.localScale = Vector3.one * (1f + (float)rng.NextDouble() * 0.7f);
             }
             for (int i = 0; i < 14; i++)

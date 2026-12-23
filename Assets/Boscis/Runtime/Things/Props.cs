@@ -7,6 +7,7 @@ namespace Boscis
     public enum SpawnItem : byte
     {
         Crate, Barrel, Cone, Ball, Car, Bench, Tree, Lamp, Boulder, Table, Banana, Plank, Bomb, Cannon, Fern, Balloon,
+        GoKart, Skateboard, Ebike, Escooter, Plane,
         Monkey = 40, Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra,
     }
 
@@ -18,7 +19,7 @@ namespace Boscis
         {
             if (i == SpawnItem.Monkey) return "Monkey";
             if (i > SpawnItem.Monkey) return Monsters.Get((MonsterKind)(i - SpawnItem.Brute)).Name;
-            return i.ToString();
+            return Rides.Is(i) ? Rides.Get(i).Name : i.ToString();
         }
 
         static PhysicsMaterial _rubber;
@@ -29,12 +30,12 @@ namespace Boscis
         {
             var go = new GameObject(item.ToString());
             go.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
-            if (item == SpawnItem.Car)
+            if (Rides.Is(item))
             {
-                Car.Dress(go);
+                Car.Dress(go, item);
                 Layers.SetRecursive(go, Layers.World);
                 go.transform.Find("Door").gameObject.layer = Layers.Actor;
-                Grabbable.Physical(go, 120f);
+                Grabbable.Physical(go, Rides.Get(item).Mass);
                 return go;
             }
             string model; float mass, scale = 1f;

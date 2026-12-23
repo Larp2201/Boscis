@@ -35,7 +35,7 @@ namespace Boscis.Core
 
     /// <summary>What everybody should see you doing.</summary>
     [Flags]
-    public enum Doing : byte { None = 0, Torch = 1, Jet = 2, Iron = 4, Ghost = 8, Laser = 16 }
+    public enum Doing : byte { None = 0, Torch = 1, Jet = 2, Iron = 4, Ghost = 8, Laser = 16, Chute = 32 }
 
     /// <summary>A bot, monster, prop or item the host is looking after.</summary>
     public struct ThingState
@@ -126,7 +126,7 @@ namespace Boscis.Core
         /// <summary>Things per packet, so an unreliable packet never needs splitting.</summary>
         public const int ThingsPerPacket = 34;
         /// <summary>Goes up whenever the messages change, so old and new versions don't mix.</summary>
-        public const byte Version = 8;
+        public const byte Version = 9;
 
         delegate void Writer(BinaryWriter w);
         static byte[] Pack(byte type, Writer f)

@@ -27,15 +27,38 @@ namespace Boscis
 
         public void Show(Doing d)
         {
-            d &= Doing.Jet | Doing.Iron | Doing.Ghost;
+            d &= Doing.Jet | Doing.Iron | Doing.Ghost | Doing.Chute;
             if (d == _shown) return;
             var was = _shown;
             _shown = d;
             Unskin();
             if ((d & Doing.Jet) != 0) Jet(); else if (_jet != null) { Destroy(_jet); _jet = null; }
             if ((d & Doing.Iron) != 0) Suit(); else if (_suit != null) { Destroy(_suit); _suit = null; _jets.Clear(); }
+            if ((d & Doing.Chute) != 0) Chute(); else if (_chute != null) { Destroy(_chute.gameObject); _chute = null; }
             Skin();
             if ((d & ~was & Doing.Iron) != 0) Gore.Dust(_avatar.Body.position, Vector3.up, 12);
+        }
+
+        Transform _chute;
+        float _opened;
+        void Chute()
+        {
+            if (_chute != null) return;
+            _opened = Time.time;
+            _chute = new GameObject("Parachute").transform;
+            _chute.SetParent(GameMap.Loose, false);
+            Make.Model("Parachute", _chute);
+            Layers.SetRecursive(_chute.gameObject, Layers.Actor);
+            Hang();
+        }
+
+        /// <summary>It hangs over you and swings a little, whatever you look at.</summary>
+        void Hang()
+        {
+            if (_chute == null) return;
+            float open = Mathf.Clamp01((Time.time - _opened) / 0.35f), t = Time.time;
+            _chute.SetPositionAndRotation(_avatar.Body.position + Vector3.down * 0.12f, Quaternion.Euler(Mathf.Sin(t * 1.3f) * 5f, _avatar.Body.eulerAngles.y, Mathf.Sin(t * 1.7f) * 5f));
+            _chute.localScale = new Vector3(Mathf.Lerp(0.15f, 1f, open), Mathf.Lerp(0.5f, 1f, open), Mathf.Lerp(0.15f, 1f, open));
         }
 
         /// <summary>The avatar put on something else: do the paint again.</summary>
@@ -111,6 +134,8 @@ namespace Boscis
             return pivot;
         }
 
+        void LateUpdate() => Hang();
+
         void Update()
         {
             if (_jet != null)
@@ -140,6 +165,6 @@ namespace Boscis
             Layers.SetRecursive(_suit, _avatar.Body.gameObject.layer);
         }
 
-        void OnDestroy() => _skin.Clear();
+        void OnDestroy() { _skin.Clear(); if (_chute != null) Destroy(_chute.gameObject); }
     }
 }

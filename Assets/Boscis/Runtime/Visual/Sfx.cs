@@ -70,6 +70,7 @@ namespace Boscis
         public static AudioClip Boom => Get("boom", 1.6f, t => Noise() * Mathf.Exp(-t * 9f) * 0.6f + Low(0.07f) * 3f * Mathf.Exp(-t * 2.8f) + Sweep(t, 110f, 25f, 1.6f) * Mathf.Exp(-t * 3.5f) * 0.6f);
         /// <summary>A revolver's hammer being pulled back; its cylinder being spun; a gun sliding over a table.</summary>
         public static AudioClip Cock => Get("cock", 0.18f, t => (Noise() * 0.6f + Mathf.Sin(t * 1500f * 6.283f) * 0.4f) * (Mathf.Exp(-t * 90f) + (t > 0.09f ? Mathf.Exp(-(t - 0.09f) * 70f) : 0f)));
+        public static AudioClip Unfold => Get("unfold", 0.5f, t => Low(0.3f) * 2.4f * Mathf.Exp(-Mathf.Abs(t - 0.12f) * 14f));
         public static AudioClip Whirr => Get("whirr", 0.8f, t => (Noise() * 0.5f + Mathf.Sin(t * 1900f * 6.283f) * 0.3f) * Mathf.Exp(-Mathf.Repeat(t * (1f - t * 0.4f), 0.045f) * 160f) * (1f - t / 0.8f));
         public static AudioClip Slide => Get("slide", 0.6f, t => Low(0.3f) * 0.9f * Mathf.Sin(Mathf.Clamp01(t / 0.6f) * 3.1416f));
         public static AudioClip ClickEmpty => Get("empty", 0.12f, t => (Mathf.Sin(t * 700f * 6.283f) * 0.5f + Noise() * 0.5f) * Env(t, 0.03f + 0.09f * (t > 0.05f ? 1f : 0f)));
@@ -92,6 +93,8 @@ namespace Boscis
 
         // ---- loops: whole waves and a crossfade, so they go round without a click
         public static AudioClip Engine => Loop("engine", 1f, t => (Mathf.Sin(t * 58f * 6.283185f) * 0.5f + Mathf.Sin(t * 116f * 6.283185f + Mathf.Sin(t * 29f * 6.283185f) * 1.2f) * 0.32f + Mathf.Sin(t * 29f * 6.283185f) * 0.3f) * (0.8f + 0.2f * Mathf.Sin(t * 14f * 6.283185f)) * 0.7f);
+        public static AudioClip Motor => Loop("motor", 1f, t => (Mathf.Sin(t * 220f * 6.283185f) * 0.3f + Mathf.Sin(t * 441f * 6.283185f + Mathf.Sin(t * 55f * 6.283185f)) * 0.22f + Mathf.Sin(t * 883f * 6.283185f) * 0.07f) * 0.7f + Low(0.3f) * 0.12f);
+        public static AudioClip Rolling => Loop("rolling", 1.5f, t => Low(0.35f) * 1.1f * (0.75f + 0.25f * Mathf.Sin(t * 22f * 6.283185f)) + Low(0.05f) * 0.9f);
         public static AudioClip JetLoop => Loop("jetloop", 1.5f, t => Low(0.25f) * 1.5f + Mathf.Sin(t * 88f * 6.283185f) * 0.2f);
         public static AudioClip Drone => Loop("drone", 8f, t => (Mathf.Sin(t * 41f * 6.283185f) + Mathf.Sin(t * 43.5f * 6.283185f) + Mathf.Sin(t * 61.5f * 6.283185f) * 0.5f) * 0.17f * (0.7f + 0.3f * Mathf.Sin(t * 0.25f * 6.283185f)) + Low(0.02f) * 1.1f);
         public static AudioClip Wind => Loop("wind", 8f, t => Low(0.05f + 0.035f * Mathf.Sin(t * 0.125f * 6.283185f)) * (1.4f + 0.6f * Mathf.Sin(t * 0.25f * 6.283185f)));

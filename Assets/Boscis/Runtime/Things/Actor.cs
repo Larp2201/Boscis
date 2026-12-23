@@ -40,6 +40,8 @@ namespace Boscis
         /// <summary>The monster that has this player in its fist, and since when. (Bots are things: NetThing.HeldBy.)</summary>
         public Actor Seizer;
         public float SeizedAt;
+        /// <summary>Just thrown clear of a crash: that fire isn't for them.</summary>
+        public float ClearUntil;
         /// <summary>The PvP ability and the monster they picked in the hub.</summary>
         public virtual Ability Skill { get; set; }
         public virtual MonsterKind Monster { get; set; }

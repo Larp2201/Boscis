@@ -20,6 +20,11 @@ THINGS = {
     'Boulder': (6, 0.04), 'Table': (6, 0.05), 'Banana': (4, 0.05), 'RouletteCannon': (7, 0.06), 'Fern': (1, 0.5), 'SwarmBug': (2, 0.2),
     # its wheels and steering wheel move by themselves
     'Buggy': {'Paint_Body': (9, 0.04), 'Gunmetal_Bars': (7, 0.05), 'Leather_Seats': (8, 0.05), 'Black_Trim': (5, 0.05)},
+    'GoKart': {'Paint_Body': (5, 0.06), 'Black_Seat': (4, 0.05), 'Gunmetal_Frame': (3, 0.15), 'Metal_Engine': (2, 0.15), 'White_Pod0': (1, 0.5), 'White_Pod1': (1, 0.5)},
+    'Skateboard': {'Paint_Deck': (3, 0.05)},
+    'Ebike': {'Metal_Frame': (4, 0.1), 'Black_Seat': (2, 0.1), 'Paint_Body': (2, 0.2), 'Gunmetal_Battery': (1, 0.5)},
+    'Escooter': {'Paint_Body': (2, 0.1), 'Black_Steer': (4, 0.1)},
+    'Plane': {'Paint_Hull': (4, 0.08), 'White_Cowl': (1, 0.5), 'Paint_WingL': (1, 0.5), 'Paint_WingR': (1, 0.5), 'Paint_WingTopL': (1, 0.5), 'Paint_WingTopR': (1, 0.5), 'Paint_TailL': (1, 0.5), 'Paint_TailR': (1, 0.5), 'Paint_Fin': (1, 0.5)},
 }
 # Monsters come apart, so every limb has its own pieces. The two that are one solid lump break across: limb, from, to (height).
 MONSTERS = ('Brute', 'Crawler', 'Wilt', 'OreGolem', 'Hollow', 'Gnash')

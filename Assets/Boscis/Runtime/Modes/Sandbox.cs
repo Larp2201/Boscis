@@ -28,11 +28,17 @@ namespace Boscis
             Info.Phase = RoundPhase.None;
             foreach (var a in People.ToList()) OnJoin(a);
             // The parked cars are real ones here: get in and drive.
-            foreach (var spot in Map.Parking.OrderBy(p => (p.position - Map.Spawn.position).sqrMagnitude).Take(9))
+            foreach (var spot in Map.Parking.OrderBy(p => (p.position - Map.Spawn.position).sqrMagnitude).Take(6))
             {
                 var go = Props.Build(SpawnItem.Car, spot.position + Vector3.up * 0.05f, spot.rotation.eulerAngles.y);
                 go.transform.SetParent(GameMap.Loose, true);
                 NetThing.Host(go, NetThing.Prop, (byte)SpawnItem.Car).Body = go.GetComponent<Rigidbody>();
+            }
+            foreach (var p in Map.Garage)
+            {
+                var go = Props.Build(p.Item, p.At.position + Vector3.up * 0.05f, p.At.rotation.eulerAngles.y);
+                go.transform.SetParent(GameMap.Loose, true);
+                NetThing.Host(go, NetThing.Prop, (byte)p.Item).Body = go.GetComponent<Rigidbody>();
             }
         }
 
@@ -53,7 +59,7 @@ namespace Boscis
 
         void Spawn(Actor who, SpawnItem item, Vector3 at, float yaw)
         {
-            if (!System.Enum.IsDefined(typeof(SpawnItem), item)) return;
+            if (!System.Enum.IsDefined(typeof(SpawnItem), item) || item == SpawnItem.Plane && !Map.Planes) return;
             _made.RemoveAll(t => t == null);
             while (_made.Count >= Most) { Remove(_made[0]); _made.RemoveAt(0); }
             NetThing made;
