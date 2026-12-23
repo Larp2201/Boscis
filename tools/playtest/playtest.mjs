@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(process.argv[2] || 'site');
-const parts = (process.argv[3] || 'pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrbeasts,vrroulette,vrpeople,vrguns,online').split(',');
+const parts = (process.argv[3] || 'pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrbeasts,vrroulette,vrleap,vrpeople,vrguns,online').split(',');
 // "maps:1" is every map of the second share, so several machines can split the work.
 const share = (name, of) => { const p = parts.find((x) => x.startsWith(name + ':')); return (list) => p ? list.filter((_, i) => i % of === +p.split(':')[1]) : list; };
 const out = path.resolve('tools/.out/playtest');
@@ -852,6 +852,49 @@ await part('vrroulette', async () => {
 });
 
 // You against people in VR: tearing them apart as a monster, holes that go right through, the sniper's scope.
+// The bigger you are, the faster and bouncier: one and the same leap as a monkey and as monsters of all sizes.
+await part('vrleap', async () => {
+  const [p, r0] = await putOnHeadset('vrl');
+  if (!check('VR starts', r0.vr)) return;
+  await p.send('DevUnlock');
+  const pose = (y, z) => p.page.evaluate(([y, z]) => { hand('left', -0.25, y, z, [0, 0, 0, 1]); hand('right', 0.25, y, z, [0, 0, 0, 1]); }, [y, z]);
+  const leaps = [];
+  for (const [name, kind, size] of [['monkey', -1, 1], ['Crawler', 1, 0.85], ['Gnash', 9, 1.35], ['Brute', 0, 1.85]]) {
+    if (kind >= 0) await p.send('DevMonster', kind);
+    await pose(1.4, -0.4);
+    await p.send('DevMode', (kind < 0 ? 'KingOfTheHill' : 'BeTheMonster') + ',town');
+    await p.until(`you're a ${name}`, (x) => x.mode >= 0 && x.map === 'town' && x.look === kind, 60000);
+    await p.send('DevSkip'); await p.send('DevSafe', 1); await p.send('DevTeleport', '20,-0.2,-14,0'); await p.rest(1200);
+    const from = await p.report();
+    check(`${name}: your eyes are where they belong`, Math.abs(from.head[1] + 0.2 - 0.6 * size) < 0.08, `${from.head}`);
+    // Leaning on the ground: the palm lies on it, not in it.
+    const palm = 0.02 * { monkey: 1, Crawler: 0.95, Gnash: 1.7, Brute: 2.9 }[name];
+    await pose(0.8, -0.35); await p.rest(900);
+    const lean = await p.report();
+    check(`${name}: your palm lies on the ground, not in it`, Math.abs(lean.left[1] + 0.2 - palm) < 0.03, `${(lean.left[1] + 0.2).toFixed(3)} (${palm.toFixed(3)})`);
+    await p.shot('lean-' + name);
+    await pose(1.4, -0.4); await p.rest(900);
+    await p.send('DevFrames', 36);
+    // Down and back in a quarter of a second, then let go.
+    await pose(1.0, -0.5); await p.rest(1, 2);
+    for (let i = 1; i <= 9; i++) { await pose(1.0 - 0.055 * i, -0.5 + 0.055 * i); await p.rest(1, 1); }
+    await pose(1.4, -0.2);
+    let top = from.head[1], e = from;
+    for (let i = 0; i < 40; i++) {
+      await p.rest(1, 1); e = await p.report(); top = Math.max(top, e.head[1]);
+      if (i === 10) await p.shot('leap-' + name);
+      if (i > 8 && e.head[1] < from.head[1] + 0.1) break; // back on the ground
+    }
+    await p.send('DevFrames', 0);
+    leaps.push({ name, up: top - from.head[1], far: e.head[2] - from.head[2], fast: e.topSpeed });
+    console.log(`      ${name}: ${leaps[leaps.length - 1].up.toFixed(2)} m up, ${leaps[leaps.length - 1].far.toFixed(2)} m far, top speed ${e.topSpeed}`);
+  }
+  const [monkey, crawler, gnash, brute] = leaps;
+  check('a monkey leaps', monkey.up > 0.2 && monkey.far > 0.8, JSON.stringify(monkey));
+  check('the bigger, the bouncier', crawler.up < gnash.up && gnash.up < brute.up && brute.up > monkey.up * 2, leaps.map((l) => `${l.name} ${l.up.toFixed(2)}`).join(', '));
+  check('the bigger, the faster', crawler.far < gnash.far && gnash.far < brute.far && brute.far > monkey.far * 2, leaps.map((l) => `${l.name} ${l.far.toFixed(2)}`).join(', '));
+});
+
 await part('vrpeople', async () => {
   const [p, r0] = await putOnHeadset('vrq');
   if (!check('VR starts', r0.vr)) return;

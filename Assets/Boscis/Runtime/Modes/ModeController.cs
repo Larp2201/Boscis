@@ -738,7 +738,8 @@ namespace Boscis
         protected int AliveCount => Actors.Count(a => a.Alive);
 
         /// <summary>How fast a player is as this monster, compared to a monkey.</summary>
-        public static float PaceOf(MonsterKind k) => Mathf.Clamp(Core.Monsters.Get(k).Speed / 3.6f, 0.75f, 1.8f);
+        /// <summary>A player who's this monster. (How fast it is by itself, when a bot plays it, is in Core/Catalog.)</summary>
+        public static float PaceOf(MonsterKind k) => LocomotionMath.Pace(MonsterBody.Of(k).Size);
     }
 
     /// <summary>

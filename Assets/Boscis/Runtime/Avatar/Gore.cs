@@ -68,6 +68,7 @@ namespace Boscis
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = Palette.Mat(mat ?? (Random.value < 0.6f ? "Blood" : "BloodFresh"));
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Fit(go.transform);
             Splats.Enqueue(go);
             _lastSplat = go.transform;
             while (Splats.Count > MaxSplats)
@@ -75,6 +76,50 @@ namespace Boscis
                 var old = Splats.Dequeue();
                 if (old != null) Object.Destroy(old);
             }
+        }
+
+        const int Ways = 12;
+        static readonly float[] Room = new float[Ways];
+        static readonly float[] Tries = { 1.05f, 0.75f, 0.5f, 0.3f, 0.15f };
+
+        /// <summary>Blood doesn't hang in the air over the edge of a kerb, a table or a roof: a splat ends where the ground under it does.</summary>
+        static void Fit(Transform splat)
+        {
+            float size = splat.localScale.x;
+            Vector3 up = splat.up;
+            bool whole = true;
+            for (int i = 0; i < Ways; i++)
+            {
+                float a = i * Mathf.PI * 2f / Ways;
+                Vector3 way = splat.rotation * new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * size;
+                Room[i] = 0.05f;
+                for (int k = 0; k < Tries.Length; k++)
+                {
+                    if (!Physics.Raycast(splat.position + way * Tries[k] + up * 0.05f, -up, 0.1f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) { whole = false; continue; }
+                    Room[i] = k == 0 ? 9f : Tries[k];
+                    break;
+                }
+            }
+            var own = splat.GetComponent<OwnMesh>();
+            if (whole && own == null) return;
+            var filter = splat.GetComponent<MeshFilter>();
+            if (own == null)
+            {
+                own = splat.gameObject.AddComponent<OwnMesh>();
+                own.From = filter.sharedMesh;
+                filter.sharedMesh = Object.Instantiate(own.From);
+            }
+            var v = own.From.vertices;
+            for (int i = 0; i < v.Length; i++)
+            {
+                float far = Mathf.Sqrt(v[i].x * v[i].x + v[i].z * v[i].z);
+                if (far < 0.05f) continue;
+                float at = Mathf.Repeat(Mathf.Atan2(v[i].z, v[i].x) / (Mathf.PI * 2f), 1f) * Ways;
+                float room = Mathf.Min(Room[(int)at % Ways], Room[((int)at + 1) % Ways]);
+                if (far > room) v[i] *= room / far;
+            }
+            filter.sharedMesh.vertices = v;
+            filter.sharedMesh.RecalculateBounds();
         }
 
         // ---------------------------------------------------------------- torn ends
@@ -280,7 +325,7 @@ namespace Boscis
             Blood().Emit(e, 1);
             RaycastHit hit;
             if (!Physics.Raycast(from, Vector3.down, out hit, 5f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) return;
-            if (puddle != null && (puddle.position - hit.point).sqrMagnitude < 0.05f && puddle.localScale.x < 0.75f) { puddle.localScale *= 1.06f; return; }
+            if (puddle != null && (puddle.position - hit.point).sqrMagnitude < 0.05f && puddle.localScale.x < 0.75f) { puddle.localScale *= 1.06f; Fit(puddle); return; }
             Splat(hit.point, hit.normal, Random.Range(0.05f, 0.1f));
             puddle = _lastSplat;
         }
@@ -581,6 +626,8 @@ namespace Boscis
     /// <summary>This mesh belongs to only this object: throw it away with it.</summary>
     public class OwnMesh : MonoBehaviour
     {
+        /// <summary>What it was made from, if it's a changed copy.</summary>
+        public Mesh From;
         void OnDestroy() { var f = GetComponent<MeshFilter>(); if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh); }
     }
 

@@ -121,7 +121,7 @@ namespace Boscis
                 if (seen != _held) { _held = seen; _hunter.Freeze(seen); }
                 // The longer nobody looks, the faster it comes.
                 _unseen = seen ? 0f : _unseen + dt;
-                float pace = PaceOf(MonsterKind.Statue) * 0.62f * StatueRules.Speed(_unseen);
+                float pace = PaceOf(MonsterKind.Statue) * 0.72f * StatueRules.Speed(_unseen);
                 if (Mathf.Abs(pace - _pace) > 0.08f) { _pace = pace; _hunter.Speed(pace); }
             }
             // Catching somebody: take them in your hand, and tear (ModeController.Seize and Rip).

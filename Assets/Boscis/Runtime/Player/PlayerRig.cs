@@ -107,7 +107,8 @@ namespace Boscis
         /// <summary>In VR your belly rests on the floor this far under your eyes, so the ground is in easy reach.</summary>
         const float VRBelly = 0.6f;
         const float LongArmReach = 1.35f;
-        const float HandLift = 0.03f;         // the mover keeps hands 5 cm off surfaces; the palm model needs only 2
+        /// <summary>The mover keeps hands 5 cm off surfaces. Your palm needs only 2 of those, a big monster's a bit more than all of them.</summary>
+        float HandLift => 0.05f - 0.02f * (_monster != null ? _monster.HandSize : 1f);
 
         Transform _tracking, _head, _left, _right;
         CapsuleCollider _bodyCollider;
@@ -377,6 +378,7 @@ namespace Boscis
             _headCollider.radius = InVR ? 0.13f / Mathf.Max(1f, Size) : Mathf.Min(0.13f, Eye * 0.3f);
             Mover.belly = Belly;
             Mover.maxArmLength = 1.5f * Mathf.Max(1f, Size);
+            Mover.unstickDistance = Mathf.Max(1f, Size); // long arms push further before the hand lets go
             _bodyCollider.height = InVR ? 0.48f : Mathf.Min(0.84f, Eye);
             _bodyCollider.radius = InVR ? 0.15f : Mathf.Min(0.2f, Eye * 0.42f);
         }
@@ -567,7 +569,7 @@ namespace Boscis
                     bool climb = !grounded && Physics.SphereCast(_head.position + Vector3.down * 0.4f, 0.15f, transform.forward, out wall, 0.6f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
                     if (grounded || climb)
                     {
-                        v.y = Mods.LowGravity ? 7f : 5.4f;
+                        v.y = (Mods.LowGravity ? 7f : 5.4f) * Mathf.Sqrt(Mathf.Max(1f, _monster != null ? SpeedScale : 1f));
                         _jumpCooldown = 0.28f;
                         Sfx.Play(Sfx.Step, HeadPosition, 0.4f);
                     }

@@ -42,5 +42,8 @@ namespace Boscis.Core
             if (len > maxSpeed) v = v / len * maxSpeed;
             return v;
         }
+
+        /// <summary>Playing a monster this many times the size of a monkey: how fast you go and how hard you push off, compared to one. The bigger, the faster and bouncier.</summary>
+        public static float Pace(float size) => 1.12f + (size - 1f) * 0.85f;
     }
 }

@@ -52,12 +52,12 @@ HudOnly 5 (on-screen text, never in mirrors), Small 6 (little things, not drawn 
 Still 7 and StillSmall 8 (the melted map pieces: only for drawing, the colliders stay where they were).
 
 ## Checking changes
-- Playtest parts for VR: `vr`, `vrplay` (hands, computer, toys), `vrbeasts` (taking monsters apart), `vrroulette`, `vrpeople` (tearing people), `vrguns` (holes, scope), `life` (hub, bots with nothing to do, animals).
+- Playtest parts for VR: `vr`, `vrplay` (hands, computer, toys), `vrbeasts` (taking monsters apart), `vrroulette`, `vrleap` (the same leap as a monkey and as big and small monsters), `vrpeople` (tearing people), `vrguns` (holes, scope), `life` (hub, bots with nothing to do, animals).
 - `tools/typecheck.sh` compiles the runtime code without Unity (C# 7.2: no local functions), `tools/test-core.sh` runs the rule tests.
 - Then run the workflow and read the playtest log. `python3 tools/playtest/shots.py log.txt folder` turns its IMG lines into pictures: look at them.
 - PC: WASD, mouse, E/click use, right-click/F grab, Space jump/climb, Q ability, Tab items, 1-4 slots, R next slot, F at a car gets in/out, F at somebody rips that part off (hold for head/in two), X rip your own arm (if switched on in the settings), H hub.
   Browser console: `unityInstance.SendMessage('Boscis','DevMode','PvP,town')`, `DevMap`, `DevStory` (1-3), `DevTeleport` ('x,y,z,yaw'), `DevSkip`, `DevJoin`, `DevHub`, `DevReport`,
   `DevPublic`, `DevItem` (pick a spawn item), `DevCoins`, `DevBot` ('x,y,z,yaw': nearest bot stands still there), `DevGun` (weapon number), `DevMenu` (spawn menu page 0-4), `DevSelfRip` (1/0), `DevLook` (pitch), `DevCarry` (teleport without letting go),
-  `DevBeast` ('kind,x,y,z,yaw': a monster to take apart), `DevLimb`, `DevPart`, `DevVote` (Blackout: who's the monster), `DevFind` (point at a button; 'key X' = a key of the computer), `DevSit` (into the nearest car), `DevGraphics` (0 auto, 1 fast, 2 pretty).
+  `DevBeast` ('kind,x,y,z,yaw': a monster to take apart), `DevLimb`, `DevPart`, `DevVote` (Blackout: who's the monster), `DevFind` (point at a button; 'key X' = a key of the computer), `DevSit` (into the nearest car), `DevGraphics` (0 auto, 1 fast, 2 pretty), `DevFrames` (n: every picture counts as 1/n second, for measuring movement on a slow machine; 0 = normal).
 
 Design doc: `docs/superpowers/specs/2026-12-20-boscis-design.md`.

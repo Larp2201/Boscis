@@ -190,6 +190,21 @@ namespace Boscis.Tests
             var capped = LocomotionMath.ReleaseVelocity(new Vector3(0, 20f, 0), 1.3f, 6.5f, 1.2f);
             Assert.AreEqual(6.5f, capped.Length(), 0.0001f);
         }
+
+        [Test]
+        public void TheBiggerTheMonsterTheFasterItGoes()
+        {
+            float last = 0f;
+            foreach (var size in new[] { 0.62f, 0.85f, 1f, 1.35f, 1.4f, 1.5f, 1.7f, 1.85f, 1.9f })
+            {
+                float pace = LocomotionMath.Pace(size);
+                Assert.Greater(pace, last, "size " + size);
+                last = pace;
+            }
+            Assert.Greater(LocomotionMath.Pace(1f), 1f, "a monster your size catches you");
+            Assert.Greater(LocomotionMath.Pace(1.85f), 1.7f, "Brute");
+            Assert.Less(LocomotionMath.Pace(1.9f), 2f, "still something you can steer");
+        }
     }
 
     public class BunBunTimerTests
