@@ -48,3 +48,8 @@ Sandbox: monsters come apart. Every other mode: they don't.
 "also in blackout make it so theres no lights on, its pitch black and you have a tiny forehead flashlight which barely lights up anything, you vote if someones or a bot is the monster on that one, the flashlight is invisible too"
 - Nothing glows by itself, no lamps, no sky light. A tiny forehead light that barely reaches; no lamp to be seen on anybody's head.
 - Before it starts everybody votes: a player is the monster, or a bot is.
+
+## 14. Moving as a monster (their words)
+"i think something happened with the movement when your the monster, make it so the bugger you are the faster and bouncier you are"
+- The bigger the monster you play, the faster you go and the harder you push off: Bun-Bun is slowest, then Crawler, Mimic, Gnash, Wilt, Statue, Umbra, Ore Golem, Brute, The Hollow. (Statue still speeds up while nobody looks.)
+- How fast a monster is when a bot plays it doesn't change.
