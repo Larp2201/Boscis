@@ -54,7 +54,7 @@ namespace Boscis
         readonly float[] _gone = new float[7];
         BodySlicer _slicer;
         GameObject _noseSpot, _headSpot, _halfSpot, _hitBody;
-        bool _own, _dead;
+        bool _own, _dead, _lying;
         BlobShadow _shadow;
         Vector3 _lastHead;
         float _monsterSpeed;
@@ -72,6 +72,8 @@ namespace Boscis
         Holes _shot;
         /// <summary>The bullet holes in this one.</summary>
         public Holes Shot => _shot != null ? _shot : (_shot = Holes.On(this));
+        /// <summary>Lying there, dead, or hanging in a monster's fist: nothing grows back until they're on their feet again.</summary>
+        public bool Down;
         public int ShotThrough => _shot != null ? _shot.Count : 0;
         /// <summary>It's really this monkey you see: no costume over it.</summary>
         public bool Skinned => !HideMonkey;
@@ -271,7 +273,7 @@ namespace Boscis
             cap.radius = 0.19f;
             body.AddComponent<Hitbox>().TargetId = id;
             _noseSpot = Part(Body, new Vector3(0, -0.075f, 0.15f), 0.075f, BodyPart.Nose, id);
-            _headSpot = Part(Body, new Vector3(0, 0.06f, -0.03f), 0.12f, BodyPart.Head, id);
+            _headSpot = Part(Body, new Vector3(0, 0.02f, -0.03f), 0.15f, BodyPart.Head, id); // down to the neck: that's where you take hold of a head
             _halfSpot = Part(Body, new Vector3(0, -0.45f, 0), 0.17f, BodyPart.Half, id);
             foreach (var a in new[] { _left, _right })
             {
@@ -441,8 +443,11 @@ namespace Boscis
         bool HideMonkey => (Monster != null && AsMonster != MonsterKind.Mimic) || _disguiseKind >= 0 || _dead;
 
         /// <summary>From the scoreboard: 0 monkey, 1 + monster, 50 + prop disguise, 100 + chess piece on your head.</summary>
-        public void SetCostume(byte look, bool dead)
+        /// <param name="dead">You don't see them any more: a player who died floats around as a ghost.</param>
+        /// <param name="body">A dead bot: that stays lying there as it is, only without a name.</param>
+        public void SetCostume(byte look, bool dead, bool body = false)
         {
+            if (_name != null && _lying != body) { _lying = body; _name.gameObject.SetActive(!dead && !body && _disguiseKind < 0); }
             MonsterKind? monster = look >= 1 && look < 50 ? (MonsterKind)(look - 1) : (MonsterKind?)null;
             int prop = look >= 50 && look < 100 ? look - 50 : -1;
             int piece = look >= 100 ? look - 100 : -1;
@@ -491,7 +496,7 @@ namespace Boscis
                 }
             }
             Refresh();
-            if (_name != null) _name.gameObject.SetActive(!_dead && (_disguiseKind < 0));
+            if (_name != null) _name.gameObject.SetActive(!_dead && !_lying && (_disguiseKind < 0));
             if (_hat != null) _hat.SetActive(_crown == null);
             foreach (var c in GetComponentsInChildren<Collider>(true)) if (c.isTrigger) c.enabled = !_dead;
             if (_shadow != null) _shadow.gameObject.SetActive(!_dead);
@@ -649,7 +654,7 @@ namespace Boscis
                 if (_right.Fingers != null) _right.Fingers.Far(far);
             }
             bool grew = false;
-            for (int i = 0; i < _gone.Length; i++)
+            for (int i = 0; i < _gone.Length && !Down; i++)
             {
                 if (_gone[i] <= 0f) continue;
                 _gone[i] -= Time.deltaTime;

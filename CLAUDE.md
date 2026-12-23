@@ -14,7 +14,7 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
   - Releases and Pages are only published from `main`. Pushes to `main` that touch Assets/, Packages/, ProjectSettings/, Signing/ or the
     workflow start a build. Other branches: `gh api -X POST repos/larp2201/boscis/actions/workflows/build.yml/dispatches -f ref=<branch>`.
 - Build script: `Assets/Boscis/Editor/BoscisBuild.cs` (settings, URP, XR, materials, web template patch).
-- 3D models come from `tools/blender/make_characters.py, make_props.py, make_gore.py and make_town.py` (Blender bpy) and are committed as FBX in `Assets/Boscis/Resources/Models`.
+- 3D models come from `tools/blender/make_characters.py, make_props.py, make_gore.py, make_town.py and make_moon.py` (Blender bpy) and are committed as FBX in `Assets/Boscis/Resources/Models`.
   `make_hulls.py` makes the convex pieces that moving things use as hitboxes (`Hulls.bytes`): run it again after changing the shape of anything that moves. The computer's keys: `tools/textures/make_keys.py`.
   Model parts are named `<Material>_<Part>`; moving parts have pivots at their joints.
 - Textures: `tools/textures/make_textures.py` (real ones, CC0) → `Resources/Textures`; which material uses which: `Runtime/Palette.cs`.
@@ -52,7 +52,7 @@ HudOnly 5 (on-screen text, never in mirrors), Small 6 (little things, not drawn 
 Still 7 and StillSmall 8 (the melted map pieces: only for drawing, the colliders stay where they were).
 
 ## Checking changes
-- Playtest parts for VR: `vr`, `vrplay` (hands, computer, toys, taking monsters apart, roulette), `vrpeople` (tearing people, holes, scope), `life` (hub, bots with nothing to do, animals).
+- Playtest parts for VR: `vr`, `vrplay` (hands, computer, toys), `vrbeasts` (taking monsters apart), `vrroulette`, `vrpeople` (tearing people), `vrguns` (holes, scope), `life` (hub, bots with nothing to do, animals).
 - `tools/typecheck.sh` compiles the runtime code without Unity (C# 7.2: no local functions), `tools/test-core.sh` runs the rule tests.
 - Then run the workflow and read the playtest log. `python3 tools/playtest/shots.py log.txt folder` turns its IMG lines into pictures: look at them.
 - PC: WASD, mouse, E/click use, right-click/F grab, Space jump/climb, Q ability, Tab items, 1-4 slots, R next slot, F at a car gets in/out, F at somebody rips that part off (hold for head/in two), X rip your own arm (if switched on in the settings), H hub.

@@ -1,5 +1,5 @@
 // Plays the browser build like a person would: PC, phone, a pretend Quest 3 (vr) and Quest 2 (vr:quest2), and two players in one room.
-//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrpeople,online,live, or a share like maps:0]
+//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrbeasts,vrroulette,vrpeople,vrguns,life,online,live, or a share like maps:0]
 // Pictures land in tools/.out/playtest. With PRINT_SHOTS=1 they're also printed into the log as text (IMG lines), so they
 // can be looked at from places that can only read the log: see tools/playtest/shots.py.
 import { chromium, devices } from 'playwright';
@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(process.argv[2] || 'site');
-const parts = (process.argv[3] || 'pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrpeople,online').split(',');
+const parts = (process.argv[3] || 'pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrbeasts,vrroulette,vrpeople,vrguns,online').split(',');
 // "maps:1" is every map of the second share, so several machines can split the work.
 const share = (name, of) => { const p = parts.find((x) => x.startsWith(name + ':')); return (list) => p ? list.filter((_, i) => i % of === +p.split(':')[1]) : list; };
 const out = path.resolve('tools/.out/playtest');
@@ -105,6 +105,19 @@ class Player {
   }
 }
 
+/** How light a piece of the screen is, 0 to 255 (x, y, width and height from 0 to 1). */
+Player.prototype.light = async function (x, y, w, h) {
+  const png = (await this.page.screenshot({ type: 'png', scale: 'css', timeout: 120000 })).toString('base64');
+  return this.page.evaluate(async ([png, x, y, w, h]) => {
+    const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode();
+    const c = document.createElement('canvas'); c.width = Math.round(im.width * w); c.height = Math.round(im.height * h);
+    const g = c.getContext('2d'); g.drawImage(im, -im.width * x, -im.height * y);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let sum = 0; for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+    return Math.round(sum / (d.length / 4));
+  }, [png, x, y, w, h]);
+};
+
 async function part(name, run) {
   if (!parts.some((x) => x.split(':')[0] === name)) return;
   console.log(`\n==== ${name}`);
@@ -150,6 +163,9 @@ await part('pc', async () => {
   check('you can buy a level', q.level === poor.level + 1 && q.bananas < poor.bananas, `level ${poor.level} -> ${q.level}, coins ${poor.bananas} -> ${q.bananas}`);
   await p.shot('level');
   // The computer: name, colour, room code.
+  await p.send('DevTeleport', '-7.82,0,13.35,342'); await p.send('DevLook', 0); await p.rest(6000, 40); await p.shot('computer-screen');
+  const lit = await p.light(0.42, 0.2, 0.16, 0.3);
+  check("the computer's screen is on", lit > 70, `${lit} of 255`);
   const desk = '-7.75,0,13.2', old = (await p.report()).color;
   for (const k of ['Up', 'Up', '0']) q = await p.press('key ' + k, desk); // from the room code past your name to blue; 0 is ten
   check('the computer changes your colour', q.color[0] === old[0] && q.color[1] === old[1] && q.color[2] === 10, `${old} -> ${q.color}`);
@@ -405,7 +421,7 @@ await part('maps', async () => {
     rooftops: ['', '-20,3,-20,40'], pirateship: ['', '20,0.6,-9,300', '70,0.7,2,0', '-25,6.3,-8,60'], chessboard: ['', '-14,0,-14,45'], saloon: ['', '4,0,-5,320', '0,0,-34,0'],
   };
   const photos = {
-    school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['-20,3.4,-20,40', 4]],
+    school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['0,0.1,-14,0', -3]],
     pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['-6,0.1,-12.6,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]],
   };
   for (const [map, at] of share('maps', 2)(Object.entries(views))) {
@@ -679,15 +695,36 @@ await part('vr', async () => {
   await p.page.context().close();
 });
 
-// What you do with your hands in VR: starting above the ground, taking a monster apart, the roulette gun.
+/** The hands of a pretend headset, while you look along +Z: `reach` or `put` one somewhere in the world, press its `button`s, hold them up (`rest`) or let them `hang`. */
+const handsOf = (p) => {
+  const button = (which, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [which, b, v]);
+  const reach = async (which, r, at, q = [0, 0, 0, 1]) => p.page.evaluate(([w, x, y, z, q]) => hand(w, x, y, z, q), [which, at[0] - r.head[0], at[1] - r.head[1] + 1.5, -(at[2] - r.head[2]), q]);
+  /** Hand to a place in the world, whatever size your arms are now: look where it ends up and put that right. */
+  const put = async (which, at, q) => {
+    let aim = at, r = await p.report(), k = [1, 1, 1], was = null;
+    for (let i = 0; i < 6; i++) {
+      await reach(which, r, aim, q); await p.rest(250);
+      r = await p.report();
+      const now = r[which], off = [0, 1, 2].map((c) => at[c] - now[c]);
+      if (Math.hypot(...off) < 0.02) break;
+      // A monster's arms are longer than yours: how far did the hand in the game go for every centimetre of yours?
+      if (was) k = k.map((s, c) => Math.abs(aim[c] - was.aim[c]) > 0.02 ? Math.min(4, Math.max(0.5, (now[c] - was.now[c]) / (aim[c] - was.aim[c]))) : s);
+      was = { aim, now };
+      aim = aim.map((a, c) => a + off[c] / k[c]);
+    }
+    return r;
+  };
+  const rest = () => p.page.evaluate(() => { hand('left', -0.3, 1.3, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.3, -0.2, [0, 0, 0, 1]); });
+  // Arms hanging down like a real person's: 75 cm under your eyes. Your belly is only 60 above the floor.
+  const hang = () => p.page.evaluate(() => { hand('left', -0.25, 0.75, -0.12, [0, 0, 0, 1]); hand('right', 0.25, 0.75, -0.12, [0, 0, 0, 1]); });
+  return { button, reach, put, rest, hang };
+};
+
+// What you do with your hands in VR: starting above the ground, the computer, the toys.
 await part('vrplay', async () => {
   const [p, r0] = await putOnHeadset('vrp');
   if (!check('VR starts', r0.vr)) return;
-  const button = (which, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [which, b, v]);
-  /** Hand to a place in the world, while you look along +Z. */
-  const reach = async (which, r, at, q = [0, 0, 0, 1]) => p.page.evaluate(([w, x, y, z, q]) => hand(w, x, y, z, q), [which, at[0] - r.head[0], at[1] - r.head[1] + 1.5, -(at[2] - r.head[2]), q]);
-  // Arms hanging down like a real person's: 75 cm under your eyes. Your belly is only 60 above the floor.
-  const hang = () => p.page.evaluate(() => { hand('left', -0.25, 0.75, -0.12, [0, 0, 0, 1]); hand('right', 0.25, 0.75, -0.12, [0, 0, 0, 1]); });
+  const { button, reach, hang } = handsOf(p);
   await hang();
   for (const [what, go] of [['in the hub', () => p.send('DevTeleport', '0,0,2,0')], ['on another map', () => p.send('DevMap', 'moonbase')], ['back in the hub', () => p.send('DevHub')]]) {
     await go(); await p.rest(2500);
@@ -695,8 +732,10 @@ await part('vrplay', async () => {
     check(`your hands start above the ground (${what})`, r.left[1] > 0.015 && r.right[1] > 0.015 && /* the palm lies on the floor at 2 cm */ r.head[1] > 0.7, `head ${r.head} left ${r.left} right ${r.right}`);
   }
   await p.shot('hands-hanging');
-  // Typing on the old computer with one finger: over the key, down, up.
-  await p.send('DevTeleport', '-7.8,0,13.5,0'); await p.rest(900);
+  // Typing on the old computer with one finger: over the key, down, up. The other hand stays in the air: at three frames a second
+  // you fall half a metre between two of them, and both hands would catch you.
+  await p.page.evaluate(() => hand('left', -0.3, 1.2, -0.2, [0, 0, 0, 1]));
+  await p.send('DevTeleport', '-7.8,0,13.5,0'); await p.rest(1500);
   await p.shot('computer');
   const down = [-0.5, 0, 0, 0.866], start = (await p.report()).color; // pointing at the desk
   for (const key of ['Up', 'Up', '0', 'N4']) {
@@ -709,7 +748,7 @@ await part('vrplay', async () => {
       const tip = b.right.map((v, k) => v + b.rightFingers[k] * 0.1); at = at.map((v, k) => v + want[k] + (k === 1 ? 0.05 : 0) - tip[k]);
     }
     await reach('right', r, at, down); await p.rest(400);
-    await reach('right', r, [at[0], at[1] - 0.055, at[2]], down); await p.rest(500);
+    await reach('right', r, [at[0], at[1] - 0.09, at[2]], down); await p.rest(500);
     if (key === '0') await p.shot('computer-typing');
     await reach('right', r, at, down); await p.rest(400);
   }
@@ -731,8 +770,14 @@ await part('vrplay', async () => {
   { const r = await p.report(); await reach('right', r, [-13.2, 0.95, 12.95]); await p.rest(500, 2); await reach('right', r, [-13.2, 0.95, 13.4]); await p.rest(600, 2); toy = await p.report(); }
   check('the punch bag feels your fist', toy.toy === 'PunchBag', `${toy.toy} hand ${toy.right}`);
   await p.shot('toy-bag');
-  await hang();
-  // A monster that stands still. Take it apart with your hands.
+  await p.page.context().close();
+});
+
+// A monster that stands still in the Sandbox. Take it apart with your hands. (vrbeasts:0 and :1 are one each)
+await part('vrbeasts', async () => {
+  const [p, r0] = await putOnHeadset('vrb');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, reach } = handsOf(p);
   await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1200);
   await p.send('DevSafe', 1);
   const beast = (x) => x.monsters[0];
@@ -749,7 +794,7 @@ await part('vrplay', async () => {
     r = await p.report();
     return r;
   };
-  for (const [name, kind, z] of [['Brute', 0, 14.9], ['Gnash', 9, 14.85]]) {
+  for (const [name, kind, z] of share('vrbeasts', 2)([['Brute', 0, 14.9], ['Gnash', 9, 14.85]])) {
     await p.page.evaluate(() => { hand('left', -0.3, 1.3, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.3, -0.2, [0, 0, 0, 1]); });
     await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBeast', `${kind},0,0,${z},180`); await p.rest(1800);
     let r = await p.report();
@@ -775,8 +820,14 @@ await part('vrplay', async () => {
     await button('right', 'squeeze', 0);
     await p.send('DevMode', 'Sandbox,town'); await p.rest(1000); await p.until('again', (x) => x.mode >= 0 && x.monsters.length === 0); await p.send('DevSkip'); await p.rest(1000);
   }
-  await p.send('DevSafe', 0);
-  // Russian Roulette: pick the gun up, hold it to your own head, pull.
+  await p.page.context().close();
+});
+
+// Russian Roulette: pick the gun up, hold it to your own head, pull.
+await part('vrroulette', async () => {
+  const [p, r0] = await putOnHeadset('vrr');
+  if (!check('VR starts', r0.vr)) return;
+  const { button } = handsOf(p);
   await p.page.evaluate(() => { hand('left', -0.3, 1.2, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.2, -0.2, [0, 0, 0, 1]); });
   await p.send('DevMode', 'RussianRoulette,saloon'); await p.until('roulette starts', (x) => x.mode >= 0 && x.map === 'saloon'); await p.send('DevSkip');
   let r = await p.until("it's your turn", (x) => x.myTurn && x.revolver || x.dead, 150000);
@@ -804,21 +855,7 @@ await part('vrplay', async () => {
 await part('vrpeople', async () => {
   const [p, r0] = await putOnHeadset('vrq');
   if (!check('VR starts', r0.vr)) return;
-  const button = (which, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [which, b, v]);
-  const reach = async (which, r, at, q = [0, 0, 0, 1]) => p.page.evaluate(([w, x, y, z, q]) => hand(w, x, y, z, q), [which, at[0] - r.head[0], at[1] - r.head[1] + 1.5, -(at[2] - r.head[2]), q]);
-  /** Hand to a place in the world, whatever size your arms are now: look where it ends up and put that right. */
-  const put = async (which, at, q) => {
-    let aim = at, r = await p.report();
-    for (let i = 0; i < 4; i++) {
-      await reach(which, r, aim, q); await p.rest(250);
-      r = await p.report();
-      const off = [0, 1, 2].map((k) => at[k] - r[which][k]);
-      if (Math.hypot(...off) < 0.02) break;
-      aim = aim.map((a, k) => a + off[k]);
-    }
-    return r;
-  };
-  const rest = () => p.page.evaluate(() => { hand('left', -0.3, 1.3, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.3, -0.2, [0, 0, 0, 1]); });
+  const { button, put, rest } = handsOf(p);
 
   // You're the monster: take somebody in your fist and pull them apart. Only touching them does nothing.
   await p.send('DevUnlock'); await p.send('DevMonster', 0); await rest();
@@ -833,9 +870,13 @@ await part('vrpeople', async () => {
     await button('right', 'squeeze', 0); await p.send('DevPart', part);
     const f = (await p.report()).found;
     await put('right', f); await button('right', 'squeeze', 1); await p.rest(400);
-    for (let i = 1; i <= 8; i++) { await put('right', [f[0] + (part === 'Head' ? 0.02 : 0.09) * i, f[1] + (part === 'Head' ? 0.08 : 0.02) * i, f[2] - 0.02 * i]); }
-    await p.rest(800);
-    return p.report();
+    // Look after every pull: what's torn off grows back in the end, and this machine is slow.
+    let r;
+    for (let i = 1; i <= 4; i++) {
+      r = await put('right', [f[0] + (part === 'Head' ? 0.04 : 0.16) * i, f[1] + (part === 'Head' ? 0.16 : 0.03) * i, f[2] - 0.03 * i]);
+      if (r.bot.includes(part) || !r.botAlive) break;
+    }
+    return r;
   };
   await p.send('DevPart', 'Chest');
   await put('left', (await p.report()).found); await button('left', 'squeeze', 1); await p.rest(1200);
@@ -849,23 +890,39 @@ await part('vrpeople', async () => {
     check('its other hand tears an arm off', m.bot.includes('LeftArm') && m.botAlive, `${m.bot} alive ${m.botAlive}`);
     m = await tear('Head'); await p.shot('monster-head');
     check('and the head, and that is the end of it', m.bot.includes('Head') && !m.botAlive, `${m.bot} alive ${m.botAlive}`);
+    await p.rest(1200); m = await p.report(); await p.shot('monster-body');
+    check("what's left of them stays in your fist", m.botHeld >= 0 && m.botSeen > 3 && m.bot.includes('Head'), `held by ${m.botHeld}, ${m.botSeen} pieces to see, gone: ${m.bot}`);
     await button('left', 'squeeze', 0); await button('right', 'squeeze', 0); await p.rest(1500); await p.shot('monster-after');
   }
-  for (const h of ['left', 'right']) await button(h, 'squeeze', 0);
+  await p.page.context().close();
+});
 
-  // Guns: a bullet leaves a hole you can look through, and the sniper has a scope that shows what it will hit.
-  await rest();
+// Guns: a bullet leaves a hole you can look through, and the sniper has a scope that shows what it will hit.
+await part('vrguns', async () => {
+  const [p, r0] = await putOnHeadset('vrg');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, put, rest } = handsOf(p);
+  let m;
+  await p.send('DevUnlock'); await rest();
   await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox for guns', (x) => x.mode >= 0 && x.map === 'town' && x.look !== 0); await p.send('DevSkip'); await p.rest(1200);
   await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBot', '0.1,0,16,180'); await p.rest(1200);
-  const fire = async () => { await button('right', 'trigger', 1); await p.rest(500); await button('right', 'trigger', 0); await p.rest(900); };
+  /** Pulls the trigger, and counts the holes that makes in anybody. */
+  const fire = async () => {
+    const had = (await p.report()).allHoles;
+    await button('right', 'trigger', 1);
+    let holes = 0;
+    for (let i = 0; i < 5; i++) { holes = Math.max(holes, (await p.report()).allHoles - had); if (i === 2) await button('right', 'trigger', 0); await p.rest(120, 1); }
+    return holes;
+  };
   for (const [name, id] of [['Pistol', 1], ['Shotgun', 3], ['Sniper', 4]]) {
     await p.send('DevBot', '0.1,0,15.6,180'); await p.send('DevGun', id); await p.rest(700);
     m = await p.report();
     await put('right', [m.botAt[0] + 0.01, 0.42, m.head[2] + 0.3]);
     if (name === 'Pistol') await p.shot('gun-aim');
-    await fire();
+    const holes = await fire();
     m = await p.report(); await p.shot(`hole-${name}`);
-    check(`${name}: a hole right through`, m.holes > 0, `${m.holes} holes, alive ${m.botAlive}`);
+    check(`${name}: a hole right through`, holes > 0, `${holes} holes, alive ${m.botAlive}`);
+    if (!m.botAlive) check(`${name}: the body stays there`, m.botSeen > 3, `${m.botSeen} pieces to see`);
     await rest(); await p.send('DevTeleport', '0.1,0,14.9,0'); await p.rest(900); await p.shot(`hole-${name}-close`);
     await p.send('DevTeleport', '0.1,0,16.35,180'); await p.rest(900); await p.shot(`hole-${name}-back`);
     await p.send('DevTeleport', '0,0,14,0'); await p.rest(500);
@@ -879,9 +936,11 @@ await part('vrpeople', async () => {
   m = await p.report(); await p.shot('scope');
   check('bring it to your eye and the scope is on', m.scope, `head ${m.head} right ${m.right}`);
   await p.send('DevBot', `${m.right[0]},0.1,8,180`); await p.rest(900); await p.shot('scope-target');
-  await fire(); await p.rest(600);
+  const through = await p.light(0.655, 0.34, 0.04, 0.08);
+  check('you can see through the scope', through > 60, `${through} of 255`);
+  const hit = await fire();
   m = await p.report(); await p.shot('scope-shot');
-  check('what is in the cross gets hit', m.holes > 0, `${m.holes} holes, bot at ${m.botAt}`);
+  check('what is in the cross gets hit', hit > 0, `${hit} holes, bot at ${m.botAt}`);
   await p.page.context().close();
 });
 

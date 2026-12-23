@@ -47,7 +47,9 @@ namespace Boscis
                 var av = G.AvatarOf(a.Id);
                 if (av == null) continue;
                 bool dead = (a.Flags & ActorFlags.Dead) != 0;
-                av.SetCostume(a.Look, dead);
+                // A dead bot is its own body. Not on a chess board, though, and not when it was pretending to be a barrel.
+                bool body = dead && (a.Flags & ActorFlags.Bot) != 0 && a.Look == 0 && _mode != GameMode.ChessBattle;
+                av.SetCostume(a.Look, dead && !body, body);
                 av.SetTint((a.Flags & ActorFlags.Infected) != 0 ? new Color(0.25f, 0.95f, 0.2f)
                     : (a.Flags & ActorFlags.Seeker) != 0 ? new Color(0.95f, 0.15f, 0.12f)
                     : _mode == GameMode.ChessBattle ? (a.Team == 1 ? new Color(0.95f, 0.91f, 0.82f) : new Color(0.13f, 0.11f, 0.13f))

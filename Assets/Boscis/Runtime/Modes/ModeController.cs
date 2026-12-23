@@ -207,7 +207,16 @@ namespace Boscis
                 return;
             }
             var target = G.FindActor(targetId);
-            if (target == null || !target.Alive) return;
+            if (target == null) return;
+            if (!target.Alive)
+            {
+                // A dead bot lies there like any other body: it bleeds, it gets holes, and it moves when it's hit.
+                var lying = target.IsBot ? ((BotActor)target).Bot.Thing.Body : null;
+                if (lying == null) return;
+                if (!Pierce(targetId, with, holes)) Blood(at, way);
+                if (!lying.isKinematic) lying.AddForceAtPosition(way.normalized * Mathf.Min(12f, damage * 0.25f) * Mathf.Sqrt(lying.mass), at, ForceMode.Impulse);
+                return;
+            }
             if (!Combat && Playing && by != null && by != target && Perks.IsMonster(target))
             {
                 // You can't kill the monster you're running from, but enough hits stop it for a moment.

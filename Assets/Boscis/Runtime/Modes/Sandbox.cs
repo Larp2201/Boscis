@@ -81,10 +81,16 @@ namespace Boscis
             a.Ouch();
         }
 
+        const float Lies = 40f; // how long a dead bot stays there before it's back, as good as new
         protected override void OnKill(Actor by, Actor target)
         {
             if (by != null && Perks.IsMonster(by)) by.Quest(QuestKind.CatchMonkeys);
-            if (!target.IsBot) StartCoroutine(Later(3f, () => { if (!target.Gone) { target.Revive(); target.Teleport(Map.Spawn.position, 0f); } }));
+            StartCoroutine(Later(target.IsBot ? Lies : 3f, () =>
+            {
+                if (target.Gone || target.Alive || Info.Phase == RoundPhase.Over) return;
+                target.Revive();
+                target.Teleport(target.IsBot && Map.RunnerSpawns.Count > 0 ? Map.RunnerSpawns[Rng.Next(Map.RunnerSpawns.Count)] : Map.Spawn.position, 0f);
+            }));
         }
 
         /// <summary>Anything can be built with, even a monkey (it goes floppy).</summary>

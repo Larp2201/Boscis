@@ -9,7 +9,7 @@ namespace Boscis
     public class Scope : MonoBehaviour
     {
         /// <summary>The middle of the eyepiece, seen from the grip (tools/blender/make_props.py: Sniper), and the size of the glass.</summary>
-        static readonly Vector3 Eyepiece = new Vector3(0, 0.120f, -0.0555f);
+        static readonly Vector3 Eyepiece = new Vector3(0, 0.120f, -0.0575f); // the eyepiece is closed at -0.056: the glass has to be in front of that
         const float Glass = 0.0292f, Magnifies = 5f, HalfAnEye = 0.032f;
 
         /// <summary>You're looking through it now.</summary>

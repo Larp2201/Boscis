@@ -51,7 +51,8 @@ namespace Boscis
                 for (int i = 0; i < N; i++)
                 {
                     int a = j * (N + 1) + i, b = a + N + 1;
-                    t.Add(a); t.Add(a + 1); t.Add(b + 1); t.Add(a); t.Add(b + 1); t.Add(b);
+                    // Clockwise for who stands in front of it, or it's only there from behind.
+                    t.Add(a); t.Add(b + 1); t.Add(a + 1); t.Add(a); t.Add(b); t.Add(b + 1);
                 }
             var m = new Mesh { name = "Crt" };
             m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0);

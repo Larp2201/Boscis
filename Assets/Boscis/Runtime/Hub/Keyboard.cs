@@ -128,7 +128,8 @@ namespace Boscis
             int n = v.Count;
             v.Add(a); v.Add(b); v.Add(c); v.Add(d);
             uv.Add(ua); uv.Add(ub); uv.Add(uc); uv.Add(ud);
-            tri.Add(n); tri.Add(n + 1); tri.Add(n + 2); tri.Add(n); tri.Add(n + 2); tri.Add(n + 3);
+            // a, b, c, d go round against the clock for who looks at it; Unity wants them with the clock.
+            tri.Add(n); tri.Add(n + 2); tri.Add(n + 1); tri.Add(n); tri.Add(n + 3); tri.Add(n + 2);
         }
 
         Key Under(Vector3 local)

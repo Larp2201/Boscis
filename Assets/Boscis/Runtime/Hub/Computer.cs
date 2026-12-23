@@ -56,7 +56,8 @@ namespace Boscis
             }
             var tilt = Quaternion.Euler(9f, 0, 0);
             Put(t, "OldKeyboard", KeysAt, tilt, Big);
-            Block(t, KeysAt + tilt * new Vector3(0, -0.024f, 0), new Vector3(1.55f, 0.055f, 0.53f), tilt);
+            // Lower than it looks: a hand stops when its palm lies on something, and the fingers have to get to the keys before that.
+            Block(t, KeysAt + tilt * new Vector3(0, -0.045f, 0), new Vector3(1.55f, 0.055f, 0.53f), tilt);
             c._keys = Keyboard.Create(t, KeysAt, tilt * Quaternion.LookRotation(Vector3.up, Vector3.back), Big);
             c._keys.Pressed += c.Key;
             c._crt = Crt.Create(t, MonitorAt + new Vector3(0, 0.60f, -0.004f) * Big, new Vector2(0.905f, 0.685f) * Big);

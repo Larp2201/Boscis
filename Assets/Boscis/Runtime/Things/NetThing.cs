@@ -232,6 +232,7 @@ namespace Boscis
 
         void Animate()
         {
+            Avatar.Down = Limp;
             if (Limp) { if (_habits != null) _habits.Drop(); Floppy(); return; }
             _swings = false;
             bool armed = (Anim & Mood.Armed) != 0 && Avatar.Has(BodyPart.RightHand);
