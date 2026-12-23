@@ -5,7 +5,7 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>What there is to say. The recordings are in Resources/Sfx/say_(name).</summary>
-    public enum Line : byte { Beg, Ouch, Rage, Gun, Held, Flee, Hello, Chat, Nice, Wary, Shop, Doc, Boss, Pip }
+    public enum Line : byte { Beg, Ouch, Rage, Gun, Held, Flee, Hello, Chat, Nice, Wary, Shop, Road, Doc, Boss, Pip }
 
     /// <summary>
     /// Bots that talk. The host decides who says what (<see cref="ActKind.Say"/>), every machine plays it where that bot is, moves its
@@ -30,6 +30,14 @@ namespace Boscis
             Game.Instance.Emit(new NetAct { Kind = ActKind.Say, A = id, B = (int)what, F = which });
         }
 
+        /// <summary>Somebody who's only here on this machine (a shopkeeper).</summary>
+        public static void Aloud(MonkeyAvatar av, Line what, int which, int voice)
+        {
+            if (!Save.Data.BotVoices || Sfx.Loudness <= 0f) return;
+            var all = Sfx.Lines(Name(what));
+            if (all.Length > 0) Play(-10 - voice, av, what, all[Mathf.Abs(which) % all.Length], voice);
+        }
+
         /// <summary>Everybody hears it.</summary>
         public static void Show(int id, Line what, int which)
         {
@@ -40,6 +48,12 @@ namespace Boscis
             var g = Game.Instance;
             var av = id == Radio ? null : g.AvatarOf(id);
             if (id != Radio && (av == null || (av.Body.position - g.Player.HeadPosition).sqrMagnitude > 26f * 26f)) return;
+            Play(id, av, what, clip, id);
+        }
+
+        static void Play(int id, MonkeyAvatar av, Line what, AudioClip clip, int voice)
+        {
+            var g = Game.Instance;
             AudioSource old;
             if (Mouths.TryGetValue(id, out old) && old != null) Object.Destroy(old.gameObject);
             var go = new GameObject("Voice");
@@ -56,7 +70,7 @@ namespace Boscis
             a.minDistance = 1.8f;
             a.maxDistance = 26f;
             a.rolloffMode = AudioRolloffMode.Linear;
-            a.pitch = what >= Line.Doc ? 1f : 0.9f + (id * 7 % 11) * 0.026f;
+            a.pitch = what >= Line.Doc ? 1f : 0.9f + (voice * 7 % 11) * 0.026f;
             a.Play();
             Object.Destroy(go, clip.length / a.pitch + 0.1f);
             Mouths[id] = a;

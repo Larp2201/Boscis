@@ -212,6 +212,9 @@ namespace Boscis
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 5, P = Num.N(transform.position) });
         }
 
+        /// <summary>Host: everybody off.</summary>
+        public void Empty() { for (int i = 0; i < Seats; i++) if (_in[i] != null) Sit(_in[i], false, transform.position); }
+
         /// <summary>Nothing under this spot for a while.</summary>
         static bool Aloft(Vector3 at, float high) => !Physics.Raycast(at + Vector3.up * 0.2f, Vector3.down, high, Layers.WorldMask, QueryTriggerInteraction.Ignore);
 

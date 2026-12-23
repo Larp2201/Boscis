@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Boscis.Core
 {
-    public enum Slot { Hat, Face, Pickaxe, Bag, Ability, Monster }
+    public enum Slot { Hat, Face, Pickaxe, Bag, Ability, Monster, Jacket, Gun }
 
     public sealed class ShopItem
     {
@@ -26,13 +26,21 @@ namespace Boscis.Core
         /// <summary>Not for sale: you have to find it (the vat in the admin room).</summary>
         public bool Secret { get; private set; }
         public ShopItem Hidden() { Secret = true; return this; }
+        /// <summary>Comes with a bundle: you get them all together, not one by one.</summary>
+        public string Bundle { get; private set; }
+        public ShopItem In(string bundle) { Bundle = bundle; return this; }
+        /// <summary>Which model it is, when that isn't its own name, and in which colour (rrggbb).</summary>
+        public string Model { get; private set; }
+        public string Paint { get; private set; }
+        public ShopItem Made(string model, string paint) { Model = model; Paint = paint; return this; }
         /// <summary>Everybody starts with the free things.</summary>
-        public bool Free => Price == 0 && !Secret;
+        public bool Free => Price == 0 && !Secret && Bundle == null;
     }
 
     /// <summary>Everything the shop sells. Price 0 = you start with it.</summary>
     public static class ShopCatalog
     {
+        public const string Roadman = "ROADMAN";
         public static readonly IReadOnlyList<ShopItem> All = new[]
         {
             new ShopItem("HatParty", "Party Hat", 25, Slot.Hat),
@@ -44,12 +52,31 @@ namespace Boscis.Core
             new ShopItem("HatWizard", "Wizard Hat", 180, Slot.Hat),
             new ShopItem("HatViking", "Viking Helmet", 220, Slot.Hat),
             new ShopItem("HatCrown", "Gold Crown", 500, Slot.Hat, vipOnly: true),
+            new ShopItem("GoggleBlack", "Goggle Beanie", 0, Slot.Hat).Made("GoggleBeanie", "16171A").In(Roadman),
+            new ShopItem("GoggleWhite", "Goggle Beanie", 0, Slot.Hat).Made("GoggleBeanie", "E9E8E4").In(Roadman),
+            new ShopItem("GoggleGrey", "Goggle Beanie", 0, Slot.Hat).Made("GoggleBeanie", "74777C").In(Roadman),
             new ShopItem("MaskBandit", "Bandit Mask", 50, Slot.Face),
             new ShopItem("Glasses", "Sunglasses", 60, Slot.Face),
             new ShopItem("MaskHockey", "Hockey Mask", 120, Slot.Face),
             new ShopItem("MaskTiki", "Tiki Mask", 160, Slot.Face),
             new ShopItem("MaskSkull", "Skull Mask", 200, Slot.Face),
             new ShopItem("MaskRobot", "Robot Mask", 260, Slot.Face),
+            new ShopItem("Balaclava", "Balaclava", 0, Slot.Face).In(Roadman),
+            new ShopItem("PufferBlack", "MONKEREX Puffer", 0, Slot.Jacket).Made("Puffer", "").In(Roadman),
+            new ShopItem("PufferRed", "Red Puffer", 180, Slot.Jacket).Made("Puffer", "8E1B1B"),
+            new ShopItem("PufferBlue", "Blue Puffer", 180, Slot.Jacket).Made("Puffer", "1B3F86"),
+            new ShopItem("PufferGreen", "Green Puffer", 180, Slot.Jacket).Made("Puffer", "33492C"),
+            new ShopItem("PufferPink", "Pink Puffer", 240, Slot.Jacket).Made("Puffer", "D86A9C"),
+            new ShopItem("PufferGold", "Gold Puffer", 600, Slot.Jacket, 4).Made("Puffer", "C9952B"),
+            new ShopItem("ShirtRed", "Red Football Shirt", 90, Slot.Jacket).Made("Jersey", "C02A24"),
+            new ShopItem("ShirtYellow", "Yellow Football Shirt", 90, Slot.Jacket).Made("Jersey", "E6B422"),
+            Gun(WeaponId.Knife, 0, 1, "Quick and quiet").In(Roadman),
+            Gun(WeaponId.Bat, 80, 1, "Bonk"), Gun(WeaponId.Pistol, 120, 1, "Small, but it works"),
+            Gun(WeaponId.Revolver, 260, 2, "Six big ones"), Gun(WeaponId.Smg, 340, 2, "Lots of small ones"),
+            Gun(WeaponId.Shotgun, 380, 2, "Don't stand in front of it"), Gun(WeaponId.Crossbow, 420, 3, "One bolt, no noise"),
+            Gun(WeaponId.Rifle, 520, 3, "Far and fast"), Gun(WeaponId.Katana, 600, 3, "Cuts right through"),
+            Gun(WeaponId.Sniper, 700, 4, "From the other side of the map"), Gun(WeaponId.Launcher, 950, 5, "Boom"),
+            Gun(WeaponId.Minigun, 1200, 6, "Brrrrrrrr"),
             new ShopItem("PickWood", "Old Pickaxe", 0, Slot.Pickaxe, tip: "Hits for 1", index: 1),
             new ShopItem("PickIron", "Iron Pickaxe", 150, Slot.Pickaxe, tip: "Hits for 2", index: 2),
             new ShopItem("PickGold", "Gold Pickaxe", 400, Slot.Pickaxe, 3, tip: "Hits for 3", index: 3),
@@ -63,11 +90,16 @@ namespace Boscis.Core
             new ShopItem("AbilityShockwave", "Shockwave", 300, Slot.Ability, 3, tip: "Smash the ground: everybody near you flies", index: (int)Ability.Shockwave),
             new ShopItem("AbilityGhost", "Ghost", 450, Slot.Ability, 4, tip: "5 seconds of being almost invisible. Monsters lose you", index: (int)Ability.Ghost),
             new ShopItem("AbilityJet", "Jet", 600, Slot.Ability, 5, tip: "A thruster out of your behind. You go where you look", index: (int)Ability.Jet),
+            new ShopItem("AbilityRide", "Getaway", 0, Slot.Ability, tip: "An e-bike or a scooter out of nowhere, for 20 seconds", index: (int)Ability.Getaway).In(Roadman),
             new ShopItem("AbilityIron", "Iron Boscis", 0, Slot.Ability, tip: "Suit up for 30 seconds: fly, and shoot lasers that stun monsters", index: (int)Ability.IronBoscis).Hidden(),
             Beast(MonsterKind.Brute, 0, 1), Beast(MonsterKind.Crawler, 120, 1), Beast(MonsterKind.Mimic, 200, 2), Beast(MonsterKind.BunBun, 250, 2),
             Beast(MonsterKind.Wilt, 320, 3), Beast(MonsterKind.Swarm, 400, 3), Beast(MonsterKind.Statue, 550, 4),
             Beast(MonsterKind.Gnash, 850, 6), Beast(MonsterKind.Umbra, 0, 1).Hidden(),
         };
+
+        static ShopItem Gun(WeaponId w, int price, int level, string tip) => new ShopItem("Gun" + w, Weapons.Get(w).Name, price, Slot.Gun, level, tip: tip, index: (int)w);
+        public static ShopItem For(WeaponId w) => All.FirstOrDefault(i => i.Slot == Slot.Gun && i.Index == (int)w);
+        public static IEnumerable<ShopItem> InBundle(string bundle) => All.Where(i => i.Bundle == bundle);
 
         static ShopItem Beast(MonsterKind k, int price, int level)
         {
@@ -111,6 +143,9 @@ namespace Boscis.Core
         public List<string> Owned = new List<string>();
         public string Hat = "";
         public string Face = "";
+        public string Jacket = "";
+        public List<int> Guns = new List<int>();  // the guns you carry around in the lab (WeaponId)
+        public bool RideScooter;                 // the Getaway ability: an e-scooter instead of the e-bike
         public bool Vip;
         public bool Gore = true;
         public bool Cheese;                      // everybody's made of cheese
@@ -175,6 +210,8 @@ namespace Boscis.Core
             // Never point at something that isn't yours (or isn't there any more).
             if (!Has(Slot.Ability, Data.Ability)) Data.Ability = (int)Ability.BananaGun;
             if (!Has(Slot.Monster, Data.Monster)) Data.Monster = (int)MonsterKind.Brute;
+            if (Data.Guns == null) Data.Guns = new List<int>();
+            Data.Guns.RemoveAll(g => !Has(Slot.Gun, g));
             if (!Owns(Data.Pickaxe)) Data.Pickaxe = "PickWood";
             if (!Owns(Data.Bag)) Data.Bag = "BagSmall";
         }
@@ -185,6 +222,21 @@ namespace Boscis.Core
             var i = ShopCatalog.Get(id);
             if (i == null || !i.Secret || Owns(id)) return false;
             Data.Owned.Add(id);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>How many guns fit on you in the lab (the last slot is for the pickaxe).</summary>
+        public const int MostGuns = Inventory.Most - 1;
+
+        /// <summary>Is there something in this bundle you don't have yet?</summary>
+        public bool HasBundle(string bundle) => ShopCatalog.InBundle(bundle).All(i => Owns(i.Id));
+
+        /// <summary>The whole bundle at once, for nothing.</summary>
+        public bool Claim(string bundle)
+        {
+            if (HasBundle(bundle)) return false;
+            foreach (var i in ShopCatalog.InBundle(bundle)) Give(i);
             Changed?.Invoke();
             return true;
         }
@@ -262,7 +314,7 @@ namespace Boscis.Core
         public BuyResult Buy(string id)
         {
             var item = ShopCatalog.Get(id);
-            if (item == null || item.Secret) return BuyResult.Unknown;
+            if (item == null || item.Secret || item.Bundle != null) return BuyResult.Unknown;
             if (Owns(id)) return BuyResult.AlreadyOwned;
             if (item.VipOnly && !Data.Vip) return BuyResult.VipOnly;
             if (Level < item.Level) return BuyResult.LevelTooLow;
@@ -279,6 +331,8 @@ namespace Boscis.Core
             {
                 case Slot.Hat: return Data.Hat == i.Id;
                 case Slot.Face: return Data.Face == i.Id;
+                case Slot.Jacket: return Data.Jacket == i.Id;
+                case Slot.Gun: return Data.Guns.Contains(i.Index);
                 case Slot.Pickaxe: return Data.Pickaxe == i.Id;
                 case Slot.Bag: return Data.Bag == i.Id;
                 case Slot.Ability: return Data.Ability == i.Index;
@@ -286,7 +340,7 @@ namespace Boscis.Core
             }
         }
 
-        /// <summary>Use something you own. Hats and masks come off again if they're already on.</summary>
+        /// <summary>Use something you own. Clothes come off again if they're already on, guns go back in the shop.</summary>
         public bool ToggleEquip(string id)
         {
             var item = ShopCatalog.Get(id);
@@ -295,6 +349,12 @@ namespace Boscis.Core
             {
                 case Slot.Hat: Data.Hat = Data.Hat == id ? "" : id; break;
                 case Slot.Face: Data.Face = Data.Face == id ? "" : id; break;
+                case Slot.Jacket: Data.Jacket = Data.Jacket == id ? "" : id; break;
+                case Slot.Gun: // the oldest one makes room
+                    if (Data.Guns.Remove(item.Index)) break;
+                    while (Data.Guns.Count >= MostGuns) Data.Guns.RemoveAt(0);
+                    Data.Guns.Add(item.Index);
+                    break;
                 case Slot.Pickaxe: Data.Pickaxe = id; break;
                 case Slot.Bag: Data.Bag = id; break;
                 case Slot.Ability: Data.Ability = item.Index; break;

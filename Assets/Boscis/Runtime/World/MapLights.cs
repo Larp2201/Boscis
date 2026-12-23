@@ -33,6 +33,31 @@ namespace Boscis
         const float Pitch = 0.86f;
         static readonly int BlackId = Shader.PropertyToID("_BoscisBlack");
 
+        // Day and night (Town): four minutes of each.
+        public const float DayLong = 240f;
+        const float Fade = 16f;
+        /// <summary>The sun goes up and down here.</summary>
+        public bool Cycle { get; private set; }
+        /// <summary>What time it is, in seconds since sunrise. The host's clock counts (RoundInfo.Clock).</summary>
+        public float Clock { get; private set; } = 110f;
+        /// <summary>0 = day, 1 = night.</summary>
+        public float Night { get; private set; }
+        /// <summary>1 = the sun is just going up or down.</summary>
+        public float Dusk { get; private set; }
+
+        public void SetClock(float t) { if (Mathf.Abs(Mathf.DeltaAngle(t / DayLong * 180f, Clock / DayLong * 180f)) > 1.5f) Clock = Mathf.Repeat(t, DayLong * 2f); }
+
+        void Turn(float dt)
+        {
+            Clock = Mathf.Repeat(Clock + dt, DayLong * 2f);
+            // How long until the sun crosses the horizon, or since it did.
+            float set = Clock - DayLong, up = Clock > DayLong ? Clock - DayLong * 2f : Clock;
+            Night = Clock > DayLong * 0.5f && Clock < DayLong * 1.5f ? Mathf.SmoothStep(0f, 1f, (set + Fade) / (Fade * 2f)) : 1f - Mathf.SmoothStep(0f, 1f, (up + Fade) / (Fade * 2f));
+            Dusk = Mathf.Clamp01(1f - Mathf.Min(Mathf.Abs(set), Mathf.Abs(up)) / (Fade * 1.6f));
+            _day = Mathf.Lerp(1f, Until(0.15f), Night);
+            _lamp = Mathf.Lerp(0.35f, 1.15f, Night);
+        }
+
         public void Init(GameMap map) { _map = map; Palette.Dim(1f, 1f); Shader.SetGlobalFloat(BlackId, 0f); }
         /// <summary>For painting them into the map.</summary>
         public List<Stills.Lamp> Painted()
@@ -52,6 +77,8 @@ namespace Boscis
         public void ForMode(GameMode? mode, string map)
         {
             if (map == "hub") return;
+            Cycle = _map.Nights && mode != GameMode.Story && mode != GameMode.BotIsMonster && mode != GameMode.BeTheMonster && mode != GameMode.Blackout;
+            if (Cycle) { Turn(0f); Set(_day, _lamp, false, false, true); }
             switch (mode)
             {
                 case GameMode.Story: Set(Until(map == "backrooms" ? 0.26f : 0.12f), 0.8f, true, true, true); break;
@@ -83,6 +110,7 @@ namespace Boscis
         void Update()
         {
             float dt = Time.deltaTime;
+            if (Cycle) Turn(dt);
             _dimLeft -= dt;
             _flicker -= dt;
             _flickNext -= dt;
@@ -125,8 +153,9 @@ namespace Boscis
                 if (l.Light.enabled != on) l.Light.enabled = on;
             }
             Stills.Shine(lamp * _flickNow, lamp * _flickNow * bad);
-            if (!force && Mathf.Abs(day - _shownDay) < 0.004f && Mathf.Abs(_glow - lamp * _flickNow) < 0.01f) return;
+            if (!force && Mathf.Abs(day - _shownDay) < 0.004f && Mathf.Abs(Dusk - _shownDusk) < 0.02f && Mathf.Abs(_glow - lamp * _flickNow) < 0.01f) return;
             _shownDay = day;
+            _shownDusk = Dusk;
             _glow = lamp * _flickNow;
             if (Black) Palette.Dim(0f, 0f);
             else Palette.Dim(Under ? Mathf.Max(0.02f, 0.85f * _glow) : Mathf.Max(0.02f, Mathf.Lerp(day, 1f, 0.35f) * _glow), Mathf.Max(0.03f, day));
@@ -135,6 +164,6 @@ namespace Boscis
             if (Game.Instance != null) Game.Instance.ApplyMood();
             Day = real;
         }
-        float _glow = 1f;
+        float _glow = 1f, _shownDusk;
     }
 }

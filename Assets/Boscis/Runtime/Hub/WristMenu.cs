@@ -172,7 +172,7 @@ namespace Boscis
             bool own = p.Has(pick);
             var item = ShopCatalog.For(pick);
             _side = SidePanel.Open(_menu, _side, it.Name, $"{it.Perk}: {it.PerkTip}\nSpeed {Dots(it.Speed, 6f)}  Health {Dots(it.Hp, 480f)}", Looks.Monster(pick, 0.95f),
-                !own ? item.Price + " COINS IN THE SHOP" : pick == mine ? "THIS IS YOU" : "SELECT", !own ? "ButtonOff" : pick == mine ? "ButtonOn" : "Yellow", () =>
+                !own ? item.Bundle != null ? "IN THE ROADMAN BUNDLE" : item.Price + " COINS IN THE SHOP" : pick == mine ? "THIS IS YOU" : "SELECT", !own ? "ButtonOff" : pick == mine ? "ButtonOn" : "Yellow", () =>
                 {
                     if (!own) { G.ShowHud($"{it.Name}: {item.Price} coins, level {item.Level}.\nIt's in the shop at the hub", 2.5f); return; }
                     p.Data.Monster = (int)pick;
@@ -202,9 +202,9 @@ namespace Boscis
             bool own = p.Has(pick);
             var item = ShopCatalog.For(pick);
             _side = SidePanel.Open(_menu, _side, Abilities.Name(pick), $"{item.Tip}.\nReady again after {Abilities.Cooldown(pick):0} s", Looks.Skill(pick, 0.85f),
-                !own ? item.Price + " COINS IN THE SHOP" : pick == mine ? "USING IT" : "SELECT", !own ? "ButtonOff" : pick == mine ? "ButtonOn" : "Yellow", () =>
+                !own ? item.Bundle != null ? "IN THE ROADMAN BUNDLE" : item.Price + " COINS IN THE SHOP" : pick == mine ? "USING IT" : "SELECT", !own ? "ButtonOff" : pick == mine ? "ButtonOn" : "Yellow", () =>
                 {
-                    if (!own) { G.ShowHud($"{item.Name}: {item.Price} coins, level {item.Level}.\nIt's in the shop at the hub", 2.5f); return; }
+                    if (!own) { G.ShowHud(item.Bundle != null ? "It comes with the free bundle.\nTake the lift in the lab" : $"{item.Name}: {item.Price} coins, level {item.Level}.\nTake the lift in the lab", 2.5f); return; }
                     p.Data.Ability = (int)pick;
                     p.Touch();
                     G.SendPicks();

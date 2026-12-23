@@ -189,32 +189,33 @@ namespace Boscis
 
         // ---------------------------------------------------------------- looks
 
-        public void SetLook(Color fur, string hat, string face, bool vip)
+        public void SetLook(Color fur, string hat, string face, bool vip, string jacket = "")
         {
-            _mine = new Clothes { Fur = fur, Hat = hat, Face = face, Vip = vip, On = true };
+            _mine = new Clothes { Fur = fur, Hat = hat, Face = face, Jacket = jacket, Vip = vip, On = true };
             if (!_copy.On) Dress(_mine);
         }
 
-        struct Clothes { public Color Fur; public string Hat, Face, Name; public bool Vip, On; }
+        struct Clothes { public Color Fur; public string Hat, Face, Jacket, Name; public bool Vip, On; }
         Clothes _mine, _copy;
 
         /// <summary>The Mimic: look exactly like this one from now on (null = like yourself again).</summary>
         public void Copy(MonkeyAvatar other)
         {
             if (other == null && !_copy.On) return;
-            _copy = other == null ? default(Clothes) : new Clothes { Fur = other._furColor, Hat = other._hatId, Face = other._faceId, Vip = other._badge != null, Name = other._name != null ? other._name.text : Save.Data.Name, On = true };
+            _copy = other == null ? default(Clothes) : new Clothes { Fur = other._furColor, Hat = other._hatId, Face = other._faceId, Jacket = other._coatId, Vip = other._badge != null, Name = other._name != null ? other._name.text : Save.Data.Name, On = true };
             if (_copy.On || _mine.On) Dress(_copy.On ? _copy : _mine);
             if (_name != null && _copy.On) _name.text = _copy.Name;
         }
 
-        void Dress(Clothes c) => Dress(c.Fur, c.Hat, c.Face, c.Vip);
+        void Dress(Clothes c) => Dress(c.Fur, c.Hat, c.Face, c.Jacket, c.Vip);
 
-        void Dress(Color fur, string hat, string face, bool vip)
+        void Dress(Color fur, string hat, string face, string jacket, bool vip)
         {
             _furColor = fur;
             ApplyFur();
             Wear(ref _hat, ref _hatId, hat ?? "", _hatSlot);
             Wear(ref _face, ref _faceId, face ?? "", _faceSlot);
+            if (_coatId != (jacket ?? "")) { _coatId = jacket ?? ""; _changedClothes = true; Coat(); }
             if (vip && _badge == null) { _badge = Make.Model("VipBadge", _badgeSlot); Relayer(_badge); }
             else if (!vip && _badge != null) { Destroy(_badge); _badge = null; }
             if (_effects != null && _changedClothes) _effects.Repaint();
@@ -254,7 +255,7 @@ namespace Boscis
             id = want;
             _changedClothes = true;
             if (current != null) Destroy(current);
-            current = string.IsNullOrEmpty(want) || ShopCatalog.Get(want) == null ? null : Make.Model(want, slot);
+            current = string.IsNullOrEmpty(want) ? null : Clothing(ShopCatalog.Get(want), slot);
             Relayer(current);
             if (current != null && want == "HatPropeller") current.AddComponent<Spinner>().Target = Make.Find(current.transform, "Yellow_Prop");
         }

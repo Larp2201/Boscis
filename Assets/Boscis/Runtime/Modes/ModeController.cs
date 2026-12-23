@@ -134,6 +134,7 @@ namespace Boscis
             _publish = 0.5f;
             Info.Actors.Clear();
             foreach (var a in Actors) Info.Actors.Add(a.Info());
+            Info.Clock = Map.Lights.Clock;
             G.HearRound(Info);
             G.Net.SendRound(Info);
         }
@@ -330,6 +331,28 @@ namespace Boscis
             by.PerkAt = Time.time + 1f;
             if (missile) G.Emit(new NetAct { Kind = ActKind.Explosion, P = Num.N(at), F = 2.2f });
             Perks.Slam(this, Perks.User.Of(by), at, missile ? 3.2f : 5.5f, missile ? 9f : 11f, !Combat ? 0 : missile ? 55 : 15, missile ? 3f : 2f);
+        }
+
+        /// <summary>The Getaway ability: something on two wheels right under you, and it's gone again when the time's up.</summary>
+        public void Wheels(Actor who, bool scooter)
+        {
+            if (!who.Alive || Time.time < who.PerkAt) return;
+            float wait = Abilities.Duration(Ability.Getaway);
+            who.PerkAt = Time.time + wait;
+            var item = scooter ? SpawnItem.Escooter : SpawnItem.Ebike;
+            var go = Props.Build(item, who.Feet + Vector3.up * 0.12f, who.HeadRot.eulerAngles.y);
+            go.transform.SetParent(GameMap.Loose, true);
+            NetThing.Host(go, NetThing.Prop, (byte)item).Body = go.GetComponent<Rigidbody>();
+            var car = go.GetComponent<Car>();
+            car.Sit(who, true, who.Body);
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 5, P = Num.N(who.Body) });
+            StartCoroutine(Later(wait, () =>
+            {
+                if (car == null) return;
+                G.Emit(new NetAct { Kind = ActKind.Fx, A = 5, P = Num.N(car.transform.position + Vector3.up * 0.5f) });
+                car.Empty();
+                StartCoroutine(Later(0.15f, () => { if (car != null) Destroy(car.gameObject); }));
+            }));
         }
 
         /// <summary>The ability button of somebody who's a monster.</summary>
@@ -879,6 +902,8 @@ namespace Boscis
             Info.Phase = RoundPhase.None;
             Info.Rules = (byte)G.Rules;
             if (World.Map != "hub") return;
+            // Two of them are out shopping.
+            for (int i = 0; i < 2; i++) SpawnBot(HubMap.Mall + new Vector3(i * 4f - 6f, 0, -4f));
             // Something lives in the mine, and it hears a pickaxe a long way off.
             var gnash = SpawnMonster(MonsterKind.Gnash, MineCave.Nest, Caught, false);
             gnash.Route = MineCave.Walk;

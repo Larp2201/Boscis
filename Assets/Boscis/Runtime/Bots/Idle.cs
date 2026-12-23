@@ -91,7 +91,7 @@ namespace Boscis
             }
             if (r < 0.45f)
             {
-                var free = Game.Instance.Map.Pastimes.Where(p => p.Free).ToList();
+                var free = Game.Instance.Map.Pastimes.Where(p => p.Free && (p.Stand - transform.position).sqrMagnitude < 90f * 90f).ToList();
                 if (free.Count > 0)
                 {
                     _spot = free[Random.Range(0, free.Count)];

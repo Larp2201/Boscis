@@ -32,10 +32,10 @@ namespace Boscis.Core
         public Pocket this[int i] => i >= 0 && i < _slots.Length ? _slots[i] : default(Pocket);
         public Pocket Held => this[Out];
 
-        /// <summary>null = walking around the hub.</summary>
+        /// <summary>null = walking around the lab: the guns you bought and a pickaxe.</summary>
         public static int SlotsFor(GameMode? mode)
         {
-            if (!mode.HasValue) return 1;
+            if (!mode.HasValue) return Most;
             switch (mode.Value)
             {
                 case GameMode.Sandbox: return 4;

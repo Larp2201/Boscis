@@ -10,6 +10,31 @@ namespace Boscis
     {
         const float Block = 30f, Road = 10f;
 
+        public override bool Nights => true;
+
+        /// <summary>Crossroads 0..3 both ways.</summary>
+        static Vector3 Cross(Vector2Int c)
+        {
+            const float half = (3 * Block + 4 * Road) / 2f;
+            return new Vector3(-half + Road / 2 + c.x * (Block + Road), -0.2f, -half + Road / 2 + c.y * (Block + Road));
+        }
+
+        protected override void AfterBuild()
+        {
+            var spots = new System.Collections.Generic.List<Vector3>();
+            foreach (int x in new[] { -1, 0, 1 })
+                foreach (int z in new[] { -1, 0, 1 })
+                    foreach (int s in new[] { -1, 1 }) spots.Add(new Vector3(x * (Block + Road) + s * 13.4f, 0.05f, z * (Block + Road) + s * 13.4f));
+            Dynamic.gameObject.AddComponent<Nightlife>().Init(spots.ToArray(), Cross, 4);
+        }
+
+        /// <summary>A street light, and the light it gives when it's dark.</summary>
+        void Post(Vector3 at, float yaw)
+        {
+            Prop("LampPost", at, yaw, true);
+            Lamp(at + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 3.7f, 0.75f), new Color(1f, 0.8f, 0.5f), 11f, 1.25f);
+        }
+
         protected override void BuildGeometry()
         {
             Id = "town";
@@ -39,8 +64,8 @@ namespace Boscis
                 else if (bx == 2 && bz == 1) SkatePark(c);
                 else Houses(x0, z0, rng, bx * 3 + bz);
                 // Lamp posts at block corners
-                Prop("LampPost", new Vector3(x0 + 1, 0, z0 + 1), 225, true);
-                Prop("LampPost", new Vector3(x0 + Block - 1, 0, z0 + Block - 1), 45, true);
+                Post(new Vector3(x0 + 1, 0, z0 + 1), 225);
+                Post(new Vector3(x0 + Block - 1, 0, z0 + Block - 1), 45);
             }
 
             // Road markings and parked cars

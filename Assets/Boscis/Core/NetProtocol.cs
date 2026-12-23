@@ -24,6 +24,7 @@ namespace Boscis.Core
         public string Name;
         public string Hat;
         public string Face;
+        public string Jacket;
     }
 
     [Flags]
@@ -87,6 +88,7 @@ namespace Boscis.Core
         public Vector3 Spot;          // hill / exit / the stool of whoever has the gun
         public int Extra;
         public byte Rules;            // the lobby: what's switched on right now
+        public float Clock;           // what time it is on maps where it gets dark (seconds)
         public byte Stage;            // the lobby: 0 waiting, 1 voting for a map, 2 for a mode
         public bool OnlyBots;         // everybody's out: stop it here? (Votes: yes,no)
         public string Votes = "";     // the lobby: "bots yes,bots no,torch yes,..."; elsewhere what people voted so far
@@ -112,7 +114,7 @@ namespace Boscis.Core
     {
         None,
         // requests to the host
-        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RouletteAim, Disguise, Perk, MinedNear, ThrowPart, Explode, Stow, Unstow, Sit, Steer, Rule, Laser, Slam, Noise, Kick, Stunt,
+        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RouletteAim, Disguise, Perk, MinedNear, ThrowPart, Explode, Stow, Unstow, Sit, Steer, Rule, Laser, Slam, Noise, Kick, Stunt, Getaway,
         // orders to one player
         Teleport = 60, Freeze, Hud, Weapon, Die, Revive, Push, Buzz, Reward, QuestTick, Stowed, Seat,
         // shown to everybody
@@ -165,7 +167,7 @@ namespace Boscis.Core
             Write(w, s.Right); WriteRot(w, s.RightRot);
             w.Write(s.Flags); w.Write(s.Fingers); w.Write(s.Doing); w.Write(s.Weapon);
             w.Write(s.R); w.Write(s.G); w.Write(s.B); w.Write(s.Vip);
-            w.Write(Short(s.Name, 12)); w.Write(Short(s.Hat, 16)); w.Write(Short(s.Face, 16));
+            w.Write(Short(s.Name, 12)); w.Write(Short(s.Hat, 16)); w.Write(Short(s.Face, 16)); w.Write(Short(s.Jacket, 16));
         });
 
         public static bool TryDecode(byte[] data, out PlayerState s) => Unpack(data, StateMessage, r => new PlayerState
@@ -176,7 +178,7 @@ namespace Boscis.Core
             Right = Read(r), RightRot = ReadRot(r),
             Flags = r.ReadByte(), Fingers = r.ReadByte(), Doing = r.ReadByte(), Weapon = r.ReadByte(),
             R = r.ReadByte(), G = r.ReadByte(), B = r.ReadByte(), Vip = r.ReadBoolean(),
-            Name = r.ReadString(), Hat = r.ReadString(), Face = r.ReadString(),
+            Name = r.ReadString(), Hat = r.ReadString(), Face = r.ReadString(), Jacket = r.ReadString(),
         }, out s) && Finite(s.Head) && Finite(s.Left) && Finite(s.Right);
 
         // ---- things
@@ -223,7 +225,7 @@ namespace Boscis.Core
 
         public static byte[] Encode(RoundInfo i) => Pack(RoundMessage, w =>
         {
-            w.Write((byte)i.Phase); w.Write(i.Time); w.Write(i.Goal ?? ""); w.Write(i.Hazard); Write(w, i.Spot); w.Write(i.Extra); w.Write(i.Rules); w.Write(i.Stage); w.Write(i.OnlyBots); w.Write(i.Votes ?? "");
+            w.Write((byte)i.Phase); w.Write(i.Time); w.Write(i.Goal ?? ""); w.Write(i.Hazard); Write(w, i.Spot); w.Write(i.Extra); w.Write(i.Rules); w.Write(i.Clock); w.Write(i.Stage); w.Write(i.OnlyBots); w.Write(i.Votes ?? "");
             w.Write((byte)Math.Min(255, i.Actors.Count));
             for (int k = 0; k < Math.Min(255, i.Actors.Count); k++)
             {
@@ -237,7 +239,7 @@ namespace Boscis.Core
 
         public static bool TryDecode(byte[] data, out RoundInfo info) => Unpack(data, RoundMessage, r =>
         {
-            var i = new RoundInfo { Phase = (RoundPhase)r.ReadByte(), Time = r.ReadSingle(), Goal = r.ReadString(), Hazard = r.ReadSingle(), Spot = Read(r), Extra = r.ReadInt32(), Rules = r.ReadByte(), Stage = r.ReadByte(), OnlyBots = r.ReadBoolean(), Votes = r.ReadString() };
+            var i = new RoundInfo { Phase = (RoundPhase)r.ReadByte(), Time = r.ReadSingle(), Goal = r.ReadString(), Hazard = r.ReadSingle(), Spot = Read(r), Extra = r.ReadInt32(), Rules = r.ReadByte(), Clock = r.ReadSingle(), Stage = r.ReadByte(), OnlyBots = r.ReadBoolean(), Votes = r.ReadString() };
             int n = r.ReadByte();
             for (int k = 0; k < n; k++)
                 i.Actors.Add(new ActorInfo

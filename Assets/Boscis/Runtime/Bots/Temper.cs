@@ -18,6 +18,8 @@ namespace Boscis
         /// <summary>It has a go at somebody, or it's begging: nothing else matters now.</summary>
         public bool Upset => _rage || _pleading > 0f;
         public bool Raging => _rage;
+        /// <summary>Doesn't beg. Has a knife, and friends.</summary>
+        public bool Street;
 
         /// <summary>Somebody hurt it. <paramref name="hard"/>: shot, or lost something.</summary>
         public void Provoke(Actor by, bool hard)
@@ -27,6 +29,12 @@ namespace Boscis
             _bully = by;
             if (_rage) { _rageLeft = Mathf.Max(_rageLeft, 5f); return; }
             bool arms = Actor.Avatar != null && Actor.Avatar.Arms > 0;
+            if (Street && arms)
+            {
+                foreach (var b in FindObjectsByType<RunnerBot>(FindObjectsSortMode.None))
+                    if (b.Street && !b._rage && b.Actor.Alive && !b.Limp && b.Riding == null && (b.transform.position - transform.position).sqrMagnitude < 100f && b.Actor.Avatar.Arms > 0) { b._bully = by; b.Rage(by); }
+                return;
+            }
             if (mode.FightBack && arms) { Rage(by); return; }
             if (_pleading > 0f) { Say(Line.Ouch); return; }
             if (hard || Random.value < 0.45f) Plead(by, hard); else Say(Line.Ouch);
@@ -43,6 +51,7 @@ namespace Boscis
             _rageLeft = Random.Range(8f, 14f);
             Foe = by;
             _pulled = Random.value < GunChance && Actor.Avatar.Has(BodyPart.RightHand);
+            if (Street) { _pulled = Actor.Avatar.Has(BodyPart.RightHand); Weapon = _pulled ? WeaponId.Knife : WeaponId.None; _shoot = 0.8f; Goal = null; Watch = null; Say(Line.Rage, true); return; }
             if (_pulled) { Weapon = WeaponId.Pistol; _shoot = 1.1f; _seen = -0.9f; }
             Say(_pulled ? Line.Gun : Line.Rage, true);
         }

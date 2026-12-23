@@ -58,7 +58,7 @@ namespace Boscis
             }
         }
         /// <summary>Pretend the ability button was pressed (playtest).</summary>
-        public void DevUse() { _jetFor = 0f; Ability.Reset(); Ability.Ability = Core.Abilities.Clamp(Save.Data.Ability); Ability.Use(); if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) }); }
+        public void DevUse() { _jetFor = 0f; Ability.Reset(); Ability.Ability = Core.Abilities.Clamp(Save.Data.Ability); Ability.Use(); if (Using(Core.Ability.Getaway)) Game.Instance.Do(new NetAct { Kind = ActKind.Getaway, A = Save.Data.RideScooter ? 1 : 0 }); if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) }); }
         public readonly TorchBattery Torch = new TorchBattery();
         /// <summary>1, or flickering when something awful is close.</summary>
         public float TorchShake { get; private set; } = 1f;
@@ -227,7 +227,7 @@ namespace Boscis
         public void ApplyLook()
         {
             var d = Save.Data;
-            Avatar.SetLook(Save.PlayerColor, d.Hat, d.Face, d.Vip);
+            Avatar.SetLook(Save.PlayerColor, d.Hat, d.Face, d.Vip, d.Jacket);
             Avatar.OwnLayers(Layers.MirrorOnly, Layers.Player);
             if (!Ability.Active) Ability.Ability = Core.Abilities.Clamp(d.Ability);
         }
@@ -341,6 +341,7 @@ namespace Boscis
             if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) });
             if (Using(Core.Ability.IronBoscis)) Game.Instance.ShowHud("IRON BOSCIS\n" + (InVR ? "Left trigger: fly where you look   Right trigger: laser" : "Fly where you look. Click: laser"), 3.5f);
             if (Using(Core.Ability.Jet)) _jetFor = 0f;
+            if (Using(Core.Ability.Getaway)) Game.Instance.Do(new NetAct { Kind = ActKind.Getaway, A = Save.Data.RideScooter ? 1 : 0 });
         }
 
         bool _wasIron;

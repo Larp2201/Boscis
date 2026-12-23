@@ -11,6 +11,14 @@ namespace Boscis
         public static void Dress(MonkeyAvatar a, int look)
         {
             var rng = new System.Random(look * 31 + 7);
+            if (Nightlife.IsRoadman(look))
+            {
+                string[] caps = { "GoggleBlack", "GoggleGrey", "GoggleWhite", "", "GoggleBlack" }, coats = { "PufferBlack", "PufferBlack", "PufferBlack", "PufferGreen", "PufferBlue" };
+                string cap = caps[look % 5];
+                a.SetLook(Color.HSVToRGB(0.03f + (float)rng.NextDouble() * 0.06f, 0.5f, 0.3f + (float)rng.NextDouble() * 0.35f), cap, cap == "" || rng.Next(2) == 0 ? "Balaclava" : "", false, coats[rng.Next(coats.Length)]);
+                a.SetName(BotNames.Road(look), new Color(0.75f, 0.78f, 0.85f));
+                return;
+            }
             var fur = Color.HSVToRGB(0.02f + (float)rng.NextDouble() * 0.1f, 0.45f + (float)rng.NextDouble() * 0.35f, 0.42f + (float)rng.NextDouble() * 0.42f);
             if (rng.Next(6) == 0) fur = Color.HSVToRGB((float)rng.NextDouble(), 0.55f, 0.75f);
             string[] hats = { "", "", "HatParty", "HatBeanie", "HatCowboy", "HatPropeller" };
@@ -92,10 +100,10 @@ namespace Boscis
 
         void Build(int look)
         {
-            BotName = BotNames.Pick(look);
+            BotName = Nightlife.IsRoadman(look) ? BotNames.Road(look) : BotNames.Pick(look);
             var avatar = MonkeyAvatar.Create(transform, false, Layers.Actor);
             BotLook.Dress(avatar, look);
-            Thing = NetThing.Host(gameObject, NetThing.Runner, (byte)look);
+            Thing = NetThing.Host(gameObject, NetThing.Runner, (ushort)look);
             Thing.Avatar = avatar;
             avatar.MakeTarget(Thing.Id);
             _agent = gameObject.AddComponent<NavMeshAgent>();
@@ -179,7 +187,7 @@ namespace Boscis
             d.y = 0;
             bool see = !Foe.Unseen && !Physics.Linecast(Actor.Head, Foe.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
             var w = Armed;
-            float want = w == null ? 0.9f : w.Id == WeaponId.Shotgun ? 4f : w.Id == WeaponId.Sniper ? 14f : 7f;
+            float want = w == null || w.Melee ? 0.9f : w.Id == WeaponId.Shotgun ? 4f : w.Id == WeaponId.Sniper ? 14f : 7f;
             if (_repath <= 0f && Ready)
             {
                 _repath = Random.Range(0.35f, 0.8f);
@@ -197,6 +205,15 @@ namespace Boscis
                 if (dist > 1.5f) return;
                 _shoot = Random.Range(1f, 1.5f);
                 Fist();
+                return;
+            }
+            if (w.Melee)
+            {
+                if (dist > 1.7f) return;
+                _shoot = Random.Range(0.8f, 1.4f);
+                Thing.Swing();
+                _landed++;
+                Game.Instance.Mode.Hit(Actor, Foe.Id, w.Damage / 2, Foe.Body, w.Id);
                 return;
             }
             if (dist > w.Range || _seen < 0f) return;

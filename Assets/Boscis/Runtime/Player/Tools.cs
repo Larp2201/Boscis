@@ -161,6 +161,15 @@ namespace Boscis
             Changed();
         }
 
+        /// <summary>In the lab you carry the guns you bought.</summary>
+        public void LabGuns()
+        {
+            if (Game.Instance.World.Map != "hub") return;
+            for (int i = 0; i < Slots.Count; i++) if (Slots[i].Kind == PocketKind.Gun && !Save.Data.Guns.Contains(Slots[i].Variant)) Slots.TakeOut(i);
+            foreach (int g in Save.Data.Guns) Slots.Put(new Pocket(PocketKind.Gun, g));
+            Changed();
+        }
+
         /// <summary>The mode gives you a gun (or, with None, takes your guns away). <paramref name="also"/>: next to the one you have.</summary>
         public void Give(WeaponId w, bool also = false)
         {

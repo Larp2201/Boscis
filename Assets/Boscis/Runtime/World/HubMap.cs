@@ -4,10 +4,10 @@ namespace Boscis
 {
     /// <summary>
     /// The Hub where you start: a research facility. The big hall with the reactor has the computer (name, colour, room codes) and the
-    /// boards; follow the yellow line to the shop, the blue one to PLAY, the orange one to the mine. Behind a locked door marked
+    /// boards; follow the yellow line to the lift down to the shopping centre (CentreMap.cs), the blue one to PLAY, the orange one to the mine. Behind a locked door marked
     /// STAFF ONLY (keypad 888213) is the secret admin room. North (+Z) is the wall with the PLAY boards.
     /// </summary>
-    public class HubMap : GameMap
+    public partial class HubMap : GameMap
     {
         const float X = 16f, Z0 = -20f, Z1 = 16f, H = 6.4f;
         /// <summary>Where the pickaxe hangs: in the tunnel to the mine.</summary>
@@ -27,7 +27,9 @@ namespace Boscis
             Hall();
             Boards();
             Reactor();
-            ShopRoom();
+            LiftLobby();
+            ShoppingCentre();
+            Far = 140f;
             AdminRoom();
             MineTunnel();
         }
@@ -88,7 +90,7 @@ namespace Boscis
 
             // Lines on the floor show the way.
             Line(new Vector3(0, 0, 3.1f), new Vector3(0, 0, 14.2f), "NeonBlue");
-            Line(new Vector3(3.1f, 0, -5f), new Vector3(17f, 0, -5f), "Yellow");
+            Line(new Vector3(3.1f, 0, -5f), new Vector3(20.7f, 0, -5f), "Yellow");
             Line(new Vector3(0, 0, -5f), new Vector3(3.1f, 0, -5f), "Yellow");
             Line(new Vector3(0, 0, -3.1f), new Vector3(0, 0, -23f), "NeonOrange");
             Line(new Vector3(0, 0, 11.4f), new Vector3(-8.1f, 0, 11.4f), "NeonGreen");
@@ -313,41 +315,6 @@ namespace Boscis
                 Deco("Hazard", d * 1.72f + Vector3.up * 0.3f, new Vector3(0.5f, 0.2f, 0.06f), "Yellow", 90f - a * Mathf.Rad2Deg);
             }
             Lamp(new Vector3(0, 2.4f, 0), new Color(0.4f, 0.85f, 1f), 8f, 1.2f);
-        }
-
-        // ---------------------------------------------------------------- the shop
-
-        void ShopRoom()
-        {
-            const float x0 = X, x1 = 32.6f, z0 = -13.4f, z1 = 2f, h = 4.4f;
-            Box("ShopFloor", new Vector3(x0, -0.2f, z0), new Vector3(x1, 0f, z1), "ShopTile");
-            WallZ("ShopBack", x1, z0, z1, h, "ShopWall");
-            WallX("ShopS", z0, x0, x1, h, "ShopWall");
-            WallX("ShopN", z1, x0, x1, h, "ShopWall");
-            NoNav(Box("ShopRoof", new Vector3(x0, h, z0 - 0.2f), new Vector3(x1 + 0.2f, h + 0.3f, z1 + 0.2f), "Ceiling"));
-            // The front: a yellow frame and a sign you can't miss.
-            Box("ShopFrame", new Vector3(x0 - 0.32f, 3.55f, -9.5f), new Vector3(x0 + 0.2f, 3.85f, -0.5f), "Yellow", false);
-            foreach (float z in new[] { -9.35f, -0.65f }) Box("ShopFrame", new Vector3(x0 - 0.32f, 0, z - 0.15f), new Vector3(x0 + 0.2f, 3.6f, z + 0.15f), "Yellow", false);
-            Deco("ShopSign", new Vector3(x0 - 0.24f, 5.1f, -5f), new Vector3(0.12f, 1.9f, 6.4f), "Black");
-            foreach (float y in new[] { 4.2f, 6f }) Deco("ShopSignEdge", new Vector3(x0 - 0.3f, y, -5f), new Vector3(0.1f, 0.07f, 6.4f), "NeonPink");
-            Sign("SHOP", new Vector3(x0 - 0.34f, 5.2f, -5f), -90f, 1.5f, new Color(1f, 0.85f, 0.3f));
-            for (int i = 0; i < 2; i++) LightPanel(new Vector3(20.5f + i * 7.4f, h - 0.04f, -5f), new Vector3(0.5f, 0.07f, 9f), new Color(1f, 0.95f, 0.85f), i == 0, 13f, 1.1f);
-            Deco("ShopStripe", new Vector3(x1 - 0.18f, 3.4f, -5.7f), new Vector3(0.05f, 0.12f, 15f), "NeonPink");
-
-            var west = Quaternion.Euler(0, -90f, 0);
-            // East wall, as you walk in: hats, then masks.
-            BoardSpots["hats"] = new Pose(new Vector3(32.35f, 1.75f, -2.64f), west);
-            BoardSpots["masks"] = new Pose(new Vector3(32.35f, 1.75f, -10.19f), west);
-            // South wall: monsters and abilities. North wall: pickaxes, bags, and a mirror to see how it looks on you.
-            BoardSpots["monstershop"] = new Pose(new Vector3(28.05f, 1.75f, -13.15f), Quaternion.identity);
-            BoardSpots["abilityshop"] = new Pose(new Vector3(19.9f, 1.75f, -13.15f), Quaternion.identity);
-            BoardSpots["pickaxes"] = new Pose(new Vector3(29.9f, 1.75f, 1.75f), Quaternion.Euler(0, 180f, 0));
-            BoardSpots["bags"] = new Pose(new Vector3(25.6f, 1.75f, 1.75f), Quaternion.Euler(0, 180f, 0));
-            Mirror.Create(Dynamic, new Vector3(19.2f, 1.55f, 1.8f), new Vector2(3.4f, 2.6f), 180f);
-            // The desk with your coins and levels, right in front of the door.
-            Box("Desk", new Vector3(21.3f, 0, -7.4f), new Vector3(22.3f, 0.75f, -2.6f), "HullDark");
-            Deco("DeskTop", new Vector3(21.8f, 0.77f, -5f), new Vector3(1.15f, 0.06f, 5f), "Yellow");
-            BoardSpots["desk"] = new Pose(new Vector3(21.75f, 1.68f, -5f), west);
         }
 
         // ---------------------------------------------------------------- the secret admin room

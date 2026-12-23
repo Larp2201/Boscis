@@ -599,6 +599,8 @@ namespace Boscis
     public static class BotNames
     {
         static readonly string[] Names = { "BONGO", "SNOOT", "KEVIN", "MANGO", "HONK", "PICKLES", "BANANA JOE", "SIR NOSE", "BISCUIT", "TANGO", "NUGGET", "BEANS", "GERALD", "WAFFLES", "DOUG" };
+        static readonly string[] Roads = { "BIG NOSE", "TINY", "SKENG", "YUTE", "FAZE", "LIL HONK", "DARGO", "SMUDGE", "RICO", "TWITCH" };
+        public static string Road(int i) => Roads[Mathf.Abs(i) % Roads.Length];
         public static string Pick(int i) => Names[Mathf.Abs(i) % Names.Length];
     }
 }

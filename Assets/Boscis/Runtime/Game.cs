@@ -175,6 +175,7 @@ namespace Boscis
             // In the hub the pickaxe is on the rack at the mine; other maps with ore hand you yours.
             Player.Tools.NewWorld(Inventory.SlotsFor(Playing), Playing == GameMode.Sandbox, Map.AllowPickaxe && info.Map != "hub" && (!playing || Playing == GameMode.Sandbox));
             if (Player.Tools.HasPickaxe) OreSack.Wear();
+            Player.Tools.LabGuns();
             Player.Teleport(Map.Spawn.position, Map.Spawn.rotation.eulerAngles.y);
             Net.WorldChanged();
             View = ModeView.Create(info);
@@ -189,6 +190,7 @@ namespace Boscis
         public void HearRound(RoundInfo r)
         {
             Round = r;
+            if (Map != null && Map.Lights.Cycle && !IsHost) Map.Lights.SetClock(r.Clock);
             if (View != null) View.Hear(r);
         }
 
@@ -353,6 +355,7 @@ namespace Boscis
                 case ActKind.Explode: if (who.Alive) Mode.Explode(who, Num.U(a.P), Weapons.Get((WeaponId)a.A), Mathf.Clamp(a.F, 0f, 3f)); return;
                 case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && (m.Kind == MonsterKind.OreGolem || m.Kind == MonsterKind.Gnash)) m.Wake(Num.U(a.P)); return;
                 case ActKind.Laser: Mode.Laser(who, a.A, Num.U(a.P)); return;
+                case ActKind.Getaway: Mode.Wheels(who, a.A == 1); return;
                 case ActKind.Slam: Mode.Slam(who, Num.U(a.P), a.A == 1); return;
                 default: Mode.Ask(who, a); return;
             }
@@ -563,6 +566,8 @@ namespace Boscis
             car.Ask(Player.HeadPosition);
         }
         /// <summary>'Ebike,x,y,z,yaw': one of those appears there and you're on it.</summary>
+        public void DevClock(string seconds) { if (Map != null) Map.Lights.SetClock(Floats(seconds)[0]); }
+
         public void DevRide(string what)
         {
             int cut = what.IndexOf(',');

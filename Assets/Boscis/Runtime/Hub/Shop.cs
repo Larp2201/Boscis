@@ -6,8 +6,8 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>
-    /// The walk-in shop: every hat, mask, pickaxe, bag, ability and monster stands on its shelf with the price under it.
-    /// Press the button to buy it, again to wear or use it. In the middle: your coins, your level, and the next level for sale.
+    /// What's in the shops of the shopping centre: every hat, mask, jacket, gun, pickaxe, bag, ability and monster stands on its shelf with
+    /// the price under it. Press the button to buy it, again to wear or use it. On the desk by the lift: your coins, your level, and the next level for sale.
     /// </summary>
     public class Shop : MonoBehaviour
     {
@@ -26,20 +26,32 @@ namespace Boscis
             var go = new GameObject("Shop");
             go.transform.SetParent(parent, false);
             var s = go.AddComponent<Shop>();
-            s.Add(map, "hats", "HATS", Slot.Hat, 24f);
-            s.Add(map, "masks", "MASKS + GLASSES", Slot.Face, 24f);
-            s.Add(map, "pickaxes", "PICKAXES", Slot.Pickaxe, 20f);
-            s.Add(map, "bags", "ORE BAGS", Slot.Bag, 20f);
-            s.Add(map, "abilityshop", "ABILITIES", Slot.Ability, 20f, 0.97f);
-            s.Add(map, "monstershop", "MONSTERS", Slot.Monster, 14f, 0.97f);
+            s.Add(map, "hats", "HATS", ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle == null).Take(8));
+            s.Add(map, "hats2", "THE GOOD ONES", ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle == null).Skip(8).Concat(ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle != null)));
+            s.Add(map, "masks", "MASKS + GLASSES", ShopCatalog.Of(Slot.Face));
+            s.Add(map, "jackets", "JACKETS + SHIRTS", ShopCatalog.Of(Slot.Jacket));
+            s.Add(map, "guns", "GUNS: YOURS IN THE LAB", ShopCatalog.Of(Slot.Gun).Skip(4));
+            s.Add(map, "guns2", "SMALL STUFF", ShopCatalog.Of(Slot.Gun).Take(4));
+            s.Add(map, "pickaxes", "PICKAXES", ShopCatalog.Of(Slot.Pickaxe));
+            s.Add(map, "pickaxes2", "ORE BAGS", ShopCatalog.Of(Slot.Bag));
+            s.Add(map, "abilityshop", "ABILITIES", ShopCatalog.Of(Slot.Ability));
+            s.Add(map, "monstershop", "MONSTERS", ShopCatalog.Of(Slot.Monster));
+            int n = 0;
+            var hub = map as HubMap;
+            if (hub != null)
+            {
+                string[] caps = { "HatCowboy", "", "GoggleGrey", "HatBeanie", "HatPropeller", "HatWizard", "HatMiner" }, faces = { "", "MaskTiki", "", "Glasses", "", "", "" };
+                foreach (var k in hub.Keepers) { Keeper.Create(go.transform, k.Value, n + 3, caps[n % 7], faces[n % 7], n == 2 ? "PufferBlack" : ""); n++; }
+                Bundle.Build(hub, go.transform);
+            }
             s._desk = WorldBoard.Create(map.BoardSpots["desk"], new Vector2(3f, 1.7f), "YOUR COINS", true, go.transform);
             s.Refresh();
             return s;
         }
 
-        void Add(GameMap map, string spot, string title, Slot slot, float see, float scale = 1f)
+        void Add(GameMap map, string spot, string title, IEnumerable<ShopItem> what, float see = 13f)
         {
-            var items = ShopCatalog.Of(slot).Where(i => !i.Secret).ToList();
+            var items = what.Where(i => !i.Secret).ToList();
             var shelf = new Shelf { Items = items, See = see };
             shelf.Board = WorldBoard.Create(map.BoardSpots[spot], new Vector2(items.Count * Cell + 0.1f, 2.5f), title, true, transform);
             var at = shelf.Board.transform;
@@ -53,9 +65,8 @@ namespace Boscis
                 if (m == null) continue;
                 m.transform.SetParent(shelf.Models, false);
                 m.transform.localPosition = new Vector3(-X(i, items.Count), 0.24f, 0.27f);
-                m.transform.localRotation = Quaternion.Euler(0, slot == Slot.Hat || slot == Slot.Face || slot == Slot.Monster ? -14f : 60f, 0);
+                m.transform.localRotation = Quaternion.Euler(0, items[i].Slot == Slot.Hat || items[i].Slot == Slot.Face || items[i].Slot == Slot.Monster || items[i].Slot == Slot.Jacket ? -14f : items[i].Slot == Slot.Gun ? 82f : 60f, 0);
             }
-            at.localScale = Vector3.one * scale; // the long shelves have to share a wall
             _shelves.Add(shelf);
         }
 
@@ -72,12 +83,12 @@ namespace Boscis
                 {
                     var item = s.Items[i];
                     float x = X(i, s.Items.Count);
-                    bool owned = p.Owns(item.Id), used = p.Using(item), wear = item.Slot == Slot.Hat || item.Slot == Slot.Face;
+                    bool owned = p.Owns(item.Id), used = p.Using(item), wear = item.Slot == Slot.Hat || item.Slot == Slot.Face || item.Slot == Slot.Jacket, gun = item.Slot == Slot.Gun, bundle = item.Bundle != null && !owned;
                     bool level = p.Level >= item.Level, vip = !item.VipOnly || p.Data.Vip;
                     s.Board.ContentLabel(item.Name, new Vector2(x, -0.34f), 0.06f, Color.white);
-                    string label = owned ? used ? wear ? "TAKE OFF" : "USING" : wear ? "WEAR" : "USE" : !vip ? "VIP ONLY" : !level ? "LEVEL " + item.Level : item.Price + " COINS";
+                    string label = bundle ? "IN THE BUNDLE" : owned ? used ? wear ? "TAKE OFF" : gun ? "PUT AWAY" : "USING" : wear ? "WEAR" : gun ? "TAKE IT" : "USE" : !vip ? "VIP ONLY" : !level ? "LEVEL " + item.Level : item.Price + " COINS";
                     s.Board.AddButton(label, new Vector2(x, -0.6f), new Vector2(Cell - 0.12f, 0.27f), () => Press(item))
-                        .SetStyle(owned ? used ? "ButtonOn" : "Button" : vip && level && p.Data.Bananas >= item.Price ? "Yellow" : "ButtonOff");
+                        .SetStyle(bundle ? "ButtonOff" : owned ? used ? "ButtonOn" : "Button" : vip && level && p.Data.Bananas >= item.Price ? "Yellow" : "ButtonOff");
                     if (!string.IsNullOrEmpty(item.Tip)) s.Board.ContentLabel(SidePanel.Wrap(item.Tip, 17), new Vector2(x, -0.97f), 0.05f, Soft);
                 }
             }
@@ -98,11 +109,13 @@ namespace Boscis
         void Press(ShopItem item)
         {
             var p = Save.Profile;
+            if (item.Bundle != null && !p.Owns(item.Id)) { G.ShowHud("That comes with the bundle on the stage.\nIt's free!", 2.5f); return; }
             if (p.Owns(item.Id))
             {
                 p.ToggleEquip(item.Id);
                 if (item.Slot == Slot.Ability || item.Slot == Slot.Monster) G.SendPicks();
                 if (item.Slot == Slot.Pickaxe) G.Player.Tools.Repaint();
+                if (item.Slot == Slot.Gun) { G.Player.Tools.LabGuns(); if (p.Using(item)) G.ShowHud(item.Name + " is on you now, as long as you're in the lab", 2.5f); }
                 return;
             }
             switch (p.Buy(item.Id))
@@ -112,6 +125,7 @@ namespace Boscis
                     p.ToggleEquip(item.Id);
                     if (item.Slot == Slot.Ability || item.Slot == Slot.Monster) G.SendPicks();
                     if (item.Slot == Slot.Pickaxe) G.Player.Tools.Repaint();
+                    if (item.Slot == Slot.Gun) G.Player.Tools.LabGuns();
                     G.ShowHud("Bought: " + item.Name + "!", 2f);
                     break;
                 case BuyResult.NotEnoughBananas: G.ShowHud($"You need {item.Price - p.Data.Bananas} more coins.\nDig some up in the mine!", 2f); break;
@@ -126,7 +140,7 @@ namespace Boscis
             if (_wait > 0f || G == null || G.Player == null) return;
             _wait = 0.2f;
             var d = Save.Data;
-            string now = d.Bananas + "|" + d.Xp + "|" + d.Owned.Count + d.Hat + d.Face + d.Pickaxe + d.Bag + d.Ability + "," + d.Monster + d.Vip;
+            string now = d.Bananas + "|" + d.Xp + "|" + d.Owned.Count + d.Hat + d.Face + d.Jacket + string.Join(",", d.Guns.Select(g => g.ToString()).ToArray()) + d.Pickaxe + d.Bag + d.Ability + "," + d.Monster + d.Vip;
             if (now != _shown) { _shown = now; Refresh(); }
             // Only draw what's close enough to look at.
             foreach (var s in _shelves)

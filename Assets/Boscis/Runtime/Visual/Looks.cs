@@ -18,7 +18,9 @@ namespace Boscis
             switch (i.Slot)
             {
                 case Slot.Hat:
-                case Slot.Face: go = Make.Model(i.Id, null); s = 0.42f; break;
+                case Slot.Face: go = MonkeyAvatar.Clothing(i, null); s = 0.42f; break;
+                case Slot.Jacket: go = MonkeyAvatar.Clothing(i, null); s = 0.6f; break;
+                case Slot.Gun: go = ToolBelt.BuildTool(ToolKind.Weapon, (WeaponId)i.Index, null); s = 0.74f; break;
                 case Slot.Pickaxe: go = ToolBelt.BuildTool(ToolKind.Pickaxe, WeaponId.None, i); s = 0.62f; break;
                 case Slot.Bag: go = Make.Model("OreBag", null); s = i.Index > 10 ? 0.5f : 0.36f; break;
                 case Slot.Monster: go = MonsterVisual.Create(null, (MonsterKind)i.Index, i.Index).gameObject; break;
@@ -42,10 +44,10 @@ namespace Boscis
         public static GameObject Gun(WeaponId w, float size) => Fit(ToolBelt.BuildTool(ToolKind.Weapon, w, null), size);
 
         /// <summary>A whole monkey, arms and all.</summary>
-        public static GameObject Monkey(Color fur, float size, string hat = "", string face = "")
+        public static GameObject Monkey(Color fur, float size, string hat = "", string face = "", string jacket = "")
         {
             var m = MonkeyAvatar.Create(null, false, Layers.Actor);
-            m.SetLook(fur, hat, face, false);
+            m.SetLook(fur, hat, face, false, jacket);
             Stand(m, Vector3.zero, Quaternion.identity);
             m.enabled = false;
             return Fit(m.gameObject, size);
@@ -141,6 +143,7 @@ namespace Boscis
                     for (int i = 0; i < 5; i++) Ball(t, Quaternion.Euler(0, i * 72f, 0) * new Vector3(0, -0.24f, 0.14f), Vector3.one * 0.14f, "Ghost");
                     foreach (int s in new[] { -1, 1 }) Ball(t, new Vector3(s * 0.08f, 0.13f, 0.18f), new Vector3(0.07f, 0.11f, 0.05f), "Black");
                     break;
+                case Core.Ability.Getaway: Make.Model(Save.Data.RideScooter ? "Escooter" : "Ebike", t); break;
                 case Core.Ability.Shockwave:
                     for (int i = 0; i < 3; i++) Rod(t, new Vector3(0, -0.2f + i * 0.012f, 0), new Vector3(0.7f - i * 0.2f, 0.008f, 0.7f - i * 0.2f), i == 1 ? "Orange" : "Yellow", Quaternion.identity);
                     var fist = Make.Model("Hand", t);

@@ -30,6 +30,8 @@ namespace Boscis
         public struct Parked { public SpawnItem Item; public Pose At; }
         /// <summary>Other things to ride that stand here in the Sandbox.</summary>
         public readonly List<Parked> Garage = new List<Parked>();
+        /// <summary>Does it get dark here?</summary>
+        public virtual bool Nights => false;
         /// <summary>Can you fly here? (Not over New York.)</summary>
         public virtual bool Planes => true;
         protected void Leave(SpawnItem item, Vector3 pos, float yaw) => Garage.Add(new Parked { Item = item, At = new Pose(pos, Quaternion.Euler(0, yaw, 0)) });
@@ -150,6 +152,14 @@ namespace Boscis
             bool black = Lights != null && Lights.Black;
             System.Func<Color, float, Color> dark = (c, k) => new Color(c.r * k * Mathf.Lerp(0.8f, 1f, k), c.g * k * Mathf.Lerp(0.88f, 1f, k), c.b * k, c.a);
             Color sky = dark(Sky, day), fog = dark(FogColor, day), amb0 = dark(Ambient, day);
+            float dusk = Lights != null && Lights.Cycle ? Lights.Dusk : 0f;
+            Color glow = new Color(1f, 0.46f, 0.2f) * Mathf.Lerp(0.45f, 1f, day);
+            sky = Color.Lerp(sky, new Color(0.36f, 0.3f, 0.5f), dusk * 0.5f);
+            fog = Color.Lerp(fog, glow, dusk * 0.6f);
+            amb0 = Color.Lerp(amb0, amb0 * new Color(1.12f, 0.92f, 0.86f), dusk);
+            // The sun sinks (or comes up) and the shadows get long.
+            Vector3 angles = SunAngles;
+            if (dusk > 0f) angles.x = Mathf.Lerp(SunAngles.x, 7f, dusk);
             if (cam != null) { cam.backgroundColor = sky; if (cam.GetComponentInParent<PlayerRig>() != null) cam.farClipPlane = Far; }
             if (_sky == null)
             {
@@ -159,11 +169,12 @@ namespace Boscis
             if (_sky != null)
             {
                 Color horizon = dark(Horizon ?? (Fog ? FogColor : Color.Lerp(Sky, Color.white, 0.55f)), day);
+                horizon = Color.Lerp(horizon, glow, dusk * 0.85f);
                 _sky.SetColor("_Top", sky);
                 _sky.SetColor("_Horizon", horizon);
                 _sky.SetColor("_Bottom", Below.HasValue ? dark(Below.Value, day) : Color.Lerp(horizon, Color.black, 0.25f));
                 _sky.SetColor("_SunColor", Color.Lerp(new Color(0.75f, 0.8f, 0.95f) * Mathf.Clamp01(day * 2f), SunColor, day));
-                _sky.SetVector("_SunDir", Quaternion.Euler(SunAngles) * Vector3.back);
+                _sky.SetVector("_SunDir", Quaternion.Euler(angles) * Vector3.back);
                 _sky.SetFloat("_SunSize", SunSize);
                 _sky.SetFloat("_Clouds", Clouds * Mathf.Clamp01(day * 1.2f));
                 _sky.SetFloat("_Stars", black ? 0f : Mathf.Max(Stars, Mathf.Clamp01(1f - day * 2.2f)));
@@ -190,8 +201,8 @@ namespace Boscis
             if (sun != null)
             {
                 sun.intensity = SunIntensity * day;
-                sun.color = Color.Lerp(new Color(0.62f, 0.72f, 1f), SunColor, day);
-                sun.transform.rotation = Quaternion.Euler(SunAngles);
+                sun.color = Color.Lerp(Color.Lerp(new Color(0.62f, 0.72f, 1f), SunColor, day), new Color(1f, 0.6f, 0.35f), dusk * 0.8f);
+                sun.transform.rotation = Quaternion.Euler(angles);
                 sun.shadows = Save.Data.Shadows && !Indoors && Pace.Level == 0 ? LightShadows.Hard : LightShadows.None;
                 sun.shadowStrength = 0.75f;
                 sun.shadowBias = 0.05f;

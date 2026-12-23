@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Boscis.Core;
 
 namespace Boscis
 {
@@ -12,7 +13,8 @@ namespace Boscis
         public Footwear Shoes { get; private set; }
         readonly GameObject[] _shoes = new GameObject[2];
         GameObject _jacket;
-        string _jacketId = "";
+        string _jacketId = "", _kit = "", _coatId = "";
+        Color _kitColour;
         static readonly Dictionary<Color32, Material> Dyes = new Dictionary<Color32, Material>();
 
         /// <summary>Plain cloth in this colour.</summary>
@@ -44,8 +46,46 @@ namespace Boscis
             Refresh();
         }
 
-        /// <summary>A shirt or a jacket: "" takes it off. The sleeves go over the arms.</summary>
-        public void Jacket(string model, Color colour, bool sleeves = true)
+        /// <summary>Something from the shop, in its own colour.</summary>
+        public static GameObject Clothing(ShopItem item, Transform slot)
+        {
+            if (item == null) return null;
+            Color c;
+            Dictionary<string, Material> paint = null;
+            if (Colour(item, out c)) paint = item.Model == "Puffer" ? new Dictionary<string, Material> { { "Rubber", Quilt(c) } } : new Dictionary<string, Material> { { "Paint", Dye(c) } };
+            return Make.Model(item.Model ?? item.Id, slot, paint);
+        }
+
+        public static bool Colour(ShopItem item, out Color c) { c = Color.white; return !string.IsNullOrEmpty(item.Paint) && ColorUtility.TryParseHtmlString("#" + item.Paint, out c); }
+
+        static readonly Dictionary<Color32, Material> Quilts = new Dictionary<Color32, Material>();
+        static Material Quilt(Color c)
+        {
+            Material m;
+            Color32 k = c;
+            if (!Quilts.TryGetValue(k, out m) || m == null) Quilts[k] = m = Palette.Tinted("Rubber", c);
+            return m;
+        }
+
+        /// <summary>A team shirt over whatever it's wearing; "" = its own clothes again.</summary>
+        public void Jacket(string model, Color colour)
+        {
+            _kit = model ?? "";
+            _kitColour = colour;
+            Coat();
+        }
+
+        /// <summary>The kit if there is one, or else its own jacket.</summary>
+        void Coat()
+        {
+            var own = _kit == "" ? ShopCatalog.Get(_coatId) : null;
+            Color c = _kitColour;
+            bool dyed = own == null || Colour(own, out c);
+            Sleeved(own != null ? own.Model : _kit, dyed ? c : Color.clear);
+        }
+
+        /// <summary>The sleeves go over the arms. No colour (clear): as it was made.</summary>
+        void Sleeved(string model, Color colour)
         {
             string id = string.IsNullOrEmpty(model) ? "" : model + (Color32)colour;
             if (id == _jacketId) return;
@@ -55,9 +95,10 @@ namespace Boscis
             Material sleeve = Fur;
             if (id != "")
             {
-                _jacket = Make.Model(model, Body, new Dictionary<string, Material> { { "Paint", Dye(colour) } });
+                bool puffer = model == "Puffer";
+                sleeve = puffer ? colour.a < 0.5f ? Palette.ModelMat("Rubber") : Quilt(colour) : Dye(colour);
+                _jacket = Make.Model(model, Body, new Dictionary<string, Material> { { puffer ? "Rubber" : "Paint", sleeve } });
                 Relayer(_jacket);
-                if (sleeves) sleeve = model == "Puffer" ? Palette.ModelMat("Rubber") : Dye(colour);
             }
             foreach (var a in new[] { _left, _right })
                 foreach (var seg in new[] { a.Upper, a.Lower })

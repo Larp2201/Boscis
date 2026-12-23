@@ -243,5 +243,42 @@ namespace Boscis.Tests
             Assert.IsTrue(ModeCatalog.Get(GameMode.Sandbox).Playable);
             Assert.IsTrue(ModeCatalog.Get(GameMode.Story).Playable);
         }
+
+        [Test]
+        public void TheRoadmanBundleComesAllAtOnce()
+        {
+            var p = new Profile(new SaveData());
+            Assert.IsFalse(p.Owns("Balaclava"));
+            Assert.AreEqual(BuyResult.Unknown, p.Buy("Balaclava"));
+            Assert.IsFalse(p.Has(Ability.Getaway));
+            Assert.IsTrue(p.Claim(ShopCatalog.Roadman));
+            Assert.IsFalse(p.Claim(ShopCatalog.Roadman));
+            foreach (var i in ShopCatalog.InBundle(ShopCatalog.Roadman)) Assert.IsTrue(p.Owns(i.Id), i.Id);
+            Assert.AreEqual(50, p.Data.Bananas);
+            Assert.IsTrue(p.ToggleEquip("PufferBlack"));
+            Assert.AreEqual("PufferBlack", p.Data.Jacket);
+            p.ToggleEquip("PufferBlack");
+            Assert.AreEqual("", p.Data.Jacket);
+        }
+
+        [Test]
+        public void YouCarryThreeGunsAndTheOldestMakesRoom()
+        {
+            var d = new SaveData { Bananas = 99999, Xp = Levels.XpFor(20) };
+            var p = new Profile(d);
+            foreach (var g in new[] { "GunBat", "GunPistol", "GunRevolver", "GunSmg" }) { Assert.AreEqual(BuyResult.Bought, p.Buy(g)); p.ToggleEquip(g); }
+            Assert.AreEqual(new[] { (int)WeaponId.Pistol, (int)WeaponId.Revolver, (int)WeaponId.Smg }, d.Guns.ToArray());
+            p.ToggleEquip("GunPistol");
+            Assert.AreEqual(2, d.Guns.Count);
+            // Something that isn't yours never stays in your pocket.
+            d.Guns.Add((int)WeaponId.Minigun);
+            Assert.AreEqual(2, new Profile(d).Data.Guns.Count);
+        }
+
+        [Test]
+        public void EveryClothingIdFitsInTheMessage()
+        {
+            foreach (var i in ShopCatalog.All) Assert.LessOrEqual(i.Id.Length, 16, i.Id);
+        }
     }
 }

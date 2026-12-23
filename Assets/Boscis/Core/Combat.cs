@@ -54,11 +54,11 @@ namespace Boscis.Core
         }
     }
 
-    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength, Jet, Ghost, Shockwave, IronBoscis }
+    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength, Jet, Ghost, Shockwave, IronBoscis, Getaway }
 
     public static class Abilities
     {
-        public static readonly Ability[] All = { Ability.BananaGun, Ability.Parry, Ability.SuperSpeed, Ability.SuperStrength, Ability.Jet, Ability.Ghost, Ability.Shockwave, Ability.IronBoscis };
+        public static readonly Ability[] All = { Ability.BananaGun, Ability.Parry, Ability.SuperSpeed, Ability.SuperStrength, Ability.Jet, Ability.Ghost, Ability.Shockwave, Ability.IronBoscis, Ability.Getaway };
         public static Ability Clamp(int a) => a >= 0 && a < All.Length ? (Ability)a : Ability.BananaGun;
         /// <summary>How long a monster stands there twitching after a laser hit.</summary>
         public const float LaserStun = 5f;
@@ -72,10 +72,11 @@ namespace Boscis.Core
                 case Ability.Ghost: return 5f;
                 case Ability.Shockwave: return 0.3f;
                 case Ability.IronBoscis: return 30f;
+                case Ability.Getaway: return 20f;
                 default: return 4f;
             }
         }
-        public static float Cooldown(Ability a) => a == Ability.Parry ? 4f : a == Ability.Shockwave ? 9f : a == Ability.IronBoscis ? 40f : 14f;
+        public static float Cooldown(Ability a) => a == Ability.Parry ? 4f : a == Ability.Shockwave ? 9f : a == Ability.IronBoscis ? 40f : a == Ability.Getaway ? 25f : 14f;
         public static string Name(Ability a)
         {
             switch (a)
@@ -87,6 +88,7 @@ namespace Boscis.Core
                 case Ability.Ghost: return "Ghost";
                 case Ability.Shockwave: return "Shockwave";
                 case Ability.IronBoscis: return "Iron Boscis";
+                case Ability.Getaway: return "Getaway";
                 default: return "Parry";
             }
         }

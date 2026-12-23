@@ -103,7 +103,7 @@ namespace Boscis
             if (_doll.childCount > 0 && col == _dollColor) return;
             _dollColor = col;
             foreach (Transform old in _doll) Destroy(old.gameObject);
-            var m = Looks.Monkey(col, 0.36f, Save.Data.Hat, Save.Data.Face);
+            var m = Looks.Monkey(col, 0.36f, Save.Data.Hat, Save.Data.Face, Save.Data.Jacket);
             if (m != null) { m.transform.SetParent(_doll, false); Layers.SetRecursive(m, Layers.Actor); }
         }
 

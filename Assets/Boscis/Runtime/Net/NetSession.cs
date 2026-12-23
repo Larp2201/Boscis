@@ -394,7 +394,7 @@ namespace Boscis
                 Fingers = (byte)(Curl.Bits(p.LeftCurl, p.RightCurl) | (p.Tools.Left && p.Tools.Current != ToolKind.Hands ? (byte)Fingers.ToolInLeft : (byte)0)),
                 Weapon = p.Tools.Current == ToolKind.Weapon ? (byte)p.Tools.Shooting : p.Tools.Current == ToolKind.Hands ? (byte)0 : (byte)(100 + (int)p.Tools.Current),
                 R = (byte)d.R, G = (byte)d.G, B = (byte)d.B,
-                Vip = d.Vip, Name = d.Name, Hat = d.Hat, Face = d.Face,
+                Vip = d.Vip, Name = d.Name, Hat = d.Hat, Face = d.Face, Jacket = d.Jacket,
             };
         }
     }
@@ -455,7 +455,7 @@ namespace Boscis
             PlayerName = Names.Clean(s.Name, "MONKEY");
             float r, g, b;
             Profile.ColorFromCode(s.R, s.G, s.B, out r, out g, out b);
-            Avatar.SetLook(new Color(Mathf.Lerp(0.08f, 1f, r), Mathf.Lerp(0.08f, 1f, g), Mathf.Lerp(0.08f, 1f, b)), s.Hat, s.Face, s.Vip);
+            Avatar.SetLook(new Color(Mathf.Lerp(0.08f, 1f, r), Mathf.Lerp(0.08f, 1f, g), Mathf.Lerp(0.08f, 1f, b)), s.Hat, s.Face, s.Vip, s.Jacket);
             Avatar.SetName(PlayerName, s.Vip ? new Color(1f, 0.85f, 0.3f) : Color.white);
             ShowTool(s.Weapon, (s.Fingers & (byte)Fingers.ToolInLeft) != 0);
         }
