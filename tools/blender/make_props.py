@@ -419,34 +419,74 @@ def Car():
     done("Car", [body, join(g, "Glass_Windows"), join(wh, "Rubber_Wheels"), join(hub, "Metal_Hubs"), join(trim, "Black_Trim"), join(both(ball((.66, -2.06, .64), (.17, .05, .085), sub=2)), "Light_Head"), join(both(box((.68, 2.055, .68), (.3, .04, .1), bevel=.015)), "Red_Tail")], ao=.6, dist=.5)
 
 def Buggy():
-    """The car you can drive: open on top, four seats, a steering wheel, wheels that turn. Driver sits on the left."""
+    """The car you can drive: an open off-roader with a cage, four seats, a spare wheel on the back. The driver sits on the left."""
     reset()
-    def slab(p, w):
-        bm = bmesh.new(); L = [bm.verts.new((w, y, z)) for y, z in p]; R = [bm.verts.new((-w, y, z)) for y, z in p]; n = len(p)
+    def slab(p, w, x=0):
+        bm = bmesh.new(); L = [bm.verts.new((x + w, y, z)) for y, z in p]; R = [bm.verts.new((x - w, y, z)) for y, z in p]; n = len(p)
         for k in range(n): j = (k + 1) % n; bm.faces.new((L[k], L[j], R[j], R[k]))
         bm.faces.new(L); bm.faces.new(R); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new("s"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("s", me); bpy.context.collection.objects.link(o); return o
-    def bev(o, w):
-        m = o.modifiers.new("b", "BEVEL"); m.width = w; m.segments = 3; m.limit_method = "ANGLE"; m.angle_limit = .5; _only(o); bpy.ops.object.modifier_apply(modifier="b"); return o
-    o = slab([(-2.06, .40), (-2.1, .62), (-1.96, .80), (-.95, .92), (1.55, .95), (2.0, .90), (2.08, .6), (2.02, .40)], .9)
-    _cut(o, box((0, .33, .90), (1.52, 2.14, .92), bevel=0))
-    for y in (-1.3, 1.3):
-        for s in (1, -1): _cut(o, cyl((s * .60, y, .36), (s * 1.0, y, .36), .43, seg=28))
-    body = join([bev(o, .035)], "Paint_Body")
-    roll = [tube([(.80, 1.30, .9), (.80, 1.36, 1.42), (.66, 1.38, 1.56), (-.66, 1.38, 1.56), (-.80, 1.36, 1.42), (-.80, 1.30, .9)], [.04] * 6, 8)] + [tube([(s * .80, -.72, .88), (s * .72, -.42, 1.40)], [.032, .028], 8) for s in (1, -1)] + [tube([(-.72, -.42, 1.40), (.72, -.42, 1.40)], [.028] * 2, 8)]
-    trim = [box((0, -2.08, .44), (1.74, .12, .15), bevel=.05), box((0, 2.06, .44), (1.74, .12, .15), bevel=.05), box((0, -2.075, .64), (.9, .05, .13), bevel=.01), box((0, .30, .40), (1.56, 2.2, .09), bevel=.01), box((0, 0, .36), (1.2, 3.7, .10), bevel=.02), box((0, -.66, .84), (1.52, .20, .20), bevel=.05), cyl((.38, -.60, .84), (.38, -.44, .95), .022, seg=8)]
-    seat = [x for sx in (.39, -.39) for y in (.10, 1.0) for x in (box((sx, y, .52), (.52, .50, .16), bevel=.05), box((sx, y + .26, .80), (.50, .13, .50), (-10, 0, 0), .05))]
-    glass = slab([(-.735, .90), (-.715, .90), (-.425, 1.385), (-.445, 1.385)], .73)
+    def bev(o, w, seg=2):
+        m = o.modifiers.new("b", "BEVEL"); m.width = w; m.segments = seg; m.limit_method = "ANGLE"; m.angle_limit = .5; _only(o); bpy.ops.object.modifier_apply(modifier="b"); return o
+    # The tub round the seats, with low doorways, and the narrower nose between the front wheels.
+    tub = slab([(-.86, .42), (-.86, .98), (-.74, 1.00), (-.42, .96), (-.34, .74), (.44, .72), (.56, .94), (1.88, .97), (1.94, .93), (1.96, .46), (1.82, .42)], .80)
+    _cut(tub, box((0, .46, .98), (1.44, 2.34, .98), bevel=0))
+    for sx in (1, -1): _cut(tub, cyl((sx * .62, 1.3, .36), (sx * 1.0, 1.3, .36), .44, seg=24))
+    nose = loft([[(x * w, y, z) for x, z in ((-1, .44), (-1, h - .10), (-.93, h - .03), (-.70, h), (-.36, h + .012), (-.30, h + b), (.30, h + b), (.36, h + .012), (.70, h), (.93, h - .03), (1, h - .10), (1, .44))] for y, w, h, b in
+        ((-1.99, .56, .80, .012), (-1.96, .60, .84, .014), (-1.80, .615, .875, .035), (-1.40, .63, .905, .045), (-1.05, .65, .935, .045), (-.92, .66, .955, .020), (-.84, .70, .975, .012))])
+    cowl = bev(slab([(-.92, .74), (-.90, .93), (-.82, .985), (-.60, .985), (-.60, .80)], .78), .02)
+    def wing(sx, y, x0, x1, r, th, back=0):
+        """Follows the wheel, flat on top."""
+        rows = []
+        for k in range(15):
+            a = math.radians(-8 + 196 * k / 14); c, q = math.cos(a), math.sin(a); f = lambda v, e: math.copysign(abs(v) ** e, v)
+            o = V((0, y + (r + .02) * 1.04 * f(c, .72), .36 + r * f(q, .72) if q > 0 else .36 + r * q)); i = V((0, y + (r - th) * 1.04 * f(c, .72), .36 + (r - th) * f(q, .72) if q > 0 else .36 + (r - th) * q))
+            rows.append([(sx * x0, o.y, o.z), (sx * (x1 - .03), o.y, o.z), (sx * x1, (o.y * .7 + i.y * .3), o.z * .7 + i.z * .3), (sx * x1, i.y, i.z), (sx * x0, i.y, i.z)])
+        return loft(rows)
+    wings = [wing(sx, -1.3, .50, .90, .53, .05) for sx in (1, -1)] + [wing(sx, 1.3, .70, .88, .52, .05) for sx in (1, -1)]
+    flare = [wing(sx, y, .84, .985, .505, .055) for sx in (1, -1) for y in (-1.3, 1.3)]
+    body = join([bev(tub, .022), nose, cowl] + wings, "Paint_Body")
+    # The cage: over the front seats and down to the back, with a cross behind, and lamps on top.
+    W = .70; cage = [tube([(s * .78, -.60, .96), (s * W, -.36, 1.44), (s * (W - .04), -.24, 1.62), (s * (W - .04), .30, 1.68), (s * (W - .04), .62, 1.67), (s * W, 1.10, 1.56), (s * .76, 1.80, .97)], [.030] * 7, 8) for s in (1, -1)]
+    cage += [tube([(s * .77, .60, .94), (s * (W - .03), .60, 1.50), (s * (W - .04), .60, 1.67)], [.030] * 3, 8) for s in (1, -1)]
+    cage += [cyl((-W + .04, y, z), (W - .04, y, z), .026, seg=8) for y, z in ((-.24, 1.62), (.60, 1.67), (1.14, 1.545))] + [cyl((-W + .05, .62, 1.62), (.0, 1.13, 1.55), .018, seg=6), cyl((W - .05, .62, 1.62), (0, 1.13, 1.55), .018, seg=6)]
+    cage += [tube([(s * .80, -.78, .34), (s * .93, -.70, .31), (s * .93, .66, .31), (s * .80, .74, .34)], [.032] * 4, 8) for s in (1, -1)] # steps
+    cage += [tube([(-.46, -2.16, .44), (-.46, -2.22, .74), (-.30, -2.18, .92), (.30, -2.18, .92), (.46, -2.22, .74), (.46, -2.16, .44)], [.026] * 6, 8)] + [cyl((s * .60, 1.92, .60), (s * .16, 2.06, .80), .022, seg=6) for s in (1, -1)]
+    trim = flare + [box((0, -2.10, .47), (1.62, .20, .15), bevel=.035), box((0, 2.04, .46), (1.60, .16, .15), bevel=.035), box((0, .46, .47), (1.46, 2.36, .06), bevel=.01, seg=1), box((0, 0, .38), (1.10, 3.76, .12), bevel=.02, seg=1)]
+    trim += [box((0, -1.990, z), (.60 - .04 * k, .03, .034), bevel=0) for k, z in enumerate((.755, .700, .645, .590))]
+    trim += [box((0, -.655, .86), (1.50, .20, .18), bevel=.04), cyl((.38, -.60, .84), (.38, -.44, .95), .022, seg=8), cyl((0, -.30, .50), (.01, -.36, .70), .012, seg=6), ball((.01, -.36, .715), .026, sub=1)]
+    trim += [box((s * .46, -1.44, .925 + .022), (.10, .16, .012), bevel=.003, seg=1) for s in (1, -1)] + [box((s * .33, -1.02, .965), (.02, .10, .02), bevel=.003, seg=1) for s in (1, -1)]
+    trim += [cyl((s * .68, -.62, 1.13), (s * .94, -.66, 1.13), .010, seg=6) for s in (1, -1)] + [box((s * .98, -.655, 1.14), (.13, .035, .10), bevel=.012, seg=1) for s in (1, -1)] + [box((0, -.265, 1.685), (1.12, .07, .085), bevel=.012, seg=1)]
+    seat = [x for sx in (.39, -.39) for y in (.10, 1.0) for x in (box((sx, y, .55), (.50, .48, .12), bevel=.04), box((sx + .20, y, .60), (.08, .44, .08), bevel=.03), box((sx - .20, y, .60), (.08, .44, .08), bevel=.03), box((sx, y + .25, .82), (.48, .11, .46), (-10, 0, 0), .045), box((sx, y + .305, 1.12), (.26, .09, .14), (-10, 0, 0), .035))]
+    glass = slab([(-.735, .97), (-.725, .97), (-.405, 1.46), (-.415, 1.46)], .67)
+    fr = [cyl((s * .69, -.735, .96), (s * .69, -.405, 1.47), .022, seg=8) for s in (1, -1)] + [cyl((-.69, -.405, 1.47), (.69, -.405, 1.47), .022, seg=8), cyl((-.69, -.735, .965), (.69, -.735, .965), .022, seg=8)]
     st = join([ring((0, 0, 0), .155, .017, a=28, b=8), cyl((0, 0, -.012), (0, 0, .02), .045, seg=16, bevel=.004), box((0, 0, 0), (.29, .03, .012), bevel=.003), box((0, -.07, 0), (.03, .14, .012), bevel=.003)], "Black_Steer")
     # Leans away from the driver at the top. Car.cs spins it around WheelAxis: it has to be exactly this lean, or it wobbles.
     st.data.transform(Matrix.Translation(V((.38, -.42, .965))) @ Matrix.Rotation(math.radians(-62), 4, "X") @ Matrix.Rotation(math.pi, 4, "Z")); pivot(st, (.38, -.42, .965))
-    parts = [body, join(roll, "Gunmetal_Bars"), join(trim, "Black_Trim"), join(seat, "Leather_Seats"), join([glass], "Glass_Screen"), st,
-             join(both(ball((.66, -2.05, .66), (.15, .06, .095), sub=2)), "Light_Head"), join(both(box((.66, 2.035, .70), (.30, .05, .11), bevel=.015)), "Red_Tail")]
+    dials = [cyl((.38 + s * .075, -.552, .885), (.38 + s * .075, -.546, .888), .042, seg=14) for s in (1, -1)]
+    lamps = both(cyl((.435, -1.985, .70), (.435, -2.005, .70), .088, .080, 18, .006)) + [box((x, -.303, 1.685), (.16, .012, .055), bevel=.004, seg=1) for x in (-.45, -.27, -.09, .09, .27, .45)]
+    rings = both(ring((.435, -1.995, .70), .096, .014, (90, 0, 0), 20, 6))
+    def tread(c, r, w):
+        x, y, z = c; o = lathe([(r * .60, -w * .42), (r * .70, -w * .50), (r * .90, -w * .50), (r * .965, -w * .40), (r * .965, w * .40), (r * .90, w * .50), (r * .70, w * .50), (r * .60, w * .42)], 24)
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if len(f.verts) > 4], context="FACES"); bm.to_mesh(o.data); bm.free()
+        o.data.transform(Matrix.Translation(V(c)) @ Matrix.Rotation(math.pi / 2, 4, "Y")); out = [o]; n = 15
+        for k in range(n):
+            t = 2 * math.pi * k / n
+            for s in (1, -1): q = t + s * math.pi / n / 2; out.append(box((x + s * w * .27, y + r * .975 * math.cos(q), z + r * .975 * math.sin(q)), (w * .44, r * .20, r * .07), (math.degrees(q) + 90, 0, 0), 0))
+        return out
+    def rim(c, r, w, sx):
+        x, y, z = c; q = x + sx * w * .30
+        out = [ring((q, y, z), r * .60, r * .045, (0, 90, 0), 24, 6), cyl((x - sx * w * .4, y, z), (x + sx * w * .02, y, z), r * .615, seg=20), cyl((x, y, z), (q + sx * .012, y, z), r * .15, r * .12, 12)]
+        for k in range(5): a = 2 * math.pi * k / 5; out.append(box((q - sx * .012, y + r * .36 * math.cos(a), z + r * .36 * math.sin(a)), (.030, r * .50, r * .17), (math.degrees(a), 0, 0), .006, 1))
+        return out
+    spare = tread((0, 2.06, .86), .34, .20) + rim((0, 2.06, .86), .34, .20, 1)
+    for o in spare: o.data.transform(Matrix.Translation(V((0, 2.10, .92))) @ Matrix.Rotation(math.radians(90), 4, "Z") @ Matrix.Translation(V((0, -2.06, -.86))) @ o.matrix_basis); o.matrix_basis = Matrix()
+    parts = [lite(body, .75), lite(join(cage + fr, "Gunmetal_Bars"), .5), lite(join(trim + rings, "Black_Trim"), .62), lite(join(seat, "Leather_Seats"), .5), join([glass], "Glass_Screen"), st, join(dials, "White_Dials"),
+             join(lamps, "Light_Head"), join(both(box((.70, 1.975, .74), (.12, .03, .20), bevel=.012)), "Red_Tail"), join(both(box((.60, -2.01, .50), (.12, .02, .05), bevel=.005)), "Orange_Blink")]
+    n = len(spare) - 8; parts += [join(spare[:n], "Rubber_Spare"), join(spare[n:], "Metal_Spare")]
     for n, sx, y in (("FL", 1, -1.3), ("FR", -1, -1.3), ("BL", 1, 1.3), ("BR", -1, 1.3)):
-        c = (sx * .78, y, .36); a, b = (sx * .64, y, .36), (sx * .92, y, .36)
-        w = join([cyl(a, b, .36, seg=26, bevel=.045)] + [box((sx * .78, y + .352 * math.cos(t), .36 + .352 * math.sin(t)), (.24, .05, .03), (math.degrees(t) + 90, 0, 0), 0) for t in [k * math.pi / 8 for k in range(16)]], "Rubber_" + n)
-        h = join([cyl((sx * .90, y, .36), (sx * .935, y, .36), .21, .17, 12)] + [box((sx * .937, y, .36), (.012, .30, .035), (k * 60, 0, 0), .003) for k in range(3)], "Metal_" + n)
-        pivot(w, c); pivot(h, c); parts += [w, h]
-    done("Buggy", parts, ao=.55, dist=.4)
+        c = (sx * .78, y, .36); w = join(tread(c, .36, .28), "Rubber_" + n); h = join(rim(c, .36, .28, sx), "Metal_" + n); pivot(w, c); pivot(h, c); parts += [w, h]
+
+    done("Buggy", parts, ao=.5, dist=.4)
 
 # ------------------------------------------------------------------ things to ride (Vehicles.cs knows where their wheels, seats and handles are)
 def _wheel(name, c, r, w, rim=.55, spokes=5, tyre="Rubber", metal="Metal", seg=22):

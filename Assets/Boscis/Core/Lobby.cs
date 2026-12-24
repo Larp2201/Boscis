@@ -13,9 +13,11 @@ namespace Boscis.Core
         FightBack = 4,
         /// <summary>Players can tear each other apart in the lobby.</summary>
         Pvp = 8,
+        /// <summary>Sandbox: buildings break.</summary>
+        Destroy = 16,
         /// <summary>How it is until somebody votes.</summary>
         Usual = Bots | Torches | Pvp,
-        All = Bots | Torches | FightBack | Pvp,
+        All = Bots | Torches | FightBack | Pvp | Destroy,
     }
 
     /// <summary>
@@ -23,7 +25,7 @@ namespace Boscis.Core
     /// </summary>
     public sealed class RuleVote
     {
-        public static readonly LobbyRules[] Rules = { LobbyRules.Bots, LobbyRules.Torches, LobbyRules.FightBack, LobbyRules.Pvp };
+        public static readonly LobbyRules[] Rules = { LobbyRules.Bots, LobbyRules.Torches, LobbyRules.FightBack, LobbyRules.Pvp, LobbyRules.Destroy };
         readonly Dictionary<string, bool>[] _votes = Rules.Select(_ => new Dictionary<string, bool>()).ToArray();
 
         public bool Cast(string voter, int rule, bool yes)

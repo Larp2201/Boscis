@@ -28,6 +28,8 @@ Shader "Boscis/Surface"
         [HideInInspector] _HoleB4 ("", Vector) = (0,0,0,0)
         [HideInInspector] _HoleA5 ("", Vector) = (0,0,0,0)
         [HideInInspector] _HoleB5 ("", Vector) = (0,0,0,0)
+        [HideInInspector] _Fall ("When it broke (Wrecks.cs)", Float) = 0
+        [HideInInspector] _Pull ("", Float) = 9.8
         [HideInInspector] _SrcBlend ("", Float) = 1
         [HideInInspector] _DstBlend ("", Float) = 0
         [HideInInspector] _ZWrite ("", Float) = 1
@@ -57,6 +59,7 @@ Shader "Boscis/Surface"
             float4 _HoleA3, _HoleB3;
             float4 _HoleA4, _HoleB4;
             float4 _HoleA5, _HoleB5;
+            float _Fall, _Pull;
         CBUFFER_END
         // Set for the whole game by Torches.cs: up to four head torches, and one ball of darkness (Umbra).
         float4 _BoscisTorchPos[4];      // where, reach
@@ -108,6 +111,7 @@ Shader "Boscis/Surface"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fog
             #pragma multi_compile_local_fragment _ _HOLES
+            #pragma multi_compile_local_vertex _ _FALL
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -123,6 +127,11 @@ Shader "Boscis/Surface"
                 half4 color : COLOR;
                 float2 uv : TEXCOORD0;
                 half4 lamps : TEXCOORD1;
+                #if defined(_FALL)
+                    float4 centre : TEXCOORD2;  // of its piece, and how long it waits
+                    float4 speed : TEXCOORD3;   // and how long it falls
+                    float4 spin : TEXCOORD4;    // axis times angle, and when it's gone (0 = it stays)
+                #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -140,11 +149,23 @@ Shader "Boscis/Surface"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
+            float3 Spin(float3 p, float3 axis, float s, float c) { return p * c + cross(axis, p) * s + axis * dot(axis, p) * (1.0 - c); }
+
             Varyings vert(Attributes v)
             {
                 Varyings o = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, o);
+                #if defined(_FALL)
+                    // A piece of a broken building: falls and turns by itself. Wrecks.cs does the same sum for where it ends up.
+                    float since = _Time.y - _Fall, t = clamp(since - v.centre.w, 0.0, v.speed.w), turn = length(v.spin.xyz);
+                    float3 axis = turn > 1e-4 ? v.spin.xyz / turn : float3(0, 1, 0);
+                    turn *= t / v.speed.w;
+                    float s = sin(turn), c = cos(turn);
+                    float size = v.spin.w > 0.0 ? saturate((v.spin.w - since) * 2.0) : 1.0;
+                    v.positionOS.xyz = v.centre.xyz + v.speed.xyz * t - float3(0, 0.5 * _Pull * t * t, 0) + Spin(v.positionOS.xyz - v.centre.xyz, axis, s, c) * size;
+                    v.normalOS = Spin(v.normalOS, axis, s, c);
+                #endif
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(o.positionWS);

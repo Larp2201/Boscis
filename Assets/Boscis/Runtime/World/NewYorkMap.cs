@@ -10,6 +10,7 @@ namespace Boscis
     public class NewYorkMap : CityMap
     {
         public override bool Planes => false;
+        public override bool Stands => true;
         const float Road = 17f, Front0 = 23f, End = 65f, Deep = -5f;
 
         protected override void BuildGeometry()

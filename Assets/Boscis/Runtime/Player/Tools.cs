@@ -505,6 +505,9 @@ namespace Boscis
                 if (!Trace(ray.origin, dir, w.Range, out hit)) { if (i == 0) end = ray.origin + dir * w.Range; continue; }
                 if (i == 0) end = hit.point;
                 int id = TargetOf(hit.collider);
+                // Buildings that break: a chunk of the wall comes out.
+                if (i == 0 && id < 0 && w.Splash <= 0f && Wrecks.Now != null && hit.collider.gameObject.layer == Layers.World)
+                    Game.Instance.Do(new NetAct { Kind = ActKind.Smash, A = (int)w.Id, P = Num.N(hit.point), Q = Num.N(dir) });
                 if (id >= 0) { int d; damage.TryGetValue(id, out d); damage[id] = d + w.Damage; where[id] = hit.point; int l = LimbAt(hit.collider); if (l >= 0) limbs[id] = l;
                     // Right through them. (Four holes from one shotgun shell will do, and a minigun doesn't need one for every bullet.)
                     string h;

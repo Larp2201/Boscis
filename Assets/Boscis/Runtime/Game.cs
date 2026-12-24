@@ -156,6 +156,7 @@ namespace Boscis
             World = info;
             _serial = info.Serial;
             Round = new RoundInfo();
+            Stills.Keep = info.Mode == (int)GameMode.Sandbox && (info.Rules & (byte)LobbyRules.Destroy) != 0;
             Map = GameMap.Create(info.Map);
             Pace.NewMap();
             Map.Lights.ForMode(info.Mode < 0 ? (GameMode?)null : (GameMode)info.Mode, info.Map);
@@ -602,6 +603,8 @@ namespace Boscis
         public void DevAbility(string a) { Save.Data.Ability = (int)Floats(a)[0]; SendPicks(); Player.DevUse(); }
         public void DevUnlock(string _) { Save.Profile.UnlockAll(); }
         public void DevMods(string on) { Save.Data.ModMenu = on == "1"; Save.Profile.Touch(); }
+        /// <summary>'x,y,z,how big': breaks something there.</summary>
+        public void DevSmash(string s) { var f = Floats(s); if (Wrecks.Now != null) Wrecks.Now.Hit(new Vector3(f[0], f[1], f[2]), Vector3.zero, f[3]); }
         public void DevRule(string s) { var f = Floats(s); Do(new NetAct { Kind = ActKind.Rule, A = (int)f[0], B = (int)f[1] }); }
         /// <summary>A photo for the lobby screen: hands and texts away.</summary>
         public void DevPhoto(string on) { Player.Photo = on == "1"; }
@@ -631,7 +634,7 @@ namespace Boscis
             Func<Vector3, string> v = x => string.Format(CultureInfo.InvariantCulture, "[{0:0.000},{1:0.000},{2:0.000}]", x.x, x.y, x.z);
             Debug.Log("[Boscis-report] {\"tag\":\"" + tag + "\",\"frame\":" + Time.frameCount + ",\"found\":" + (_found.HasValue ? v(_found.Value) : "null") + ",\"torch\":" + (p.Torch.On ? "true" : "false") + ",\"black\":" + (Map.Lights.Black ? "true" : "false") + ",\"doing\":\"" + p.Doing + "\",\"frights\":" + Dread.Frights + ",\"ski\":" + F(p.SkiSpeed) + ",\"air\":" + F(p.Airborne) + ",\"shoes\":\"" + p.Shoes + "\",\"kick\":" + F(BootWork.LastKick) + ",\"score\":" + (InfoOf(MyId).HasValue ? InfoOf(MyId).Value.Score : 0) + ",\"extra\":" + Round.Extra + ",\"ball\":" + NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Prop && t.Variant == (ushort)SpawnItem.Football).Select(t => v(t.transform.position)).DefaultIfEmpty("null").First() + ",\"wrist\":" + (WristMenu.IsOpen ? "true" : "false")
                 + ",\"rules\":" + Round.Rules + ",\"stage\":" + Round.Stage + ",\"goal\":\"" + (Round.Goal ?? "").Replace("\n", " ").Replace("\"", "'") + "\",\"color\":[" + Save.Profile.ColorLevel(0) + "," + Save.Profile.ColorLevel(1) + "," + Save.Profile.ColorLevel(2) + "],\"name\":\"" + Save.Data.Name + "\",\"monsters\":[" + DevMonsters(v) + "]"
-                + ",\"booms\":" + ModeController.Booms + ",\"roadmen\":" + Nightlife.Out.Count + ",\"roadAt\":" + (Nightlife.Out.Count > 0 ? v(Nightlife.Out[0].transform.position) : "null") + ",\"ride\":" + DevRiding(v) + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
+                + ",\"booms\":" + ModeController.Booms + ",\"bites\":" + Wrecks.Bites + ",\"downs\":" + Wrecks.Downs + ",\"wreckMs\":" + (int)Wrecks.Worst + ",\"roadmen\":" + Nightlife.Out.Count + ",\"roadAt\":" + (Nightlife.Out.Count > 0 ? v(Nightlife.Out[0].transform.position) : "null") + ",\"ride\":" + DevRiding(v) + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
                 + ",\"map\":\"" + World.Map + "\",\"mode\":" + World.Mode + ",\"phase\":\"" + Round.Phase + "\",\"time\":" + Round.Time.ToString("0.0", CultureInfo.InvariantCulture)
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"topSpeed\":" + p.Mover.maxJumpSpeed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)

@@ -173,6 +173,8 @@ namespace Boscis
                 a.Hud("You're watching this round.\nYou'll be in the next one!", 4f);
             }
             else OnJoin(a);
+            // What was broken before they came.
+            if (Wrecks.Now != null && !(a is LocalActor)) foreach (var w in Wrecks.Now.Log) G.Net.SendAct(a.Id, w);
             Dirty();
         }
         protected virtual void OnJoin(Actor a) { }
@@ -453,6 +455,14 @@ namespace Boscis
         /// <summary>A plane that hit something: fire and a bang for whoever stands there. Buildings don't care about planes, ever.</summary>
         public void Fireball(Vector3 at) => Boom(null, at, 70, 4f);
         /// <summary>A big one, out of a bomber.</summary>
+        /// <summary>A building came down (Wrecks): whoever was in it, or right under the wall, is hurt.</summary>
+        public void Buried(Bounds house)
+        {
+            house.Expand(new Vector3(1.6f, 0f, 1.6f));
+            foreach (var a in Actors.ToList())
+                if (a.Alive && Time.time > a.ClearUntil && house.Contains(a.Body) && a.Body.y < house.min.y + 5f) Hit(null, a.Id, 70, a.Body, WeaponId.Launcher);
+        }
+
         public void Bombed(Actor by, Vector3 at) => Boom(by, at, 110, 7f);
         /// <summary>For the automatic playtest: how many explosions there were.</summary>
         public static int Booms;
@@ -470,6 +480,7 @@ namespace Boscis
         {
             G.Emit(new NetAct { Kind = ActKind.Explosion, P = Num.N(at), F = radius });
             Booms++;
+            if (Wrecks.Now != null) Wrecks.Now.Hit(at, Vector3.zero, Mathf.Clamp(radius * 0.62f, 1.2f, 4.5f));
             foreach (var a in Actors.ToList())
             {
                 float d = Vector3.Distance(a.Body, at);
@@ -1000,6 +1011,12 @@ namespace Boscis
         public override void Request(Actor who, NetAct a)
         {
             if (a.Kind == ActKind.Vote && _vote != null && _vote.Cast(who.Id.ToString(), a.S)) Count();
+            if (a.Kind == ActKind.Smash)
+            {
+                var gun = Weapons.Get((WeaponId)a.A);
+                if (gun != null && Wrecks.Now != null) Wrecks.Now.Hit(Num.U(a.P), Num.U(a.Q), Mathf.Clamp(0.24f + gun.Damage * gun.Pellets * 0.006f, 0.3f, 0.85f));
+                return;
+            }
             if (a.Kind == ActKind.Rule)
             {
                 if (G.Net.Public) _rules.Cast(who.Id.ToString(), a.A, a.B == 1);

@@ -681,6 +681,7 @@ namespace Boscis
         Puff[] _puffs;
         Transform _shock;
         float _t, _radius;
+        bool _dust;
 
         public static void Show(Vector3 at, float radius)
         {
@@ -710,6 +711,28 @@ namespace Boscis
             ring.AddComponent<MeshFilter>().sharedMesh = Ring();
             ring.AddComponent<MeshRenderer>().sharedMaterial = Palette.Mat("Shock");
             b._shock = ring.transform;
+            b.Update();
+        }
+
+        /// <summary>Only dust: something big came down.</summary>
+        public static void Cloud(Vector3 at, float size)
+        {
+            var go = new GameObject("Cloud") { layer = Layers.Actor };
+            go.transform.SetParent(GameMap.Loose, false);
+            go.transform.position = at;
+            var b = go.AddComponent<Blast>();
+            b._radius = size;
+            b._dust = true;
+            b._puffs = new Puff[4];
+            for (int i = 0; i < b._puffs.Length; i++)
+            {
+                var s = Make.Shape(PrimitiveType.Sphere, go.transform, "Puff", Vector3.zero, Vector3.zero, "Smoke");
+                s.layer = Layers.Actor;
+                Vector3 way = Random.onUnitSphere;
+                way.y = Mathf.Abs(way.y) * 0.35f;
+                b._puffs[i] = new Puff { T = s.transform, R = s.GetComponent<Renderer>(), Way = way, Size = Random.Range(0.8f, 1.3f), Born = i * 0.08f, Life = Random.Range(1.6f, 2.6f) };
+                b._puffs[i].R.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             b.Update();
         }
 
@@ -756,7 +779,7 @@ namespace Boscis
                 float outwards = 1f - Mathf.Exp(-t * 9f), grow = Mathf.Min(1f, 0.3f + t * 9f) * (k < 0.55f ? 1f + k * 0.35f : 1.19f * (1f - (k - 0.55f) / 0.45f));
                 _puffs[i].T.localPosition = _puffs[i].Way * (_radius * outwards) + Vector3.up * (t * t * 0.5f + t * 0.5f);
                 _puffs[i].T.localScale = Vector3.one * Mathf.Max(0.001f, _puffs[i].Size * _radius * 0.62f * grow);
-                int look = t < 0.05f ? 0 : t < 0.15f ? 1 : t < 0.27f + 0.02f * (i % 5) ? 2 : t < 0.55f ? 3 : 4;
+                int look = _dust ? 4 : t < 0.05f ? 0 : t < 0.15f ? 1 : t < 0.27f + 0.02f * (i % 5) ? 2 : t < 0.55f ? 3 : 4;
                 if (look != _puffs[i].Look) { _puffs[i].Look = look; _puffs[i].R.sharedMaterial = Palette.Mat(Heat[look]); }
             }
             if (!any) Destroy(gameObject);

@@ -86,6 +86,9 @@ namespace Boscis
         /// <summary>Turns the lights down, makes them flicker, brings them back.</summary>
         public MapLights Lights { get; private set; }
 
+        /// <summary>Holes in the walls, but nothing here ever comes down (New York).</summary>
+        public virtual bool Stands => false;
+
         public void Build()
         {
             Lights = gameObject.AddComponent<MapLights>();
@@ -99,6 +102,8 @@ namespace Boscis
             _walk = new Walkable(transform, Roam, RoamDetail);
             Join();
             Stills.Merge(Geo, Lights.Painted());
+            if (Stills.Keep) Wrecks.Create(this, Geo); else Wrecks.Forget();
+            Stills.Kept.Clear();
             Measure();
             Life = Critters.Fill(this);
             AfterBuild();

@@ -160,18 +160,18 @@ namespace Boscis
         void BuildRules()
         {
             _rules.Clear();
-            string[] names = { "BOTS", "FLASHLIGHTS", "BOTS FIGHT BACK", "PVP IN THE LOBBY" };
+            string[] names = { "BOTS", "FLASHLIGHTS", "BOTS FIGHT BACK", "PVP IN THE LOBBY", "SANDBOX: BLOW UP BUILDINGS" };
             for (int i = 0; i < RuleVote.Rules.Length; i++)
             {
                 int rule = i;
-                float y = 0.76f - i * 0.5f;
+                float y = 0.8f - i * 0.4f;
                 bool on = (G.Round.Rules & (byte)RuleVote.Rules[i]) != 0;
-                _rules.ContentLabel(names[i], new Vector2(0, y), 0.1f, Color.white);
+                _rules.ContentLabel(names[i], new Vector2(0, y), 0.085f, Color.white);
                 foreach (bool yes in new[] { true, false })
                 {
                     bool want = yes;
                     string label = (yes ? "ON" : "OFF") + (Public ? "   " + RuleVote.Read(G.Round.Votes, i, yes) : "");
-                    _rules.AddButton(label, new Vector2(yes ? -0.6f : 0.6f, y - 0.23f), new Vector2(1.1f, 0.23f), () => G.Do(new NetAct { Kind = ActKind.Rule, A = rule, B = want ? 1 : 0 }))
+                    _rules.AddButton(label, new Vector2(yes ? -0.6f : 0.6f, y - 0.18f), new Vector2(1.1f, 0.18f), () => G.Do(new NetAct { Kind = ActKind.Rule, A = rule, B = want ? 1 : 0 }))
                         .SetStyle(on == yes ? yes ? "ButtonOn" : "ButtonRed" : "ButtonOff");
                 }
             }

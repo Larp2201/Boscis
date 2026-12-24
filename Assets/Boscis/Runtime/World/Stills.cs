@@ -30,7 +30,45 @@ namespace Boscis
             public readonly List<Vector2> U = new List<Vector2>();
             public readonly List<Vector4> L = new List<Vector4>();
             public readonly List<int> T = new List<int>();
+            public Mesh Mesh;
+            public Material Look;
         }
+
+        /// <summary>Which stretch of a big mesh was which thing: only kept when buildings can break (<see cref="Wrecks"/>).</summary>
+        public sealed class Piece
+        {
+            readonly Pour _p;
+            readonly int _from;
+            public readonly int Count;
+            public readonly Bounds Box;
+            public readonly MeshRenderer Source;
+            internal Piece(object pour, int from, int count, Bounds box, MeshRenderer source) { _p = (Pour)pour; _from = from; Count = count; Box = box; Source = source; }
+            public Material Look => _p.Look;
+            public int Layer => _p.Layer;
+            public bool Shadow => _p.Shadow;
+
+            public void Copy(List<Wrecks.Corner> to)
+            {
+                for (int i = _from; i < _from + Count; i++)
+                {
+                    int k = _p.T[i];
+                    to.Add(new Wrecks.Corner { P = _p.V[k], N = _p.N[k], C = _p.C[k], U = _p.U[k], L = _p.Lit ? _p.L[k] : Vector4.zero });
+                }
+            }
+
+            /// <summary>Takes it out of the big mesh: its triangles become nothing.</summary>
+            public void Blank()
+            {
+                const UnityEngine.Rendering.MeshUpdateFlags quick = UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds | UnityEngine.Rendering.MeshUpdateFlags.DontValidateIndices;
+                if (_p.Mesh == null || Count == 0) return;
+                if (_p.Mesh.indexFormat == UnityEngine.Rendering.IndexFormat.UInt32) _p.Mesh.SetIndexBufferData(new uint[Count], 0, _from, Count, quick);
+                else _p.Mesh.SetIndexBufferData(new ushort[Count], 0, _from, Count, quick);
+            }
+        }
+
+        /// <summary>On before a map is built: remember what's where.</summary>
+        public static bool Keep;
+        public static readonly List<Piece> Kept = new List<Piece>();
 
         /// <summary>For the automatic playtest: how many meshes and triangles the map is now.</summary>
         public static int Meshes { get; private set; }
@@ -48,6 +86,7 @@ namespace Boscis
         public static void Merge(Transform geo, List<Lamp> lamps)
         {
             _lamps = lamps;
+            Kept.Clear();
             Meshes = Triangles = 0;
             float began = Time.realtimeSinceStartup;
             Physics.SyncTransforms();
@@ -69,7 +108,9 @@ namespace Boscis
                 Pour p;
                 if (!pours.TryGetValue(key, out p))
                     pours[key] = p = new Pour { Mat = mat, Layer = small ? Layers.StillSmall : Layers.Still, Shadow = shadow, Lit = mat.HasProperty("_Still"), Around = mat.HasProperty("_Tri") && mat.GetFloat("_Tri") > 0f };
+                int from = p.T.Count;
                 Add(p, s, r.transform.localToWorldMatrix, r.bounds);
+                if (Keep) Kept.Add(new Piece(p, from, p.T.Count - from, r.bounds, r));
                 r.enabled = false;
             }
             foreach (var p in pours.Values) Finish(p, geo.parent);
@@ -214,7 +255,9 @@ namespace Boscis
             if (p.Lit) m.SetUVs(1, p.L);
             m.SetTriangles(p.T, 0);
             m.RecalculateBounds();
-            m.UploadMeshData(true);
+            m.UploadMeshData(!Keep);
+            p.Mesh = m;
+            p.Look = p.Lit ? Palette.Still(p.Mat) : p.Mat;
             go.AddComponent<MeshFilter>().sharedMesh = m;
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = p.Lit ? Palette.Still(p.Mat) : p.Mat;

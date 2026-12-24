@@ -18,6 +18,7 @@ namespace Boscis
                     if (a.B == g.MyId && g.Player.Tools.Loan != WeaponId.None) g.Player.Tools.Kicks();
                     break;
                 case ActKind.Sound: Sfx.Play(Sfx.ByIndex(a.A), p, 0.9f); break;
+                case ActKind.Wreck: Wrecks.Take(a); break;
                 case ActKind.Explosion: Gore.Boom(p, Mathf.Clamp(a.F, 0.5f, 6f)); Shake(p, a.F * 3f); break;
                 case ActKind.Fx:
                     if (a.A == 1) Gore.Burst(p, q.sqrMagnitude > 0.01f ? q : Vector3.up, 24);
@@ -169,6 +170,8 @@ namespace Boscis
             var inside = t != null && t.Kind == NetThing.Monster ? Anatomy.Of(t.Beast) : Save.Gore ? Inside.Flesh : Inside.Stuffing;
             Gore.Spray(at, dir, 16, inside);
         }
+
+        public static void Quake(Vector3 at, float reach) => Shake(at, reach * 5f);
 
         static void Shake(Vector3 at, float reach)
         {
