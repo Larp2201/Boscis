@@ -1,5 +1,5 @@
 // Plays the browser build like a person would: PC, phone, a pretend Quest 3 (vr) and Quest 2 (vr:quest2), and two players in one room.
-//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrbeasts,vrroulette,vrpeople,vrguns,life,online,live, or a share like maps:0]
+//   node tools/playtest/playtest.mjs <folder with the built site> [pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrbeasts,vrroulette,vrpeople,vrguns,shop,life,online,live, or a share like maps:0]
 // Pictures land in tools/.out/playtest. With PRINT_SHOTS=1 they're also printed into the log as text (IMG lines), so they
 // can be looked at from places that can only read the log: see tools/playtest/shots.py.
 import { chromium } from 'playwright';
@@ -135,7 +135,7 @@ await part('pc', async () => {
   check('starts in the hub', r.map === 'hub' && !r.vr, JSON.stringify(r));
   await p.shot('hub');
   for (const [n, at] of [['lobby', '0,0,8.6,0'], ['rules', '7.7,0,12.6,0'], ['computer', '-7.6,0,12.4,342'], ['monkey', '0,0,-7,180'], ['lounge', '-7,0,-1,255'], ['track', '-9,0,-11,180'], ['bars', '9,0,-11.5,180'], ['mirror', '-11,0,8,270'],
-    ['overview', '-14,0,-12,50'], ['shop-front', '6,0,-5,90'], ['shop', '17.5,0,-5,90'], ['shop-hats', '28.6,0,-3,90'], ['shop-masks', '29,0,-10.2,90'], ['shop-tools', '28,0,-2.6,0'], ['shop-monsters', '26.8,0,-8,180'], ['shop-abilities', '20.4,0,-9,180'],
+    ['overview', '-14,0,-12,50'], ['lift', '14,0,-5,90'],
     ['admin-door', '11.5,0,12,90'], ['admin', '17.4,0,10.5,90'], ['vat', '22.2,0,11.4,25'], ['suit', '21.4,0,10,135'], ['first-players', '21.3,0,8.4,180']]) {
     await p.send('DevTeleport', at); await p.rest(1200); await p.shot('hub-' + n);
   }
@@ -145,25 +145,6 @@ await part('pc', async () => {
   const b = await p.report();
   check('W walks forward', b.head[2] - a.head[2] > 1.5, `${a.head} -> ${b.head}`);
   await p.key('KeyH'); await p.rest(500);
-  // Shopping: buy the second hat off its shelf with the mouse, then buy a level at the desk.
-  const click = async (x, y, z, at) => {
-    await p.send('DevTeleport', at); await p.rest(700);
-    for (let i = 0; i < 2; i++) { // twice: you may still be landing the first time
-      const h = (await p.report()).head;
-      await p.send('DevLook', Math.atan2(h[1] - y, Math.hypot(x - h[0], z - h[2])) * 180 / Math.PI); await p.rest(500);
-    }
-    await p.key('KeyE'); await p.rest(900);
-    return p.report();
-  };
-  await p.send('DevCoins', 1000); await p.rest(400);
-  const rich = await p.report();
-  let q = await click(32.3, 1.15, -2.64 + 3 * 0.98, `30,0,${-2.64 + 3 * 0.98},90`);
-  check('you can buy a hat in the shop', q.bananas === rich.bananas - 40, `${rich.bananas} -> ${q.bananas}`);
-  await p.shot('bought');
-  const poor = q;
-  q = await click(21.7, 1.6, -5, '19.6,0,-5,90');
-  check('you can buy a level', q.level === poor.level + 1 && q.bananas < poor.bananas, `level ${poor.level} -> ${q.level}, coins ${poor.bananas} -> ${q.bananas}`);
-  await p.shot('level');
   // The computer: name, colour, room code.
   await p.send('DevTeleport', '-7.82,0,13.35,342'); await p.send('DevLook', 0); await p.rest(6000, 40); await p.shot('computer-screen');
   const lit = await p.light(0.42, 0.2, 0.16, 0.3);
@@ -513,6 +494,65 @@ await part('story', async () => {
 if (pc) { await pc.page.context().close(); pc = null; }
 
 // Is there life in it? What the bots do with nobody around, the toys in the hall, the animals on the maps.
+// The shopping centre: down with the lift, a hat, a gun for the lab, a level, the free bundle, and the ride that comes with it.
+await part('shop', async () => {
+  const p = await getPc();
+  // Look at a text (the one nearest to another one: 'Name>LABEL') and click it.
+  const click = async (text, at) => {
+    if (at) { await p.send('DevTeleport', at); await p.rest(900); }
+    await p.send('DevFind', text);
+    let r = await p.report();
+    if (!check(`there is a button ${text}`, !!r.found)) return r;
+    const [x, y, z] = r.found, h = r.head;
+    await p.send('DevTeleport', `${h[0]},${h[1] - 0.6},${h[2]},${Math.atan2(x - h[0], z - h[2]) * 180 / Math.PI}`); await p.rest(700);
+    const k = (await p.report()).head;
+    await p.send('DevLook', Math.atan2(k[1] - y, Math.hypot(x - k[0], z - k[2])) * 180 / Math.PI); await p.rest(500);
+    await p.key('KeyE'); await p.rest(900);
+    return p.report();
+  };
+  await p.send('DevTeleport', '6,0,-5,90'); await p.rest(1200); await p.shot('lift-lobby');
+  await click('THE SHOPS', '22.8,0.05,-5,90'); await p.shot('lift-inside');
+  let r = await p.until('the lift takes you to the shops', (x) => x.head[0] > 200, 40000);
+  if (!check('you are in the shopping centre', r.head[0] > 200, `${r.head}`)) await p.send('DevTeleport', '230,0,-13,0');
+  await p.rest(2500);
+  for (const [n, at, look] of [['mall', '230,0,-13,0', -4], ['mall-bundle', '230,0,-6.2,0', -2], ['mall-west', '234,0,-9,280', 0], ['mall-east', '226,0,-9,80', 0], ['mall-back', '230,0,12.6,180', -6], ['mall-upstairs', '224.5,4.3,-12,20', 8], ['mall-terrace', '230,4.3,20,180', 6],
+    ['shop-hats', '219.5,0,-9,270', 0], ['shop-masks', '219.5,0,0.3,270', 0], ['shop-jackets', '219.5,0,9.6,270', 0], ['shop-guns', '240.5,0,-9,90', 0], ['shop-abilities', '240.5,0,0.3,90', 0], ['shop-monsters', '240.5,0,9.6,90', 0], ['shop-tools', '230,0,17,0', 0]]) {
+    await p.send('DevTeleport', at); await p.send('DevLook', look); await p.rest(1300); await p.shot(n);
+  }
+  await p.send('DevCoins', 3000); await p.rest(400);
+  const rich = await p.report();
+  r = await click('Beanie>40 COINS', '218,0,-9,270');
+  check('you can buy a hat', r.bananas === rich.bananas - 40, `${rich.bananas} -> ${r.bananas}`);
+  const poor = r;
+  await p.send('DevTeleport', '226.1,0,-11.4,0'); await p.rest(900); await p.shot('desk');
+  r = await click(`BUY LEVEL ${poor.level + 1}*`);
+  check('you can buy a level', r.level === poor.level + 1 && r.bananas < poor.bananas, `level ${poor.level} -> ${r.level}, coins ${poor.bananas} -> ${r.bananas}`);
+  r = await click('Bat>80 COINS', '238,0,-7.6,20');
+  check('a gun from the shop is on you in the lab', r.slots.includes('Bat'), r.slots);
+  r = await click('GET IT ALL: FREE', '233.2,0,-6.6,20');
+  check('the bundle is yours, knife and all', r.slots.includes('Knife'), r.slots);
+  await p.shot('bundle-mine');
+  await click('A SCOOTER'); await p.shot('bundle-scooter');
+  await click('THE LAB', '230,0.05,-16.1,180');
+  r = await p.until('and the lift takes you back', (x) => x.head[0] < 60, 40000);
+  // The ride that comes with it, and the town by night.
+  await p.send('DevMode', 'Infection,town'); await p.until('Infection in town', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1500);
+  await p.send('DevSafe', 1); await p.send('DevAbility', 8);
+  r = await p.until('your ride comes', (x) => x.ride, 9000);
+  check('it is the scooter you chose', r.ride && r.ride.name === 'E-scooter', JSON.stringify(r.ride)); await p.shot('getaway');
+  r = await p.until('and it is gone after twenty seconds', (x) => !x.ride, 60000);
+  await p.send('DevMode', 'Sandbox,town'); await p.until('the town by itself', (x) => x.mode >= 0 && x.map === 'town' && x.actors > 0); await p.send('DevSkip'); await p.rest(1500);
+  for (const [n, clock] of [['dusk', 236], ['night', 300], ['midnight', 360], ['dawn', 478]]) { await p.send('DevClock', clock); await p.send('DevTeleport', '14,0.1,-14,30'); await p.send('DevLook', 0); await p.rest(1800); await p.shot('town-' + n); }
+  await p.send('DevClock', 330); await p.rest(6000, 20);
+  r = await p.report();
+  check('roadmen go about at night', r.roadmen >= 3, `${r.roadmen}`);
+  if (r.roadAt) { await p.send('DevTeleport', `${r.roadAt[0]},${r.roadAt[1] + 0.1},${r.roadAt[2] - 3},0`); await p.rest(1500); await p.shot('roadmen'); }
+  await p.send('DevTeleport', '0,0.1,-98,0'); // they don't vanish while you look at them
+  await p.send('DevClock', 60); await p.rest(4000, 15);
+  r = await p.report();
+  check('and they are gone in the morning', r.roadmen === 0, `${r.roadmen}`);
+});
+
 await part('life', async () => {
   const p = await getPc();
   await p.rest(1500);

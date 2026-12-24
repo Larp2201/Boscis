@@ -16,6 +16,9 @@ namespace Boscis
         public const int Looks = 600;
         public static bool IsRoadman(int look) => look >= Looks && look < Looks + 100;
 
+        /// <summary>Who's out there now.</summary>
+        public static List<RunnerBot> Out => FindObjectsByType<RunnerBot>(FindObjectsSortMode.InstanceID).Where(b => b.Street).ToList();
+
         sealed class Rider { public RunnerBot Bot; public Car Bike; public Vector2Int From, To; public float Stuck, Trick, Off; }
         readonly List<RunnerBot> _gang = new List<RunnerBot>();
         readonly List<Rider> _riders = new List<Rider>();
