@@ -524,6 +524,14 @@ namespace Boscis
             Lights.Add(l);
         }
 
+        /// <summary>Bots work out their way as if this isn't there: for a model that lies on top of the boxes they walk on.</summary>
+        public static void Unseen(GameObject go)
+        {
+            var mod = go.GetComponent<NavMeshModifier>();
+            if (mod == null) mod = go.AddComponent<NavMeshModifier>();
+            mod.ignoreFromBuild = true;
+        }
+
         public static void NoNav(GameObject go)
         {
             // Still blocks bots, but they never walk on top of it (wall tops, ceilings, roofs).

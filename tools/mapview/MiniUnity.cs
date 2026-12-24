@@ -183,5 +183,5 @@ namespace UnityEngine
     public static class Resources { public static T Load<T>(string s) where T : class => null; }
 }
 namespace UnityEngine.AI { }
-namespace Unity.AI.Navigation { public class NavMeshModifier : UnityEngine.MonoBehaviour { public bool overrideArea; public int area; } }
+namespace Unity.AI.Navigation { public class NavMeshModifier : UnityEngine.MonoBehaviour { public bool overrideArea, ignoreFromBuild; public int area; } }
 namespace UnityEngine.XR { }

@@ -532,6 +532,136 @@ def ShipBody():
     face = [ball((0, 14.48, 7.10), (.30, .10, .30), sub=2), ball((0, 14.54, 6.90), (.10, .16, .16), sub=2)]
     k.done("ShipBody", dist=1.0, ao=.45, extra={"ShipHull_Crest": crest, "Gold_Carving": gold, "Leather_Monkey": face})
 
+# What makes it a pirate ship: sails with a skull on them, flags, a golden monkey at the bow, rum, cutlasses... and something in the water
+def _on(k, surf):
+    """Flat shapes laid on a cloth: surf(x, z) = the point there. Every shape shows on both sides."""
+    def put2(m, a, off):
+        for e in (1, -1): q = [V(surf(x, z)) + V((0, -e * off, 0)) for x, z in a]; k.face(m, *[tuple(p) for p in (q if e > 0 else q[::-1])])
+    def disc(m, x, z, rx, rz, off, turn=0.0, n=22, rings=4):
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn)); at = lambda r, i: (lambda u, v: (x + u * c - v * s, z + u * s + v * c))(rx * r * math.cos(i * math.tau / n), rz * r * math.sin(i * math.tau / n))
+        for j in range(rings):
+            for i in range(n): a, b = j / rings, (j + 1) / rings; put2(m, [at(a, i), at(b, i), at(b, i + 1), at(a, i + 1)] if j else [(x, z), at(b, i), at(b, i + 1)], off)
+    def strip(m, a, b, w, off, n=8, w2=None):
+        w2 = w if w2 is None else w2; d = V((b[0] - a[0], b[1] - a[1])).normalized() if False else None; dx, dz = b[0] - a[0], b[1] - a[1]; l = math.hypot(dx, dz); nx, nz = -dz / l, dx / l
+        at = lambda t, e: (a[0] + dx * t + nx * e * (w + (w2 - w) * t) / 2, a[1] + dz * t + nz * e * (w + (w2 - w) * t) / 2)
+        for i in range(n): put2(m, [at(i / n, -1), at((i + 1) / n, -1), at((i + 1) / n, 1), at(i / n, 1)][::-1] if False else [at(i / n, 1), at(i / n, -1), at((i + 1) / n, -1), at((i + 1) / n, 1)], off)
+    return disc, strip
+
+def _roger(k, surf, x, z, q):
+    """A proboscis skull with that long nose, on two crossed bones; q = half its height."""
+    disc, strip = _on(k, surf); B, D = "Bone", "Black"; o = .03 * max(.35, q)
+    for e in (1, -1):
+        a, b = (x - e * q * 1.25, z - q * .95), (x + e * q * 1.25, z + q * .62); strip(B, a, b, q * .17, o)
+        for (cx, cz), (ox, oz) in ((a, b), (b, a)):
+            l = math.hypot(ox - cx, oz - cz); ux, uz = (cx - ox) / l, (cz - oz) / l; [disc(B, cx + ux * q * .02 - uz * w * q * .10, cz + uz * q * .02 + ux * w * q * .10, q * .125, q * .125, o, n=14, rings=2) for w in (1, -1)]
+    o *= 1.8; disc(B, x, z + q * .36, q * .66, q * .60, o); disc(B, x, z - q * .16, q * .42, q * .40, o, rings=3); [disc(B, x + e * q * .40, z + q * .08, q * .22, q * .18, o, n=14, rings=2) for e in (1, -1)]
+    o *= 1.5; [disc(D, x + e * q * .29, z + q * .30, q * .205, q * .185, o, turn=e * -16, n=18, rings=3) for e in (1, -1)]; [strip(D, (x + i * q * .13, z - q * .30), (x + i * q * .125, z - q * .52), q * .028, o, 2) for i in (-2, -1, 0, 1, 2)]
+    # the nose hangs down over the teeth
+    disc(D, x, z - q * .10, q * .185, q * .335, o, n=18, rings=3); o *= 1.4; disc(B, x, z - q * .08, q * .145, q * .30, o, n=18, rings=3); disc(B, x, z - q * .22, q * .165, q * .165, o, n=16, rings=3)
+
+def _sails(name, cloth, torn):
+    """The topmast of either mast (its foot on the deck at the origin) with two big square sails, full of wind, high above everybody's head."""
+    reset(); k = Kit(); rng = random.Random(4 if torn else 9); rope = []; wood = [tube([(0, -.02, 11.6), (0, -.02, 16), (0, -.02, 21.2)], [.17, .15, .08], 12), ball((0, -.02, 21.25), .14, sub=2), box((0, 0, 12.6), (.55, .55, .34), bevel=.05)]
+    for top, foot, w0, w1, belly in ((15.7, 10.9, 3.5, 4.2, 1.35), (19.6, 16.3, 2.3, 3.1, .85)):
+        def surf(x, z, top=top, foot=foot, w0=w0, w1=w1, belly=belly):
+            t = max(0, min(1, (top - z) / (top - foot))); w = w0 + (w1 - w0) * t; u = max(-1, min(1, x / w)); return (x, -.24 - belly * math.sin(math.pi * min(1, t * .80 + .06)) * (1 - u * u * .72) - .035 * math.cos(u * 26) * (1 - t), z)
+        nx, nz = (28, 20) if torn else (16, 11); long = [rng.uniform(.70, 1.04) for i in range(nx // 2 + 1)]; rips = [(rng.uniform(3, nx - 3), rng.uniform(4, nz - 5), rng.uniform(.8, 2.6), rng.uniform(1.2, 3.4)) for q in range(5)]
+        gone = {(i, j) for i in range(nx) for j in range(nz) if torn and (j / nz > long[i // 2] or any(((i - a) / b) ** 2 + ((j - c) / d) ** 2 < 1 for a, c, b, d in rips))}; jit = {(i, j): (rng.uniform(-.09, .09), rng.uniform(-.09, .09)) if torn and 0 < j else (0, 0) for i in range(nx + 1) for j in range(nz + 1)}
+        def at(i, j, d):
+            t = j / nz; z = top + (foot - top) * t + (.55 * (1 - (2 * i / nx - 1) ** 2) * t ** 3); w = w0 + (w1 - w0) * t; p = surf((2 * i / nx - 1) * w, z); return (p[0] + jit[i, j][0], p[1] + d, p[2] + jit[i, j][1])
+        for i in range(nx):
+            for j in range(nz):
+                if (i, j) in gone: continue
+                m = "RoyalRed" if (i // 4 % 2 if torn else foot > 16 and i // 2 % 2) else cloth
+                k.face(m, at(i, j + 1, 0), at(i + 1, j + 1, 0), at(i + 1, j, 0), at(i, j, 0)); k.face(m, *[at(*q, .012) for q in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))])
+        if foot < 12 and not torn: _roger(k, surf, 0, 13.45, 1.75)
+        wood.append(tube([(-w0 - .5, -.16, top + .1), (0, -.18, top + .14), (w0 + .5, -.16, top + .1)], [.06, .13, .06], 10)); rope += [ring((x, -.17, top + .08), .15, .018, (0, 90, 0), 10, 4) for x in [w0 * (i / 4 - 1) for i in range(9)]]
+        rope += [cyl((e * w1, -.3, foot + .02), (e * (3.6 if foot < 12 else w0 + 1.2), .05, 9.1 if foot < 12 else 15.8), .02, seg=5) for e in (1, -1)] + [cyl((e * (w0 + .4), -.16, top + .1), (0, 0, top + 1.5), .016, seg=5) for e in (1, -1)]
+    rope += [cyl((e * 1.8, y, 9.9), (0, 0, 15.2), .02, seg=5) for e in (1, -1) for y in (-1.8, 1.8)]
+    k.done(name, dist=.8, ao=.3, extra={"Wood_Topmast": wood, "Rope_Lines": rope})
+def PirateSails(): _sails("PirateSails", "Stealth", False)
+def TornSails(): _sails("TornSails", "Sail", True)
+
+def JollyRoger():
+    """The flag: 3 x 1.9 m, flying towards +X from a pole at the origin (its top edge at z = 1.9)."""
+    reset(); k = Kit(); surf = lambda x, z: (x, .20 * math.sin(x * 2.5) * min(1, x * .9) + .05 * math.sin(z * 3 + x * 4) * min(1, x), z - .10 * x * x / 3); nx, nz = 20, 6
+    edge = lambda i: 3.0 * i / nx
+    for i in range(nx):
+        for j in range(nz):
+            p = lambda a, b, d: (lambda q: (q[0], q[1] + d, q[2]))(surf(edge(a) - (.14 if a == nx and b % 2 else 0), 1.9 * b / nz)); k.face("Black", p(i, j, 0), p(i + 1, j, 0), p(i + 1, j + 1, 0), p(i, j + 1, 0)); k.face("Black", p(i, j + 1, .01), p(i + 1, j + 1, .01), p(i + 1, j, .01), p(i, j, .01))
+    _roger(k, surf, 1.45, .98, .70); k.done("JollyRoger", dist=.3, ao=.1)
+
+def MonkeyFigure():
+    """The figurehead: a golden proboscis monkey leaning out over the waves, looking at -Y. Its back is at the origin, 2.6 m high."""
+    reset(); B = [ball((0, -.45, .95), (.50, .46, .62), rot=(24, 0, 0)), ball((0, -.72, .75), (.42, .38, .42)), ball((0, -.62, 1.62), (.52, .38, .34)), ball((0, -.95, 2.12), (.34, .36, .38)), ball((0, -1.18, 1.98), (.25, .22, .20)), ball((0, -.86, 2.42), (.20, .26, .14))]
+    B += [ball((s * .13, -1.22, 2.26), (.15, .08, .06), rot=(0, s * -14, 0)) for s in (1, -1)] + [ball((s * .35, -.90, 2.10), (.07, .11, .14)) for s in (1, -1)]
+    B += [tube([(0, -1.22, 2.16), (0, -1.44, 2.08), (0, -1.50, 1.84), (0, -1.42, 1.68)], [.09, .13, .16, .11], 12)]
+    for s in (1, -1): B += [tube([(s * .42, -.62, 1.68), (s * .74, -.36, 1.40), (s * .70, .10, 1.10)], [.17, .14, .11], 10), ball((s * .68, .14, 1.06), (.13, .18, .12))]
+    body = fuse(B, "OldGold_Monkey", .035, 3, 5200); eyes = [ball((s * .14, -1.235, 2.19), .055, sub=2) for s in (1, -1)]
+    scroll = [tube([(0, .1, -1.5), (0, -.25, -.9), (0, -.42, -.2), (0, -.36, .5)], [.10, .26, .40, .44], 12)] + [ring((s * .30, -.45, -.1), .20, .06, (0, 90, 0), 18, 7) for s in (1, -1)]
+    done("MonkeyFigure", [body, join(eyes, "NeonRed_Eyes"), join(scroll, "OldGold_Scroll"), join([ring((0, -.60, 1.86), .33, .05, (14, 0, 0), 24, 7)], "RoyalRed_Collar")], ao=.6, dist=.4, sharp=False)
+
+def RumBarrel():
+    """A wooden one with iron hoops, 1.05 m."""
+    reset(); n = 16; prof = [(.31, 0), (.375, .22), (.40, .52), (.375, .83), (.31, 1.05)]; st = []
+    for i in range(n):
+        a0, a1 = (i + .02) * math.tau / n, (i + .98) * math.tau / n; v = [(r * math.cos(a), r * math.sin(a), z) for r, z in prof for a in (a0, a1)]; st.append(mesh("s", v, [(j * 2, j * 2 + 1, j * 2 + 3, j * 2 + 2) for j in range(4)]))
+    lid = [cyl((0, 0, .02), (0, 0, 1.01), .305, seg=20), ring((0, 0, 1.03), .30, .022, a=24, b=5)]; hoops = [lathe([(r + .004, z - .035), (r + .018, z - .035), (r + .018, z + .035), (r + .004, z + .035)], 24) for r, z in ((.335, .09), (.386, .33), (.386, .72), (.335, .96))]
+    done("RumBarrel", [join(st + lid, "Wood_Staves"), join(hoops, "Gunmetal_Hoops"), join([cyl((0, -.40, .52), (0, -.46, .52), .045, seg=10)], "Rope_Bung")], ao=.4, dist=.25)
+
+def CannonBalls():
+    """Stacked in a frame, 0.8 m wide."""
+    reset(); r = .13; B = [ball((x * 2 * r - (n - 1) * r, y * 2 * r - (n - 1) * r, .06 + r + l * r * 1.414), r, sub=2) for l, n in enumerate((3, 2, 1)) for x in range(n) for y in range(n)]
+    done("CannonBalls", [join(B, "Gunmetal_Balls"), join([box((0, s * .43, .05), (.94, .07, .10), bevel=.01) for s in (1, -1)] + [box((s * .43, 0, .05), (.07, .94, .10), bevel=.01) for s in (1, -1)], "Wood_Frame")], ao=.5, dist=.2, sharp=False)
+
+def PirateAnchor():
+    """2.2 m, hanging from its ring at the origin; its back is at +Y."""
+    reset(); arm = [tube([(0, 0, -2.1), (s * .4, 0, -2.0), (s * .78, 0, -1.62), (s * .90, 0, -1.30)], [.09, .085, .07, .05], 10) for s in (1, -1)] + [cyl((0, 0, -.2), (0, 0, -2.12), .075, seg=12), ring((0, 0, -.1), .16, .035, (90, 0, 0), 18, 7)] + [cone((s * .80, 0, -1.48), (s * 1.0, 0, -1.05), .17, .0, 4) for s in (1, -1)]
+    done("PirateAnchor", [join(arm, "Rust_Iron"), join([tube([(-.72, 0, -.42), (0, 0, -.40), (.72, 0, -.42)], [.05, .085, .05], 10)], "Wood_Stock"), join([tube([(0, 0, .02), (.05, .1, .5), (0, .35, 1.0)], [.04] * 3, 8)], "Rope_Line")], ao=.4, dist=.25, sharp=False)
+
+def CutlassRack():
+    """Four cutlasses and two old pistols on a board, 1.7 x 1.2 m; the wall is at +Y (y = 0)."""
+    reset(); board = [box((0, -.03, .6), (1.7, .06, 1.2), bevel=.01), box((0, -.09, .86), (1.6, .07, .06), bevel=.01), box((0, -.09, .30), (1.6, .07, .06), bevel=.01)]; bl, gd, gr = [], [], []
+    for i in range(4):
+        x = -.62 + i * .30; o = _slab([(-.035, 0), (.03, 0), (.045, .38), (.02, .62), (-.055, .80), (-.03, .55), (-.03, .3)], .006); o.data.transform(Matrix.Translation(V((x, -.135, .30))) @ Matrix.Rotation(math.radians(-90), 4, "Z")); bl.append(o)
+        gd += [ring((x, -.135, .20), .075, .012, (90, 0, 0), 14, 5), cyl((x - .07, -.135, .30), (x + .07, -.135, .30), .018, seg=8)]; gr.append(cyl((x, -.135, .11), (x, -.135, .30), .021, seg=8))
+    for z in (.72, .42): gr.append(tube([(.50, -.13, z - .12), (.54, -.13, z - .02), (.62, -.13, z + .02), (.78, -.13, z + .03)], [.032, .028, .026, .02], 8)); bl.append(cyl((.58, -.13, z + .045), (.86, -.13, z + .06), .017, seg=10)); gd.append(ball((.50, -.13, z - .13), .035, sub=2))
+    done("CutlassRack", [join(board, "Leather_Board"), join(bl, "Metal_Blades"), join(gd, "OldGold_Guards"), join(gr, "Wood_Grips")], ao=.45, dist=.15, sharp=False)
+
+def ShipBell():
+    """On its little gallows, 1.7 m."""
+    reset(); post = [box((s * .34, 0, .80), (.10, .12, 1.6), bevel=.015) for s in (1, -1)] + [box((0, 0, 1.62), (.96, .16, .12), bevel=.02), box((0, 0, .03), (.9, .5, .06), bevel=.01)]
+    bell = lathe([(.0, 1.46), (.08, 1.45), (.12, 1.36), (.14, 1.18), (.19, 1.05), (.23, 1.00), (.21, 1.00), (.12, 1.16), (0, 1.40)], 22); done("ShipBell", [join(post, "Wood_Gallows"), join([bell, cyl((0, 0, 1.44), (0, 0, 1.56), .02, seg=8), ball((0, 0, 1.0), .045, sub=2)], "OldGold_Bell"), join([tube([(0, 0, .98), (.01, 0, .8), (0, 0, .62)], [.014, .014, .03], 7)], "Rope_Pull")], ao=.4, dist=.2, sharp=False)
+
+def WalkPlank():
+    """Over the side towards -Y: 5 m, lashed down at the back, with a block to step up on. Its top's at 1.05."""
+    reset(); done("WalkPlank", [join([box((0, -1.7, 1.01), (.62, 5.4, .08), bevel=.012)], "Plank_Board"), join([box((0, .82, .30), (.9, .5, .60), bevel=.02), box((0, .30, .485), (.9, .55, .97), bevel=.02)], "Wood_Blocks"), join([ring((0, y, 1.0), .36, .03, (90, 0, 0), 20, 6) for y in (.2, .4)], "Rope_Lashing")], ao=.45, dist=.3)
+
+def RopeCoil():
+    reset(); done("RopeCoil", [join([ring((.01 * (i % 2), 0, .05 + i * .075), .30 - .012 * (i % 3), .045, a=24, b=7) for i in range(4)] + [ring((0, 0, .05), .20, .045, a=20, b=7), tube([(.30, 0, .05), (.52, -.1, .04), (.62, -.4, .035), (.5, -.62, .035)], [.04] * 4, 7)], "Rope_Coil")], ao=.5, dist=.15, sharp=False)
+
+def GibbetCage():
+    """Somebody who asked for his share. Hangs from the origin, 2.2 m."""
+    reset(); R = [(-.55, .10), (-.62, .26), (-.95, .36), (-1.6, .36), (-2.0, .24)]; ir = [ring((0, 0, z), r, .02, a=20, b=5) for z, r in R[1:]] + [tube([(r * math.cos(a), r * math.sin(a), z) for z, r in R], [.014] * 5, 5) for a in [i * math.tau / 8 for i in range(8)]] + [cyl((0, 0, -2.0), (0, 0, -1.97), .24, seg=16)] + [ring((0, 0, -.06 - i * .1), .055, .014, (90, 0, 90 * (i % 2)), 10, 5) for i in range(5)]
+    sk = fuse([ball((0, -.02, -1.02), (.105, .13, .12)), ball((0, -.09, -1.11), (.07, .07, .06)), tube([(0, -.14, -1.05), (0, -.22, -1.12), (0, -.21, -1.20)], [.03, .038, .03], 8)], "s", .012, 3, 900); [_cut(sk, ball((s * .045, -.135, -1.02), (.03, .05, .03), sub=2)) for s in (1, -1)]
+    B = [sk, tube([(0, .02, -1.15), (0, .05, -1.45), (0, 0, -1.78)], [.02] * 3, 6)] + [ring((0, 0, -1.26 - i * .07), .13 - i * .008, .010, a=14, b=5) for i in range(5)] + [tube([(s * .15, 0, -1.22), (s * .22, -.05, -1.5), (s * .27, -.24, -1.55)], [.016, .014, .012], 6) for s in (1, -1)] + [tube([(s * .07, 0, -1.8), (s * .14, -.2, -1.72), (s * .15, -.2, -1.95)], [.018, .016, .014], 6) for s in (1, -1)]
+    done("GibbetCage", [join(ir, "Rust_Cage"), join(B, "Bone_Bones")], ao=.4, dist=.15, sharp=False)
+
+def _tentacle(name, P, R):
+    """An arm of whatever lives down there. Suckers all along the inside of the curl."""
+    reset(); C = []; n = 34; m = len(P) - 1  # smooth path through P
+    def cr(t):
+        i = min(int(t), m - 1); f = t - i; p = [V(P[max(0, min(m, i + d))]) for d in (-1, 0, 1, 2)]; return (p[1] * 2 + (p[2] - p[0]) * f + (p[0] * 2 - p[1] * 5 + p[2] * 4 - p[3]) * f * f + (p[1] * 3 - p[0] - p[2] * 3 + p[3]) * f ** 3) * .5
+    rr = lambda t: R[min(int(t), m - 1)] + (R[min(int(t), m - 1) + 1] - R[min(int(t), m - 1)]) * (t - min(int(t), m - 1)); T = [m * i / n for i in range(n + 1)]
+    body = tube([tuple(cr(t)) for t in T], [rr(t) * (1 + .03 * (i % 2)) for i, t in enumerate(T)], 14); suck = []
+    for i in range(46):
+        t = m * (.10 + .88 * i / 46); p, a = cr(t), (cr(min(m, t + .05)) - cr(max(0, t - .05))).normalized(); side = V((1, 0, 0)); inn = side.cross(a).normalized(); r = rr(t)
+        for e in (1, -1):
+            d = (inn * .86 + side * e * .50).normalized(); q = p + d * r * .97; s = r * .30; o = lathe([(0, .02), (s * .45, .02), (s * .62, s * .34), (s * .9, s * .30), (s, 0)], 9); o.data.transform(Matrix.Translation(q) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4()); suck.append(o)
+    done(name, [join([body], "Kraken_Arm"), join(suck, "Pink_Suckers")], {"Kraken_Arm": speck(.45, 2.2, (.75, .5, .8))}, ao=.5, dist=1.0, sharp=False)
+def KrakenA(): _tentacle("KrakenA", [(0, 0, -2), (0, .5, 2), (0, .9, 6), (0, .1, 9.6), (0, -2.0, 11.6), (0, -4.0, 10.9), (0, -4.2, 9.0), (0, -2.9, 8.5), (0, -2.5, 9.5)], [1.25, 1.05, .82, .62, .48, .36, .25, .16, .05])
+def KrakenB(): _tentacle("KrakenB", [(0, 0, -2), (0, .3, 1), (0, -.3, 4.2), (0, -2.0, 6.4), (0, -4.0, 6.5), (0, -5.4, 5.2), (0, -5.9, 3.7), (0, -7.0, 3.55), (0, -7.6, 4.3)], [1.1, .95, .78, .62, .5, .38, .28, .18, .05])
+
 def ShipLamp():
     """The big lantern on the stern, 1.5 m."""
     reset(); done("ShipLamp", [join([cyl((0, 0, 0), (0, 0, .5), .05, seg=10), lathe([(.05, .5), (.26, .60), (.28, .66), (0, .66)], 8), lathe([(.30, 1.16), (.33, 1.20), (.16, 1.38), (.06, 1.42), (.05, 1.54), (0, 1.56)], 8)] + [cyl((.25 * math.cos(a), .25 * math.sin(a), .66), (.29 * math.cos(a), .29 * math.sin(a), 1.18), .016, seg=6) for a in [i * math.tau / 8 for i in range(8)]], "OldGold_Case"), join([lathe([(.0, .67), (.235, .67), (.27, 1.17), (0, 1.17)], 8)], "NightGlow_Light")], ao=.3, dist=.2)

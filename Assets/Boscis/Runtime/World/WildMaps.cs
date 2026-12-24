@@ -210,15 +210,16 @@ namespace Boscis
             Deco("Sea", new Vector3(0, -0.02f, 0), new Vector3(400, 0.03f, 400), "Water");
             Fence(-44, 106, -46, 54, -3, 40);
 
-            Ship("BOSCIS");
+            Ship(false);
             // Another ship lies alongside, boarded a long time ago.
             var mine = Geo;
             Geo = new GameObject("OtherShip").transform;
             Geo.SetParent(mine, false);
             Geo.localPosition = _ship = new Vector3(-25f, 0, 3f);
-            Ship("RUN");
+            Ship(true);
             Geo = mine;
             _ship = Vector3.zero;
+            Kraken();
             Ramp(new Vector3(-4.7f, 3.02f, 0.6f), new Vector3(-20.3f, 3.02f, 2.6f), 1.8f, "Plank", 0.14f);
             Ramp(new Vector3(-5f, 6.27f, -10f), new Vector3(-20.2f, 6.27f, -7f), 1.1f, "Plank", 0.12f);
             foreach (float z in new[] { 5f, 9f }) { var rope = BoxAt("Rope", new Vector3(-12.5f, 8.6f, z), new Vector3(16f, 0.12f, 0.12f), -8f, "Rope"); NoNav(rope); }
@@ -248,14 +249,14 @@ namespace Boscis
         }
 
         Vector3 _ship; // where the ship that's being built lies
-        void Ship(string flag)
+        void Ship(bool torn)
         {
             // Hull: stepped boxes that narrow towards the bow
             Box("Hull", new Vector3(-5f, -2.5f, -14f), new Vector3(5f, 3f, 13f), "ShipHull").GetComponent<Renderer>().enabled = false;
             Box("Bow1", new Vector3(-3.8f, -2f, 13f), new Vector3(3.8f, 3f, 15.4f), "ShipHull").GetComponent<Renderer>().enabled = false;
             Box("Bow2", new Vector3(-2.3f, -1.4f, 15.4f), new Vector3(2.3f, 3f, 17.4f), "ShipHull").GetComponent<Renderer>().enabled = false;
             Box("Bow3", new Vector3(-0.9f, -0.6f, 17.4f), new Vector3(0.9f, 3f, 18.9f), "ShipHull").GetComponent<Renderer>().enabled = false;
-            NoNav(Prop("ShipBody", Vector3.zero, 0)); // what you see and touch; the boxes are for whoever walks on it
+            Unseen(Prop("ShipBody", Vector3.zero, 0)); // what you see and touch; the boxes are for whoever walks on it
             Prop("Rigging", new Vector3(0, 3f, 6.5f), 0, false);
             var sprit = Make.Box(Geo, "Bowsprit", new Vector3(0, 4.2f, 20.4f), new Vector3(0.3f, 0.3f, 5.6f), "Wood");
             sprit.transform.localRotation = Quaternion.Euler(-22f, 0, 0);
@@ -287,13 +288,53 @@ namespace Boscis
             // The wheel
             NoNav(Prop("ShipWheel", new Vector3(0, 6.25f, -8.2f), 0));
 
-            Mast(new Vector3(0, 3f, 6.5f), 1, flag);
-            Mast(new Vector3(0, 3f, -3f), -1, "");
+            Mast(new Vector3(0, 3f, 6.5f), 1, torn);
+            Mast(new Vector3(0, 3f, -3f), -1, torn);
+            Booty(torn ? -1 : 1);
 
             // Cargo and cannons
-            Prop("Crate", new Vector3(-3.6f, 3f, 11.6f), 10); Prop("Crate", new Vector3(-3f, 3f, 11.9f), 40); Prop("Crate", new Vector3(-3.4f, 3.5f, 11.7f), 70);
-            Prop("Barrel", new Vector3(3.8f, 3f, 11.8f), 0); Prop("Barrel", new Vector3(3.2f, 3f, 12.2f), 0); Prop("Barrel", new Vector3(3.9f, 3f, 11f), 0);
+            Prop("Crate", new Vector3(-3.2f, 3f, 13.2f), 10); Prop("Crate", new Vector3(-2.6f, 3f, 13.6f), 40); Prop("Crate", new Vector3(-3f, 3.5f, 13.3f), 70);
+            Prop("RumBarrel", new Vector3(3.3f, 3f, 13.1f), 0); Prop("RumBarrel", new Vector3(2.8f, 3f, 13.9f), 40); Prop("RumBarrel", new Vector3(2.1f, 3f, 14.4f), 80);
             foreach (int s in new[] { -1, 1 }) foreach (float z in new[] { 3.4f, 9f }) Cannon(new Vector3(s * 4f, 3f, z), s);
+        }
+
+        /// <summary>What you'd expect on a pirate ship: a golden monkey at the bow, cutlasses, rum, cannonballs, somebody in a cage and a plank to walk (on this side).</summary>
+        void Booty(int side)
+        {
+            NoNav(Prop("MonkeyFigure", new Vector3(0, 0.95f, 19.25f), 0));
+            foreach (int s in new[] { -1, 1 })
+            {
+                NoNav(Prop("PirateAnchor", new Vector3(s * 4.8f, 3.1f, 13.4f), s * 90f, false));
+                NoNav(Prop("CutlassRack", new Vector3(s * 2.05f, 3.75f, -6.86f), 0, false));
+                foreach (float z in new[] { 4.7f, 10.2f }) NoNav(Prop("CannonBalls", new Vector3(s * 4.2f, 3.01f, z), 0));
+                Unseen(Prop("RopeCoil", new Vector3(s * 4.1f, 3.01f, 2.1f), s * 70f, false));
+            }
+            NoNav(Prop("WalkPlank", new Vector3(side * 4.6f, 3f, 11.6f), side * 90f));
+            NoNav(Prop("ShipBell", new Vector3(side * 2.7f, 6.25f, -7.5f), 0));
+            NoNav(Prop("GibbetCage", new Vector3(side * -2.8f, 7.2f, 6.5f), 30f));
+            // In the cabin: the captain's share.
+            NoNav(Prop("Treasure", new Vector3(3.5f, 3.01f, -13f), 0));
+            NoNav(Prop("RumBarrel", new Vector3(-4.4f, 3.01f, -7.9f), 0)); NoNav(Prop("RumBarrel", new Vector3(-4.4f, 3.01f, -8.8f), 50));
+        }
+
+        /// <summary>Something very big lives under the ships. Its arms sway; one of them feels its way over the rail.</summary>
+        void Kraken()
+        {
+            Arm("KrakenB", new Vector3(-36.7f, 0.3f, 6f), 90f, 1f);
+            Arm("KrakenA", new Vector3(-12.6f, 0, 23f), 200f, 1f);
+            Arm("KrakenA", new Vector3(-13.2f, -0.6f, -19f), 10f, 1.15f);
+            Arm("KrakenB", new Vector3(7f, -0.8f, 27f), 215f, 1.1f);
+            Arm("KrakenA", new Vector3(9.5f, -1f, -20.5f), -35f, 0.9f);
+        }
+
+        void Arm(string model, Vector3 at, float yaw, float scale)
+        {
+            var arm = Prop(model, at, yaw, true, transform); // not with the things that never move
+            arm.transform.localScale = Vector3.one * scale;
+            Unseen(arm);
+            var b = arm.AddComponent<Rigidbody>();
+            b.isKinematic = true;
+            arm.AddComponent<Swaying>();
         }
 
         /// <summary>A second island: beach all round, a wreck, and a rock shaped like a skull with a cave through it.</summary>
@@ -346,7 +387,7 @@ namespace Boscis
                 palm.transform.localScale = Vector3.one * (1.4f + i % 3 * 0.25f);
                 Round("PalmTrunk", p + Vector3.up * 1.1f, 0.2f, 2.2f, "Bark").GetComponent<Renderer>().enabled = false;
             }
-            Prop("Barrel", c + v(-16f, 0.6f, -6f), 0); Prop("Crate", c + v(-15f, 0.6f, -7f), 30); Prop("Crate", c + v(14f, 0.6f, -10f), 12);
+            Prop("RumBarrel", c + v(-16f, 0.6f, -6f), 0); Prop("Crate", c + v(-15f, 0.6f, -7f), 30); Prop("Crate", c + v(14f, 0.6f, -10f), 12);
             RunnerSpawns.AddRange(new[] { c + v(-16f, 0.7f, -2f), c + v(0, 0.7f, -14f), c + v(15f, 0.7f, 6f), c + v(-8f, 4.5f, 6f), v(-25f, 3.1f, 6f), v(-27f, 3.1f, 12f), v(-25f, 6.3f, -8f) });
             MonsterSpawns.Add(c + v(0, 0.7f, 14f));
             HillSpots.AddRange(new[] { c + v(0, 0.7f, 0), c + v(-7f, 4.5f, -5f), v(-25f, 3.1f, 4f), c + v(12f, 0.7f, -12f) });
@@ -355,7 +396,7 @@ namespace Boscis
 
         void Side(float x, float z0, float z1) => Box("Bulwark", new Vector3(x - 0.12f, 3f, z0), new Vector3(x + 0.12f, 3.9f, z1), "ShipHull", false).GetComponent<Renderer>().enabled = false;
 
-        void Mast(Vector3 at, int dir, string flag)
+        void Mast(Vector3 at, int dir, bool torn)
         {
             Solid("Mast", at, 0, 1f);
             var path = new List<Vector3> { at + new Vector3(-2.6f, 0.02f, dir * 2f), at + new Vector3(2.4f, 0.02f, 0) };
@@ -363,6 +404,8 @@ namespace Boscis
             {
                 float a = i * 90f * dir;
                 Vector3 p = at + Quaternion.Euler(0, a, 0) * new Vector3(1.35f, 0, 0) + Vector3.up * (1.8f + i * 1.8f);
+                Vector3 half = (p + new Vector3(at.x, p.y, at.z)) * 0.5f;
+                Deco("StepBeam", new Vector3(half.x, p.y - 0.27f, half.z), i % 2 == 0 ? new Vector3(1.5f, 0.16f, 0.2f) : new Vector3(0.2f, 0.16f, 1.5f), "Wood"); // what it rests on
                 Box("Step", p + new Vector3(-0.75f, -0.18f, -0.75f), p + new Vector3(0.75f, 0, 0.75f), "Plank");
                 path.Add(p + new Vector3(0, 0.02f, 0));
             }
@@ -372,14 +415,27 @@ namespace Boscis
             path.Add(nest + new Vector3(1.1f, 0.02f, 1.1f));
             for (int i = 0; i < path.Count; i++) path[i] += _ship;
             ClimbPaths.Add(path.ToArray());
-            // A flag at the very top
-            Deco("Flag", at + new Vector3(1f, 12.6f, 0), new Vector3(1.9f, 1.1f, 0.04f), "Black");
-            if (flag.Length > 0) { Sign(flag, at + new Vector3(1f, 12.6f, 0.05f), 0f, 0.3f, Color.white); Sign(flag, at + new Vector3(1f, 12.6f, -0.05f), 180f, 0.3f, Color.white); }
+            // Full sails above everybody's head, and the flag at the very top.
+            Unseen(Prop(torn ? "TornSails" : "PirateSails", at, 0, false));
+            Unseen(Prop("JollyRoger", at + new Vector3(0.08f, 19.35f, 0), torn ? 25f : 12f, false));
         }
 
         void Cannon(Vector3 at, int s)
         {
             NoNav(Prop("ShipCannon", at, s * 90f));
+        }
+    }
+
+    /// <summary>Something big that's alive: it leans slowly to and fro.</summary>
+    public class Swaying : MonoBehaviour
+    {
+        Quaternion _rest;
+        float _own;
+        void Awake() { _rest = transform.localRotation; _own = transform.localPosition.x * 1.7f + transform.localPosition.z; }
+        void Update()
+        {
+            float t = Time.time + _own;
+            transform.localRotation = _rest * Quaternion.Euler(Mathf.Sin(t * 0.55f) * 3.5f, Mathf.Sin(t * 0.37f + 1f) * 5f, Mathf.Sin(t * 0.43f + 2f) * 4f);
         }
     }
 

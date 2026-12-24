@@ -210,7 +210,7 @@ await part('pc', async () => {
   check('the FLY mod flies', q.head[1] > low.head[1] + 0.8, `${low.head[1]} -> ${q.head[1]}`);
   await p.send('DevWrist', 4); await p.rest(500); await p.send('DevMods', 0); await p.send('DevNoMods'); await p.send('DevWrist', -1);
   // Pulling somebody apart, with F like a player would.
-  for (const [part, side, y] of [['RightArm', -0.2, 0.36], ['Nose', 0, 0.62], ['Head', 0, 0.84], ['Half', 0, 0.2]]) {
+  for (const [part, side, y] of [['RightArm', -0.26, 0.38], ['Nose', 0, 0.62], ['Head', 0, 0.84], ['Half', 0, 0.2]]) {
     await p.send('DevTeleport', '10,0,-9,0'); await p.rest(300);
     await p.send('DevBot', '10,0,-7.9,180'); await p.rest(900);
     const h = (await p.report()).head;
@@ -239,8 +239,8 @@ await part('pc', async () => {
   await p.key('KeyE'); await p.rest(900);
   let g = await p.report();
   check('the board switches bots off', (g.rules & 1) === 0, String(g.rules));
-  await p.press('King of the Hill', '-2.6,0,11.6');
-  await p.press('Abandoned Mall', '0.9,0,12.2'); await p.shot('lobby-picked');
+  await p.press('King of the Hill', '-4.4,0,12.4');
+  await p.press('Abandoned Mall', '4.4,0,12.4'); await p.shot('lobby-picked');
   await p.press('START', '0,0,12.4');
   g = await p.until('START starts what you picked', (x) => x.map === 'mall' && x.mode >= 0);
   // King of the Hill needs somebody to fight for it: alone, you get one bot instead of a roomful.
@@ -984,7 +984,11 @@ await part('vrbeasts', async () => {
     await button('right', 'squeeze', 0); await p.rest(2500); await p.shot(`beast-${name}-down`);
     const lying = beast(await p.report());
     check(`${name}: the body stays on the ground`, lying && lying[1][1] > -0.5 && lying[1][1] < 2, JSON.stringify(lying));
-    for (const leg of ['LegL', 'LegR', 'LegL']) { r = await rip(leg); if (beast(r)[3] !== lying[3]) break; } // it may lie on one of them
+    for (const leg of ['LegL', 'LegR', 'LegL']) {
+      // It can fall right on top of you: stand next to the leg first, like you would.
+      await button('right', 'squeeze', 0); await p.send('DevLimb', leg); const at = (await p.report()).found;
+      if (at) { await p.send('DevTeleport', `${at[0]},0,${at[2] - 0.75},0`); await p.rest(1000); }
+      r = await rip(leg); if (beast(r)[3] !== lying[3]) break; } // it may lie on one of them
     check(`${name}: a dead one still comes apart`, beast(r)[3] !== lying[3], JSON.stringify(r.monsters));
     check(`${name}: and its body stays where it was`, Math.hypot(beast(r)[1][0] - lying[1][0], beast(r)[1][2] - lying[1][2]) < 1.5, `${lying[1]} -> ${beast(r)[1]}`);
     await p.shot(`beast-${name}-leg`);

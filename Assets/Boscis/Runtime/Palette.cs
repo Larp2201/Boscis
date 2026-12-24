@@ -56,6 +56,7 @@ namespace Boscis
             { "Vine", new Entry("#55642F", texture: "bark", tile: 0.5f, smooth: 0.1f) },
             { "Petal", new Entry("#8C1F48", smooth: 0.3f) },
             { "Hollow", new Entry("#B9B3AC", texture: "hide", tile: 0.5f, smooth: 0.35f) },
+            { "Kraken", new Entry("#5A2440", texture: "hide", tile: 1.2f, smooth: 0.7f) },
             { "Pink", new Entry("#F2A7BC", texture: "hide", tile: 0.4f, smooth: 0.2f) },
             { "Gnash", new Entry("#C9BDB4", texture: "hide", tile: 0.6f, smooth: 0.45f) },
             { "GnashMouth", new Entry("#7A1720", smooth: 0.75f) },

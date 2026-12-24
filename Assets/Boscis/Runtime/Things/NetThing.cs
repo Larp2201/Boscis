@@ -709,8 +709,7 @@ namespace Boscis
             }
             if (t.Time < 0.55f) return;
             _tug = null;
-            var victim = Game.Instance.AvatarOf(t.Id);
-            Rip(t.Id, t.Part == BodyPart.Half && victim != null && victim.Has(BodyPart.Side) ? BodyPart.Side : t.Part.Value, spot);
+            Rip(t.Id, t.Part.Value, spot);
         }
 
         void TryGrabNear()
