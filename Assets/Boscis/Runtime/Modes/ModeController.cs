@@ -576,6 +576,7 @@ namespace Boscis
             if ((at - target.Body).sqrMagnitude > 9f) at = target.Body;
             if (by != target) target.LastHitBy = by;
             TearOff(target, part, at, (by.Body - target.Body).normalized * 1.5f + Vector3.up * 1.5f);
+            if (target.IsBot && !big) ((BotActor)target).Bot.Agony();
             if (target.IsBot) { ((BotActor)target).Bot.Scare(); ((BotActor)target).Bot.Threat = by.Body; if (!big) ((BotActor)target).Bot.Provoke(by, true); }
             else G.Emit(new NetAct { Kind = ActKind.Sound, A = 11, P = Num.N(target.Head) });
             if (part == BodyPart.Nose && by != target) by.Quest(QuestKind.RipNoses);

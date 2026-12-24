@@ -55,7 +55,7 @@ namespace Boscis
                     if (a.A == g.MyId) g.Player.Buzz(1f, 0.3f);
                     break;
                 }
-                case ActKind.Say: if (a.B >= 0 && a.B <= (int)Line.Road) Speech.Show(a.A, (Line)a.B, (int)a.F); break;
+                case ActKind.Say: if (a.B >= 0 && a.B <= (int)Line.Scream) Speech.Show(a.A, (Line)a.B, (int)a.F); break;
                 case ActKind.HudAll: g.ShowHud(a.S, a.F); break;
                 case ActKind.Attach:
                 {

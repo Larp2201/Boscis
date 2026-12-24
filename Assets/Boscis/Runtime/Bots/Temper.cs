@@ -37,6 +37,7 @@ namespace Boscis
             }
             if (mode.FightBack && arms) { Rage(by); return; }
             if (_pleading > 0f) { Say(Line.Ouch); return; }
+            if (hard && Random.value < 0.5f) Agony();
             if (hard || Random.value < 0.45f) Plead(by, hard); else Say(Line.Ouch);
         }
 
@@ -120,6 +121,14 @@ namespace Boscis
             var part = Thing.HeldLeft ? BodyPart.LeftArm : BodyPart.RightArm; // the very arm that's holding it
             Thing.LetGo(Vector3.up * 2f);
             if (by.Avatar != null && by.Avatar.Has(part) && Random.value < 0.5f) mode.Rip(Actor, by.Id, part, by.Avatar.PartPosition(part)); else mode.Punch(Actor, by.Id, 4f);
+        }
+
+        /// <summary>It just lost an arm: it screams, and says nothing else until it's out of breath.</summary>
+        public void Agony()
+        {
+            if (!Actor.Alive || Time.time < _saidAt) return;
+            _saidAt = Time.time + 2.4f;
+            Speech.Tell(Thing.Id, Line.Scream);
         }
 
         /// <summary>Says something everybody nearby hears. Never two things at once.</summary>

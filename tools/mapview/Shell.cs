@@ -42,8 +42,11 @@ namespace Boscis
         public static Transform Find(Transform root, string name) => root.gameObject.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.gameObject.name.Contains(name));
         public static Bounds RenderBounds(Transform root) => new Bounds(root.position, Vector3.one);
     }
+    public static class NetSession { public const int MaxPlayers = 10; }
     public static class Palette
     {
+        public struct Entry { public Color Color; }
+        public static readonly Dictionary<string, Entry> Entries = new Dictionary<string, Entry> { { "PieceDark", new Entry { Color = new Color(0.12f, 0.1f, 0.1f) } }, { "PieceLight", new Entry { Color = new Color(0.8f, 0.74f, 0.6f) } } };
         static readonly Dictionary<string, Material> M = new Dictionary<string, Material>();
         public static Material Mat(string n) { Material m; if (!M.TryGetValue(n, out m)) M[n] = m = new Material { name = n }; return m; }
         public static Material ModelMat(string n) => Mat(n);
@@ -84,7 +87,7 @@ namespace Boscis
                 {
                     if (!o.activeInHierarchy) continue;
                     var mf = o.GetComponent<MeshFilter>(); var r = o.GetComponent<Renderer>();
-                    if (mf != null && r != null && mf.sharedMesh != null && r.sharedMaterial != null)
+                    if (mf != null && r != null && r.enabled && mf.sharedMesh != null && r.sharedMaterial != null)
                     {
                         var m = mf.sharedMesh; tris += m.T.Count / 3;
                         w.WriteLine("mesh " + r.sharedMaterial.name + " " + (r.sharedMaterial.Tint ? C(r.sharedMaterial.color) : "-") + "|" + m.V.Count + " " + m.T.Count / 3 + " " + (m.C.Count == m.V.Count ? 1 : 0));
