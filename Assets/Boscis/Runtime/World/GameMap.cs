@@ -594,9 +594,7 @@ namespace Boscis
         {
             float top = cave.Ceiling(l) + 0.1f;
             Deco("LanternRope", new Vector3(l.x, (top + l.y) * 0.5f, l.z), new Vector3(0.025f, top - l.y, 0.025f), "Rope");
-            Deco("Lantern", l, new Vector3(0.2f, 0.28f, 0.2f), "NightGlow");
-            Deco("LanternCap", l + Vector3.up * 0.17f, new Vector3(0.26f, 0.06f, 0.26f), "Rail");
-            Deco("LanternCap", l + Vector3.down * 0.16f, new Vector3(0.26f, 0.05f, 0.26f), "Rail");
+            Prop("MineLamp", l, l.x * 50f, false).transform.localScale = Vector3.one * 1.15f;
         }
 
         /// <summary>Crystals growing out of the ground.</summary>

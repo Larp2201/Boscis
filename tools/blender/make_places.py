@@ -488,6 +488,138 @@ def RoofBits():
     v = [lathe([(.17, 0), (.17, .42), (.20, .44)], 16)] + [tube([(.18 * math.cos(a), -.45 + .18 * math.sin(a), .44), (.30 * math.cos(a + .4), -.45 + .30 * math.sin(a + .4), .62), (.10 * math.cos(a + .8), -.45 + .10 * math.sin(a + .8), .82)], [.03, .035, .02], 5) for a in [i * math.tau / 12 for i in range(12)]] + [ball((0, -.45, .82), (.12, .12, .04), sub=2)]; put(v[0], 0, -.45)
     done("RoofBits", [join(pole + arm, "Gunmetal_Poles"), join([d], "White_Dish"), join(v, "Metal_Vent"), join([box((0, 0, .02), (1.6, 1.4, .04), bevel=.01)], "Concrete_Plate")], ao=.35, dist=.3, sharp=False)
 
+# ------------------------------------------------------- the pirate ship, the islands, the trees
+def _noise(x, y, z, k=1.0): return (math.sin(x * 1.7 * k + 1.3) * math.cos(y * 2.1 * k) + math.sin(z * 2.3 * k + y * 1.1 * k) * .7 + math.sin((x + z) * 4.1 * k + 2) * .35 + math.cos((y - z) * 5.3 * k) * .25) / 2.3
+
+def _beam(s):
+    """Half the ship's width at the rail, s metres ahead of the middle (the bow's at 19.7)."""
+    P = [(-14.2, 4.9), (-8, 5.02), (12.0, 5.02), (13.2, 4.86), (15.4, 3.92), (17.4, 2.46), (18.9, 1.06), (19.7, .06)]
+    for (a, x), (b, y) in zip(P, P[1:]):
+        if s <= b: return x + (y - x) * max(0, s - a) / (b - a)
+    return .06
+
+def ShipBody():
+    """The hull with its deck at z = 3 (the bow at -Y): curved, with wales, gunports, a carved stern. 34 m."""
+    reset(); k = Kit(); S = [-14.2, -11, -8, -7, -4, -1.5, 1.7, 5, 8, 10.5, 12, 13.2, 14.3, 15.4, 16.4, 17.4, 18.2, 18.9, 19.7]
+    L = [(-2.5, .42), (-1.6, .70), (-.35, .93), (.7, .985), (1.9, 1.0), (3.0, 1.0)]
+    f = lambda z: next((a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0]) for a, b in zip(L, L[1:]) if z <= b[0]), 1.0)
+    def P(s, e, z, out=0.0): r = max(0, (s - 6) / 13.7); q = s - (3 - z) * .42 * r * r if z < 3 else s + (z - 3) * .25 * r; return (e * (_beam(s) * f(min(z, 3)) + out), -q, z)
+    def strip(m, s0, s1, z0, z1, e, o0=0.0, o1=None, flip=False):
+        o1 = o0 if o1 is None else o1; q = [P(s0, e, z0, o0), P(s1, e, z0, o0), P(s1, e, z1, o1), P(s0, e, z1, o1)]; k.face(m, *(q[::-1] if (e > 0) != flip else q))
+    for e in (1, -1):
+        for a, b in zip(S, S[1:]):
+            for (z0, _), (z1, _) in zip(L, L[1:]): strip("Rust" if z1 <= -.3 else "ShipHull", a, b, z0, z1, e)
+            for z, h, m, o in ((1.95, .20, "Gold", .07), (.72, .22, "Black", .07), (2.86, .16, "Leather", .09)): strip(m, a, b, z, z + h, e, o); strip(m, a, b, z + h, z + h + .001, e, o, 0); strip(m, a, b, z - .001, z, e, 0, o)
+            if a >= -7 and not (a == -1.5):  # the bulwark, with a gap for the gangplank
+                strip("ShipHull", a, b, 3.0, 3.86, e); strip("ShipHull", a, b, 3.0, 3.86, e, -.22, flip=True); i0, i1, o0, o1 = P(a, e, 3.86, -.30), P(b, e, 3.86, -.30), P(a, e, 3.86, .08), P(b, e, 3.86, .08); up = lambda p: (p[0], p[1], 3.96)
+                q = [up(i0), up(o0), up(o1), up(i1)]; k.face("Wood", *(q[::-1] if e > 0 else q)); q = [o0, o1, up(o1), up(o0)]; k.face("Wood", *(q[::-1] if e > 0 else q)); q = [i1, i0, up(i0), up(i1)]; k.face("Wood", *(q[::-1] if e > 0 else q))
+        for s in (-7, -1.5, 1.7): x = _beam(s) - .11; k.box("Wood", min(e * x - .17, e * x + .17), max(e * x - .17, e * x + .17), -s - .14, -s + .14, 3.0, 4.12, skip="u")
+        for s in (-11.6, -9.0, -4.6, 3.6, 6.4, 9.2):  # gunports
+            x = _beam(s) * .995; a, b = sorted((e * (x - .05), e * (x + .03))); k.box("Black", a, b, -s - .34, -s + .34, 1.12, 1.72, skip=""); a, b = sorted((e * (x + .02), e * (x + .60))); k.box("Leather", a, b, -s - .38, -s + .38, 1.76, 1.82, skip="")
+        for a, b in ((-13.4, -11.2), (-9.9, -7.7)):  # the cabin's windows
+            m = -(a + b) / 2; x0, x1 = sorted((e * 5.14, e * 5.24)); y0, y1 = sorted((-a, -b)); k.box("Gold", x0, x1, y0, y1, 4.06, 5.34, skip=""); x0, x1 = sorted((e * 5.2, e * 5.26)); k.box("NightGlow", x0, x1, y0 + .14, y1 - .14, 4.2, 5.2, skip=""); x0, x1 = sorted((e * 5.22, e * 5.29)); k.box("Gold", x0, x1, m - .04, m + .04, 4.2, 5.2, skip=""); k.box("Gold", x0, x1, y0 + .14, y1 - .14, 4.66, 4.73, skip="")
+        x0, x1 = sorted((e * 5.1, e * 5.34)); k.box("Leather", x0, x1, 7.0, 14.3, 3.0, 3.22, skip=""); k.box("Gold", x0, x1, 7.0, 14.3, 5.84, 5.98, skip=""); k.box("Leather", x0, x1, 6.82, 7.12, 3.0, 6.0, skip="")
+    # Deck and flat ends
+    for a, b in zip(S, S[1:]): k.face("Deck", (-_beam(a) + .02, -a, 3.012), (-_beam(b) + .02, -b, 3.012), (_beam(b) - .02, -b, 3.012), (_beam(a) - .02, -a, 3.012))
+    A = [P(-14.2, 1, z) for z, _ in L]; B = [P(-14.2, -1, z) for z, _ in L]
+    for i in range(len(L) - 1): k.face("Rust" if L[i + 1][0] <= -.3 else "ShipHull", B[i], B[i + 1], A[i + 1], A[i]) if False else k.face("Rust" if L[i + 1][0] <= -.3 else "ShipHull", A[i], B[i], B[i + 1], A[i + 1])
+    # The stern: windows in gold frames, a gallery, a crest, the rudder
+    for i in range(-2, 3):
+        x = i * 1.8; k.box("Gold", x - .68, x + .68, 14.2, 14.34, 3.86, 5.36, skip=""); k.box("NightGlow", x - .54, x + .54, 14.3, 14.37, 4.0, 5.2, skip=""); k.box("Gold", x - .035, x + .035, 14.3, 14.40, 4.0, 5.2, skip=""); k.box("Gold", x - .54, x + .54, 14.3, 14.40, 4.58, 4.65, skip="")
+    k.box("Leather", -5.3, 5.3, 14.2, 14.9, 3.42, 3.60, skip=""); k.box("Gold", -5.34, 5.34, 14.86, 14.94, 3.36, 3.66, skip=""); k.box("Leather", -5.36, 5.36, 14.2, 14.6, 5.7, 5.98, skip=""); k.box("Gold", -5.4, 5.4, 14.56, 14.64, 5.66, 6.02, skip=""); k.box("Leather", -.14, .14, 14.2, 15.0, -2.5, 3.3, skip=""); k.box("ShipHull", -.10, .10, 14.3, 15.5, -2.5, .6, skip="")
+    crest = [_slab([(-5.1, 6.2), (-5.1, 7.0), (-3.4, 7.1), (-2.2, 7.7), (0, 8.1), (2.2, 7.7), (3.4, 7.1), (5.1, 7.0), (5.1, 6.2)], .07)]; crest[0].data.transform(Matrix.Translation(V((0, 14.36, 0))) @ Matrix.Rotation(math.radians(90), 4, "Z"))
+    gold = [ring((0, 14.46, 7.05), .52, .07, (90, 0, 0), 24, 8)] + [tube([(e * .7, 14.46, 6.7), (e * 1.7, 14.46, 7.05), (e * 2.4, 14.46, 6.75), (e * 3.4, 14.46, 6.8), (e * 4.6, 14.46, 6.55)], [.07, .09, .07, .06, .03], 8) for e in (1, -1)] + [ball((0, -20.35, 3.7), (.16, .32, .20)), tube([(0, -19.7, 3.0), (0, -20.2, 3.35), (0, -20.35, 3.7)], [.16, .13, .10], 10)]
+    face = [ball((0, 14.48, 7.10), (.30, .10, .30), sub=2), ball((0, 14.54, 6.90), (.10, .16, .16), sub=2)]
+    k.done("ShipBody", dist=1.0, ao=.45, extra={"ShipHull_Crest": crest, "Gold_Carving": gold, "Leather_Monkey": face})
+
+def ShipLamp():
+    """The big lantern on the stern, 1.5 m."""
+    reset(); done("ShipLamp", [join([cyl((0, 0, 0), (0, 0, .5), .05, seg=10), lathe([(.05, .5), (.26, .60), (.28, .66), (0, .66)], 8), lathe([(.30, 1.16), (.33, 1.20), (.16, 1.38), (.06, 1.42), (.05, 1.54), (0, 1.56)], 8)] + [cyl((.25 * math.cos(a), .25 * math.sin(a), .66), (.29 * math.cos(a), .29 * math.sin(a), 1.18), .016, seg=6) for a in [i * math.tau / 8 for i in range(8)]], "OldGold_Case"), join([lathe([(.0, .67), (.235, .67), (.27, 1.17), (0, 1.17)], 8)], "NightGlow_Light")], ao=.3, dist=.2)
+
+def ShipCannon():
+    """On its little cart, pointing at -Y. 2 m."""
+    reset(); barrel = lathe([(0, -.95), (.05, -.95), (.07, -.90), (.04, -.86), (.17, -.80), (.21, -.74), (.21, -.62), (.19, -.60), (.18, -.2), (.20, -.18), (.20, -.12), (.17, -.10), (.14, .70), (.17, .74), (.18, .82), (.16, .86), (.10, .86), (.09, .5), (0, .5)], 20)
+    barrel.data.transform(Matrix.Translation(V((0, -.25, .66))) @ Matrix.Rotation(math.radians(86), 4, "X"))
+    side = [_slab([(-.62, .12), (-.62, .46), (-.34, .56), (-.05, .56), (.12, .44), (.36, .40), (.62, .26), (.62, .12)], .045, s * .24) for s in (1, -1)]; bed = [box((0, y, .20), (.44, .10, .10), bevel=.01) for y in (-.42, .42)]; wh = [cyl((s * .29, y, .13), (s * .38, y, .13), .13, seg=16) for s in (1, -1) for y in (-.42, .42)]
+    done("ShipCannon", [join([barrel, cyl((-.27, -.18, .66), (.27, -.18, .66), .045, seg=10)], "Gunmetal_Barrel"), join(side + bed, "Leather_Cart"), join(wh, "Wood_Wheels"), join([tube([(s * .30, .5, .3), (s * .5, .7, .06), (s * .3, .95, .03)], [.02] * 3, 6) for s in (1, -1)], "Rope_Ropes")], ao=.45, dist=.25, sharp=False)
+
+def Rigging():
+    """What hangs in the fore mast (its foot at the origin, on the deck): furled sails, shrouds with ratlines to both rails, a jib. No use climbing it."""
+    reset(); roll = []; rope = []
+    for z, w in ((9.0, 3.7), (4.22, 2.7)):
+        n = 9; P = [(-w + 2 * w * i / n, .0, z - .20 - .06 * (i % 2)) for i in range(n + 1)]; roll.append(tube(P, [.05] + [.20 + .05 * (i % 2) for i in range(1, n)] + [.05], 9)); rope += [ring((-w + 2 * w * (i + .5) / n, 0, z - .10), .27, .022, (0, 90, 0), 12, 5) for i in range(n)]
+    for e in (1, -1):
+        feet = [(e * 4.95, y, .92) for y in (-1.5, -.8, -.1, .6, 1.3)]; top = (e * .22, 0, 8.7); rope += [cyl(p, top, .022, seg=5) for p in feet]
+        for i in range(1, 15): t = i / 16; a, b = [tuple(p[j] + (top[j] - p[j]) * t for j in range(3)) for p in (feet[0], feet[-1])]; rope.append(cyl(a, b, .014, seg=4))
+    k = Kit(); n = 8; A, B, C = V((0, -15.6, 2.6)), V((0, -.4, 11.2)), V((0, -5.2, 2.2)); belly = lambda u, v: 1.5 * math.sin(math.pi * min(1, u + v) * .9) * math.sin(math.pi * u) ** .5 * (1 - v) if u > 0 else 0
+    pt = lambda i, j: (lambda u, v: tuple(C + (A - C) * u + (B - C) * v + V((1.1 * 27 * u * v * max(0, 1 - u - v) * .55, 0, 0))))(i / n, j / n)
+    for i in range(n):
+        for j in range(n - i):
+            for tri in [(pt(i, j), pt(i + 1, j), pt(i, j + 1))] + ([(pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1))] if i + j < n - 1 else []): k.face("Sail", *tri); k.face("Sail", *[(x - .012, y, z) for x, y, z in tri[::-1]])
+    rope.append(cyl(tuple(A), tuple(B), .03, seg=6))
+    k.done("Rigging", dist=.5, ao=.25, extra={"Sail_Rolls": roll, "Rope_Lines": rope})
+
+def ShipWheel():
+    """The helm, 1.5 m high; you stand at +Y."""
+    reset(); w = [ring((0, 0, .98), .40, .035, (90, 0, 0), 28, 8), cyl((0, -.09, .98), (0, .09, .98), .09, seg=16)] + [tube([(math.cos(a) * .06, 0, .98 + math.sin(a) * .06), (math.cos(a) * .3, 0, .98 + math.sin(a) * .3), (math.cos(a) * .46, 0, .98 + math.sin(a) * .46), (math.cos(a) * .60, 0, .98 + math.sin(a) * .60)], [.022, .026, .02, .026], 7) for a in [i * math.tau / 8 for i in range(8)]]
+    done("ShipWheel", [join(w, "Leather_Wheel"), join([box((0, -.16, .50), (.24, .20, 1.0), bevel=.03), box((0, -.16, .05), (.44, .40, .10), bevel=.02), box((0, -.16, 1.0), (.30, .26, .12), bevel=.03)], "Wood_Post"), join([ring((0, 0, .98), .40, .012, (90, 0, 0), 28, 5), cyl((0, .09, .98), (0, .11, .98), .045, seg=14)], "OldGold_Hub")], ao=.4, dist=.2, sharp=False)
+
+def Treasure():
+    """An open chest running over, 1.6 x 1 m."""
+    reset(); chest = [box((0, 0, .30), (1.6, .96, .60), bevel=.02)]; _cut(chest[0], box((0, 0, .45), (1.46, .82, .6), bevel=0)); n = 8; prof = [(.48 * math.cos(math.pi * i / n), .48 * math.sin(math.pi * i / n) * .8) for i in range(n + 1)]
+    lid = _slab(prof, .80); _cut(lid, _slab([(y * .86, z * .86 - .02) for y, z in prof], .73)); lid.data.transform(Matrix.Translation(V((0, .48, .60))) @ Matrix.Rotation(math.radians(-105), 4, "X") @ Matrix.Translation(V((0, -.48, 0))))
+    band = [box((x, -.485, .30), (.12, .02, .60), bevel=.004) for x in (-.6, 0, .6)] + [box((s * .805, 0, .30), (.02, .12, .60), bevel=.004) for s in (1, -1)] + [box((0, -.49, .54), (1.62, .02, .08), bevel=.004), box((0, -.51, .46), (.20, .04, .22), bevel=.02)]
+    rng = random.Random(6); hill = lambda x, y: .60 + .30 * max(0, 1 - (x / .85) ** 2 - (y / .55) ** 2); coins = [box((0, 0, .50), (1.44, .80, .24), bevel=.02)] + [ball((0, 0, .58), (.70, .38, .26), sub=2)]
+    for i in range(46): x, y = rng.uniform(-.66, .66), rng.uniform(-.36, .36); c = cyl((0, 0, 0), (0, 0, .014), .055, seg=10); c.data.transform(Matrix.Translation(V((x, y, hill(x, y) - .02))) @ Matrix.Rotation(rng.uniform(-.9, .9), 4, "X") @ Matrix.Rotation(rng.uniform(-.9, .9), 4, "Y")); coins.append(c)
+    for i in range(14): x, y = rng.uniform(-1.1, 1.1), rng.uniform(-1.0, -.6); coins.append(cyl((x, y, 0), (x, y, .014), .055, seg=10))
+    gem = lambda x, y, z, r: ball((x, y, z), r, sub=1); cup = put(lathe([(0, 0), (.09, 0), (.03, .04), (.025, .12), (.09, .17), (.10, .30), (.085, .30), (.07, .18), (0, .17)], 14), .34, -.08, .78)
+    done("Treasure", [join(chest + [lid], "Leather_Chest"), join(band, "OldGold_Bands"), join(coins + [cup], "Gold_Coins"), join([gem(-.3, -.15, .84, .06), gem(.1, -.28, .74, .05), gem(-.8, -.8, .05, .05)], "NeonRed_Rubies"), join([gem(-.05, .05, .90, .055), gem(.5, .12, .74, .05)], "NeonGreen_Emeralds")], ao=.45, dist=.25)
+
+def SkullRock():
+    """A skull as big as a house: 8.4 wide, its middle at the origin, looking at -Y. A few cracks, one tooth gone."""
+    reset(); o = fuse([ball((0, .5, .3), (4.2, 3.8, 3.7)), ball((0, -1.6, -.4), (3.2, 2.3, 2.5)), ball((0, -2.4, -2.2), (2.4, 1.7, 1.3))] + [ball((s * 2.6, -1.9, -.9), (1.0, 1.2, .8)) for s in (1, -1)] + [ball((s * 1.7, -3.0, 1.55), (1.35, .7, .42), rot=(0, s * -16, 0)) for s in (1, -1)] + [box((0, -1.6, -3.3), (4.4, 3.0, .9), bevel=.3)], "Bone_Skull", .16, 5, 6500)
+    for c, r, rot in [((s * 1.62, -3.4, .35), (1.10, 1.6, 1.15), (0, s * -14, 0)) for s in (1, -1)]: _cut(o, ball(c, r, rot=rot, sub=3))
+    _cut(o, tube([(0, -4.6, -1.0), (0, -3.6, -.9)], [.42, .30], 6))
+    for x in (-.24, .24): _cut(o, ball((x, -3.9, -1.25), (.26, .8, .42), rot=(0, x * 60, 0), sub=2))
+    _only(o); m = o.modifiers.new("d", "DISPLACE"); t = bpy.data.textures.new("n", "CLOUDS"); t.noise_scale = 1.6; m.texture = t; m.strength = .16; bpy.ops.object.modifier_apply(modifier="d")
+    teeth = [box((x, -3.98 + abs(x) * .34, -2.95 + .05 * (i % 2)), (.54, .42, .95), (0, 0, x * -14), .10) for i, x in enumerate([-1.75, -1.17, -.59, 0, .59, 1.17, 1.75]) if i != 4]; crack = [tube(p, [.05, .04, .015], 5) for p in ([(1.2, -2.86, 2.75), (1.7, -2.5, 3.0), (1.6, -1.9, 3.42)], [(-2.2, -2.55, 2.1), (-2.7, -1.9, 2.5), (-2.6, -1.1, 3.0)])]
+    glow = [ball((s * 1.55, -2.45, .35), .26, sub=2) for s in (1, -1)]
+    done("SkullRock", [o, join(teeth, "Teeth_Row"), join(crack, "Black_Cracks"), join(glow, "NeonRed_Eyes")], ao=.75, dist=2.2, sharp=False)
+
+def CaveTunnel():
+    """The rough inside of a tunnel, 17 m along Y and 4.2 wide, with a mouth of rock at both ends. Stands on z = 0."""
+    reset(); k = Kit(); T, N = 16, 14; W, H = 2.08, 2.78
+    def arch(t, r=0.0, y=0.0):
+        a = math.pi * t / T; c, d = math.cos(a), math.sin(a); x, z = W * math.copysign(abs(c) ** .62, c), H * d ** .62; n = _noise(x * .9, y * .55, z * .9); return x, z, c, d, n
+    def inside(t, y): x, z, c, d, n = arch(t, y=y); q = -.10 - .16 * max(0, n + .35); return (x + c * q, y, max(0, z + d * q) if 0 < t < T else 0)
+    ys = [-8.5 + 17 * i / N for i in range(N + 1)]
+    for i in range(N):
+        for t in range(T): k.face("Rock", inside(t, ys[i]), inside(t, ys[i + 1]), inside(t + 1, ys[i + 1]), inside(t + 1, ys[i]))
+    R = 6
+    for e in (1, -1):
+        def mouth(t, r):
+            y0 = e * 8.5; x, z, c, d, _ = arch(t, y=y0); q = r / R; X, Z = x * (1 + 1.35 * q) + c * .3 * q, z * (1 + .60 * q); n = _noise(X * .8 + e, 3.1, Z * .8, 1.2)
+            if r == 0: return inside(t, y0)
+            return (X, y0 + e * (1.25 * math.sin(math.pi * min(1, q * 1.08)) ** .7 + .42 * n * math.sin(math.pi * q) - .3 * (q > .99)), max(0, Z + .22 * n) if 0 < t < T else 0)
+        for r in range(R):
+            for t in range(T): f = [mouth(t, r), mouth(t + 1, r), mouth(t + 1, r + 1), mouth(t, r + 1)]; k.face("Rock", *(f if e > 0 else f[::-1]))
+    k.done("CaveTunnel", dist=1.4, ao=.6)
+
+def MineLamp():
+    """A miner's lantern: 0.36 high, its middle at the origin."""
+    reset(); done("MineLamp", [join([lathe([(0, -.17), (.10, -.17), (.11, -.15), (.11, -.10), (.08, -.085), (0, -.085)], 10), lathe([(.10, .08), (.115, .09), (.07, .15), (.03, .165), (.03, .19), (0, .19)], 10), ring((0, 0, .22), .045, .008, (90, 0, 0), 10, 4)] + [cyl((.09 * math.cos(a), .09 * math.sin(a), -.09), (.09 * math.cos(a), .09 * math.sin(a), .09), .007, seg=4) for a in [i * math.tau / 5 for i in range(5)]], "Rust_Case"), join([lathe([(0, -.085), (.06, -.085), (.075, -.02), (.055, .07), (0, .08)], 10)], "NightGlow_Glass")], ao=.3, dist=.1)
+
+def LeafRoof():
+    """A thatched roof over 7.8 x 8 m: the ridge along Y at z = 1.05, the eaves at x = 4 and z = -0.85."""
+    reset(); k = Kit(); rng = random.Random(7); C, N = 6, 26; Y = 4.0
+    for e in (1, -1):
+        for c in range(C):
+            a, b = c / C, (c + 1.35) / C; top = lambda y: (e * (.02 + 4.0 * a), y, 1.10 - 1.9 * a + .02); r = [rng.uniform(-.10, .12) for _ in range(N + 1)]; low = lambda i: (e * (4.0 * b + r[i]), -Y + 2 * Y * i / N, 1.10 - 1.9 * b + .10 - r[i] * .5)
+            for i in range(N):
+                y0, y1 = -Y + 2 * Y * i / N, -Y + 2 * Y * (i + 1) / N; m = "Jungle" if (i * 7 + c * 5) % 3 else "Leaf"; q = [top(y0), low(i), low(i + 1), top(y1)]; k.face(m, *(q if e > 0 else q[::-1])); u = [(x, y, z - .10) for x, y, z in q]; k.face("Jungle", *(u[::-1] if e > 0 else u)); w = [low(i), u[1], u[2], low(i + 1)]; k.face(m, *(w if e > 0 else w[::-1]))
+    wood = [cyl((0, -4.2, 1.0), (0, 4.2, 1.0), .09, seg=8)] + [cyl((0, y, .98), (e * 3.9, y, -.86), .06, seg=6) for e in (1, -1) for y in (-3.6, -1.2, 1.2, 3.6)] + [cyl((e * 3.2, -4.1, -.55), (e * 3.2, 4.1, -.55), .07, seg=8) for e in (1, -1)]
+    k.done("LeafRoof", dist=.5, ao=.45, extra={"Bark_Poles": wood, "Belly_Ridge": [tube([(0, -4.1, 1.20), (0, 0, 1.22), (0, 4.1, 1.20)], [.18, .2, .18], 8)]})
+
 
 if __name__ == "__main__":
     names = sys.argv[1:] or [n for n, f in list(globals().items()) if callable(f) and n[0].isupper() and getattr(f, "__module__", "") == "__main__"]

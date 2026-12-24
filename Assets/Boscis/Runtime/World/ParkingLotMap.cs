@@ -310,6 +310,8 @@ namespace Boscis
             WallZ("OuterW", -half, -half, half, H, "Wallpaper");
             WallZ("OuterE", half, -half, half, H, "Wallpaper");
 
+            foreach (int s in new[] { -1, 1 }) { Skirting(true, s * half, -half, half, 999f); Skirting(false, s * half, -half, half, 999f); }
+
             // Maze: each cell may get a wall on its east and north side, with doorways so it stays connected.
             var rng = new System.Random(1337);
             for (int i = 0; i < Cells; i++)
@@ -320,18 +322,19 @@ namespace Boscis
                 {
                     float doorAt = z + Cell * (0.25f + (float)rng.NextDouble() * 0.5f);
                     WallZ("Wall", x + Cell, z, z + Cell, H, "Wallpaper", new Vector3(doorAt, 1.6f, 2.3f));
+                    Skirting(false, x + Cell, z, z + Cell, doorAt);
                 }
                 if (j < Cells - 1 && rng.NextDouble() < 0.55)
                 {
                     float doorAt = x + Cell * (0.25f + (float)rng.NextDouble() * 0.5f);
                     WallX("Wall", z + Cell, x, x + Cell, H, "Wallpaper", new Vector3(doorAt, 1.6f, 2.3f));
+                    Skirting(true, z + Cell, x, x + Cell, doorAt);
                 }
                 if (rng.NextDouble() < 0.25 && i + j > 0 && pillars.Add(i * Cells + j))
                     Box("Pillar", new Vector3(x + Cell / 2 - 0.35f, 0, z + Cell / 2 - 0.35f), new Vector3(x + Cell / 2 + 0.35f, H, z + Cell / 2 + 0.35f), "Wallpaper", false);
                 // Fluorescent panels; some missing (dark patches)
                 if (rng.NextDouble() < 0.75)
                     LightPanel(new Vector3(x + Cell / 2, H - 0.03f, z + Cell / 2), new Vector3(1.2f, 0.04f, 0.6f), new Color(1f, 0.97f, 0.8f));
-                Deco("Skirt", new Vector3(x + Cell / 2, 0.05f, z + 0.02f), new Vector3(Cell, 0.1f, 0.01f), "Desk");
                 if (rng.NextDouble() < 0.08) Deco("Stain", new Vector3(x + (float)rng.NextDouble() * Cell, 0.012f, z + (float)rng.NextDouble() * Cell), new Vector3(1.2f, 0.01f, 0.8f), "Dirt");
             }
             // A couple of real lights for mood near the start
@@ -355,6 +358,27 @@ namespace Boscis
             MonsterSpawns.Add(Take(free.Count / 2));
             MonsterSpawns.Add(Take(free.Count - 14));
             for (int k = 0; k < 8; k++) ItemSpots.Add(Take(rng.Next(free.Count)) + Vector3.up * 0.05f);
+            // Things somebody left. The dummies always look your way when you come in.
+            string[] left = { "Mannequin", "OldTv", "Couch", "Mannequin", "Bookcase", "OldTv", "ClothesRack", "Mannequin", "Vending", "Couch", "Mannequin", "OldTv" };
+            for (int k = 0; k < left.Length && free.Count > 6; k++)
+            {
+                var p = Take(k * 13 + 5) + new Vector3(k % 2 == 0 ? 1.1f : -1.1f, 0, k % 3 == 0 ? 1.2f : -1.2f);
+                bool cloth = left[k] == "Mannequin" || left[k] == "Couch";
+                NoNav(Prop(left[k], p, Mathf.Atan2(Spawn.position.x - p.x, Spawn.position.z - p.z) * Mathf.Rad2Deg + (k % 4) * 9f, true, null, cloth ? "Paint" : null, cloth ? new Color(0.36f, 0.3f, 0.14f) : (Color?)null));
+                if (left[k] == "OldTv") Lamp(p + new Vector3(0, 0.5f, 0), new Color(0.6f, 0.8f, 1f), 4f, 1.2f);
+            }
+        }
+
+        /// <summary>Skirting along both sides of a wall, except where the door is.</summary>
+        void Skirting(bool alongX, float at, float from, float to, float door)
+        {
+            float a = Mathf.Min(door - 0.8f, to), b = door + 0.8f;
+            for (int part = 0; part < 2; part++)
+            {
+                float u = part == 0 ? from : b, w = part == 0 ? a : to;
+                if (w - u < 0.05f || u > to) continue;
+                Deco("Skirt", alongX ? new Vector3((u + w) / 2f, 0.07f, at) : new Vector3(at, 0.07f, (u + w) / 2f), alongX ? new Vector3(w - u, 0.14f, 0.34f) : new Vector3(0.34f, 0.14f, w - u), "Desk");
+            }
         }
     }
 }

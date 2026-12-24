@@ -112,10 +112,12 @@ namespace Boscis
 
         void Hut(Vector3 c)
         {
+            Prop("LeafRoof", c + Vector3.up * 2.92f, 0, false);
             foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Box("HutPost", c + new Vector3(x * 3.2f - 0.08f, 0, z * 3.2f - 0.08f), c + new Vector3(x * 3.2f + 0.08f, 2.5f, z * 3.2f + 0.08f), "Bark", false);
             foreach (int s in new[] { -1, 1 })
             {
                 var r = Make.Box(Geo, "HutRoof", c + new Vector3(s * 1.9f, 3.05f, 0), new Vector3(4.4f, 0.16f, 7.8f), "Jungle", 0f, true);
+                r.GetComponent<Renderer>().enabled = false;
                 r.transform.localRotation = Quaternion.Euler(0, 0, -s * 24f);
                 NoNav(r);
             }
@@ -174,10 +176,7 @@ namespace Boscis
             foreach (var p in new[] { new Vector3(18, 0.6f, 5), new Vector3(23, 0.6f, 10), new Vector3(27, 0.6f, -10), new Vector3(36, 3.4f, 3.4f), new Vector3(39, 0.6f, -11), new Vector3(19, 0.6f, -5), new Vector3(38, 0.6f, 11.5f) })
             { var palm = Prop("Palm", p, p.x * 31 + p.z * 17, false); palm.transform.localScale = Vector3.one * 1.5f; Round("PalmTrunk", p + Vector3.up * 1.1f, 0.2f, 2.2f, "Bark").GetComponent<Renderer>().enabled = false; }
             // X marks the spot: a chest full of gold
-            Box("Chest", new Vector3(35.2f, 3.4f, -1.2f), new Vector3(36.8f, 4f, -0.2f), "Wood");
-            Deco("ChestGold", new Vector3(36f, 4.02f, -0.7f), new Vector3(1.35f, 0.12f, 0.75f), "Gold");
-            var lid = Deco("ChestLid", new Vector3(36f, 4.4f, -1.35f), new Vector3(1.6f, 0.12f, 1f), "Wood");
-            lid.transform.localRotation = Quaternion.Euler(-70f, 0, 0);
+            NoNav(Prop("Treasure", new Vector3(36f, 3.4f, -0.7f), 0));
 
             Spawn = new Pose(new Vector3(0, 3.02f, 1.8f), Quaternion.identity);
             RunnerSpawns.AddRange(new[] { new Vector3(-2.4f, 3.02f, 1.5f), new Vector3(2.4f, 3.02f, 3f), new Vector3(-2.4f, 3.02f, 9f), new Vector3(2f, 3.02f, 10f), new Vector3(0, 6.27f, -11.5f), new Vector3(20, 0.62f, 1f), new Vector3(22, 0.62f, -6f), new Vector3(24, 0.62f, 6.5f), new Vector3(-2f, 3.02f, -5f), new Vector3(33, 3.42f, 2f) });
@@ -191,13 +190,12 @@ namespace Boscis
         void Ship(string flag)
         {
             // Hull: stepped boxes that narrow towards the bow
-            Box("Hull", new Vector3(-5f, -2.5f, -14f), new Vector3(5f, 3f, 13f), "ShipHull");
-            Box("Bow1", new Vector3(-3.8f, -2f, 13f), new Vector3(3.8f, 3f, 15.4f), "ShipHull");
-            Box("Bow2", new Vector3(-2.3f, -1.4f, 15.4f), new Vector3(2.3f, 3f, 17.4f), "ShipHull");
-            Box("Bow3", new Vector3(-0.9f, -0.6f, 17.4f), new Vector3(0.9f, 3.1f, 18.9f), "ShipHull");
-            Deco("Deck", new Vector3(0, 3.005f, -0.5f), new Vector3(9.7f, 0.03f, 27f), "Deck");
-            Deco("DeckBow", new Vector3(0, 3.005f, 14.2f), new Vector3(7.4f, 0.03f, 2.4f), "Deck");
-            foreach (float y in new[] { 0.9f, 2.1f }) foreach (int s in new[] { -1, 1 }) Deco("Stripe", new Vector3(s * 5.02f, y, -0.5f), new Vector3(0.08f, 0.18f, 27f), y > 1f ? "Gold" : "Black");
+            Box("Hull", new Vector3(-5f, -2.5f, -14f), new Vector3(5f, 3f, 13f), "ShipHull").GetComponent<Renderer>().enabled = false;
+            Box("Bow1", new Vector3(-3.8f, -2f, 13f), new Vector3(3.8f, 3f, 15.4f), "ShipHull").GetComponent<Renderer>().enabled = false;
+            Box("Bow2", new Vector3(-2.3f, -1.4f, 15.4f), new Vector3(2.3f, 3f, 17.4f), "ShipHull").GetComponent<Renderer>().enabled = false;
+            Box("Bow3", new Vector3(-0.9f, -0.6f, 17.4f), new Vector3(0.9f, 3f, 18.9f), "ShipHull").GetComponent<Renderer>().enabled = false;
+            NoNav(Prop("ShipBody", Vector3.zero, 0)); // what you see and touch; the boxes are for whoever walks on it
+            Prop("Rigging", new Vector3(0, 3f, 6.5f), 0, false);
             var sprit = Make.Box(Geo, "Bowsprit", new Vector3(0, 4.2f, 20.4f), new Vector3(0.3f, 0.3f, 5.6f), "Wood");
             sprit.transform.localRotation = Quaternion.Euler(-22f, 0, 0);
             NoNav(sprit);
@@ -206,7 +204,7 @@ namespace Boscis
             Side(-5f, -7f, -1.4f);
             Side(5f, 1.6f, 13f);
             Side(5f, -7f, -1.6f);
-            foreach (int s in new[] { -1, 1 }) Box("BowRail", new Vector3(Mathf.Min(s * 2.5f, s * 3.9f), 3f, 14f), new Vector3(Mathf.Max(s * 2.5f, s * 3.9f), 3.8f, 15.4f), "ShipHull", false);
+            foreach (int s in new[] { -1, 1 }) Box("BowRail", new Vector3(Mathf.Min(s * 2.5f, s * 3.9f), 3f, 14f), new Vector3(Mathf.Max(s * 2.5f, s * 3.9f), 3.8f, 15.4f), "ShipHull", false).GetComponent<Renderer>().enabled = false;
 
             // Captain's cabin with the quarterdeck on top
             WallX("CabinFront", -7f, -5f, 5f, 6f, "ShipHull", new Vector3(0, 1.8f, 5.4f));
@@ -214,18 +212,19 @@ namespace Boscis
             WallZ("CabinL", -5f, -14f, -7f, 6f, "ShipHull");
             WallZ("CabinR", 5f, -14f, -7f, 6f, "ShipHull");
             Box("QuarterDeck", new Vector3(-5.2f, 6f, -14.3f), new Vector3(5.2f, 6.25f, -6.8f), "Deck");
-            for (int i = -2; i <= 2; i++) Deco("SternWindow", new Vector3(i * 1.8f, 4.6f, -14.2f), new Vector3(1.1f, 1.2f, 0.06f), "NightGlow");
             LightPanel(new Vector3(0, 5.8f, -10.5f), new Vector3(0.5f, 0.2f, 0.5f), new Color(1f, 0.8f, 0.5f), true, 9f, 1.4f);
             Prop("Table", new Vector3(0, 3f, -11.4f), 0);
             foreach (int s in new[] { -1, 1 })
             {
                 Ramp(new Vector3(s * 3.9f, 3f, -0.4f), new Vector3(s * 3.9f, 6.25f, -6.9f), 1.8f, "Deck");
-                Box("QuarterRail", new Vector3(s * 5.05f - 0.1f, 6.25f, -14.2f), new Vector3(s * 5.05f + 0.1f, 7.1f, -7f), "ShipHull", false);
+                Box("QuarterRail", new Vector3(s * 5.05f - 0.1f, 6.25f, -14.2f), new Vector3(s * 5.05f + 0.1f, 7.1f, -7f), "ShipHull", false).GetComponent<Renderer>().enabled = false;
+                for (int i = 0; i < 15; i++) Prop("Baluster", new Vector3(s * 5.05f, 6.25f, -13.9f + i * 0.49f), 0, false).transform.localScale = new Vector3(1.4f, 0.92f, 1.4f);
+                Deco("QuarterCap", new Vector3(s * 5.05f, 7.08f, -10.6f), new Vector3(0.24f, 0.09f, 7.3f), "Wood");
+                Prop("ShipLamp", new Vector3(s * 4.9f, 7.0f, -14.2f), 0, false);
             }
-            Box("SternRail", new Vector3(-5f, 6.25f, -14.3f), new Vector3(5f, 7.1f, -14.1f), "ShipHull", false);
+            Box("SternRail", new Vector3(-5f, 6.25f, -14.3f), new Vector3(5f, 7.1f, -14.1f), "ShipHull", false).GetComponent<Renderer>().enabled = false;
             // The wheel
-            Box("WheelPost", new Vector3(-0.12f, 6.25f, -8.4f), new Vector3(0.12f, 7f, -8.2f), "Wood", false);
-            for (int i = 0; i < 4; i++) { var sp = Deco("Spoke", new Vector3(0, 7.1f, -8.1f), new Vector3(1.3f, 0.07f, 0.07f), "Desk"); sp.transform.localRotation = Quaternion.Euler(0, 0, i * 45f); }
+            NoNav(Prop("ShipWheel", new Vector3(0, 6.25f, -8.2f), 0));
 
             Mast(new Vector3(0, 3f, 6.5f), 1, flag);
             Mast(new Vector3(0, 3f, -3f), -1, "");
@@ -259,14 +258,11 @@ namespace Boscis
                 Solid("Boulder", p + Vector3.up * 0.2f, rng.Next(360), 2.8f + (float)rng.NextDouble() * 2.2f);
             }
             Vector3 k = c + v(0.6f, 11.1f, 3f);
-            Make.Shape(PrimitiveType.Sphere, Geo, "Skull", k, v(8.4f, 7.6f, 8.6f), "Bone", true);
-            Box("Jaw", k + v(-2.5f, -3.4f, -3.9f), k + v(2.5f, -1.6f, 1.6f), "Bone", false);
-            foreach (int s in new[] { -1, 1 }) { Make.Shape(PrimitiveType.Sphere, Geo, "Socket", k + v(s * 1.6f, 0.3f, -3.4f), v(2f, 2.2f, 1.6f), "Black"); Make.Shape(PrimitiveType.Sphere, Geo, "SocketGlow", k + v(s * 1.6f, 0.3f, -4.05f), Vector3.one * 0.5f, "NeonOrange"); Make.Shape(PrimitiveType.Sphere, Geo, "Cheek", k + v(s * 2.5f, -1.3f, -2.4f), v(1.8f, 1.6f, 2f), "Bone"); }
-            Make.Shape(PrimitiveType.Sphere, Geo, "NoseHole", k + v(0, -1.1f, -3.9f), v(0.9f, 1.2f, 0.8f), "Black");
-            for (int i = 0; i < 6; i++) Deco("Tooth", k + v(-1.9f + i * 0.76f, -2.5f, -3.95f), v(0.6f, 1.2f, 0.3f), "Teeth");
+            NoNav(Prop("SkullRock", k, 180f));
+            Prop("CaveTunnel", c + v(0, 0.5f, 0.5f), 0, false);
             // In the cave: more gold than anybody can carry.
             for (int i = 0; i < 26; i++) Small(Make.Shape(PrimitiveType.Cylinder, Geo, "Coin", c + v(1.2f + (float)rng.NextDouble() * 0.9f - 0.3f, 0.63f + (i % 6) * 0.05f, -1f + (float)rng.NextDouble() * 2.6f), v(0.26f, 0.02f, 0.26f), "Gold"));
-            Box("Chest", c + v(1.1f, 0.6f, 2f), c + v(2.1f, 1.2f, 3.6f), "Wood"); Deco("ChestGold", c + v(1.6f, 1.22f, 2.8f), v(0.75f, 0.12f, 1.35f), "Gold");
+            NoNav(Prop("Treasure", c + v(1.45f, 0.6f, 2.8f), -90f));
             Prop("Skeleton", c + v(-1.5f, 0.6f, 3f), 60, false);
             Lamp(c + v(0, 2.8f, 0.5f), new Color(1f, 0.65f, 0.3f), 11f, 1.8f);
             Deco("Torch", c + v(-2.05f, 2f, -2f), v(0.1f, 0.5f, 0.1f), "Wood"); Deco("TorchFire", c + v(-2f, 2.36f, -2f), v(0.16f, 0.24f, 0.16f), "NeonOrange");
@@ -296,7 +292,7 @@ namespace Boscis
             ItemSpots.AddRange(new[] { c + v(0, 0.7f, 6f), c + v(5f, 7.5f, 6.6f), c + v(17f, 0.7f, 8f), v(-28.6f, 3.1f, -9.6f), v(-25f, 3.1f, 19f), v(46f, 0.7f, 6f) });
         }
 
-        void Side(float x, float z0, float z1) => Box("Bulwark", new Vector3(x - 0.12f, 3f, z0), new Vector3(x + 0.12f, 3.9f, z1), "ShipHull", false);
+        void Side(float x, float z0, float z1) => Box("Bulwark", new Vector3(x - 0.12f, 3f, z0), new Vector3(x + 0.12f, 3.9f, z1), "ShipHull", false).GetComponent<Renderer>().enabled = false;
 
         void Mast(Vector3 at, int dir, string flag)
         {
@@ -322,9 +318,7 @@ namespace Boscis
 
         void Cannon(Vector3 at, int s)
         {
-            Box("Carriage", at + new Vector3(-0.55f, 0, -0.35f), at + new Vector3(0.55f, 0.4f, 0.35f), "Wood");
-            var b = Round("Barrel", at + new Vector3(s * 0.5f, 0.62f, 0), 0.2f, 1.7f, "Gunmetal");
-            b.transform.localRotation = Quaternion.Euler(0, 0, 86f);
+            NoNav(Prop("ShipCannon", at, s * 90f));
         }
     }
 
