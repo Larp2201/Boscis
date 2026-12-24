@@ -63,10 +63,10 @@
   s.onload = function () {
     createUnityInstance(canvas, config, function (p) {
       var n = Math.round(p * 100);
-      bar.style.width = n + '%'; name.textContent = 'Loading ' + n + '%'; Look.progress(p);
+      bar.style.width = n + '%'; Look.progress(p);
     }).then(function (g) {
       window.unityInstance = g;
-      if (window.boscisReady) open(g); else { note.textContent = 'Building the lab'; document.addEventListener('boscisReady', function () { open(g); }, { once: true }); }
+      if (window.boscisReady) open(g); else document.addEventListener('boscisReady', function () { open(g); }, { once: true });
     }).catch(function (m) { stuck('The game could not start: ' + m); });
   };
   function open(g) {
