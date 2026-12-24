@@ -17,6 +17,8 @@ namespace Boscis
         public const int Radio = -2;
         static readonly Dictionary<int, AudioSource> Mouths = new Dictionary<int, AudioSource>();
         static readonly int[] Last = new int[32];
+        /// <summary>For the automatic playtest: everything that has been said out loud here.</summary>
+        public static readonly HashSet<Line> Said = new HashSet<Line>();
 
         static string Name(Line l) => "say_" + l.ToString().ToLowerInvariant();
         public static int Count(Line l) => Sfx.Lines(Name(l)).Length;
@@ -72,6 +74,7 @@ namespace Boscis
             a.rolloffMode = AudioRolloffMode.Linear;
             a.pitch = 0.88f + (voice * 7 % 11) * 0.013f;
             a.Play();
+            Said.Add(what);
             Object.Destroy(go, clip.length / a.pitch + 0.1f);
             Mouths[id] = a;
         }

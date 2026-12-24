@@ -456,6 +456,7 @@ await part('maps', async () => {
     const r = await p.until(`${map} loads`, (x) => x.map === map);
     await p.rest(1500);
     if (r.map === map) check(`${map} loads`, true, `fps ${r.fps}`);
+    if (map === 'mineshaft' || map === 'mall') { const want = map === 'mall' ? 'calm' : 'cave'; let now = ''; for (let i = 0; i < 90 && now !== want; i++) { await p.rest(300, 2); now = (await p.report()).music; } check(`${want} music plays there`, now === want, now); }
     for (let i = 0; i < at.length; i++) { if (at[i]) { await p.send('DevTeleport', at[i]); await p.rest(1000); } else if (i) continue; await p.shot(`map-${map}-${i}`); }
     if (photos[map]) { // the picture on the lobby screen
       await p.send('DevPhoto', 1);
@@ -1344,6 +1345,7 @@ await part('vrpeople', async () => {
     check('and lifts it off the ground', m.botAt[1] > 0.15, `${m.botAt}`);
     m = await tear('LeftArm'); await p.shot('monster-arm');
     check('its other hand tears an arm off', m.bot.includes('LeftArm') && m.botAlive, `${m.bot} alive ${m.botAlive}`);
+    check('and they scream', (await p.report()).said.includes('Scream'), (await p.report()).said);
     m = await tear('Head'); await p.shot('monster-head');
     check('and the head, and that is the end of it', m.bot.includes('Head') && !m.botAlive, `${m.bot} alive ${m.botAlive}`);
     await p.rest(1200); m = await p.report(); await p.shot('monster-body');
@@ -1383,6 +1385,7 @@ await part('vrguns', async () => {
     await p.send('DevTeleport', '0.1,0,16.35,180'); await p.rest(900); await p.shot(`hole-${name}-back`);
     await p.send('DevTeleport', '0,0,14,0'); await p.rest(500);
   }
+  check('people you shoot at have something to say', (await p.report()).said !== '', (await p.report()).said);
   // Fifteen metres of free plaza: past the ramps, the rail and the fountain.
   await p.send('DevTeleport', '7,0.1,-12,0'); await p.send('DevBot', '7.1,0.1,2.5,180'); await p.send('DevGun', 4); await p.rest(1100);
   m = await p.report(); await p.shot('scope-down');
