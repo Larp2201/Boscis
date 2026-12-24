@@ -237,7 +237,7 @@ namespace Boscis
                         foreach (int e in new[] { -1, 1 }) Deco("Peg", at(x + e * 0.25f, y - 0.06f, 0.62f), new Vector3(0.03f, 0.03f, 0.2f), "Metal", yaw);
                         put(guns[i], x + 0.2f, y, 0.56f, i % 2 == 0 ? 90f : -90f, 1.5f);
                     }
-                    foreach (float x in new[] { -2.95f, 2.9f }) { Deco("GunWall", at(x, 1.5f, 0.74f), new Vector3(2.7f, 1.9f, 0.05f), "Slate", yaw); Deco("GunWallEdge", at(x, 2.47f, 0.72f), new Vector3(2.7f, 0.04f, 0.06f), neon, yaw); }
+                    foreach (float x in new[] { -2.95f, 2.9f }) { Deco("GunWall", at(x, 1.5f, 0.74f), new Vector3(2.7f, 1.9f, 0.05f), "White", yaw); Deco("GunWallEdge", at(x, 2.47f, 0.72f), new Vector3(2.7f, 0.04f, 0.06f), neon, yaw); }
                     break;
                 case "abilityshop":
                     string[] glow = { "NeonGreen", "NeonBlue", "NeonPink", "NeonOrange", "NeonPurple", "NeonRed" };
@@ -352,6 +352,7 @@ namespace Boscis
                 m.Box("HullDark", a, 0, 0.14f, b, 0.42f, 1.0f); m.Box("White", a, 0.42f, 0.14f, b, 0.46f, 1.03f);
                 m.Box(neon, a, 0.34f, 1.0f, b, 0.37f, 1.02f, false, Mason.Side.None);
                 m.Box(neon, s < 0 ? -w : w - 0.05f, h - 0.16f, 0.2f, s < 0 ? -w + 0.05f : w, h - 0.1f, Deep, false, Mason.Side.None);
+                m.Box("Light", a + 0.3f, 2.86f, 0.3f, b - 0.3f, 2.9f, 0.42f, false, Mason.Side.Top); m.Box("Black", a, 2.9f, 0.1f, b, 2.98f, 0.6f, false);
                 m.Box("Black", s < 0 ? -w : w - 0.04f, 0, 1.03f, s < 0 ? -w + 0.04f : w, 0.16f, Deep, false, Mason.Side.None);
             }
             m.Box(neon, -w, h - 0.16f, Deep - 0.05f, w, h - 0.1f, Deep, false, Mason.Side.None);
@@ -364,6 +365,7 @@ namespace Boscis
             m.Done();
             System.Func<float, float, float, Vector3> at = (x, y, d) => Mall + front + q * new Vector3(x, y, d);
             Stock(spot, yaw, at, neon);
+            foreach (float x in new[] { -2.95f, 2.95f }) Lamp(at(x, 2.6f, 0.45f), new Color(1f, 0.96f, 0.88f), 3.4f, 1.3f);
             Sign(name, at(0, 3.27f, -0.24f), yaw + 180f, 0.62f, letters);
             Lamp(at(0, 3.3f, 3.6f), new Color(1f, 0.95f, 0.86f), 8.5f, 1.15f);
             BoardSpots[spot] = new Pose(at(0, 1.75f, Deep - 0.12f), q * Quaternion.Euler(0, 180f, 0));
