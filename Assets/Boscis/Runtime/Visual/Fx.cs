@@ -18,7 +18,7 @@ namespace Boscis
                     if (a.B == g.MyId && g.Player.Tools.Loan != WeaponId.None) g.Player.Tools.Kicks();
                     break;
                 case ActKind.Sound: Sfx.Play(Sfx.ByIndex(a.A), p, 0.9f); break;
-                case ActKind.Wreck: Wrecks.Take(a); break;
+                case ActKind.Wreck: if (a.A >= 10) WoodWall.Take(a); else Wrecks.Take(a); break;
                 case ActKind.Explosion: Gore.Boom(p, Mathf.Clamp(a.F, 0.5f, 6f)); Shake(p, a.F * 3f); break;
                 case ActKind.Fx:
                     if (a.A == 1) Gore.Burst(p, q.sqrMagnitude > 0.01f ? q : Vector3.up, 24);
@@ -38,6 +38,7 @@ namespace Boscis
                     else if (a.A == 19) { Sfx.Play(Sfx.Thud, p, Mathf.Clamp(a.F * 0.06f, 0.15f, 1f)); if (a.F > 9f) Gore.Dust(p + Vector3.down * 0.1f, Vector3.up, 6); }
                     else if (a.A == 20) { Sfx.Play(Sfx.Win, Game.Instance.Player.HeadPosition, 0.8f); StadiumMap.Cheer(a.B); Confetti.Throw(p + Vector3.up * 2f); }
                     else if (a.A == 18) Lift.Move(a.B, (int)a.F);
+                    else if (a.A == 21) Rope.Take(a.B, p, a.F > 0f);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }
                     break;
@@ -185,6 +186,15 @@ namespace Boscis
             switch (w)
             {
                 case WeaponId.None: Sfx.Play(Sfx.Pew, from, 0.6f); MuzzleFire.Show(from, to - from, 0.15f, false); return;
+                case WeaponId.Silenced:
+                    // Hardly anything to see, and not much to hear.
+                    Sfx.Play(Sfx.Pew, from, 0.28f);
+                    Sfx.Play(Sfx.Click, from, 0.35f);
+                    MuzzleFire.Show(from, to - from, 0.07f, false);
+                    Casing.Eject(from, to - from, false);
+                    Gore.Dust(to, (from - to).normalized, 3);
+                    return;
+                case WeaponId.Taser: Sfx.Play(Sfx.Laser, from, 0.8f); TaserWires.Show(from, to); return;
                 case WeaponId.Launcher: Sfx.Play(Sfx.Launch, from); Rocket.Launch(from, to); return;
                 case WeaponId.BananaGun:
                     Sfx.Play(Sfx.Pew, from, 0.8f);
@@ -205,6 +215,55 @@ namespace Boscis
             MuzzleFire.Show(from, to - from, big ? 0.34f : fast ? 0.19f : 0.23f, !fast || Random.value < 0.3f);
             if (w != WeaponId.Revolver) Casing.Eject(from, to - from, w == WeaponId.Shotgun);
             Gore.Dust(to, (from - to).normalized, 4);
+        }
+    }
+
+    /// <summary>A taser: two thin wires, and lightning that keeps jumping along them for as long as it hurts.</summary>
+    public class TaserWires : MonoBehaviour
+    {
+        Vector3 _a, _b;
+        float _t = 1.1f, _next;
+        LineRenderer _bolt;
+
+        public static void Show(Vector3 a, Vector3 b)
+        {
+            var go = new GameObject("Wires") { layer = Layers.Actor };
+            go.transform.SetParent(GameMap.Loose, false);
+            var w = go.AddComponent<TaserWires>();
+            w._a = a;
+            w._b = b;
+            Vector3 side = Vector3.Cross(b - a, Vector3.up).normalized * 0.012f;
+            foreach (int s in new[] { -1, 1 })
+            {
+                var l = Line(go.transform, "Metal", 0.004f, 8);
+                for (int i = 0; i < 8; i++) { float k = i / 7f; l.SetPosition(i, Vector3.Lerp(a, b, k) + side * s * (1f + k * 2f) + Vector3.down * Mathf.Sin(k * Mathf.PI) * 0.08f); }
+            }
+            w._bolt = Line(go.transform, "NeonBlue", 0.014f, 14);
+            Flash.Show(b, 0.12f);
+        }
+
+        static LineRenderer Line(Transform on, string mat, float width, int n)
+        {
+            var go = new GameObject("Line") { layer = Layers.Actor };
+            go.transform.SetParent(on, false);
+            var l = go.AddComponent<LineRenderer>();
+            l.sharedMaterial = Palette.Mat(mat);
+            l.widthMultiplier = width;
+            l.positionCount = n;
+            l.useWorldSpace = true;
+            l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return l;
+        }
+
+        void Update()
+        {
+            _t -= Time.deltaTime;
+            if (_t <= 0f) { Destroy(gameObject); return; }
+            _next -= Time.deltaTime;
+            if (_next > 0f) return;
+            _next = 0.045f;
+            for (int i = 0; i < 14; i++) { float k = i / 13f; _bolt.SetPosition(i, Vector3.Lerp(_a, _b, k) + Vector3.down * Mathf.Sin(k * Mathf.PI) * 0.08f + (i == 0 || i == 13 ? Vector3.zero : Random.insideUnitSphere * 0.05f)); }
+            _bolt.enabled = Random.value < 0.75f;
         }
     }
 

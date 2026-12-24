@@ -418,6 +418,23 @@ def Car():
     trim = [box((0, -2.09, .42), (1.72, .1, .14), bevel=.04), box((0, 2.07, .42), (1.72, .1, .14), bevel=.04), box((0, -2.09, .6), (.9, .04, .13), bevel=.01), box((0, 0, .36), (1.5, 3.9, .12), bevel=.02)] + both(box((.96, -.72, .98), (.14, .09, .1), bevel=.025))
     done("Car", [body, join(g, "Glass_Windows"), join(wh, "Rubber_Wheels"), join(hub, "Metal_Hubs"), join(trim, "Black_Trim"), join(both(ball((.66, -2.06, .64), (.17, .05, .085), sub=2)), "Light_Head"), join(both(box((.68, 2.055, .68), (.3, .04, .1), bevel=.015)), "Red_Tail")], ao=.6, dist=.5)
 
+def RaidBomb():
+    """What the attackers have to switch off: canisters strapped to a case, with a keypad, wires and a clock."""
+    reset()
+    base = [box((0, 0, .06), (.62, .40, .12), bevel=.02)] + [box((sx * .27, sy * .15, .015), (.07, .07, .03), bevel=.008, seg=1) for sx in (1, -1) for sy in (1, -1)]
+    cans = [cyl((-.25, y, .21), (.25, y, .21), .085, seg=20, bevel=.018) for y in (.095, -.085)] + [cyl((-.25, .005, .355), (.25, .005, .355), .085, seg=20, bevel=.018)]
+    straps = [box((x, .005, .23), (.045, .40, .34), bevel=.03) for x in (-.165, .165)]
+    ends = [cyl((s * .25, y, z), (s * .268, y, z), .045, seg=14) for s in (1, -1) for y, z in ((.095, .21), (-.085, .21), (.005, .355))]
+    panel = box((0, -.205, .245), (.25, .05, .24), (-14, 0, 0), .014)
+    R = Matrix.Translation(V((0, -.205, .245))) @ Matrix.Rotation(math.radians(-14), 4, "X")
+    on = lambda c, s, b=.004: (lambda o: (o.data.transform(R), o)[1])(box(c, s, bevel=b, seg=1))
+    screen = on((0, -.027, .070), (.19, .010, .062)); keys = [on((-.055 + .055 * c, -.029, .012 - .036 * r), (.040, .012, .026)) for r in range(3) for c in range(3)]
+    def wire(a, b, up, x=0): m = (V(a) + V(b)) / 2 + V((x, -.02, up)); return tube([a, tuple(V(a).lerp(m, .6)), tuple(m), tuple(V(b).lerp(m, .6)), b], [.0075] * 5, 6)
+    red = [wire((-.11, -.20, .33), (-.21, -.02, .435), .06), wire((.06, -.20, .36), (.10, .0, .44), .05)]; blue = [wire((-.03, -.19, .365), (-.06, .0, .44), .07)]; yel = [wire((.11, -.20, .32), (.22, -.08, .285), .03, .04)]
+    done("RaidBomb", [join(base, "Black_Case"), join(cans, "Red_Cans"), join(straps, "Rubber_Straps"), join(ends, "Metal_Ends"), join([panel], "Gunmetal_Panel"), join([screen], "Black_Screen"), join(keys, "White_Keys"),
+         join(red, "Red_Wires"), join(blue, "Blue_Wires"), join(yel, "Yellow_Wires"), join([cyl((0, .0, .438), (0, .0, .475), .026, .020, 14, .005)], "Light_Lamp")], ao=.5, dist=.2)
+
+
 def Buggy():
     """The car you can drive: an open off-roader with a cage, four seats, a spare wheel on the back. The driver sits on the left."""
     reset()

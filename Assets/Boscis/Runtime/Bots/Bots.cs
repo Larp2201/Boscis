@@ -8,6 +8,22 @@ namespace Boscis
     /// <summary>The same number always gives the same monkey, so everybody online sees the same bot.</summary>
     public static class BotLook
     {
+        /// <summary>What somebody would tell you about this one over the phone.</summary>
+        public static string Describe(int look)
+        {
+            var rng = new System.Random(look * 31 + 7);
+            var fur = Color.HSVToRGB(0.02f + (float)rng.NextDouble() * 0.1f, 0.45f + (float)rng.NextDouble() * 0.35f, 0.42f + (float)rng.NextDouble() * 0.42f);
+            bool odd = rng.Next(6) == 0;
+            if (odd) fur = Color.HSVToRGB((float)rng.NextDouble(), 0.55f, 0.75f);
+            string hat = Hats[rng.Next(Hats.Length)];
+            bool glasses = rng.Next(5) == 0;
+            float h, s, v;
+            Color.RGBToHSV(fur, out h, out s, out v);
+            string colour = !odd ? v > 0.7f ? "Light brown" : v < 0.52f ? "Dark brown" : "Brown" : h < 0.05f || h > 0.93f ? "Red" : h < 0.12f ? "Orange" : h < 0.2f ? "Yellow" : h < 0.45f ? "Green" : h < 0.7f ? "Blue" : h < 0.82f ? "Purple" : "Pink";
+            return colour + " fur, " + (hat == "" ? "no hat" : hat.Substring(3).ToLowerInvariant() + " hat") + (glasses ? ", glasses" : "");
+        }
+        static readonly string[] Hats = { "", "", "HatParty", "HatBeanie", "HatCowboy", "HatPropeller" };
+
         public static void Dress(MonkeyAvatar a, int look)
         {
             var rng = new System.Random(look * 31 + 7);
@@ -21,8 +37,7 @@ namespace Boscis
             }
             var fur = Color.HSVToRGB(0.02f + (float)rng.NextDouble() * 0.1f, 0.45f + (float)rng.NextDouble() * 0.35f, 0.42f + (float)rng.NextDouble() * 0.42f);
             if (rng.Next(6) == 0) fur = Color.HSVToRGB((float)rng.NextDouble(), 0.55f, 0.75f);
-            string[] hats = { "", "", "HatParty", "HatBeanie", "HatCowboy", "HatPropeller" };
-            a.SetLook(fur, hats[rng.Next(hats.Length)], rng.Next(5) == 0 ? "Glasses" : "", false);
+            a.SetLook(fur, Hats[rng.Next(Hats.Length)], rng.Next(5) == 0 ? "Glasses" : "", false);
             a.SetName(BotNames.Pick(look), new Color(0.85f, 0.88f, 0.95f));
         }
     }
@@ -273,6 +288,7 @@ namespace Boscis
                 RaycastHit wall;
                 float reach = Physics.Raycast(muzzle, dir, out wall, w.Range, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? wall.distance : w.Range;
                 if (i == 0) end = muzzle + dir * Mathf.Min(reach, w.Range);
+                if (i == 0 && reach < w.Range && WoodWall.All.Count > 0) WoodWall.Hit(end, 0.14f);
                 Closest(muzzle, muzzle + dir * reach, top, bottom, out a, out b);
                 if ((a - b).sqrMagnitude > 0.19f * 0.19f) continue;
                 if (hits++ == 0) { where = a; if (i == 0) end = a; }

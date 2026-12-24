@@ -1,0 +1,83 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Boscis.Core;
+
+namespace Boscis
+{
+    /// <summary>What you see of Siege through the walls: the letters over the bombs, and where the hostage is once somebody has found them.</summary>
+    public class SiegeView : MonoBehaviour
+    {
+        RoundInfo _info;
+        readonly Dictionary<int, TextMesh> _signs = new Dictionary<int, TextMesh>();
+        readonly List<int> _old = new List<int>();
+        float _next;
+
+        void Start() => WoodWall.Arrive();
+        public void Hear(RoundInfo r) => _info = r;
+
+        void LateUpdate()
+        {
+            var g = Game.Instance;
+            if (_info == null || g == null) return;
+            _next -= Time.deltaTime;
+            if (_next <= 0f) { _next = 0.2f; Look(g); }
+            foreach (var kv in _signs)
+            {
+                if (kv.Value == null) continue;
+                Vector3 at;
+                if (!Where(g, kv.Key, out at)) continue;
+                kv.Value.transform.position = at;
+                kv.Value.transform.localScale = Vector3.one * Mathf.Max(0.8f, (at - g.Player.HeadPosition).magnitude * 0.09f);
+            }
+        }
+
+        static bool Where(Game g, int id, out Vector3 at)
+        {
+            var t = NetThing.Get(id);
+            at = Vector3.zero;
+            if (t == null) return false;
+            at = t.Kind == NetThing.Item ? t.transform.position + Vector3.up * 1.05f : t.Avatar != null ? t.Avatar.Body.position + Vector3.up * 0.62f : t.transform.position + Vector3.up * 1.3f;
+            return true;
+        }
+
+        void Look(Game g)
+        {
+            var me = g.InfoOf(g.MyId);
+            bool on = _info.Phase == RoundPhase.Playing && _info.Stage != SiegeMode.Between && _info.Extra != SiegeMode.Voting;
+            _old.Clear();
+            foreach (var id in _signs.Keys) _old.Add(id);
+            if (on)
+            {
+                if (_info.Extra == SiegeMode.Bomb)
+                {
+                    foreach (var t in NetThing.All.Values)
+                    {
+                        if (t == null || t.Kind != NetThing.Item || t.Variant != StoryItem.BombA && t.Variant != StoryItem.BombB) continue;
+                        Sign(t.Id, (t.Variant == StoryItem.BombA ? "A" : "B") + (_info.Hazard > 0.02f ? "\n" + Mathf.RoundToInt(_info.Hazard * 100f) + "%" : ""), new Color(1f, 0.75f, 0.2f));
+                    }
+                }
+                else foreach (var a in _info.Actors)
+                {
+                    if (a.Team != SiegeMode.Held) continue;
+                    bool known = (a.Flags & ActorFlags.Seeker) != 0 || me.HasValue && me.Value.Team == SiegeMode.Defenders;
+                    if (known) Sign(a.Id, "HOSTAGE", new Color(1f, 0.92f, 0.4f));
+                }
+            }
+            foreach (var id in _old) { if (_signs[id] != null) Destroy(_signs[id].gameObject); _signs.Remove(id); }
+        }
+
+        void Sign(int id, string text, Color colour)
+        {
+            _old.Remove(id);
+            TextMesh t;
+            if (!_signs.TryGetValue(id, out t) || t == null)
+            {
+                t = Make.Text(transform, text, Vector3.zero, 0.3f, colour);
+                Make.AlwaysOnTop(t);
+                t.gameObject.AddComponent<FaceCamera>();
+                _signs[id] = t;
+            }
+            if (t.text != text) t.text = text;
+        }
+    }
+}

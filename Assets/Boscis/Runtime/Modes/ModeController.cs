@@ -59,6 +59,9 @@ namespace Boscis
                 case GameMode.Sandbox: m = go.AddComponent<SandboxMode>(); break;
                 case GameMode.Football: m = go.AddComponent<FootballMode>(); break;
                 case GameMode.Skiing: m = go.AddComponent<SkiMode>(); break;
+                case GameMode.Siege: m = go.AddComponent<SiegeMode>(); break;
+                case GameMode.Agent: m = go.AddComponent<AgentMode>(); break;
+                case GameMode.Helper: m = go.AddComponent<HelperMode>(); break;
                 case GameMode.Race: m = go.AddComponent<RaceMode>(); break;
                 case GameMode.Blackout: m = go.AddComponent<BlackoutMode>(); break;
                 default: m = go.AddComponent<FreeRoam>(); break;
@@ -175,6 +178,7 @@ namespace Boscis
             else OnJoin(a);
             // What was broken before they came.
             if (Wrecks.Now != null && !(a is LocalActor)) foreach (var w in Wrecks.Now.Log) G.Net.SendAct(a.Id, w);
+            if (!(a is LocalActor)) foreach (var w in WoodWall.Log) G.Net.SendAct(a.Id, w);
             Dirty();
         }
         protected virtual void OnJoin(Actor a) { }
@@ -204,16 +208,25 @@ namespace Boscis
                 if (_enough.Passed(People.Count())) Finish("Enough of that!", null, 0, 10);
                 return;
             }
+            if (a.Kind == ActKind.Smash)
+            {
+                var gun = Weapons.Get((WeaponId)a.A);
+                if (a.B == 1) { if (gun != null && this is SiegeMode) WoodWall.Hit(Num.U(a.P), 0.14f + gun.Damage * gun.Pellets * 0.004f); return; }
+                if (gun != null && Wrecks.Now != null) Wrecks.Now.Hit(Num.U(a.P), Num.U(a.Q), Mathf.Clamp(0.24f + gun.Damage * gun.Pellets * 0.006f, 0.3f, 0.85f));
+                return;
+            }
             Request(who, a);
         }
 
+        /// <summary>When everybody who's really here is out, may they vote to stop? (Not when the next round's about to start anyway.)</summary>
+        protected virtual bool AskEnd => true;
         readonly EndVote _enough = new EndVote();
         float _onlyBots;
 
         /// <summary>Everybody who's really here is out: do they want to watch the bots, or stop?</summary>
         void OnlyBots(float dt)
         {
-            bool dull = Playing && World.Mode >= 0 && Actors.Any(a => a.IsBot && a.Alive) && People.Any() && !People.Any(p => p.Alive);
+            bool dull = AskEnd && Playing && World.Mode >= 0 && Actors.Any(a => a.IsBot && a.Alive) && People.Any() && !People.Any(p => p.Alive);
             _onlyBots = dull ? _onlyBots + dt : 0f;
             bool ask = _onlyBots > 5f; // longer than it takes to come back in the fights where you do
             if (ask == Info.OnlyBots) return;
@@ -234,6 +247,7 @@ namespace Boscis
             var thing = NetThing.Get(targetId);
             var monster = thing != null ? thing.GetComponent<MonsterBot>() : null;
             Vector3 way = by != null ? (at - by.Head).normalized : Vector3.up;
+            if (with == WeaponId.Taser) { Zap(by, monster, G.FindActor(targetId)); return; }
             if (monster != null)
             {
                 Bleed(thing, at, -way);
@@ -292,6 +306,20 @@ namespace Boscis
             var bot = target as BotActor;
             if (bot != null && by != null && !by.IsBot) bot.Bot.Provoke(by, with != WeaponId.None);
         }
+
+        /// <summary>Two wires and a lot of volts: for a few seconds they can only stand there and shake.</summary>
+        void Zap(Actor by, MonsterBot beast, Actor target)
+        {
+            if (by == null || !by.Alive) return;
+            if (beast != null) { beast.Stun(2.5f); return; }
+            if (target == null || !target.Alive || !CanZap(by, target) || Time.time < target.StunAt) return;
+            Perks.StunActor(target, 3.5f);
+            var bot = target as BotActor;
+            if (bot != null) bot.Bot.Say(Line.Ouch, true);
+            Zapped(by, target);
+        }
+        protected virtual bool CanZap(Actor by, Actor target) => World.Mode < 0 || Breakable || CanHurt(by, target);
+        protected virtual void Zapped(Actor by, Actor target) { }
 
         /// <summary>A katana takes off whatever it went through; a knife only does that when it finishes somebody.</summary>
         void Cut(Actor who, WeaponId with, Vector3 at, Vector3 way)
@@ -454,7 +482,6 @@ namespace Boscis
 
         /// <summary>A plane that hit something: fire and a bang for whoever stands there. Buildings don't care about planes, ever.</summary>
         public void Fireball(Vector3 at) => Boom(null, at, 70, 4f);
-        /// <summary>A big one, out of a bomber.</summary>
         /// <summary>A building came down (Wrecks): whoever was in it, or right under the wall, is hurt.</summary>
         public void Buried(Bounds house)
         {
@@ -463,6 +490,7 @@ namespace Boscis
                 if (a.Alive && Time.time > a.ClearUntil && house.Contains(a.Body) && a.Body.y < house.min.y + 5f) Hit(null, a.Id, 70, a.Body, WeaponId.Launcher);
         }
 
+        /// <summary>A big one, out of a bomber.</summary>
         public void Bombed(Actor by, Vector3 at) => Boom(by, at, 110, 7f);
         /// <summary>For the automatic playtest: how many explosions there were.</summary>
         public static int Booms;
@@ -480,6 +508,7 @@ namespace Boscis
         {
             G.Emit(new NetAct { Kind = ActKind.Explosion, P = Num.N(at), F = radius });
             Booms++;
+            if (WoodWall.All.Count > 0) WoodWall.Hit(at, radius);
             if (Wrecks.Now != null) Wrecks.Now.Hit(at, Vector3.zero, Mathf.Clamp(radius * 0.62f, 1.2f, 4.5f));
             foreach (var a in Actors.ToList())
             {
@@ -1011,12 +1040,6 @@ namespace Boscis
         public override void Request(Actor who, NetAct a)
         {
             if (a.Kind == ActKind.Vote && _vote != null && _vote.Cast(who.Id.ToString(), a.S)) Count();
-            if (a.Kind == ActKind.Smash)
-            {
-                var gun = Weapons.Get((WeaponId)a.A);
-                if (gun != null && Wrecks.Now != null) Wrecks.Now.Hit(Num.U(a.P), Num.U(a.Q), Mathf.Clamp(0.24f + gun.Damage * gun.Pellets * 0.006f, 0.3f, 0.85f));
-                return;
-            }
             if (a.Kind == ActKind.Rule)
             {
                 if (G.Net.Public) _rules.Cast(who.Id.ToString(), a.A, a.B == 1);

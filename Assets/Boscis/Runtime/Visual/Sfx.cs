@@ -125,7 +125,7 @@ namespace Boscis
                 case 6: return Boom; case 7: return Splash; case 8: return Power; case 9: return Bell; case 10: return ClickEmpty; case 11: return Squeak;
                 case 12: return Scream; case 13: return Win; case 14: return Lose; case 16: return Laser; case 17: return Slam; case 18: return Echo;
                 case 19: return Bang; case 20: return Whisper; case 21: return Rip; case 22: return Pick; case 23: return RockBreak; case 24: return Torch; case 25: return Laugh;
-                case 26: return Cock; case 27: return Whirr; case 28: return Clink; case 29: return Swish;
+                case 26: return Cock; case 27: return Whirr; case 28: return Clink; case 29: return Swish; case 30: return Click;
                 default: return Step;
             }
         }

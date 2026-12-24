@@ -146,12 +146,19 @@ namespace Boscis
     /// <summary>A glowing story item. You collect it by touching it or walking into it.</summary>
     public class StoryItem : MonoBehaviour
     {
-        public const byte Page = 0, Key = 1, GasCan = 2, Battery = 3, Bottle = 4, Fuse = 5;
+        public const byte Page = 0, Key = 1, GasCan = 2, Battery = 3, Bottle = 4, Fuse = 5, BombA = 6, BombB = 7, BombOff = 8;
         Transform _look;
 
         public static GameObject Model(byte kind)
         {
             var go = new GameObject("StoryItem");
+            if (kind >= BombA && kind <= BombOff)
+            {
+                // What it's about in Siege: big, heavy, and it stays where it is.
+                Make.Model("RaidBomb", go.transform);
+                Layers.SetRecursive(go, Layers.Actor);
+                return go;
+            }
             var look = new GameObject("Look").transform;
             look.SetParent(go.transform, false);
             switch (kind)

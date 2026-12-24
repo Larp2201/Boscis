@@ -41,7 +41,7 @@ namespace Boscis
                 var g = Game.Instance;
                 if (Upset || Act != Gesture.None || Foe != null || Prey != null || Goal.HasValue || Weapon != WeaponId.None || _panic > 0f || _knock > 0f || Frozen) return false;
                 if (Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 144f) return false;
-                return !g.Playing.HasValue || g.Playing == GameMode.Sandbox;
+                return !g.Playing.HasValue || g.Playing == GameMode.Sandbox || g.Playing == GameMode.Agent;
             }
         }
 

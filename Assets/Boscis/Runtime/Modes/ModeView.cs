@@ -24,6 +24,7 @@ namespace Boscis
         WorldBoard _picker;
         RouletteTable _table;
         BootWork _boots;
+        SiegeView _siege;
         readonly List<Transform> _marks = new List<Transform>();
         readonly StringBuilder _sb = new StringBuilder();
 
@@ -34,6 +35,8 @@ namespace Boscis
             v._mode = w.Mode < 0 ? (GameMode?)null : (GameMode)w.Mode;
             v._hazard = v.G.Map.WaterFrom;
             if (v._mode == GameMode.Football) v._boots = v.gameObject.AddComponent<BootWork>();
+            if (v._mode == GameMode.Siege) v._siege = v.gameObject.AddComponent<SiegeView>();
+            MonkeyAvatar.Nameless = v._mode == GameMode.Agent;
             if (v._mode == GameMode.RussianRoulette) v._table = RouletteTable.Create(v.transform);
             return v;
         }
@@ -53,13 +56,14 @@ namespace Boscis
                 // A dead bot is its own body. Not on a chess board, though, and not when it was pretending to be a barrel.
                 bool body = dead && (a.Flags & ActorFlags.Bot) != 0 && a.Look == 0 && _mode != GameMode.ChessBattle;
                 av.SetCostume(a.Look, dead && !body, body);
-                av.SetTint((a.Flags & ActorFlags.Infected) != 0 ? new Color(0.25f, 0.95f, 0.2f)
+                av.SetTint(_mode == GameMode.Siege ? (Color?)null : (a.Flags & ActorFlags.Infected) != 0 ? new Color(0.25f, 0.95f, 0.2f)
                     : (a.Flags & ActorFlags.Seeker) != 0 ? new Color(0.95f, 0.15f, 0.12f)
                     : _mode == GameMode.ChessBattle ? (a.Team == 1 ? new Color(0.95f, 0.91f, 0.82f) : new Color(0.13f, 0.11f, 0.13f))
                     : (Color?)null);
             }
             if (_mode == GameMode.Blackout && r.Phase == RoundPhase.Over && r.Extra == 1 && !_lit) { _lit = true; G.Map.Lights.Flicker(0.6f); G.Map.Lights.Set(1f, 1f, false, false); Sfx.Play(Sfx.Power, G.Player.HeadPosition); }
             if (_table != null) _table.Hear(r);
+            if (_siege != null) _siege.Hear(r);
             if (_boots != null) { _boots.Hear(r); _boots.Heard(); }
             Marks();
             if (turn) _text = 0f;
@@ -75,6 +79,12 @@ namespace Boscis
                 av.Jacket("Jersey", c);
             }
             else if (_mode == GameMode.Skiing) av.PutOn(Footwear.Skis, Color.HSVToRGB(a.Id * 0.173f % 1f, 0.8f, 0.9f));
+            else if (_mode == GameMode.Siege)
+            {
+                if (_info.Extra == SiegeMode.Voting || a.Team > 1) return;
+                av.Jacket("Puffer", SiegeMode.Coats[a.Team]);
+            }
+            else if (_mode == GameMode.Agent && (a.Flags & ActorFlags.Turn) != 0) { av.Jacket("Puffer", new Color(0.045f, 0.045f, 0.055f)); return; }
             else return;
             if (a.Id == G.MyId) _dressed = true;
         }
@@ -95,6 +105,7 @@ namespace Boscis
         void OnDestroy()
         {
             if (_red != null) Destroy(_red.gameObject);
+            MonkeyAvatar.Nameless = false;
             if (_dressed && G != null && G.Player != null) { G.Player.Avatar.PutOn(Footwear.None, Color.white); G.Player.Avatar.Jacket("", Color.white); G.Player.ApplyLook(); }
         }
 
@@ -151,11 +162,23 @@ namespace Boscis
             {
                 var m = me.Value;
                 bool dead = (m.Flags & ActorFlags.Dead) != 0;
-                if (dead) _sb.Append("You're out. Float around and watch!\n");
+                if (_mode == GameMode.Siege && _info.Phase == RoundPhase.Playing)
+                {
+                    bool attack = m.Team == SiegeMode.Attackers, bomb = _info.Extra == SiegeMode.Bomb;
+                    if (_info.Stage == SiegeMode.Ready) _sb.Append(attack ? "Get ready..." : bomb ? "Get in position" : "HIDE THE HOSTAGE").Append('\n');
+                    else if (_info.Stage == SiegeMode.Attack && !dead) _sb.Append(attack ? bomb ? "Switch off both bombs" : "Bring back the hostage" : bomb ? "Guard the bombs" : "Guard the hostage").Append('\n');
+                }
+                if (_mode == GameMode.Agent && !dead && _info.Phase == RoundPhase.Playing)
+                {
+                    if (m.Team == AgentMode.Blown) _sb.Append("SPOTTED! Get out of sight\n");
+                    else if (m.Team > 2) _sb.Append("Suspicion ").Append('|', Mathf.CeilToInt(m.Team / 5f)).Append('.', 20 - Mathf.CeilToInt(m.Team / 5f)).Append('\n');
+                    _sb.Append("Targets ").Append(m.Score).Append('/').Append(AgentMode.Goal).Append('\n');
+                }
+                if (dead) _sb.Append(_mode == GameMode.Siege ? "You're out until the next round\n" : _mode == GameMode.Agent ? "" : "You're out. Float around and watch!\n");
                 else if ((m.Flags & ActorFlags.Infected) != 0) _sb.Append("You're INFECTED: touch the others\n");
                 else if (fresh && (m.Flags & ActorFlags.Seeker) != 0) _sb.Append("You're SEEKING\n");
                 else if (fresh && (m.Flags & ActorFlags.Monster) != 0) _sb.Append("You're the MONSTER\n");
-                else if (_mode == GameMode.PvP || _mode == GameMode.PvE || _mode == GameMode.ChessBattle) _sb.Append("Health ").Append(Mathf.Max(0, (int)m.Hp)).Append('/').Append(m.MaxHp).Append('\n');
+                else if (_mode == GameMode.Siege || _mode == GameMode.Agent || _mode == GameMode.PvP || _mode == GameMode.PvE || _mode == GameMode.ChessBattle) _sb.Append("Health ").Append(Mathf.Max(0, (int)m.Hp)).Append('/').Append(m.MaxHp).Append('\n');
                 if (_mode == GameMode.ChessBattle && _info.Phase == RoundPhase.Playing)
                     _sb.Append(_info.Extra == m.Team ? "YOUR TURN " : "Their turn, keep shooting ").Append(Mathf.Max(0, Mathf.CeilToInt(_turnTime))).Append('\n');
             }
@@ -183,14 +206,16 @@ namespace Boscis
         void Hill()
         {
             bool hill = _mode == GameMode.KingOfTheHill && _info.Phase != RoundPhase.None, exit = _mode == GameMode.Story && _info.Extra == 1;
-            if (!hill && !exit) return;
+            bool home = _mode == GameMode.Siege && _info.Phase == RoundPhase.Playing && _info.Extra == SiegeMode.Hostage && _info.Stage == SiegeMode.Attack;
+            if (_mode == GameMode.Siege && _hill != null) { _hill.gameObject.SetActive(home); _beam.gameObject.SetActive(home); }
+            if (!hill && !exit && !home) return;
             if (_hill == null)
             {
                 _hill = Make.Shape(PrimitiveType.Cylinder, transform, "Zone", Vector3.zero, Vector3.one, "Zone").transform;
                 _beam = Make.Shape(PrimitiveType.Cylinder, transform, "Beam", Vector3.zero, Vector3.one, "Zone").transform;
                 foreach (var t in new[] { _hill, _beam }) { t.gameObject.layer = Layers.Actor; t.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             }
-            float r = hill ? HillMode.Radius : 1.6f, h = 0.35f + 0.1f * Mathf.Sin(Time.time * 3f);
+            float r = hill ? HillMode.Radius : home ? SiegeMode.Zone : 1.6f, h = 0.35f + 0.1f * Mathf.Sin(Time.time * 3f);
             Vector3 at = Num.U(_info.Spot);
             _hill.position = at + Vector3.up * h * 0.5f;
             _hill.localScale = new Vector3(r * 2, h * 0.5f, r * 2);
@@ -242,6 +267,8 @@ namespace Boscis
             if (_picker != null && enough != _enough) { _picker.Shut(); _picker = null; }
             _enough = enough;
             if (enough) { EndVote(); return; }
+            bool job = before && _mode == GameMode.Siege && _info.Extra == SiegeMode.Voting;
+            if (job) { JobVote(); return; }
             if (!chess && !vote && !run) { if (_picker != null) { _picker.Shut(); _picker = null; } return; }
             if (vote) { MonsterVote(); return; }
             if (run) { RunVote(); return; }
@@ -283,6 +310,20 @@ namespace Boscis
                 }
             }
             Tally("THE MOUNTAIN", "NEVER-ENDING RUN");
+        }
+        /// <summary>Siege: bombs or a hostage?</summary>
+        void JobVote()
+        {
+            if (_picker == null)
+            {
+                _picker = Close("WHAT'S THE JOB?", new Vector2(2.7f, 1.2f));
+                for (int i = 0; i < 2; i++)
+                {
+                    string what = i == 0 ? "bomb" : "hostage";
+                    _choice[i] = _picker.AddButton("", new Vector2(-0.64f + i * 1.28f, -0.12f), new Vector2(1.18f, 0.52f), () => G.Do(new NetAct { Kind = ActKind.Vote, S = what }));
+                }
+            }
+            Tally("BOMBS", "HOSTAGE");
         }
         readonly PokeButton[] _choice = new PokeButton[2];
         bool _enough;

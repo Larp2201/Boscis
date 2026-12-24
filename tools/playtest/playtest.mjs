@@ -440,7 +440,7 @@ await part('maps', async () => {
 
 await part('modes', async () => {
   const p = await getPc();
-  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Race,raceway', 'Football,stadium', 'Skiing,mountain', 'Story'];
+  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Race,raceway', 'Football,stadium', 'Skiing,mountain', 'Siege,town', 'Siege,saloon', 'Agent,mall', 'Helper,backrooms', 'Story'];
   for (const m of share('modes', 3)(list)) {
     if (m === 'Story') await p.send('DevStory', 1); else await p.send('DevMode', m);
     const [mode, map] = m.split(',');
@@ -1028,6 +1028,144 @@ await part('vrroulette', async () => {
     check('you pull the trigger: a blank or the end', r.dead || r.gun === 'Revolver', `dead ${r.dead} gun ${r.gun}`);
     await p.shot('roulette-pulled');
   } else check("it's your turn at some point", r.dead, 'the gun never came');
+  await p.page.context().close();
+});
+
+// The new team modes, with your hands: a rope up a wall, boards that break (and walls that don't), the bombs, the hostage, an agent, the monster's helper.
+await part('vrteams', async () => {
+  const [p, r0] = await putOnHeadset('vrt');
+  if (!check('VR starts', r0.vr)) return;
+  const { button } = handsOf(p);
+  const stick = (w, x, y) => p.page.evaluate(([w, x, y]) => xr.controllers[w].updateAxes('thumbstick', x, y), [w, x, y]);
+  const pose = (ly, lz, ry, rz) => p.page.evaluate(([ly, lz, ry, rz]) => { hand('left', -0.22, ly, lz, [0, 0, 0, 1]); hand('right', 0.22, ry, rz, [0, 0, 0, 1]); }, [ly, lz, ry, rz]);
+  const job = (r) => { const [kind, stage, round, won, lead, done] = (r.job || '0,0,0,0:0,0,0').split(','); return { kind: +kind, stage: +stage, round: +round, won, lead: +lead, done: +done }; };
+  const which = share('vrteams', 3)(['bomb', 'hostage', 'agent']);
+  await p.send('DevUnlock');
+  for (const kind of ['bomb', 'hostage']) {
+    if (!which.includes(kind)) continue;
+    await pose(1.3, -0.35, 1.3, -0.35);
+    await p.send('DevMode', kind === 'bomb' ? 'Siege,school' : 'Siege,town');
+    await p.until('siege is there', (x) => x.mode >= 0 && x.phase === 'Countdown', 90000);
+    await p.rest(1500); await p.shot('siege-vote');
+    await p.send('DevVote', kind);
+    let r = await p.until('the first round', (x) => x.phase === 'Playing' && job(x).stage >= 1, 60000);
+    check(`you voted for ${kind}`, job(r).kind === (kind === 'bomb' ? 1 : 2), r.job);
+    await p.send('DevSafe', 1);
+    await p.rest(1500); await p.shot(`siege-${kind}-start`);
+    const attack = r.team === 0;
+    console.log(`      you ${attack ? 'attack' : 'defend'}, ${r.boards} boards up`);
+    check('there are boards up', r.boards > 0, String(r.boards));
+    if (kind === 'hostage' && !attack) {
+      await p.send('DevGo', 'siege'); await p.rest(900); await p.shot('siege-hostage');
+    }
+    r = await p.until('the attack', (x) => job(x).stage === 2, 90000);
+    // Boards break, the wall next to them doesn't.
+    await p.send('DevGo', 'wall'); await p.rest(1200); await p.shot(`siege-${kind}-boards`);
+    const before = (await p.report()).broken;
+    await pose(1.2, -0.3, 1.35, -0.45); await p.rest(500);
+    for (let i = 0; i < 5; i++) { await button('right', 'trigger', 1); await p.rest(350, 2); await button('right', 'trigger', 0); await p.rest(250, 1); }
+    r = await p.report(); await p.shot(`siege-${kind}-shot`);
+    check('shooting breaks the boards', r.broken > before, `${before} -> ${r.broken}`);
+    check('and nothing else on the map', r.bites === 0 && r.downs === 0, `${r.bites} ${r.downs}`);
+    if (attack || kind === 'bomb') {
+      if (attack) {
+        await p.send('DevGo', 'siege'); await p.rest(700); await p.shot(`siege-${kind}-there`);
+        if (kind === 'bomb') {
+          await pose(0.95, -0.45, 0.95, -0.45);
+          let most = 0; for (let i = 0; i < 30 && most < 0.3; i++) { await p.send('DevGo', 'siege'); await p.rest(400, 1); r = await p.report(); most = Math.max(most, job(r).done); if (job(r).stage !== 2) break; }
+          check('hands on a bomb switch it off, bit by bit', most > 0.1 || job(r).stage === 3, r.job); await p.shot('siege-bomb-off');
+        }
+      }
+      if (kind === 'hostage') {
+        await pose(1.15, -0.4, 1.15, -0.4);
+        for (let i = 0; i < 12 && job(r).lead !== 1 && job(r).stage === 2; i++) { await p.send('DevGo', 'siege'); await p.rest(500, 1); r = await p.report(); }
+        check('touch the hostage and they come along', job(r).lead === 1 || job(r).stage === 3, r.job); await p.shot('siege-hostage-follows');
+      }
+    }
+    if (kind === 'bomb') {
+      // A rope up a wall.
+      r = await p.report();
+      if (r.team === 0 && job(r).stage === 2) {
+        await p.send('DevGo', 'start'); await p.rest(600);
+        for (const spot of ['0,0,-19,0', '0,0,-19,180']) {
+          await p.send('DevTeleport', spot); await p.rest(700); await button('right', 'a-button', 1); await p.rest(250, 2); await button('right', 'a-button', 0); await p.rest(400, 1);
+          r = await p.report(); if (r.roping) break;
+        }
+        await p.shot('siege-rope');
+      }
+    }
+    // The bots play it to the end by themselves.
+    await p.send('DevHub'); await p.until('back in the hub', (x) => x.map === 'hub');
+  }
+  if (which.includes('agent')) {
+    await pose(1.2, -0.3, 1.2, -0.3);
+    await p.send('DevMode', 'Agent,town');
+    await p.until('agent is there', (x) => x.mode >= 0 && x.phase === 'Countdown', 90000); await p.send('DevSkip');
+    let r = await p.until('it starts', (x) => x.phase === 'Playing', 60000);
+    await p.rest(2500); await p.shot('agent-start');
+    r = await p.report();
+    check('nothing in your hand yet, a crowd around you', r.tool === 'Hands' && r.actors >= 13, `${r.tool} ${r.actors}`);
+    const of = (x) => (x.job || '0,0,0,-1').split(',').map(Number); // heat, team, score, mark
+    check('you have a target', of(r)[3] >= 0, r.job);
+    await p.send('DevGo', 'mark'); await p.rest(600); await p.shot('agent-target');
+    await p.send('DevGun', 14); await p.rest(600);
+    for (let i = 0; i < 14 && of(r)[2] < 1; i++) {
+      await p.send('DevGo', 'mark'); await p.rest(250, 1); await pose(1.2, -0.3, 1.28, -0.4); await p.rest(150, 1);
+      await button('right', 'trigger', 1); await p.rest(200, 1); await button('right', 'trigger', 0); await p.rest(200, 1); r = await p.report();
+    }
+    await p.shot('agent-shot');
+    check('you take your target out', of(r)[2] >= 1, r.job);
+    let hot = 0; for (let i = 0; i < 16 && hot < 60; i++) { await p.send('DevGo', 'guard'); await p.rest(400, 1); r = await p.report(); hot = Math.max(hot, of(r)[0], of(r)[1]); }
+    check('a gun in front of a guard is a bad idea', hot > 30, `${hot} ${r.job}`); await p.shot('agent-guard');
+    await p.send('DevHub'); await p.until('back in the hub', (x) => x.map === 'hub');
+    // The monster's helper: point at somebody, and taze them.
+    await p.send('DevMode', 'Helper,school');
+    await p.until('helper is there', (x) => x.mode >= 0 && x.phase === 'Countdown', 90000); await p.send('DevSkip');
+    r = await p.until('it starts', (x) => x.phase === 'Playing', 60000); await p.send('DevSafe', 1);
+    check('you have a taser', r.gun === 'Taser', `${r.tool} ${r.gun}`);
+    await p.send('DevGo', 'prey'); await p.rest(500); await pose(1.2, -0.3, 1.28, -0.4); await p.rest(300);
+    await button('right', 'a-button', 1); await p.rest(300, 2); await button('right', 'a-button', 0); await p.rest(300, 1); await p.shot('helper-ping');
+    await p.send('DevGo', 'prey'); await p.rest(250, 1);
+    await button('right', 'trigger', 1); await p.rest(200, 1); await p.shot('helper-taser'); await button('right', 'trigger', 0);
+    r = await p.report(); check('the helper plays', r.phase === 'Playing' || r.phase === 'Over', r.phase);
+  }
+  await p.page.context().close();
+});
+
+// Sandbox with the vote on: every building breaks. Holes where you shoot, and whole houses come down.
+await part('smash', async () => {
+  const [p, r0] = await putOnHeadset('vrs');
+  if (!check('VR starts', r0.vr)) return;
+  const { button } = handsOf(p);
+  await p.page.evaluate(() => { hand('left', -0.22, 1.3, -0.3, [0, 0, 0, 1]); hand('right', 0.22, 1.35, -0.45, [0, 0, 0, 1]); });
+  await p.send('DevRule', '4,0'); await p.rest(500);
+  await p.send('DevRule', '4,1'); await p.rest(500);
+  await p.send('DevMode', 'Sandbox,glasgow'); await p.until('Duke Street', (x) => x.mode >= 0 && x.map === 'glasgow' && x.phase !== 'Over', 120000); await p.send('DevSkip'); await p.send('DevSafe', 1); await p.rest(2500);
+  const spot = (await p.report()).head;
+  console.log('      standing at ' + spot);
+  // Straight across the street: whichever way there's a wall.
+  await p.send('DevGun', 3); await p.rest(600);
+  let r = await p.report();
+  for (const yaw of [0, 180]) {
+    await p.send('DevTeleport', `${spot[0]},${spot[1] - 0.6},${spot[2]},${yaw}`); await p.rest(700); await p.shot('smash-before-' + yaw);
+    for (let i = 0; i < 3; i++) { await button('right', 'trigger', 1); await p.rest(400, 2); await button('right', 'trigger', 0); await p.rest(900, 2); }
+    r = await p.report(); await p.shot('smash-holes-' + yaw);
+  }
+  check('a shotgun takes chunks out of a wall', r.bites > 0, `${r.bites} holes, slowest ${r.wreckMs} ms`);
+  // A house: one bang after the other along its front.
+  const downs = r.downs;
+  for (const dz of [9, 11, 13, -9, -11, -13]) {
+    for (const dx of [-3, 0, 3, 6]) { await p.send('DevSmash', `${spot[0] + dx},${spot[1] + 0.6},${spot[2] + dz},3.4`); await p.rest(150, 1); }
+    r = await p.report(); if (r.downs > downs) break;
+  }
+  await p.rest(300, 1); await p.shot('smash-falling'); await p.rest(600, 2); await p.shot('smash-falling-2'); await p.rest(4000); await p.shot('smash-rubble');
+  r = await p.report();
+  check('a house comes down', r.downs > downs, `${r.downs} down, ${r.bites} holes, slowest ${r.wreckMs} ms, fps ${r.fps}`);
+  // Everywhere else shooting at walls does nothing at all.
+  await p.send('DevMode', 'PvP,glasgow'); await p.until('PvP', (x) => x.mode >= 0 && x.mode !== r.mode && x.map === 'glasgow', 120000); await p.send('DevSkip'); await p.send('DevSafe', 1); await p.rest(1500);
+  await p.send('DevGun', 3); await p.rest(500); const b = (await p.report()).bites;
+  for (let i = 0; i < 3; i++) { await button('right', 'trigger', 1); await p.rest(400, 2); await button('right', 'trigger', 0); await p.rest(700, 1); }
+  check('not outside the Sandbox', (await p.report()).bites === b, `${b}`);
   await p.page.context().close();
 });
 

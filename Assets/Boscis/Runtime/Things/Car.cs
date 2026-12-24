@@ -384,6 +384,11 @@ namespace Boscis
         /// <summary>Two wheels (or four tiny ones) don't stay up by themselves: lean into corners, and pull the front up for a wheelie.</summary>
         void Balance(Rigidbody rb, Vector3 floor, float along, float round, bool rear, bool driver, float dt)
         {
+            if (_soon != Trick.None)
+            {
+                if (Time.time > _soonUntil) _soon = Trick.None;
+                else if (_ground == 0 && _rail == null && Time.time - _tricked >= 0.25f) { var now = _soon; _soon = Trick.None; Do(now); }
+            }
             Vector3 up = _ground > 0 ? floor.normalized : Vector3.up, fwd = Vector3.ProjectOnPlane(transform.forward, up).normalized;
             if (fwd.sqrMagnitude < 0.1f) fwd = Vector3.ProjectOnPlane(transform.up, up).normalized;
             float lean = Mathf.Clamp(Mathf.Atan(along * round / 9.81f) * Mathf.Rad2Deg, -42f, 42f) * (Kind == RideKind.Board ? 0.25f : 0.8f);
@@ -403,12 +408,16 @@ namespace Boscis
         // ---------------------------------------------------------------- tricks (host)
 
         Rail _rail;
-        float _slid = -9f, _tricked = -9f;
+        float _slid = -9f, _tricked = -9f, _soonUntil;
+        Trick _soon;
 
         void Do(Trick t)
         {
             var rb = Thing.Body;
-            if (rb == null || Kind != RideKind.Board || Time.time - _tricked < 0.25f) return;
+            if (rb == null || Kind != RideKind.Board) return;
+            // A quick thumb: do it as soon as the board's off the ground.
+            if (t != Trick.Ollie && (Time.time - _tricked < 0.25f || _ground > 0)) { _soon = t; _soonUntil = Time.time + 0.4f; return; }
+            if (Time.time - _tricked < 0.25f) return;
             if (t == Trick.Ollie)
             {
                 if (_ground < 2 && _rail == null) return;

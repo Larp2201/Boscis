@@ -96,6 +96,10 @@ namespace Boscis
         public void Fly(bool on) => Command(new NetAct { Kind = ActKind.Buzz, A = 2, F = on ? 1f : 0f });
         /// <summary>Gnash: see everybody through the walls for a moment.</summary>
         public void Echo(float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 3, F = seconds });
+        /// <summary>Only you see these ones, in blue, through the walls.</summary>
+        public void Spot(string ids, float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 8, S = ids, F = seconds });
+        /// <summary>A gun or a blade in their hand, for everybody to see.</summary>
+        public virtual bool Armed => false;
         /// <summary>Faster (or slower) for a while.</summary>
         public void Boost(float scale, float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 4, F = scale, P = new System.Numerics.Vector3(seconds, 0, 0) });
         public void Stun(float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 5, F = seconds });
@@ -145,6 +149,7 @@ namespace Boscis
         public override Doing Does => _rig.Doing;
         public override MonkeyAvatar Avatar => _rig.Avatar;
         public override void Command(NetAct a) => Game.Instance.Obey(a);
+        public override bool Armed => _rig.Tools.Current == ToolKind.Weapon;
 
         public static PlayerFlags FlagsOf(PlayerRig r)
         {
@@ -178,6 +183,7 @@ namespace Boscis
         public override PlayerFlags State => (PlayerFlags)_p.State.Flags;
         public override Doing Does => (Doing)_p.State.Doing;
         public override MonkeyAvatar Avatar => _p != null ? _p.Avatar : null;
+        public override bool Armed => _p.State.Weapon > 0 && _p.State.Weapon < 100;
         public override void Arrive(Pose spawn) => _p.PutAt(spawn.position + Vector3.up * 0.9f);
         public override void Command(NetAct a)
         {
@@ -201,6 +207,7 @@ namespace Boscis
         public override Quaternion RightRot => A.RightHand.rotation;
         public override PlayerFlags State => PlayerFlags.None;
         public override MonkeyAvatar Avatar => Bot != null ? A : null;
+        public override bool Armed => Bot != null && Bot.Weapon != WeaponId.None;
 
         public override void Command(NetAct a)
         {

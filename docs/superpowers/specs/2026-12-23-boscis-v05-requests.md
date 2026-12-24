@@ -123,3 +123,5 @@ at night roadman monkeys go about, you also get the vehicle ability you choose w
 - "also fix the vehicles in blender": go over every vehicle model (buggy, go-kart, skateboard, e-bike, e-scooter, plane) in Blender.
 - New vehicle: a bomber like the B-2 (flat black flying wing, zigzag back edge). No real markings. Sandbox, drops bombs; bombs break buildings only
   when the "blow up buildings" vote is on. Crashing never damages buildings, and no planes on the New York map.
+
+- **Siege walls (24 Dec):** only special wooden walls break in Siege, never all walls; shooting walls down works only in Sandbox (vote) and Siege.

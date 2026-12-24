@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace Boscis.Core
 {
-    public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun, Smg, Rifle, Crossbow, Knife, Bat, Katana }
+    public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun, Smg, Rifle, Crossbow, Knife, Bat, Katana, Silenced, Taser }
 
     public sealed class Weapon
     {
@@ -43,6 +43,8 @@ namespace Boscis.Core
             new Weapon(WeaponId.Knife, "Knife", 35, 0.32f, 0f, 2.1f, reach: 0.27f),
             new Weapon(WeaponId.Bat, "Bat", 30, 0.45f, 0f, 2.4f, reach: 0.72f),
             new Weapon(WeaponId.Katana, "Katana", 60, 0.5f, 0f, 2.6f, reach: 0.95f),
+            new Weapon(WeaponId.Silenced, "Silenced Pistol", 26, 0.32f, 0.7f, 55f),
+            new Weapon(WeaponId.Taser, "Taser", 1, 3.2f, 0f, 12f),
         };
         public static Weapon Get(WeaponId id) => All.FirstOrDefault(w => w.Id == id);
 

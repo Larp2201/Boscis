@@ -321,6 +321,8 @@ namespace Boscis
             if (AsMonster == MonsterKind.Hollow && Game.Instance.Playing.HasValue && !Dead) { Shift(held); return; }
             _holding = -1f;
             if (!press || Dead) return;
+            if (RopeButton()) return;
+            if (Game.Instance.Playing == GameMode.Helper && !AsMonster.HasValue && !AbilitiesOn) { Game.Instance.Do(new NetAct { Kind = ActKind.Perk, Q = Num.N(AimRay.direction) }); return; }
             if (AsMonster.HasValue && Game.Instance.Playing.HasValue)
             {
                 // Monsters don't have monkey abilities. They have something better.
@@ -499,6 +501,7 @@ namespace Boscis
             Pin();
             if (Body.isKinematic) return;
             if (Shoes == Footwear.Skis && !Dead) { Ski(); return; }
+            if (RopeStep()) return;
             Glide();
             Vector3 thrust;
             if (Thrust(out thrust))

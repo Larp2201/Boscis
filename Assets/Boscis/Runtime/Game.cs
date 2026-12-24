@@ -371,7 +371,7 @@ namespace Boscis
                 case ActKind.Freeze: Player.Frozen = a.A != 0; break;
                 case ActKind.Hud: ShowHud(a.S, a.F); break;
                 case ActKind.Weapon:
-                    Player.AbilitiesOn = a.B != 0;
+                    if ((a.B & 2) == 0) Player.AbilitiesOn = a.B != 0; // a second gun changes nothing about that
                     Player.Tools.Give((WeaponId)a.A, (a.B & 2) != 0);
                     break;
                 case ActKind.Stowed: Player.Tools.Stowed(a.A, new Pocket((PocketKind)a.B, (int)a.F)); break;
@@ -386,6 +386,7 @@ namespace Boscis
                     else if (a.A == 4) Player.Boost(a.F, a.P.X);
                     else if (a.A == 5) Player.Stun(a.F);
                     else if (a.A == 6) OreSack.Lose();
+                    else if (a.A == 8) EchoMark.Ping(a.S, a.F);
                     else if (a.A == 7) Player.Seized(a.B, a.F > 0f, Num.U(a.P));
                     else { Player.Buzz(0.8f, 0.12f); Player.Avatar.Flash(); if (View != null) View.Hurt(); }
                     break;
@@ -604,6 +605,28 @@ namespace Boscis
         public void DevUnlock(string _) { Save.Profile.UnlockAll(); }
         public void DevMods(string on) { Save.Data.ModMenu = on == "1"; Save.Profile.Touch(); }
         /// <summary>'x,y,z,how big': breaks something there.</summary>
+        /// <summary>For the automatic playtest, what the new modes are up to: siege = go where the job is; start = back to where the attackers began;
+        /// wall = in front of the nearest boards; mark, guard, prey = near the target, a guard, somebody to point at.</summary>
+        public void DevGo(string where)
+        {
+            var siege = Mode as SiegeMode;
+            var agent = Mode as AgentMode;
+            var help = Mode as HelperMode;
+            Vector3? at = null, from = null;
+            if (siege != null && where == "siege") at = siege.DevSite;
+            else if (siege != null && where == "start") { Player.Teleport(siege.DevStart, 0f); return; }
+            else if (siege != null && where == "wall" && WoodWall.All.Count > 0 && WoodWall.All[0] != null) { var w = WoodWall.All[0]; at = w.Middle; from = w.transform.position + w.transform.forward * -1.6f; }
+            var who = agent != null ? where == "mark" ? agent.DevMark : where == "guard" ? agent.DevGuard : null : help != null && where == "prey" ? help.DevPrey : null;
+            if (who != null) { at = who.Body; from = who.Feet + who.HeadRot * Vector3.forward * 1.8f; }
+            if (!at.HasValue) return;
+            Vector3 feet, want = from ?? at.Value + new Vector3(0.5f, 0, 0.6f);
+            GameMap.NavPoint(want, 2f, out feet);
+            Vector3 d = at.Value - feet;
+            Player.Teleport(feet, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
+            _found = at;
+        }
+        string DevRound => Mode is SiegeMode ? ((SiegeMode)Mode).Dev : Mode is AgentMode ? ((AgentMode)Mode).Dev : "";
+
         public void DevSmash(string s) { var f = Floats(s); if (Wrecks.Now != null) Wrecks.Now.Hit(new Vector3(f[0], f[1], f[2]), Vector3.zero, f[3]); }
         public void DevRule(string s) { var f = Floats(s); Do(new NetAct { Kind = ActKind.Rule, A = (int)f[0], B = (int)f[1] }); }
         /// <summary>A photo for the lobby screen: hands and texts away.</summary>
@@ -634,8 +657,8 @@ namespace Boscis
             Func<Vector3, string> v = x => string.Format(CultureInfo.InvariantCulture, "[{0:0.000},{1:0.000},{2:0.000}]", x.x, x.y, x.z);
             Debug.Log("[Boscis-report] {\"tag\":\"" + tag + "\",\"frame\":" + Time.frameCount + ",\"found\":" + (_found.HasValue ? v(_found.Value) : "null") + ",\"torch\":" + (p.Torch.On ? "true" : "false") + ",\"black\":" + (Map.Lights.Black ? "true" : "false") + ",\"doing\":\"" + p.Doing + "\",\"frights\":" + Dread.Frights + ",\"ski\":" + F(p.SkiSpeed) + ",\"air\":" + F(p.Airborne) + ",\"shoes\":\"" + p.Shoes + "\",\"kick\":" + F(BootWork.LastKick) + ",\"score\":" + (InfoOf(MyId).HasValue ? InfoOf(MyId).Value.Score : 0) + ",\"extra\":" + Round.Extra + ",\"ball\":" + NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Prop && t.Variant == (ushort)SpawnItem.Football).Select(t => v(t.transform.position)).DefaultIfEmpty("null").First() + ",\"wrist\":" + (WristMenu.IsOpen ? "true" : "false")
                 + ",\"rules\":" + Round.Rules + ",\"stage\":" + Round.Stage + ",\"goal\":\"" + (Round.Goal ?? "").Replace("\n", " ").Replace("\"", "'") + "\",\"color\":[" + Save.Profile.ColorLevel(0) + "," + Save.Profile.ColorLevel(1) + "," + Save.Profile.ColorLevel(2) + "],\"name\":\"" + Save.Data.Name + "\",\"monsters\":[" + DevMonsters(v) + "]"
-                + ",\"booms\":" + ModeController.Booms + ",\"bites\":" + Wrecks.Bites + ",\"downs\":" + Wrecks.Downs + ",\"wreckMs\":" + (int)Wrecks.Worst + ",\"roadmen\":" + Nightlife.Out.Count + ",\"roadAt\":" + (Nightlife.Out.Count > 0 ? v(Nightlife.Out[0].transform.position) : "null") + ",\"ride\":" + DevRiding(v) + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
-                + ",\"map\":\"" + World.Map + "\",\"mode\":" + World.Mode + ",\"phase\":\"" + Round.Phase + "\",\"time\":" + Round.Time.ToString("0.0", CultureInfo.InvariantCulture)
+                + ",\"booms\":" + ModeController.Booms + ",\"boards\":" + WoodWall.All.Count + ",\"broken\":" + WoodWall.Broken + ",\"roping\":" + (p.Roping ? "true" : "false") + ",\"team\":" + (InfoOf(MyId).HasValue ? InfoOf(MyId).Value.Team : 0) + ",\"bites\":" + Wrecks.Bites + ",\"downs\":" + Wrecks.Downs + ",\"wreckMs\":" + (int)Wrecks.Worst + ",\"roadmen\":" + Nightlife.Out.Count + ",\"roadAt\":" + (Nightlife.Out.Count > 0 ? v(Nightlife.Out[0].transform.position) : "null") + ",\"ride\":" + DevRiding(v) + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
+                + ",\"job\":\"" + DevRound + "\",\"map\":\"" + World.Map + "\",\"mode\":" + World.Mode + ",\"phase\":\"" + Round.Phase + "\",\"time\":" + Round.Time.ToString("0.0", CultureInfo.InvariantCulture)
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"topSpeed\":" + p.Mover.maxJumpSpeed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)
                 + ",\"leftFingers\":" + v(p.LeftHandVisual.forward) + ",\"rightFingers\":" + v(p.RightHandVisual.forward) + ",\"leftBack\":" + v(p.LeftHandVisual.up) + ",\"rightBack\":" + v(p.RightHandVisual.up)

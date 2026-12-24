@@ -39,7 +39,9 @@ namespace Boscis.Core
             switch (mode.Value)
             {
                 case GameMode.Sandbox: return 4;
-                case GameMode.PvP: return 2;
+                case GameMode.PvP:
+                case GameMode.Siege:
+                case GameMode.Agent: return 2;
                 case GameMode.HideAndSeek:       // you're a crate, or looking for one
                 case GameMode.RussianRoulette:   // you're sitting at a table
                     return 0;

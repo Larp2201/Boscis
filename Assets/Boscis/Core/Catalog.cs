@@ -8,7 +8,7 @@ namespace Boscis.Core
     {
         BotIsMonster, BeTheMonster, Sandbox, PvP, PvE, DontSplash,
         RussianRoulette, ChessBattle, Infection, HideAndSeek, KingOfTheHill, Story, Blackout,
-        Race, Football, Skiing
+        Race, Football, Skiing, Siege, Agent, Helper
     }
 
     public sealed class ModeInfo
@@ -41,6 +41,9 @@ namespace Boscis.Core
             new ModeInfo(GameMode.RussianRoulette, "Russian Roulette", "One gun, one bullet. Your head or theirs?"),
             new ModeInfo(GameMode.HideAndSeek, "Hide & Seek", "Hide, or turn into a crate. Don't move."),
             new ModeInfo(GameMode.KingOfTheHill, "King of the Hill", "Hold the glowing hill to score."),
+            new ModeInfo(GameMode.Siege, "Siege", "Attack or defend: two bombs, or a hostage."),
+            new ModeInfo(GameMode.Agent, "Agent", "Blend in with the monkeys. Take out your targets, quietly."),
+            new ModeInfo(GameMode.Helper, "Monster's Helper", "One of the monkeys works for the monster."),
             new ModeInfo(GameMode.Race, "Race", "Go-karts. Three laps, green arrows, no brakes."),
             new ModeInfo(GameMode.Football, "Football", "Boots instead of hands. Five a side, first to 5."),
             new ModeInfo(GameMode.Skiing, "Skiing", "Skis instead of hands, and far too fast."),
@@ -74,6 +77,9 @@ namespace Boscis.Core
         public bool Fits(GameMode mode)
         {
             if (mode == GameMode.Sandbox) return Id != "hub"; // you can build anywhere
+            if (mode == GameMode.Siege) return Id != "hub" && Id != "mountain" && Id != "chessboard"; // any map with doors, walls or something like it
+            if (mode == GameMode.Agent) return Id == "town" || Fits(GameMode.BotIsMonster);
+            if (mode == GameMode.Helper) return Fits(GameMode.BotIsMonster);
             if (_only.Length > 0) return Array.IndexOf(_only, mode) >= 0;
             switch (mode)
             {
@@ -145,15 +151,15 @@ namespace Boscis.Core
         }
 
         /// <summary>
-        /// The maps a public room votes between. At most one of them only has a single mode (the chess board),
+        /// The maps a public room votes between. At most one of them only has a mode or two (the chess board, the stadium, the town),
         /// or the vote for a mode would often have nothing to choose.
         /// </summary>
         public static List<MapInfo> VoteMaps(Random rng, int count = 4)
         {
             Func<MapInfo, int> modes = m => ModeCatalog.All.Count(x => x.AllowedInPublic && x.Mode != GameMode.Story && m.Fits(x.Mode));
             var pool = All.Where(m => m.Built && m.Id != "hub" && modes(m) > 0).OrderBy(_ => rng.Next()).ToList();
-            var special = pool.Where(m => modes(m) == 1).Take(1).ToList();
-            var list = pool.Where(m => modes(m) > 1).Take(count).ToList();
+            var special = pool.Where(m => modes(m) < 4).Take(1).ToList();
+            var list = pool.Where(m => modes(m) >= 4).Take(count).ToList();
             if (special.Count > 0 && list.Count == count && rng.Next(2) == 0) list[rng.Next(count)] = special[0];
             return list;
         }

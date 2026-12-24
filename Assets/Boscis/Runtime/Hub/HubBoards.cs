@@ -86,13 +86,13 @@ namespace Boscis
                 BuildFoot();
                 return;
             }
-            _lobby.ContentLabel("PICK A MODE", new Vector2(-2.96f, 1.7f), 0.12f, Gold);
+            _lobby.ContentLabel("PICK A MODE", new Vector2(-2.84f, 1.7f), 0.12f, Gold);
             _lobby.ContentLabel("PICK A MAP", new Vector2(2.42f, 1.7f), 0.12f, Gold);
             var modes = ModeCatalog.All.Where(m => m.Mode != GameMode.Story).ToList();
             for (int i = 0; i < modes.Count; i++)
             {
                 var info = modes[i];
-                Card(Cell(i, -4.66f, 4), new Vector2(1.08f, 0.66f), info.Name, ModePictures.Of(info.Mode), info.Mode == _mode ? "ButtonOn" : "Button", null, () =>
+                Card(new Vector2(-4.78f + i % 5 * 0.97f, 1.25f - i / 5 * 0.71f), new Vector2(0.93f, 0.66f), info.Name, ModePictures.Of(info.Mode), info.Mode == _mode ? "ButtonOn" : "Button", null, () =>
                 {
                     _mode = info.Mode;
                     if (_map != "" && !MapCatalog.Get(_map).Fits(_mode)) _map = "";

@@ -105,6 +105,8 @@ namespace Boscis
             g.transform.SetPositionAndRotation(r + Fist.HandFor(q, false) * Fist.Palm, Weapons.Get(gun).Melee ? q * Quaternion.Euler(35f, 0, 0) : q);
         }
 
+        static MonkeyAvatar Dressed(MonkeyAvatar m, Color coat) { m.Jacket("Puffer", coat); return m; }
+
         MonsterVisual Beast(MonsterKind k, Vector3 at, float yaw, float scale = 1f, float speed = 3f)
         {
             var v = MonsterVisual.Create(_set, k, 3);
@@ -153,6 +155,29 @@ namespace Boscis
                     Arms(Monkey(Vector3.zero, 0, Gold), new Vector3(0, 0, 0.9f), 180f, new Vector3(-0.4f, 0.1f, 0.1f), new Vector3(0.4f, 0.25f, 0.1f), false);
                     Model("Football", new Vector3(-0.35f, 0, -0.9f), 20f, 0.42f);
                     eye = new Vector3(-0.4f, 0.55f, -2.6f); look = new Vector3(0, 0.55f, 0);
+                    break;
+                case GameMode.Siege:
+                    _back = new Color(0.16f, 0.2f, 0.26f);
+                    Ground("Concrete");
+                    Model("RaidBomb", new Vector3(0.15f, 0, 0.35f), 25f, 0.62f);
+                    for (int i = 0; i < 6; i++) Make.Box(_set, "Board", new Vector3(-1.5f + i * 0.27f, 0.55f + (i > 3 ? -0.3f : i * 0.03f), 1.1f), new Vector3(0.25f, i > 3 ? 0.55f : 1.15f, 0.05f), "Plank", 0f, false);
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Brown), SiegeMode.Coats[0]), new Vector3(-0.75f, 0, -0.25f), 75f, WeaponId.Rifle);
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Gold), SiegeMode.Coats[1]), new Vector3(1.15f, 0, 0.3f), -80f, WeaponId.Shotgun);
+                    eye = new Vector3(0.1f, 0.8f, -2.8f); look = new Vector3(0.05f, 0.45f, 0);
+                    break;
+                case GameMode.Agent:
+                    _back = new Color(0.1f, 0.11f, 0.15f);
+                    Ground("Tarmac");
+                    foreach (int s in new[] { -1, 1 }) Monkey(new Vector3(s * 1.05f, 0, 0.9f), 180f - s * 25f, s < 0 ? Gold : Blue, s < 0 ? "HatParty" : "HatCowboy");
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Brown), new Color(0.05f, 0.05f, 0.06f)), new Vector3(0.05f, 0, -0.55f), 125f, WeaponId.Silenced);
+                    eye = new Vector3(0.1f, 0.7f, -2.7f); look = new Vector3(0.1f, 0.45f, 0);
+                    break;
+                case GameMode.Helper:
+                    _back = new Color(0.2f, 0.04f, 0.1f);
+                    Ground("Tarmac");
+                    Beast(MonsterKind.Brute, new Vector3(0.5f, 0, 0.8f), 200f, 0.85f);
+                    Armed(Monkey(Vector3.zero, 0, Red), new Vector3(-0.6f, 0, -0.4f), 130f, WeaponId.Taser);
+                    eye = new Vector3(-0.1f, 0.85f, -3.0f); look = new Vector3(0, 0.7f, 0);
                     break;
                 case GameMode.Skiing:
                 {

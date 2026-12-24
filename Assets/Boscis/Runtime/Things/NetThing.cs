@@ -750,7 +750,7 @@ namespace Boscis
             return false;
         }
 
-        static bool Lifts => !Game.Instance.Playing.HasValue || Game.Instance.Playing == GameMode.Sandbox;
+        static bool Lifts => !Game.Instance.Playing.HasValue || Game.Instance.Playing == GameMode.Sandbox || Game.Instance.Playing == GameMode.Siege; // the hostage
 
         float _hintAt;
         string _hint = "";

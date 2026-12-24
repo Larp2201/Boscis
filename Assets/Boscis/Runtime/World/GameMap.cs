@@ -102,6 +102,7 @@ namespace Boscis
             _walk = new Walkable(transform, Roam, RoamDetail);
             Join();
             Stills.Merge(Geo, Lights.Painted());
+            WoodWall.Forget();
             if (Stills.Keep) Wrecks.Create(this, Geo); else Wrecks.Forget();
             Stills.Kept.Clear();
             Measure();

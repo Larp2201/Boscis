@@ -222,10 +222,13 @@ namespace Boscis
             _changedClothes = false;
         }
 
+        /// <summary>Agent: nobody has a name over their head.</summary>
+        public static bool Nameless;
         public void SetName(string text, Color color)
         {
             if (_name == null) return;
             if (_copy.On) text = _copy.Name;
+            if (Nameless) text = "";
             if (_name.text != text) _name.text = text;
             _name.color = color;
         }

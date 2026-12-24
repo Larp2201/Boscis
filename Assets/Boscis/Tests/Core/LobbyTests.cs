@@ -23,7 +23,8 @@ namespace Boscis.Tests
                 Assert.AreEqual(want, v.Map);
                 if (v.Stage == 2)
                 {
-                    Assert.AreEqual(4, v.Vote.Candidates.Count, want);
+                    int able = ModeCatalog.All.Count(m => m.AllowedInPublic && m.Mode != GameMode.Story && MapCatalog.Get(want).Fits(m.Mode));
+                    Assert.AreEqual(Math.Min(4, able), v.Vote.Candidates.Count, want);
                     string mode = v.Vote.Candidates[1];
                     v.Cast("1", mode);
                     Assert.IsTrue(v.Tick(21f));
@@ -36,7 +37,7 @@ namespace Boscis.Tests
             }
         }
 
-        [Test] public void AtMostOneMapWithASingleMode()
+        [Test] public void AtMostOneMapWithHardlyAnyModes()
         {
             bool sawSpecial = false;
             for (int i = 0; i < 100; i++)
@@ -44,12 +45,22 @@ namespace Boscis.Tests
                 var maps = MapCatalog.VoteMaps(new Random(i)).Select(m => m.Id).ToList();
                 Assert.AreEqual(4, maps.Distinct().Count());
                 CollectionAssert.DoesNotContain(maps, "hub");
-                CollectionAssert.DoesNotContain(maps, "town");
-                int special = maps.Count(m => m == "chessboard");
+                int special = maps.Count(m => ModeCatalog.CandidatesFor(m, new Random(i)).Count < 4);
                 Assert.LessOrEqual(special, 1);
                 sawSpecial |= special == 1;
             }
             Assert.IsTrue(sawSpecial);
+        }
+
+        [Test] public void TheNewModesFitWhereTheyShould()
+        {
+            Assert.IsTrue(MapCatalog.Get("town").Fits(GameMode.Siege));
+            Assert.IsTrue(MapCatalog.Get("glasgow").Fits(GameMode.Siege));
+            Assert.IsFalse(MapCatalog.Get("hub").Fits(GameMode.Siege));
+            Assert.IsFalse(MapCatalog.Get("mountain").Fits(GameMode.Siege));
+            Assert.IsTrue(MapCatalog.Get("town").Fits(GameMode.Agent));
+            Assert.IsFalse(MapCatalog.Get("chessboard").Fits(GameMode.Helper));
+            Assert.AreEqual(2, Inventory.SlotsFor(GameMode.Siege));
         }
 
         [Test] public void BlackoutMonsterIsWhoGetsTheMostVotes()
@@ -80,7 +91,7 @@ namespace Boscis.Tests
             Assert.AreEqual(LobbyRules.Usual, v.Result, "a tie leaves it on");
             v.Cast("3", 1, false);
             v.Cast("3", 1, false);
-            Assert.AreEqual("1,1,0,1,0,0,0,0", v.Text);
+            Assert.AreEqual("1,1,0,1,0,0,0,0,0,0", v.Text);
             Assert.AreEqual(1, RuleVote.Read(v.Text, 1, false));
             Assert.AreEqual(0, RuleVote.Read("", 1, false));
             Assert.AreEqual(LobbyRules.Usual & ~LobbyRules.Torches, v.Result);

@@ -90,6 +90,32 @@ def Silencer():
     done("Silencer", [join(body, "Black_Can"), join([_bore(-.1502, 0, .0062)], "Rubber_Bore"), join([tubef(-.006, .002, .0105, 0, seg=16)], "Metal_Thread")], dist=.03)
 
 
+def Silenced():
+    """The pistol with that can already on it, and no shiny bits: it lives under an agent's coat."""
+    global done; keep = done; got = []
+    done = lambda name, parts, *a, **k: got.append(parts)
+    Pistol(); gun = got.pop(); done = keep
+    z = .053; can = [tubef(.206, .352, .0162, z, seg=24, bevel=.003)] + [hoop(f, z, .0160, .0015, a=24) for f in (.216, .222, .228, .336)]
+    for o in gun:
+        if o.name.startswith("Glow"): o.name = "White_Sights"
+        if o.name.startswith("Metal_Parts"): o.name = "Gunmetal_Parts"
+    done("Silenced", gun + [join(can, "Black_Can"), join([_bore(-.3523, z, .0060)], "Rubber_Bore")], dist=.04)
+
+
+def Taser():
+    """Yellow and black, two prongs in front, a cartridge with wires, and a light that says it's charged."""
+    reset(); z = .050
+    top = slab([(-.034, .024), (-.040, .046), (-.028, .070), (.020, .0775), (.116, .0720), (.134, .058), (.134, .032), (.118, .020), (.100, .0150), (.030, .0150), (.0, .020)], .0330, bevel=.0055, seg=3)
+    top = cut(top, *[box((sx * .0180, -.052, .0475), (.008, .062, .018), bevel=0) for sx in (1, -1)])
+    cart = [slab([(.130, .030), (.130, .070), (.166, .066), (.170, .060), (.170, .038), (.164, .031)], .0350, bevel=.0040)]
+    face = [box((0, -.1705, z + s * .0100), (.0262, .0016, .0080), bevel=.001) for s in (1, -1)]
+    prongs = [cyl((sx * .0095, -.166, z + .0245 * 0), (sx * .0095, -.186, z), .0021, .0012, 8) for sx in (1, -1)] + [box((sx * .0178, -.151, .061), (.0016, .018, .006), bevel=0) for sx in (1, -1)]
+    strip = [box((sx * .0148, -.052, .0475), (.0016, .058, .014), bevel=0) for sx in (1, -1)]
+    lines = [box((sx * .0167, -(.094 + k * .0105), .048), (.0014, .0050, .024), (-24, 0, 0), 0) for sx in (1, -1) for k in range(3)]
+    sight = [slab([(-.020, .0700), (-.020, .0830), (-.012, .0830), (-.004, .0730)], .0180, bevel=.0010), slab([(.100, .0720), (.104, .0815), (.110, .0815), (.112, .0720)], .0050, bevel=.0006)]
+    done("Taser", grip(.0280) + [join([top], "Yellow_Body"), join(cart + sight, "Black_Cartridge"), join(face, "Yellow_Doors"), join(prongs, "Metal_Prongs"), join(strip, "NeonBlue_Charge"), join(lines, "Black_Lines")], dist=.04)
+
+
 def Revolver():
     """Gold, long in the barrel and with a straight handle that bends back ever so slightly."""
     reset(); z = .062; b = z + .008
@@ -298,7 +324,7 @@ def Katana():
     done("Katana", [join([b], "Metal_Blade"), join(wave, "White_Edge"), join([guard], "Gunmetal_Guard"), join([h], "White_Handle"), join(wrap, "Black_Wrap"), join(cap, "Gold_Cap")], dist=.04)
 
 
-GUNS = [Pistol, Silencer, Revolver, Shotgun, Sniper, Rifle, Smg, Crossbow, Minigun, Launcher, Knife, Bat, Katana]
+GUNS = [Pistol, Silencer, Silenced, Taser, Revolver, Shotgun, Sniper, Rifle, Smg, Crossbow, Minigun, Launcher, Knife, Bat, Katana]
 if __name__ == "__main__":
     for g in GUNS:
         if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]: g()

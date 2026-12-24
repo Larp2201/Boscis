@@ -383,6 +383,8 @@ namespace Boscis
             switch (w)
             {
                 case WeaponId.Pistol: return new Vector3(0, 0.053f, 0.22f);
+                case WeaponId.Silenced: return new Vector3(0, 0.053f, 0.355f);
+                case WeaponId.Taser: return new Vector3(0, 0.05f, 0.19f);
                 case WeaponId.Revolver: return new Vector3(0, 0.068f, 0.28f);
                 case WeaponId.Shotgun: return new Vector3(0, 0.06f, 0.49f);
                 case WeaponId.Sniper: return new Vector3(0, 0.056f, 0.88f);
@@ -505,6 +507,9 @@ namespace Boscis
                 if (!Trace(ray.origin, dir, w.Range, out hit)) { if (i == 0) end = ray.origin + dir * w.Range; continue; }
                 if (i == 0) end = hit.point;
                 int id = TargetOf(hit.collider);
+                // The boards in Siege.
+                if (i == 0 && id < 0 && w.Splash <= 0f && WoodWall.All.Count > 0 && hit.collider.GetComponentInParent<WoodWall>() != null)
+                    Game.Instance.Do(new NetAct { Kind = ActKind.Smash, A = (int)w.Id, B = 1, P = Num.N(hit.point), Q = Num.N(dir) });
                 // Buildings that break: a chunk of the wall comes out.
                 if (i == 0 && id < 0 && w.Splash <= 0f && Wrecks.Now != null && hit.collider.gameObject.layer == Layers.World)
                     Game.Instance.Do(new NetAct { Kind = ActKind.Smash, A = (int)w.Id, P = Num.N(hit.point), Q = Num.N(dir) });

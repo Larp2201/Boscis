@@ -62,8 +62,8 @@ namespace Boscis
         protected override int Fill => 8;
         protected override int Needs => 2;
         protected override float Length => 150f;
-        Actor _hunter;
-        MonsterKind _kind;
+        protected Actor _hunter;
+        protected MonsterKind _kind;
         BunBunTimer _bun;
         bool _held;
         float _unseen, _pace;
