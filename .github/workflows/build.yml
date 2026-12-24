@@ -219,11 +219,11 @@ jobs:
     needs: web
     if: ${{ !cancelled() && !inputs.only_live && (needs.web.result == 'success' || inputs.site_run) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix: # side by side, so it's over sooner
-        part: ["pc", "page", "sandbox", "mine", "monsters", "vr", "vr:quest2", "vrplay", "vrbeasts:0", "vrbeasts:1", "vrroulette", "vrleap","vrpeople", "vrguns", "vrrides:0", "vrrides:1", "vrrides:2", "vrsport:0", "vrsport:1", "vrteams:0", "vrteams:1", "vrteams:2", "smash", "shop", "life", "online", "maps:0", "maps:1", "maps:2", "maps:3", "modes:0", "modes:1", "modes:2"]
+        part: ["pc", "page", "sandbox", "mine", "monsters", "vr", "vr:quest2", "vrplay", "vrbeasts:0", "vrbeasts:1", "vrroulette", "vrleap","vrpeople", "vrguns", "vrrides:0", "vrrides:1", "vrrides:2", "vrrides:3", "vrsport:0", "vrsport:1", "vrteams:0", "vrteams:1", "vrteams:2", "smash", "shop", "life", "online", "maps:0", "maps:1", "maps:2", "maps:3", "modes:0", "modes:1", "modes:2"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

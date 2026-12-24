@@ -62,7 +62,7 @@ HudOnly 5 (on-screen text, never in mirrors), Small 6 (little things, not drawn 
 Still 7 and StillSmall 8 (the melted map pieces: only for drawing, the colliders stay where they were).
 
 ## Checking changes
-- Playtest parts for VR: `vr`, `vrplay` (hands, computer, toys), `vrbeasts` (taking monsters apart), `vrroulette`, `vrleap` (the same leap as a monkey and as big and small monsters), `vrpeople` (tearing people), `vrguns` (holes, scope), `vrrides:0-2`, `vrsport:0-1` (football, skiing), `vrteams:0-2` (Siege, hostage, Agent and Helper), `smash` (destruction), `shop` (lift, bundle, night), `page` (the website), `maps:0-3`, `modes:0-2`, `life` (hub, bots with nothing to do, animals).
+- Playtest parts for VR: `vr`, `vrplay` (hands, computer, toys), `vrbeasts` (taking monsters apart), `vrroulette`, `vrleap` (the same leap as a monkey and as big and small monsters), `vrpeople` (tearing people), `vrguns` (holes, scope), `vrrides:0-3`, `vrsport:0-1` (football, skiing), `vrteams:0-2` (Siege, hostage, Agent and Helper), `smash` (destruction), `shop` (lift, bundle, night), `page` (the website), `maps:0-3`, `modes:0-2`, `life` (hub, bots with nothing to do, animals).
 - `tools/typecheck.sh` compiles the runtime code without Unity (C# 7.2: no local functions), `tools/test-core.sh` runs the rule tests.
 - Then run the workflow and read the playtest log. `python3 tools/playtest/shots.py log.txt folder` turns its IMG lines into pictures: look at them.
 - PC: WASD, mouse, E/click use, right-click/F grab, Space jump/climb, Q ability, Tab items, 1-4 slots, R next slot, F at a car gets in/out, F at somebody rips that part off (hold for head/in two), X rip your own arm (if switched on in the settings), H hub.

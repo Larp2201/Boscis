@@ -765,7 +765,7 @@ await part('vrrides', async () => {
   const ride = async (n, ok) => { let r; const f0 = (await p.report()).frame; do { await p.rest(60, 1); r = await p.report(); } while (!ok(r) && r.frame - f0 < n); return r; };
   await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1500);
   await p.send('DevSafe', 1);
-  const mine = share('vrrides', 3)(['GoKart', 'Ebike', 'Plane', 'Skateboard', 'Escooter', 'Supercar', 'Jeep']);
+  const mine = share('vrrides', 4)(['GoKart', 'Ebike', 'Plane', 'Bomber', 'Skateboard', 'Escooter', 'Supercar', 'Jeep']);
   for (const [item, at, fast] of [['GoKart', '-60,-0.3,-98,90', 9], ['Ebike', '-60,-0.3,-98,90', 9], ['Escooter', '-60,-0.3,-98,90', 7], ['Supercar', '-60,-0.3,-98,90', 8], ['Jeep', '-60,-0.3,-98,90', 7], ['Skateboard', '-60,-0.3,-98,90', 6]].filter((x) => mine.includes(x[0]))) {
     let r = await get(item, at);
     if (!r.ride) continue;
@@ -854,7 +854,7 @@ await part('vrrides', async () => {
     r = await ride(500, (x) => !/Chute/.test(x.doing));
     check('and land on your feet', !/Chute/.test(r.doing) && !r.dead, `${r.doing} ${r.head}`);
   }
-  if (mine.includes('Plane')) {
+  if (mine.includes('Bomber')) {
     r = await get('Bomber', '-70,-0.3,-98,90');
     if (r.ride) {
       await p.shot('ride-Bomber');
