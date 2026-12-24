@@ -147,7 +147,7 @@ def Puffer():
         for o in q:
             for v in o.data.vertices: v.co.y *= .35
         return [_lay(whole, o, (0, -w, 0)) for o in q]
-    logo = badge(.040, .078, -.222) + badge(.092, 0, -.262, True)
+    logo = badge(.040, .078, -.222) + badge(.090, 0, -.2465, True)
     done("Puffer", [whole, join([hem] + tapes + lips, "Black_Hem"), join([zip_] + teeth + pockets + pulls, "Metal_Zip"), join(logo, "White_Badge")], ao=.6, dist=.03, sharp=False)
 
 
