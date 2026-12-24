@@ -806,15 +806,15 @@ await part('vrrides', async () => {
       await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
       check('you step out through the door', !r.ride && r.door > 0, `${r.door} degrees`);
       await ride(400, (x) => x.door === 0);
-      const { reach } = handsOf(p);
+      const { put } = handsOf(p); // the left one: there's a spawn gun in the other
       await p.send('DevDoor'); await p.rest(400, 4);
       r = await p.report(); check('nobody there: the door falls shut', r.door === 0, `${r.door}`);
       await p.shot('jeep-door-shut');
-      await reach('right', r, r.found); await p.rest(400, 4); await button('right', 'squeeze', 1); r = await ride(60, (x) => x.door > 60); await button('right', 'squeeze', 0);
-      check('grab the door and it opens', r.door > 60 && !r.ride, `${r.door} degrees, hand ${r.right} door ${r.found}`);
+      await put('left', [r.found[0], r.found[1], r.found[2] - 0.12]); /* touch it, don't push: that shoves you away from it */ await button('left', 'squeeze', 1); r = await ride(60, (x) => x.door > 60); await button('left', 'squeeze', 0);
+      check('grab the door and it opens', r.door > 60 && !r.ride, `${r.door} degrees, hand ${r.left} door ${r.found}`);
       await p.shot('jeep-door-open');
-      await p.rest(300, 3); await button('right', 'squeeze', 1); r = await ride(40, (x) => x.ride); await button('right', 'squeeze', 0);
-      check('grab again and you get in', !!r.ride, `${r.door} hand ${r.right}`);
+      await p.rest(300, 3); await button('left', 'squeeze', 1); r = await ride(40, (x) => x.ride); await button('left', 'squeeze', 0);
+      check('grab again and you get in', !!r.ride, `${r.door} hand ${r.left}`);
       r = await ride(90, (x) => x.door === 0); check('and it shuts behind you', r.door === 0, `${r.door}`);
       await p.shot('jeep-inside');
       await button('right', 'b-button', 1); await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
@@ -952,7 +952,7 @@ await part('vrbeasts', async () => {
   await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1200);
   await p.send('DevSafe', 1);
   const beast = (x) => x.monsters[0];
-  const rip = async (limb) => {
+  const rip = async (limb, pull) => { // pull: which way, for every seventh of it
     await p.send('DevLimb', limb);
     let r = await p.report();
     if (!r.found) return r;
@@ -960,7 +960,7 @@ await part('vrbeasts', async () => {
     await button('right', 'squeeze', 0);
     await reach('right', r, from); await p.rest(500);
     await button('right', 'squeeze', 1); await p.rest(500);
-    for (let i = 1; i <= 7; i++) { await reach('right', r, [from[0] + side * i * 0.05, from[1], from[2] - i * 0.09]); await p.rest(150, 1); }
+    for (let i = 1; i <= 7; i++) { const w = pull || [side * 0.05, 0, -0.09]; await reach('right', r, [from[0] + w[0] * i, from[1] + w[1] * i, from[2] + w[2] * i]); await p.rest(150, 1); }
     await p.rest(900);
     r = await p.report();
     return r;
@@ -984,11 +984,12 @@ await part('vrbeasts', async () => {
     await button('right', 'squeeze', 0); await p.rest(2500); await p.shot(`beast-${name}-down`);
     const lying = beast(await p.report());
     check(`${name}: the body stays on the ground`, lying && lying[1][1] > -0.5 && lying[1][1] < 2, JSON.stringify(lying));
-    for (const leg of ['LegL', 'LegR', 'LegL']) {
-      // It can fall right on top of you: stand next to the leg first, like you would.
+    for (const leg of ['LegL', 'LegR', 'LegL']) { // it may lie on one of them
+      // Up and away from the body: it lies there like a rock, your hand can't pull a leg through it.
       await button('right', 'squeeze', 0); await p.send('DevLimb', leg); const at = (await p.report()).found;
-      if (at) { await p.send('DevTeleport', `${at[0]},0,${at[2] - 0.75},0`); await p.rest(1000); }
-      r = await rip(leg); if (beast(r)[3] !== lying[3]) break; } // it may lie on one of them
+      const out = at ? Math.sign(at[0] - lying[1][0]) || 1 : 1;
+      r = await rip(leg, [out * 0.05, 0.08, 0]); if (beast(r)[3] !== lying[3]) break;
+    }
     check(`${name}: a dead one still comes apart`, beast(r)[3] !== lying[3], JSON.stringify(r.monsters));
     check(`${name}: and its body stays where it was`, Math.hypot(beast(r)[1][0] - lying[1][0], beast(r)[1][2] - lying[1][2]) < 1.5, `${lying[1]} -> ${beast(r)[1]}`);
     await p.shot(`beast-${name}-leg`);
@@ -1301,7 +1302,8 @@ await part('vrsport', async () => {
     let top = 0;
     for (let i = 0; i < 9; i++) { r = await go(14, () => false); top = Math.max(top, r.ski); if (i === 3 || i === 7) await p.shot(`ski-${way}-${i}`); }
     check(`the trigger goes, unnecessarily fast (${way})`, top > 24, `${top} m/s, at ${r.head}`);
-    check('and that is downhill', from[1] - r.head[1] > 7 && r.head[2] - from[2] > 40, `${from} -> ${r.head}`);
+    // The endless run is different every time, and going straight on can take you up its side for a moment: that one is looked at after a while.
+    check('and that is downhill', (way === 'endless' || from[1] - r.head[1] > 7) && r.head[2] - from[2] > 40, `${from} -> ${r.head}`);
     // Turn both skis: that's where you go.
     const a = await p.report(); await go(5, () => false); const b = await p.report();
     await pose(0.9, -0.2, 40); await go(22, () => false);
@@ -1316,6 +1318,7 @@ await part('vrsport', async () => {
     for (let i = 0; i < 14; i++) { r = await go(45, () => false); if (i % 5 === 2) await p.shot(`ski-${way}-later-${i}`); low += r.ski < 3 ? 1 : 0; }
     console.log(`      ${way}: at ${r.head}, ${r.score} points, slow ${low} of 14 times`);
     check(`you keep going (${way})`, way === 'endless' ? r.head[2] > 500 : r.head[2] > 100, `${r.head}`);
+    if (way === 'endless') check('downhill all the way', from[1] - r.head[1] > 60, `${from} -> ${r.head}`);
     await button('right', 'trigger', 0);
     await button('right', 'b-button', 1); await go(4, () => false); await button('right', 'b-button', 0);
     r = await p.report();
@@ -1390,7 +1393,7 @@ await part('vrguns', async () => {
     return holes;
   };
   for (const [name, id] of [['Pistol', 1], ['Shotgun', 3], ['Sniper', 4]]) {
-    await p.send('DevBot', '0.1,0,15.6,180'); await p.send('DevGun', id); await p.rest(700);
+    await p.send('DevBot', name === 'Shotgun' ? '0.1,0,17.8,180' : '0.1,0,15.6,180'); await p.send('DevGun', id); // any closer and a shotgun leaves nobody to look at await p.rest(700);
     m = await p.report();
     await put('right', [m.botAt[0] + 0.01, 0.42, m.head[2] + 0.3]);
     if (name === 'Pistol') await p.shot('gun-aim');
