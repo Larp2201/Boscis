@@ -355,16 +355,16 @@ namespace Boscis
             Prop("Crate", new Vector3(18, 4, 20.5f), 12); Prop("Crate", new Vector3(18.7f, 4, 20.6f), 50); Prop("Barrel", new Vector3(0, 5.5f, 25), 0); Prop("Barrel", new Vector3(-5, -1, -14.5f), 0);
 
             // Billboard on D
-            foreach (float x in new[] { -4f, 4f }) Box("BillPost", new Vector3(x - 0.12f, 5.5f, 25.2f), new Vector3(x + 0.12f, 7.4f, 25.5f), "Metal", false);
-            Box("Billboard", new Vector3(-5.5f, 7.4f, 25.2f), new Vector3(5.5f, 10.6f, 25.5f), "Black", false);
+            NoNav(Prop("Hoarding", new Vector3(0, 5.5f, 25.2f), 180f));
+            foreach (var at in new[] { new Vector3(3.6f, 5.5f, 21f), new Vector3(27f, 4f, 9.4f), new Vector3(-25.6f, 3f, 2.6f), new Vector3(-13.4f, 7.5f, 22.6f), new Vector3(9f, -1f, -13.4f), new Vector3(33.4f, 6f, 20.6f), new Vector3(-46.6f, 5f, -14.6f), new Vector3(-33.6f, 9f, 34.6f) }) NoNav(Prop("RoofBits", at, at.x * 37f));
             Deco("BillGlow", new Vector3(0, 7.55f, 25.12f), new Vector3(10.6f, 0.1f, 0.06f), "NeonPink"); Deco("BillGlow", new Vector3(0, 10.45f, 25.12f), new Vector3(10.6f, 0.1f, 0.06f), "NeonPink");
             Sign("BOSCIS", new Vector3(0, 9.3f, 25.1f), 180f, 1.6f, new Color(1f, 0.85f, 0.3f));
 
             // Water tower on E, with crates to climb it
             Vector3 w = new Vector3(-20, 7.5f, 16);
-            foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Box("TowerLeg", w + new Vector3(x * 1.7f - 0.12f, 0, z * 1.7f - 0.12f), w + new Vector3(x * 1.7f + 0.12f, 2f, z * 1.7f + 0.12f), "Metal", false);
-            Round("Tank", w + Vector3.up * 3.35f, 2.6f, 2.7f, "Plank", true, true);
-            Round("TankBand", w + Vector3.up * 2.6f, 2.64f, 0.12f, "Metal", false); Round("TankBand", w + Vector3.up * 4.1f, 2.64f, 0.12f, "Metal", false);
+            foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Box("TowerLeg", w + new Vector3(x * 1.6f - 0.1f, 0, z * 1.6f - 0.1f), w + new Vector3(x * 1.6f + 0.1f, 2f, z * 1.6f + 0.1f), "Metal", false).GetComponent<Renderer>().enabled = false;
+            Round("Tank", w + Vector3.up * 3.35f, 2.6f, 2.7f, "Plank", true, true).GetComponent<Renderer>().enabled = false;
+            Prop("RoofTank", w, 0, false);
             Vector3 s1 = w + new Vector3(4.2f, 1.5f, -1.4f), s2 = w + new Vector3(3.6f, 3.1f, 1.6f);
             Box("StepA", new Vector3(s1.x - 0.8f, 7.5f, s1.z - 0.8f), new Vector3(s1.x + 0.8f, s1.y, s1.z + 0.8f), "Brick");
             Box("StepB", new Vector3(s2.x - 0.8f, 7.5f, s2.z - 0.8f), new Vector3(s2.x + 0.8f, s2.y, s2.z + 0.8f), "Brick");
@@ -381,6 +381,9 @@ namespace Boscis
                 float a = i / 32f * Mathf.PI * 2f, r = 82f + rng.Next(22), sx = 9 + rng.Next(9), sz = 9 + rng.Next(9), y = rng.Next(-4, 20);
                 Vector3 p = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
                 NoNav(Box("Tower", new Vector3(p.x - sx / 2, Street, p.z - sz / 2), new Vector3(p.x + sx / 2, y, p.z + sz / 2), i % 2 == 0 ? "NightWall" : "NightWallB"));
+                if (i % 3 == 0) { var tank = new Vector3(p.x, y, p.z); Prop("RoofTank", tank, i * 40f, false); Prop("TankHat", tank + Vector3.up * 4.66f, 0, false); }
+                else if (i % 3 == 1) { Deco("Mast", new Vector3(p.x, y + 3f, p.z), new Vector3(0.14f, 6f, 0.14f), "Gunmetal"); Deco("MastLight", new Vector3(p.x, y + 6.1f, p.z), Vector3.one * 0.4f, "NeonRed"); }
+                Deco("TowerEdge", new Vector3(p.x, y, p.z), new Vector3(sx + 0.5f, 0.5f, sz + 0.5f), "HullDark");
                 // Lit windows on the side that faces you
                 bool alongX = Mathf.Abs(p.z) > Mathf.Abs(p.x);
                 for (int k = 0; k < 9; k++)
@@ -505,14 +508,12 @@ namespace Boscis
         void Plank(Vector3 a, Vector3 b) => Ramp(a, b, 2f, "Plank", 0.12f);
         void Unit(Vector3 p)
         {
-            Box("AirCon", p + new Vector3(-0.8f, 0, -0.8f), p + new Vector3(0.8f, 1.1f, 0.8f), "Metal");
-            Round("Fan", p + Vector3.up * 1.12f, 0.55f, 0.05f, "Black", false);
+            NoNav(Prop("RoofUnit", p, Mathf.Abs(p.x * 90f) % 360f - Mathf.Abs(p.x * 90f) % 90f));
         }
         void Shed(Vector3 p, int n)
         {
-            Box("Shed", p + new Vector3(-1.5f, 0, -1.5f), p + new Vector3(1.5f, 2.5f, 1.5f), n % 2 == 0 ? "Brick" : "NightWallB");
-            Deco("ShedDoor", p + new Vector3(0, 1.05f, -1.53f), new Vector3(1.1f, 2.1f, 0.06f), "Door");
-            Deco("ShedLight", p + new Vector3(0, 2.3f, -1.6f), new Vector3(0.5f, 0.12f, 0.16f), "NightGlow");
+            NoNav(Prop("RoofDoor", p, 180f));
+            Lamp(p + new Vector3(0, 2.1f, -2.1f), new Color(1f, 0.78f, 0.45f), 6f, 1.5f);
         }
     }
 
@@ -792,7 +793,8 @@ namespace Boscis
             Vector3 w = V(33f, 0, -8f);
             foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Box("TowerLeg", w + V(a * 1.8f - 0.15f, 0, b * 1.8f - 0.15f), w + V(a * 1.8f + 0.15f, 5.4f, b * 1.8f + 0.15f), "Wood", false);
             Round("Tank", w + Vector3.up * 7f, 2.7f, 3.2f, "Plank", true, true);
-            foreach (float y in new[] { 6.1f, 7.9f }) Round("TankBand", w + Vector3.up * y, 2.74f, 0.12f, "Metal", false);
+            foreach (float y in new[] { 5.6f, 6.1f, 7.9f, 8.4f }) Round("TankBand", w + Vector3.up * y, 2.74f, 0.08f, "Gunmetal", false);
+            Prop("TankHat", w + Vector3.up * 8.55f, 0, false);
             for (float y = 0.5f; y < 8.4f; y += 0.7f) Box("Rung", w + V(-3.2f, y, -0.5f), w + V(-2.6f, y + 0.12f, 0.5f), "Wood", false);
             // Rails with a mine cart that got away, cactuses, rocks, tumbleweed
             Rails(new[] { V(-46f, -0.05f, -58.5f), V(46f, -0.05f, -58.5f) });

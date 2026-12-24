@@ -18,7 +18,7 @@ namespace Boscis
             Centre = new Vector3(0, 0, 8f);
             HillSpots.AddRange(new[] { new Vector3(18f, 3.9f, 25f), new Vector3(-10f, 0, 10f), new Vector3(8f, 0, -16f), new Vector3(20f, 0.05f, 25f), new Vector3(-24f, 0, 22f) });
             Sky = new Color(0.04f, 0.05f, 0.1f);
-            Ambient = new Color(0.22f, 0.24f, 0.32f);
+            Ambient = new Color(0.32f, 0.34f, 0.44f);
             SunIntensity = 0.35f;
             SunColor = new Color(0.6f, 0.7f, 1f);
             SunAngles = new Vector3(40f, 120f, 0f);
@@ -36,9 +36,8 @@ namespace Boscis
             {
                 float a = side * 90f;
                 var c = Quaternion.Euler(0, a, 0) * new Vector3(0, 1.25f, Half);
-                BoxAt("Fence", c, new Vector3(Half * 2, 2.5f, 0.1f), a, "Metal", false);
-                for (float x = -Half; x <= Half; x += 4f)
-                    BoxAt("FencePost", Quaternion.Euler(0, a, 0) * new Vector3(x, 1.4f, Half), new Vector3(0.12f, 2.8f, 0.12f), a, "Black", false);
+                BoxAt("Fence", c, new Vector3(Half * 2, 2.5f, 0.1f), a, "Metal", false).GetComponent<Renderer>().enabled = false;
+                for (int k = 0; k < 28; k++) Prop("TinFence", Quaternion.Euler(0, a, 0) * new Vector3(-Half + 2f + k * 4f, 0, Half), a + 180f, false);
             }
 
             // Open lot: rows of bays with cars
@@ -79,6 +78,10 @@ namespace Boscis
             for (float x = gx0 + 1; x < gx1 - 7f; x += 7f)
                 for (float z = gz0 + 1; z < gz1; z += 7f)
                     Box("Pillar", new Vector3(x - 0.3f, 0, z - 0.3f), new Vector3(x + 0.3f, deck, z + 0.3f), "Concrete", false);
+            for (float x = gx0 + 1; x < gx1 - 7f; x += 7f)
+                for (float z = gz0 + 1; z < gz1; z += 7f)
+                    for (int k = 0; k < 4; k++) Deco("PillarBand", new Vector3(x, 0.2f + k * 0.26f, z), new Vector3(0.63f, 0.26f, 0.63f), k % 2 == 0 ? "Yellow" : "Stealth");
+            foreach (float z in new[] { gz0 + 3.4f, gz1 - 5.2f }) Deco("Pipe", new Vector3((gx0 + gx1 - 7f) / 2f, deck - 0.22f, z), new Vector3(gx1 - 7f - gx0 - 0.4f, 0.14f, 0.14f), z < 20f ? "Red" : "Copper");
             Box("Parapet", new Vector3(gx0, deck + 0.3f, gz0), new Vector3(gx1 - 7f, deck + 1.2f, gz0 + 0.3f), "Concrete", false);
             Box("Parapet", new Vector3(gx0, deck + 0.3f, gz1 - 0.3f), new Vector3(gx1 - 7f, deck + 1.2f, gz1), "Concrete", false);
             Box("Parapet", new Vector3(gx0, deck + 0.3f, gz0), new Vector3(gx0 + 0.3f, deck + 1.2f, gz1), "Concrete", false);
@@ -99,8 +102,8 @@ namespace Boscis
             Box("BoothDesk", new Vector3(-5.8f, 0.78f, 30.15f), new Vector3(-3.2f, 0.86f, 30.9f), "Desk");
             Box("BoothRoof", new Vector3(-6.3f, 2.6f, 29.7f), new Vector3(-2.7f, 2.8f, 33.3f), "Red");
             Box("Barrier", new Vector3(-3f, 1f, 31.4f), new Vector3(2f, 1.12f, 31.6f), "Red", false);
-            Box("DumpsterA", new Vector3(-37f, 0, 0f), new Vector3(-35f, 1.5f, 3.5f), "Green");
-            Box("DumpsterB", new Vector3(-37f, 0, 5f), new Vector3(-35f, 1.5f, 8.5f), "PaintBlue");
+            NoNav(Prop("Dumpster", new Vector3(-36f, 0, 1.75f), 0, true, null, "Paint", new Color(0.1f, 0.3f, 0.16f)));
+            NoNav(Prop("Dumpster", new Vector3(-36f, 0, 6.75f), 180, true, null, "Paint", new Color(0.12f, 0.2f, 0.42f)));
             Prop("Barrel", new Vector3(-34f, 0, 9.5f), 0, true);
             Prop("Cone", new Vector3(0f, 0, 26f), 0, true);
             Prop("Cone", new Vector3(1.5f, 0, 26f), 0, true);
@@ -136,7 +139,7 @@ namespace Boscis
             MonsterSpawns.Add(new Vector3(-25f, 0, 20f));
             ItemSpots.AddRange(new[]
             {
-                new Vector3(-36f, 1.6f, 1.7f),             // on a dumpster
+                new Vector3(-36f, 1.6f, 0.9f),             // on a dumpster
                 new Vector3(gx0 + 10f, deck + 0.35f, gz0 + 4f), // up on the deck
                 new Vector3(-4.6f, 0.95f, 30.6f),          // on the desk in the booth
                 new Vector3(30f, 0.05f, 20f),              // under the garage
@@ -170,11 +173,9 @@ namespace Boscis
                 if (i == 6) { Deco("Someone", V(X1 + 0.2f, 1.45f, z + 4.9f), V(0.03f, 1.1f, 0.5f), "Shadow"); Make.Shape(PrimitiveType.Sphere, Geo, "Someone", V(X1 + 0.2f, 2.0f, z + 4.9f), V(0.04f, 0.36f, 0.32f), "Shadow"); }
                 if (!open) continue;
                 Deco("Carpet", V(-50.5f, 0.012f, z + 3.5f), V(8.7f, 0.02f, 6.7f), i == 4 ? "Banner" : "Olive");
-                Box("Bed", V(-54.6f, 0, z + 2.4f), V(-51.4f, 0.5f, z + 4.4f), "Door"); Box("Mattress", V(-54.5f, 0.5f, z + 2.45f), V(-51.4f, 0.68f, z + 4.35f), "Sail");
-                Deco("Blanket", V(-52.4f, 0.7f, z + 3.4f), V(2f, 0.06f, 1.96f), i == 1 ? "Blue" : "Banner"); Deco("Pillow", V(-54f, 0.76f, z + 3.4f), V(0.6f, 0.16f, 1.2f), "PaintWhite");
+                Prop("MotelBed", V(-53f, 0, z + 3.4f), 90f, true, null, "Paint", i == 1 ? new Color(0.14f, 0.24f, 0.42f) : new Color(0.42f, 0.08f, 0.1f));
                 Box("Nightstand", V(-54.7f, 0, z + 4.9f), V(-54f, 0.6f, z + 5.6f), "Desk"); Deco("BedLamp", V(-54.35f, 0.8f, z + 5.25f), V(0.26f, 0.36f, 0.26f), "NightGlow");
-                Box("TV", V(-47.1f, 0.6f, z + 6f), V(-46.4f, 1.2f, z + 6.8f), "Black"); Box("TVTable", V(-47.3f, 0, z + 5.8f), V(-46.2f, 0.6f, z + 6.85f), "Desk");
-                Deco("TVScreen", V(-47.12f, 0.9f, z + 6.4f), V(0.03f, 0.44f, 0.6f), "Window");
+                Prop("OldTv", V(-46.7f, 0.6f, z + 6.33f), -90f); Box("TVTable", V(-47.3f, 0, z + 5.8f), V(-46.2f, 0.6f, z + 6.85f), "Desk");
                 if (i == 4) { for (int k = 0; k < 8; k++) Small(Deco("Blood", V(-50.8f + k * 0.6f, 0.03f, z + 3.2f - k * 0.17f), V(0.6f, 0.012f, 0.4f - k * 0.02f), "Blood", 16f)); }
                 Lamp(V(-52f, 1.5f, z + 4.6f), i == 4 ? new Color(1f, 0.4f, 0.3f) : new Color(1f, 0.8f, 0.5f), 7f, 1.1f);
             }
@@ -184,8 +185,14 @@ namespace Boscis
             Box("MotelWalk", V(X1, 0, -34f), V(X1 + 2.4f, 0.12f, 29f), "Concrete");
             for (int i = 0; i <= 9; i++) Box("MotelPost", V(X1 + 2.2f, 0, -34f + i * 7f - 0.08f), V(X1 + 2.36f, H, -34f + i * 7f + 0.08f), "PaintWhite", false);
             Round("SignPole", V(-43.4f, 3f, 33f), 0.16f, 6f, "Metal");
-            Box("MotelSign", V(-43.6f, 4.6f, 30.6f), V(-43.2f, 7.4f, 35.4f), "HullDark", false);
-            Sign("MOTEL", V(-43.14f, 6.5f, 33f), 90f, 1.1f, new Color(1f, 0.45f, 0.75f));
+            NoNav(Prop("SignArrow", V(-43.4f, 6.4f, 33f), 90f, true, null, "Paint", new Color(0.5f, 0.07f, 0.12f)));
+            Box("Vacancy", V(-43.52f, 4.0f, 31.4f), V(-43.28f, 4.8f, 34.6f), "HullDark", false);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Sign("MOTEL", V(-43.4f + s * 0.19f, 6.4f, 32.25f), s * 90f, 0.84f, new Color(1f, 0.5f, 0.78f));
+                Sign("VACANCY", V(-43.4f + s * 0.14f, 4.4f, 33f), s * 90f, 0.55f, new Color(0.5f, 1f, 0.65f));
+            }
+            Lamp(V(-42f, 5f, 33f), new Color(1f, 0.6f, 0.7f), 10f, 1.4f);
             Prop("Vending", V(-45.4f, 0.12f, 30.4f), 90, true);
         }
 
@@ -206,6 +213,9 @@ namespace Boscis
             NoNav(Box("DinerRoof", V(X0 - 0.8f, H, Z0 - 0.8f), V(X1 + 0.3f, H + 0.35f, Z1 + 0.8f), "Red"));
             Box("DinerSign", V(X0 - 0.5f, H + 0.35f, -4.4f), V(X0 - 0.2f, H + 2.5f, 4.4f), "HullDark", false);
             Sign("DINER", V(X0 - 0.56f, H + 1.45f, 0), 270f, 1.6f, new Color(0.5f, 0.85f, 1f)); Deco("NeonLine", V(X0 - 0.84f, H + 0.16f, 0), V(0.06f, 0.08f, 17f), "NeonBlue");
+            foreach (float y in new[] { 3.02f, 3.16f, 3.3f }) Deco("Chrome", V(X0 - 0.17f, y, 0), V(0.06f, 0.07f, 16.2f), "Metal");
+            Prop("Jukebox", V(36f, 0.06f, 7.45f), 180f); Lamp(V(36f, 1.3f, 6.6f), new Color(1f, 0.45f, 0.75f), 5f, 1.4f);
+            Deco("DinerCeiling", V((X0 + X1) / 2f, H - 0.012f, 0), V(X1 - X0 - 0.4f, 0.02f, Z1 - Z0 - 0.4f), "PaintWhite");
             // Counter and stools
             Box("Counter", V(40f, 0, -5.6f), V(41f, 1.05f, 5.4f), "Red"); Box("CounterTop", V(39.8f, 1.05f, -5.7f), V(41.2f, 1.12f, 5.5f), "Metal");
             for (int i = 0; i < 6; i++) { { var st = Prop("BarStool", V(39f, 0.06f, -4.8f + i * 1.9f), 0, true, null, "Leather", new Color(0.78f, 0.1f, 0.1f)); st.transform.localScale = V(1.2f, 1.06f, 1.2f); NoNav(st); } if (i % 2 == 0) { Small(Make.Shape(PrimitiveType.Cylinder, Geo, "Cup", V(40.3f, 1.18f, -4.7f + i * 1.9f), V(0.14f, 0.06f, 0.14f), "White")); Small(Deco("Plate", V(40.35f, 1.13f, -4.3f + i * 1.9f), V(0.34f, 0.02f, 0.34f), "White")); } }
@@ -214,7 +224,7 @@ namespace Boscis
             {
                 float x = 31.6f + i * 4.6f;
                 Box("BoothTable", V(x - 0.5f, 0.72f, z - 1.3f), V(x + 0.5f, 0.8f, z + 1.3f), "PaintWhite"); Round("BoothLeg", V(x, 0.36f, z), 0.08f, 0.72f, "Metal");
-                foreach (int s in new[] { -1, 1 }) { Box("BoothSeat", V(x + s * 1.2f - 0.4f, 0, z - 1.4f), V(x + s * 1.2f + 0.4f, 0.48f, z + 1.4f), "Red"); Box("BoothBack", V(x + s * 1.65f - 0.1f, 0, z - 1.4f), V(x + s * 1.65f + 0.1f, 1.25f, z + 1.4f), "PaintWhite", false); }
+                foreach (int s in new[] { -1, 1 }) Prop("DinerSeat", V(x + s * 1.24f, 0.06f, z), s * -90f);
             }
             // Kitchen: whatever is in the pot, don't look.
             Box("Stove", V(48.6f, 0, -5f), V(49.8f, 0.95f, -1f), "Metal"); Round("Pot", V(49.2f, 1.2f, -3.6f), 0.42f, 0.5f, "Gunmetal"); Round("Soup", V(49.2f, 1.44f, -3.6f), 0.38f, 0.03f, "Blood", false);
@@ -240,8 +250,7 @@ namespace Boscis
                 Box("PumpIsland", V(x - 0.8f, 0, -37f), V(x + 0.8f, 0.18f, -30f), "Concrete");
                 foreach (float z in new[] { -35.4f, -31.6f })
                 {
-                    Box("Pump", V(x - 0.4f, 0.18f, z - 0.55f), V(x + 0.4f, 2f, z + 0.55f), i == 0 ? "Red" : "PaintBlue"); Deco("PumpScreen", V(x - 0.42f, 1.55f, z), V(0.03f, 0.36f, 0.7f), "Window"); Deco("PumpScreen", V(x + 0.42f, 1.55f, z), V(0.03f, 0.36f, 0.7f), "Window");
-                    Small(Deco("Nozzle", V(x - 0.48f, 1.05f, z + 0.3f), V(0.1f, 0.3f, 0.12f), "Black"));
+                    NoNav(Prop("GasPump", V(x, 0.18f, z), 0, true, null, "Paint", i == 0 ? new Color(0.6f, 0.07f, 0.06f) : new Color(0.1f, 0.24f, 0.5f)));
                 }
             }
             for (int i = 0; i < 2; i++) Deco("LightPanel", V(20f + i * 8f, 4.77f, -33.5f), V(1.2f, 0.06f, 8f), "Light");

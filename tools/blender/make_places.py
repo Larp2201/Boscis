@@ -372,6 +372,122 @@ def Cactus():
     fl = [ball((x, 0, z), (.05, .05, .04), sub=1) for x, z in ((.02, 2.62), (-.66, 2.12), (.60, 1.68))]; rng = random.Random(1)
     done("Cactus", [join(body, "Leaf_Body"), join(fl, "Pink_Flowers")], ao=.4, dist=.3, sharp=False)
 
+# ------------------------------------------------- the parking lot, the motel, the diner
+def GasPump():
+    """An old pump, 2 m: its islands's long side along Y, a hose on each side."""
+    reset(); bod = [box((0, 0, .80), (.62, .96, 1.24), bevel=.05), box((0, 0, 1.70), (.66, 1.0, .56), bevel=.09)]; base = [box((0, 0, .10), (.70, 1.04, .20), bevel=.02), box((0, 0, 1.42), (.68, 1.02, .05), bevel=.012)]
+    face = [box((s * .335, 0, 1.70), (.02, .76, .38), bevel=.01) for s in (1, -1)]; num = [box((s * .348, y, z), (.008, w, .06), bevel=0) for s in (1, -1) for z, ws in ((1.78, (.10, .10, .10, .10)), (1.63, (.10, .10, .10))) for y, w in [(-.2 + i * .13, w) for i, w in enumerate(ws)]]
+    pan = [box((s * .315, 0, .86), (.02, .74, .80), bevel=.01) for s in (1, -1)]; globe = [ball((0, 0, 2.14), (.10, .26, .19)), cyl((0, 0, 1.96), (0, 0, 2.03), .11, seg=16)]
+    hose = [tube([(s * .30, .46, 1.36), (s * .40, .60, 1.20), (s * .44, .62, .60), (s * .42, .50, .32), (s * .40, .30, .40), (s * .37, .22, .95)], [.022] * 6, 8) for s in (1, -1)]; noz = [box((s * .37, .20, 1.02), (.06, .08, .22), (18, 0, 0), .012) for s in (1, -1)] + [tube([(s * .37, .18, 1.12), (s * .38, .10, 1.20), (s * .38, .02, 1.18)], [.016, .015, .012], 8) for s in (1, -1)] + [box((s * .335, .20, 1.0), (.05, .16, .30), bevel=.02) for s in (1, -1)]
+    done("GasPump", [join(bod, "Paint_Body"), join(base, "Metal_Trim"), join(face, "TankBack_Face"), join(num, "Light_Numbers"), join(pan, "White_Panel"), join(globe[:1], "NightGlow_Globe"), join(globe[1:], "Metal_Neck"), join(hose, "Rubber_Hose"), join(noz, "Gunmetal_Nozzle")], ao=.45, dist=.3)
+
+def Dumpster():
+    """3.4 m along Y, 1.5 high, 1.9 deep; one lid up."""
+    reset(); side = [(-.95, .16), (-.95, 1.06), (-.70, 1.40), (.95, 1.50), (.95, .16)]; body = _slab([(0, 0)] * 0 or side, 1.66); body.data.transform(Matrix.Rotation(math.radians(90), 4, "Z")); _cut(body, box((.05, 0, 1.0), (1.66, 3.16, 1.4), bevel=0))
+    rib = [box((x, y, .72), (.06, .10, .98), bevel=.01) for x in (-.97, .97) for y in (-1.4, -.5, .5, 1.4)] + [box((s * .96, 0, z), (.06, 3.4, .08), bevel=.01) for s in (1, -1) for z in (.24, 1.04)] + [box((0, s * 1.70, .90), (.9, .10, .22), bevel=.02) for s in (1, -1)]
+    lid = [box((-.02, .84, 1.50), (1.96, 1.60, .05), (0, -3.5, 0), .015), box((1.12, -.84, 2.02), (.05, 1.60, 1.5), (0, 14, 0), .015)]; bag = [ball((-.2, -.7, 1.06), (.42, .46, .34)), ball((.36, -1.1, 1.10), (.36, .38, .32)), ball((.3, -.2, 1.02), (.34, .36, .3))]
+    wh = [cyl((x, y - .04, .08), (x, y + .04, .08), .08, seg=12) for x in (-.8, .8) for y in (-1.4, 1.4)]
+    done("Dumpster", [join([body] + rib, "Paint_Body"), join(lid, "Stealth_Lids"), join(bag, "Black_Bags"), join(wh, "Rubber_Wheels")], {"Paint_Body": speck(.3, 3)}, ao=.55, dist=.4)
+
+def Jukebox():
+    """1.55 m, still plugged in."""
+    reset(); n = 14; arch = lambda w, h, r: [(-w, 0), (-w, h)] + [(-w * math.cos(math.pi * i / n), h + r * math.sin(math.pi * i / n)) for i in range(1, n)] + [(w, h), (w, 0)]
+    def plate(w, h, r, y0, y1, z=0): o = _slab([(x, z + q) for x, q in arch(w, h, r)], (y1 - y0) / 2, -(y0 + y1) / 2); o.data.transform(Matrix.Rotation(math.radians(-90), 4, "Z")); return o
+    body = plate(.46, 1.05, .48, -.26, .28); arcs = {}
+    for w, m in ((.40, "NeonOrange"), (.345, "NeonPink"), (.29, "NeonPurple")): arcs[m] = [tube([(-w, -.275, .18), (-w, -.275, .6), (-w, -.275, 1.05)] + [(-w * math.cos(math.pi * i / 8), -.275, 1.05 + w * 1.02 * math.sin(math.pi * i / 8)) for i in range(1, 8)] + [(w, -.275, 1.05), (w, -.275, .6), (w, -.275, .18)], [.022] * 13, 8)]
+    win = plate(.24, .30, .24, -.275, -.26, .78); grill = [box((0, -.27, .46), (.46, .02, .50), bevel=.01)]; bars = [box((x, -.285, .46), (.014, .02, .50), bevel=0) for x in [-.2 + i * .05 for i in range(9)]]
+    keys = [box((-.19 + i * .054, -.30, .755), (.036, .04, .03), bevel=.004) for i in range(8)]; rec = [cyl((-.1 + i * .06, -.279, .98 + .03 * (i % 2)), (-.1 + i * .06, -.284, .98 + .03 * (i % 2)), .085, seg=20) for i in range(4)]
+    done("Jukebox", [join([body], "Leather_Body"), join([win], "Light_Window"), join(grill, "RoyalRed_Cloth"), join(bars + [box((0, -.285, .74), (.50, .05, .035), bevel=.008), box((0, 0, .04), (.98, .60, .08), bevel=.015)], "Metal_Chrome"), join(keys, "White_Keys"), join(rec, "Black_Records")] + [join(v, m + "_Arc") for m, v in arcs.items()], ao=.4, dist=.3)
+
+def DinerSeat():
+    """A booth's bench: 2.8 m along X, sits facing -Y; buttons in the back, chrome round the edge."""
+    reset(); red = [box((s * .69, -.02, .40), (1.36, .66, .18), bevel=.06) for s in (1, -1)] + [box((-1.2 + i * .30 + .15, .34, .84), (.295, .20, .78), (-6, 0, 0), .06) for i in range(8)]
+    done("DinerSeat", [join(red, "Red_Vinyl"), join([box((0, .02, .16), (2.7, .60, .30), bevel=.01), box((0, .46, .62), (2.76, .05, 1.2), (-6, 0, 0), .01)], "White_Base"), join([box((0, .36, 1.24), (2.8, .24, .035), (-6, 0, 0), .012), box((0, -.36, .33), (2.76, .02, .035), bevel=.004), box((0, -.29, .06), (2.72, .02, .10), bevel=0)], "Metal_Chrome"), join([ball((-1.05 + i * .30, .215, .92), .016, sub=1) for i in range(8)], "Metal_Buttons")], ao=.5, dist=.3)
+
+def SignArrow():
+    """A big roadside arrow with bulbs, 5 m wide and 2.8 high, its middle at the origin; seen from -Y. The letters go in the box on the left."""
+    reset(); arrow = [(-2.5, .95), (-2.5, -.95), (.9, -.95), (.9, -1.4), (2.5, .0), (.9, 1.4), (.9, .95)]
+    def flat(p, w, y): o = _slab(p, w, y); o.data.transform(Matrix.Rotation(math.radians(-90), 4, "Z")); return o
+    case = flat(arrow, .16, 0); inner = [flat([(-2.28, .73), (-2.28, -.73), (.75, -.73), (.75, .73)], .01, s * .165) for s in (1, -1)]
+    bulbs = []; P = [V((x, 0, z)) for x, z in arrow]
+    for a, b in zip(P, P[1:] + P[:1]):
+        n = max(2, round((b - a).length / .30))
+        for i in range(n): q = a.lerp(b, i / n) * .955; bulbs += [ball((q.x, s * .175, q.z), .04, sub=1) for s in (1, -1)]
+    done("SignArrow", [join([case], "Paint_Case"), join(inner, "Stealth_Face"), join(bulbs, "Light_Bulbs")], ao=.3, dist=.3)
+
+def MotelBed():
+    """1.9 x 3.1 m, head at +Y. Made, once."""
+    reset(); wood = [box((0, 1.50, .62), (1.96, .10, 1.24), bevel=.03), box((0, 1.44, .74), (1.6, .04, .66), bevel=.02), box((0, -.02, .20), (1.84, 3.0, .22), bevel=.02)] + [box((x, y, .06), (.10, .10, .12), bevel=.01) for x in (-.85, .85) for y in (-1.4, 1.3)]
+    mat = [box((0, 0, .46), (1.86, 2.9, .30), bevel=.08)]; pil = [box((s * .45, 1.06, .70), (.70, .44, .18), (10, 0, s * 4), .08) for s in (1, -1)]
+    k = Kit(); n = 14; hz = lambda x, y: .655 + .022 * math.sin(x * 6 + y * 3) * math.cos(y * 5) + .012 * math.sin(x * 14)
+    for i in range(n):
+        for j in range(n): x0, x1, y0, y1 = [a + b * t / n for a, b, t in ((-.97, 1.94, i), (-.97, 1.94, i + 1), (-1.52, 2.2, j), (-1.52, 2.2, j + 1))]; k.face("Paint", (x0, y0, hz(x0, y0)), (x1, y0, hz(x1, y0)), (x1, y1, hz(x1, y1)), (x0, y1, hz(x0, y1)))
+    for s in (1, -1):
+        for j in range(n): y0, y1 = -1.52 + 2.2 * j / n, -1.52 + 2.2 * (j + 1) / n; w = lambda y: .97 + .02 * math.sin(y * 9); q = [(s * .97, y0, hz(s * .97, y0)), (s * .97, y1, hz(s * .97, y1)), (s * w(y1), y1, .22), (s * w(y0), y0, .22)]; k.face("Paint", *(q[::-1] if s > 0 else q))
+    for i in range(n): x0, x1 = -.97 + 1.94 * i / n, -.97 + 1.94 * (i + 1) / n; w = lambda x: -1.52 - .02 * math.sin(x * 9); k.face("Paint", (x0, w(x0), .22), (x1, w(x1), .22), (x1, -1.52, hz(x1, -1.52)), (x0, -1.52, hz(x0, -1.52)))
+    k.done("MotelBed", dist=.3, ao=.45, extra={"Desk_Wood": wood, "White_Sheet": mat + pil})
+
+def OldTv():
+    """A telly with an aerial, 0.62 wide. The picture's only snow."""
+    reset(); done("OldTv", [join([box((0, .04, .25), (.62, .46, .46), bevel=.03), box((0, .30, .25), (.44, .16, .34), bevel=.05)], "Desk_Case"), join([box((-.06, -.195, .26), (.44, .03, .36), bevel=.012)], "Black_Mask"), join([ball((-.06, -.185, .26), (.195, .045, .155))], "Window_Glass"), join([cyl((.235, -.19, z), (.235, -.225, z), .026, seg=14) for z in (.36, .27)] + [tube([(0, .1, .48), (s * .22, .12, .92)], [.007, .005], 6) for s in (1, -1)] + [ball((0, .1, .48), (.05, .04, .03))] + [box((.235, -.193, .12 + i * .018), (.07, .01, .007), bevel=0) for i in range(5)], "Metal_Knobs")], ao=.4, dist=.2)
+
+def TinFence():
+    """4 m of ribbed tin on posts, 2.6 high."""
+    reset(); k = Kit(); n = 40; X = 2.0; y = lambda i: .035 * (1 if i % 4 in (1, 2) else -1)
+    for t in (0, 180):
+        k.at(turn=t)
+        for i in range(n): a, b = -X + 2 * X * i / n, -X + 2 * X * (i + 1) / n; top = 2.5; k.face("Rust" if False else "Metal", (a, y(i) - .01, .04), (b, y(i + 1) - .01, .04), (b, y(i + 1) - .01, top), (a, y(i) - .01, top))
+    k.at(); [k.box("Rust", -X, X, .05, .10, z, z + .08, skip="lr") for z in (.5, 2.0)]; k.box("Rust", -X - .05, -X + .05, .03, .15, 0, 2.66, skip="u"); k.box("Metal", -X, X, -.05, .05, 2.5, 2.54, skip="lr")
+    k.done("TinFence", dist=.2, ao=.3)
+
+# ------------------------------------------------------------------ the rooftops
+def RoofUnit():
+    """An air conditioner, 1.7 x 1.7 x 1.2, grilles all round and a fan on top."""
+    reset(); k = Kit()
+    for t in range(4):
+        k.at(turn=t * 90); k.wall("Metal", -.82, .82, .16, 1.08, -.80); [k.face("Stealth", (-.68, -.805, z), (.68, -.805, z), (.68, -.805, z + .04), (-.68, -.805, z + .04)) for z in [.28 + i * .075 for i in range(9)]]; [k.face("Metal", (-.68, -.806, z + .04), (.68, -.806, z + .04), (.68, -.835, z + .062), (-.68, -.835, z + .062)) for z in [.28 + i * .075 for i in range(9)]]; k.box("Metal", -.86, -.76, -.86, -.76, 0, 1.1, skip="tu")
+    k.at(); k.box("Metal", -.87, .87, -.87, .87, 1.08, 1.16, skip=""); k.box("Rubber", -.9, .9, -.8, -.6, 0, .08); k.box("Rubber", -.9, .9, .6, .8, 0, .08)
+    fan = [box((.28 * math.cos(a), .28 * math.sin(a), 1.20), (.46, .20, .015), (24, 0, math.degrees(a)), 0) for a in [i * math.tau / 5 for i in range(5)]] + [cyl((0, 0, 1.15), (0, 0, 1.24), .08, seg=14)]
+    wire = [ring((0, 0, 1.30), r, .008, a=28, b=5) for r in (.12, .24, .36, .48)] + [cyl((math.cos(a) * .6, math.sin(a) * .6, 1.29), (-math.cos(a) * .6, -math.sin(a) * .6, 1.29), .008, seg=5) for a in [i * math.pi / 4 for i in range(4)]]
+    pipe = [tube([(.86, .4, .5), (1.05, .4, .5), (1.12, .4, .3), (1.12, .4, .04)], [.05] * 4, 10)]
+    k.done("RoofUnit", dist=.3, ao=.45, extra={"Metal_Rim": [lathe([(.62, 1.16), (.62, 1.31), (.58, 1.31), (.58, 1.16)], 28)] + wire, "Stealth_Fan": fan + [cyl((0, 0, 1.162), (0, 0, 1.166), .57, seg=28)], "Copper_Pipe": pipe})
+
+def RoofDoor():
+    """The little house the stairs come up in: 3 x 3 x 2.6. The door's at -Y, its lamp above it."""
+    reset(); k = Kit(); k.box("Brick", -1.5, 1.5, -1.5, 1.5, 0, 2.5, skip="tu"); k.box("Concrete", -1.62, 1.62, -1.62, 1.62, 2.5, 2.68, skip="")
+    k.box("Metal", -.70, .70, -1.56, -1.5, 0, 2.2, skip="bu"); k.box("Door", -.58, .58, -1.58, -1.56, .04, 2.1); k.box("Metal", -.50, .50, -1.59, -1.58, .12, .5); [k.box("Stealth", -.4, .4, -1.592, -1.58, 1.5 + i * .06, 1.535 + i * .06) for i in range(6)]; k.box("Concrete", -.9, .9, -2.0, -1.5, 0, .10)
+    k.box("Metal", 1.5, 1.72, -.8, .3, .9, 1.7, skip="l"); [k.box("Black", 1.72, 1.725, -.7, .2, 1.0 + i * .1, 1.05 + i * .1) for i in range(6)]
+    k.done("RoofDoor", dist=.6, ao=.4, extra={"Metal_Lamp": [cyl((0, -1.5, 2.36), (0, -1.72, 2.36), .02, seg=8), lathe([(.03, 2.40), (.05, 2.38), (.16, 2.28), (.17, 2.27), (.15, 2.27), (.04, 2.36)], 16)][:1] + [put(lathe([(0, .10), (.05, .09), (.17, -.02), (.18, -.03), (.16, -.03), (.0, .07)], 16), 0, -1.74, 2.30)], "NightGlow_Bulb": [ball((0, -1.74, 2.30), .055, sub=2)], "Metal_Knob": [ball((.44, -1.62, 1.05), .04, sub=2)], "Gunmetal_Pipes": [cyl((-1.0, .6, 2.6), (-1.0, .6, 3.3), .09, seg=12), cyl((-.7, .9, 2.6), (-.7, .9, 3.0), .06, seg=10)]})
+
+def RoofTank():
+    """A water tower as they have on old roofs: legs of 2 m, a wooden drum of 2.7 with hoops. You can stand on it."""
+    reset(); n = 26; wood = []
+    for i in range(n): a = i * math.tau / n; wood.append(box((2.52 * math.cos(a), 2.52 * math.sin(a), 3.35), (.14, .60, 2.7), (0, 0, math.degrees(a)), 0))
+    top = lathe([(0, 4.69), (2.5, 4.69)], n); bot = lathe([(2.5, 2.02), (0, 2.02)], n); hoops = [ring((0, 0, z), 2.61, .03, a=40, b=5) for z in (2.25, 2.75, 3.35, 4.05, 4.5)];
+    legs = [box((x, y, 1.0), (.20, .20, 2.0), bevel=0) for x in (-1.6, 1.6) for y in (-1.6, 1.6)] + [box((0, s * 1.6, 1.92), (4.2, .18, .18), bevel=0) for s in (1, -1)] + [box((s * 1.6, 0, 1.92), (.18, 4.2, .18), bevel=0) for s in (1, -1)]
+    br = [cyl((s * 1.6, -1.6, .1), (s * 1.6, 1.6, 1.9), .025, seg=6) for s in (1, -1)] + [cyl((s * 1.6, 1.6, .1), (s * 1.6, -1.6, 1.9), .025, seg=6) for s in (1, -1)] + [cyl((-1.6, s * 1.6, .1), (1.6, s * 1.6, 1.9), .025, seg=6) for s in (1, -1)] + [cyl((0, 0, 0), (0, 0, 2.1), .10, seg=12)]
+    lad = [cyl((x, -2.72, .1), (x, -2.72, 4.9), .025, seg=6) for x in (-.24, .24)] + [cyl((-.24, -2.72, .4 + i * .32), (.24, -2.72, .4 + i * .32), .018, seg=6) for i in range(14)]
+    done("RoofTank", [join(wood + [bot], "Plank_Drum"), join([top], "Slate_Top"), join(legs, "Rust_Legs"), join(hoops + br + lad, "Gunmetal_Iron")], ao=.45, dist=.6)
+
+def TankHat():
+    """The pointed hat of a water tower, 2.9 m at the rim."""
+    reset(); done("TankHat", [join([lathe([(0, .02), (2.88, 0), (2.9, .0), (2.92, .06), (0, 1.7)], 20)], "Slate_Hat"), join([ball((0, 0, 1.72), .10, sub=2)], "Metal_Knob")], ao=.3, dist=.4)
+
+def Hoarding():
+    """A billboard's frame: 11.4 x 3.6, stands on legs of 1.9 m, a gangway and four lamps in front (-Y)."""
+    reset(); k = Kit(); k.box("Stealth", -5.6, 5.6, -.06, .10, 1.9, 5.3, skip=""); [k.box("Metal", *q) for q in ((-5.75, 5.75, -.12, .14, 5.3, 5.45), (-5.75, 5.75, -.12, .14, 1.78, 1.9), (-5.75, -5.6, -.12, .14, 1.9, 5.3), (5.6, 5.75, -.12, .14, 1.9, 5.3))]
+    k.box("Metal", -5.7, 5.7, -.95, -.15, 1.50, 1.54, skip=""); [k.box("Rust", x - .07, x + .07, -.02, .12, 0, 1.8) for x in (-4.4, -1.5, 1.5, 4.4)]
+    ir = [cyl((x, .1, 5.0), (x, 1.7, 0), .045, seg=8) for x in (-4.4, -1.5, 1.5, 4.4)] + [cyl((x, .1, 1.8), (x, 1.2, 1.55), .03, seg=6) for x in (-4.4, 4.4)] + [cyl((-5.7, -.95, 2.4), (5.7, -.95, 2.4), .022, seg=6)] + [cyl((x, -.95, 1.5), (x, -.95, 2.4), .02, seg=6) for x in [-5.7 + i * 1.9 for i in range(7)]] + [tube([(x, -.5, 1.55), (x, -1.0, 1.7), (x, -1.35, 2.0)], [.025] * 3, 6) for x in (-4.2, -1.4, 1.4, 4.2)]
+    lam = [box((x, -1.38, 2.05), (.5, .20, .14), (-38, 0, 0), .02) for x in (-4.2, -1.4, 1.4, 4.2)]; gl = [box((x, -1.33, 2.12), (.42, .13, .02), (-38, 0, 0), 0) for x in (-4.2, -1.4, 1.4, 4.2)]
+    k.done("Hoarding", dist=.4, ao=.35, extra={"Gunmetal_Iron": ir + lam, "Light_Lamps": gl})
+
+def RoofBits():
+    """An aerial, a dish and a spinning vent on one plate of 1.6 m."""
+    reset(); pole = [cyl((-.5, .3, 0), (-.5, .3, 3.4), .028, seg=8), cyl((.45, .3, 0), (.45, .3, 1.1), .04, seg=8)] + [cyl((-.5 - w, .3, z), (-.5 + w, .3, z), .010, seg=5) for w, z in ((.5, 3.3), (.45, 3.1), (.40, 2.9), (.34, 2.7), (.28, 2.5))] + [cyl((-.5, .3, 2.6), (-.5, .3, 2.6), .01, seg=5)][:0]
+    d = lathe([(0, 0), (.25, .03), (.48, .12), (.58, .20), (.575, .215), (.47, .135), (.25, .045), (0, .015)], 24); d.data.transform(Matrix.Translation(V((.45, .22, 1.15))) @ Matrix.Rotation(math.radians(58), 4, "X")); arm = [tube([(.45, .16, .86), (.45, -.22, 1.10), (.45, -.24, 1.36)], [.014] * 3, 6), ball((.45, -.24, 1.40), .045, sub=1)]
+    v = [lathe([(.17, 0), (.17, .42), (.20, .44)], 16)] + [tube([(.18 * math.cos(a), -.45 + .18 * math.sin(a), .44), (.30 * math.cos(a + .4), -.45 + .30 * math.sin(a + .4), .62), (.10 * math.cos(a + .8), -.45 + .10 * math.sin(a + .8), .82)], [.03, .035, .02], 5) for a in [i * math.tau / 12 for i in range(12)]] + [ball((0, -.45, .82), (.12, .12, .04), sub=2)]; put(v[0], 0, -.45)
+    done("RoofBits", [join(pole + arm, "Gunmetal_Poles"), join([d], "White_Dish"), join(v, "Metal_Vent"), join([box((0, 0, .02), (1.6, 1.4, .04), bevel=.01)], "Concrete_Plate")], ao=.35, dist=.3, sharp=False)
+
 
 if __name__ == "__main__":
     names = sys.argv[1:] or [n for n, f in list(globals().items()) if callable(f) and n[0].isupper() and getattr(f, "__module__", "") == "__main__"]
