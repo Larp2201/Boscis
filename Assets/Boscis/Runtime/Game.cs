@@ -98,7 +98,7 @@ namespace Boscis
         {
             // The browser has its own page with the head while it loads; the headset gets it here, before the lab is built.
             float show = Page.Here ? 0.1f : 1.5f;
-            Loading.Show(Player.Camera.transform, show, true);
+            Loading.Show(Player.Camera.transform, show);
             for (float t = 0f; t < show; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f)) yield return null;
             GoHub();
             ShowHud("Welcome to Boscis!\nPush the ground with your hands to move.", 6f);
@@ -182,7 +182,7 @@ namespace Boscis
             Net.WorldChanged();
             View = ModeView.Create(info);
             if (info.Map == "hub") HubBoards.Build(Map);
-            Loading.Show(Player.Camera.transform, 0.45f, false); // while the new map settles
+            Loading.Show(Player.Camera.transform, 0.45f); // while the new map settles
             Debug.Log($"[Boscis] world {info.Map} mode {info.Mode}");
         }
 

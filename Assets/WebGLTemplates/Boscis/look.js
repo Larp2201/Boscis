@@ -1,15 +1,9 @@
-// How the page looks: Boscis' head in fat pixels falling into place while the game loads, his name, and the glass of the buttons.
+// How the page looks: Boscis' head in fat pixels, in another style all the time while the game loads, his name, and the glass of the buttons.
 var Look = (function () {
-  var N = 56, STYLES = 10, BIT = 4, FRAME = 70; // head.png: 10 styles of 56 x 56 (tools/textures/make_loading.py), all equally bright
+  var N = 56, STYLES = 10, FRAME = 70; // head.png: 10 styles of 56 x 56 (tools/textures/make_loading.py), all equally bright
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   var menu = document.getElementById('menu'), head = document.getElementById('head'), word = document.getElementById('word');
-  var g = head.getContext('2d'), sheet = new Image(), done = 0, style = 0, burst = 0, rest = 0, bits = [], ox = 0, oy = 0;
-
-  // Every bit of the head starts somewhere else and comes home at its own moment.
-  for (var y = 0; y < N; y += BIT) for (var x = 0; x < N; x += BIT) {
-    var a = Math.random() * 6.283, r = 4 + Math.random() * 16;
-    bits.push({ x: x, y: y, dx: Math.cos(a) * r, dy: Math.sin(a) * r, at: Math.random() < 0.45 ? 0 : 0.12 + 0.85 * Math.random() });
-  }
+  var g = head.getContext('2d'), sheet = new Image(), done = 0, style = 0, burst = 0, rest = 0, ox = 0, oy = 0;
 
   function pick(n) { return Math.floor(Math.random() * n); }
 
@@ -17,10 +11,7 @@ var Look = (function () {
     if (menu.hidden || !sheet.complete || !sheet.naturalWidth) return;
     g.clearRect(0, 0, head.width, head.height);
     var slip = burst > 0 ? pick(3) - 1 : 0;
-    bits.forEach(function (b) {
-      var k = b.at > 0 ? Math.max(0, Math.min(1, (b.at - done) / 0.12)) : 0;
-      g.drawImage(sheet, style * N + b.x, b.y, BIT, BIT, Math.round(ox + b.x + b.dx * k + slip), Math.round(oy + b.y + b.dy * k), BIT, BIT);
-    });
+    g.drawImage(sheet, style * N, 0, N, N, Math.round(ox + slip), Math.round(oy), N, N);
   }
 
   // Loading: another style every 70 ms. Ready: he mostly holds still, so you can read the buttons, and glitches in bursts.

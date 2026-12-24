@@ -183,25 +183,32 @@ def MaskHockey():
     _mask("MaskHockey", [join([o], "Bone_Mask"), join(holes, "Black_Holes"), join(red, "Red_Marks"), join([_band(.03, .010, (.116, .15)), _band(-.05, .010, (.112, .145))], "Leather_Straps")], {"Bone_Mask": speck(.12, 30)})
 
 def MaskTiki():
+    """Carved out of a palm trunk: heavy square brows, a wide square grin, grooves, and palm leaves on top."""
     reset(); r = (.118, .160, .152); o = _shell(-.140, .128, r, eyes=.030, slant=-10); thin(o, 2400)
-    brow = [box(_onmask(s * .044, .064, r, .008), (.080, .026, .024), (0, s * -20, s * 14), .009) for s in (1, -1)] + [box(_onmask(0, .098, r, .004), (.030, .016, .056), (30, 0, 0), .008)] + [box(_onmask(s * .030, .100, r, .002), (.012, .012, .040), (28, s * 14, s * 8), .004) for s in (1, -1)]
-    rims = [ring(_onmask(s * .039, .026, r, .001), .032, .0062, (90, 0, s * 18), 22, 6) for s in (1, -1)]
-    lips = [ring((0, 0, 0), 1, .16, a=26, b=8)]; lips[0].data.transform(Matrix.Translation(_onmask(0, -.106, r, .004)) @ Matrix.Rotation(math.radians(66), 4, "X") @ Matrix.Diagonal((.058, .027, .050, 1)))
-    teeth = [box(_onmask(x, -.106 + e * .012, r, .008), (.013, .010, .017), (-24, 0, x * -200), .003) for x in (-.040, -.024, -.008, .008, .024, .040) for e in (1, -1)]; gum = [ball(_onmask(0, -.106, r, -.003), (.052, .010, .022), (-24, 0, 0), sub=2)]
-    def feather(x, l, lean):
-        p = _onmask(x, .112, r, -.026); q = _slab([(-.004, 0), (-.017, l * .35), (-.015, l * .70), (0, l), (.015, l * .70), (.017, l * .35), (.004, 0)], .003, 0); q.data.transform(Matrix.Translation(p) @ Matrix.Rotation(math.radians(lean), 4, "Y") @ Matrix.Rotation(math.radians(12), 4, "X") @ Matrix.Rotation(math.radians(90), 4, "Z")); return q
-    F = [(-.084, .085, -52), (-.066, .115, -36), (-.044, .140, -22), (-.022, .155, -10), (0, .165, 0), (.022, .155, 10), (.044, .140, 22), (.066, .115, 36), (.084, .085, 52)]
-    stripes = [box(_onmask(s * (.080 - .004 * i), z, r, -.001), (.034, .008, .008), (0, s * -10, s * 42), .003) for s in (1, -1) for i, z in enumerate((-.012, -.030, -.048, -.066))]
-    ears = [ring((s * .120, -.010, -.010), .020, .0055, (0, 90, 0), 18, 6) for s in (1, -1)]
-    _mask("MaskTiki", [join([o] + brow, "Wood_Tiki"), join(lips + [feather(*f) for f in F[1::2]], "Red_Lips"), join(teeth + ears, "Bone_Teeth"), join(gum, "Black_Mouth"), join([feather(*f) for f in F[0::4]] + rims, "Yellow_Feathers"), join([feather(*f) for f in F[2::4]], "Leaf_Hair"), join(stripes, "White_Paint"), join([_band(.02, .012, (.118, .152))], "Rope_Strap")], {"Wood_Tiki": speck(.35, 18)})
+    brow = [box(_onmask(s * .046, .070, r, .010), (.088, .030, .030), (0, s * -20, s * -10), .006) for s in (1, -1)] + [box(_onmask(0, .104, r, .003), (.044, .016, .040), (30, 0, 0), .004)]
+    crest = [box(_onmask(x, .112 - abs(x) * .22, r, .000), (.018, .016, .030), (34, x * 160, 0), .004) for x in (-.076, -.050, .050, .076)]
+    rims = [ring(_onmask(s * .039, .026, r, .001), .032, .0058, (90, 0, s * 18), 8, 5) for s in (1, -1)]
+    # the grin: a frame, dark inside, square pegs of teeth
+    at = lambda x, z, l=.0: _onmask(x, z, r, l); X = (-.074, -.040, 0, .040, .074)
+    frame = [tube([at(x, -.082 + abs(x) * .10, .004) for x in X], [.0085] * 5, 4), tube([at(x, -.130 + abs(x) * .24, .004) for x in X], [.0085] * 5, 4)] + [tube([at(s * .076, -.072, .004), at(s * .077, -.093, .004), at(s * .074, -.113, .004)], [.0085] * 3, 4) for s in (1, -1)]
+    gum = [tube([at(x, -.106 + abs(x) * .17, -.015) for x in X], [.019, .021, .022, .021, .019], 8)]
+    teeth = [box(at(x, -.106 + abs(x) * .17 + e * .0100, .007), (.0145, .010, .0165), (-20, 0, x * -230), .002) for x in (-.056, -.040, -.024, -.008, .008, .024, .040, .056) for e in (1, -1)]
+    groove = [tube([at(s * (.066 + .010 * i), .000 - .013 * i, .0005), at(s * (.082 + .007 * i), -.026 - .015 * i, .0005), at(s * (.078 + .006 * i), -.056 - .010 * i, .0005)], [.0030, .0042, .0018], 5) for s in (1, -1) for i in range(3)]
+    def leaf(x, l, lean, back=0):
+        p = _onmask(x, .112, r, -.024 - back); q = _slab([(-.004, 0), (-.015, l * .22), (-.021, l * .45), (-.016, l * .72), (0, l), (.016, l * .72), (.021, l * .45), (.015, l * .22), (.004, 0)], .0026, 0)
+        for v in q.data.vertices: v.co.x += .16 * (v.co.z ** 2) / max(.05, l); v.co.x -= abs(v.co.y) * .35
+        q.data.transform(Matrix.Translation(p) @ Matrix.Rotation(math.radians(lean), 4, "Y") @ Matrix.Rotation(math.radians(-10), 4, "X") @ Matrix.Rotation(math.radians(90), 4, "Z")); return q
+    leaves = [leaf(x, l, a) for x, l, a in ((-.080, .095, -64), (-.056, .125, -42), (-.030, .145, -20), (0, .155, 3), (.030, .145, 23), (.056, .125, 44), (.080, .095, 66))]
+    dark = [leaf(x, l, a, .012) for x, l, a in ((-.070, .115, -53), (-.044, .140, -31), (-.015, .155, -9), (.015, .155, 13), (.044, .140, 34), (.070, .115, 55))]
+    _mask("MaskTiki", [join([o] + brow + crest + frame, "Wood_Tiki"), join(teeth, "Bone_Teeth"), join(gum, "Black_Mouth"), join(groove, "Yellow_Grooves"), join(rims, "Yellow_Rims"), join(leaves, "Leaf_Hair"), join(dark, "Pine_Hair"), join([_band(.02, .012, (.118, .152))], "Rope_Strap")], {"Wood_Tiki": speck(.35, 18)})
 
 def MaskSkull():
     reset(); r = (.117, .161, .147); o = _shell(-.100, .128, r, eyes=.034, eye_z=.022, slant=16); thin(o, 2600)
-    cheek = both(tube([_onmask(.030, -.030, r, .000), _onmask(.066, -.024, r, .008), _onmask(.098, .004, r, .002)], [.010, .014, .007], 9)); brow = both(tube([_onmask(.010, .048, r, .002), _onmask(.040, .062, r, .007), _onmask(.080, .050, r, .003), _onmask(.090, .020, r, .000)], [.010, .013, .011, .006], 9)); temple = both(ball(_onmask(.084, .072, r, -.016), (.022, .030, .026), sub=2))
+    cheek = both(tube([_onmask(.030, -.030, r, .000), _onmask(.066, -.024, r, .008), _onmask(.098, .004, r, .002)], [.010, .014, .007], 9)); brow = both(tube([_onmask(.010, .048, r, .002), _onmask(.040, .062, r, .007), _onmask(.080, .050, r, .003), _onmask(.090, .020, r, .000)], [.010, .013, .011, .006], 9))
     up = [box(_onmask(x, -.094, r, .000), (.0135, .013, .026), (-18, 0, x * -300), .004) for x in (-.052, -.0375, -.0225, -.0075, .0225, .0375, .052)]; low = [box(_onmask(x, -.118, r, .004), (.0125, .012, .019), (-28, 0, x * -300), .004) for x in (-.050, -.036, -.0215, -.0072, .0072, .0215, .036, .050)]
     jaw = [tube([_onmask(-.098, -.040, r, .000), _onmask(-.080, -.100, r, .002), _onmask(-.045, -.128, r, .006), _onmask(0, -.134, r, .012), _onmask(.045, -.128, r, .006), _onmask(.080, -.100, r, .002), _onmask(.098, -.040, r, .000)], [.007, .012, .013, .015, .013, .012, .007], 9)]
     dark = [ring(_onmask(s * .039, .022, r, -.002), .030, .0060, (90, 0, s * 18), 22, 6) for s in (1, -1)] + [tube([_onmask(x, z, r, .0005) for x, z in ((.022, .118), (.034, .098), (.026, .084), (.040, .072))], [.0012, .0030, .0022, .0010], 5), tube([_onmask(x, z, r, .0005) for x, z in ((.034, .098), (.054, .094), (.066, .082))], [.0024, .0018, .0008], 5)]
-    _mask("MaskSkull", [join([o] + cheek + brow + temple + up + low + jaw, "Bone_Skull"), join(dark, "Black_Rims"), join([box(_onmask(.0075, -.094, r, .001), (.0140, .0135, .026), (-18, 0, -2), .004)], "Gold_Tooth"), join([_band(.03, .010, (.116, .15))], "Black_Strap")], {"Bone_Skull": lambda p, n: tuple(c * (1 + noise.fractal(p * 22, 1, 2, 3) * .16) for c in mix((.72, .60, .44), (1, .98, .93), step(-.13, .0, p.z)))})
+    _mask("MaskSkull", [join([o] + cheek + brow + up + low + jaw, "Bone_Skull"), join(dark, "Black_Rims"), join([box(_onmask(.0075, -.094, r, .001), (.0140, .0135, .026), (-18, 0, -2), .004)], "Gold_Tooth"), join([_band(.03, .010, (.116, .15))], "Black_Strap")], {"Bone_Skull": lambda p, n: tuple(c * (1 + noise.fractal(p * 22, 1, 2, 3) * .16) for c in mix((.72, .60, .44), (1, .98, .93), step(-.13, .0, p.z)))})
 
 def MaskRobot():
     reset(); r = (.119, .162, .146); o = _shell(-.112, .118, r, eyes=.031, back=.0); thin(o, 2400)

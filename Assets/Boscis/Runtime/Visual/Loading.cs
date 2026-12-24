@@ -20,27 +20,24 @@ namespace Boscis
         Material _black, _picture;
         Mesh _mesh;
         Vector3[] _home, _now;
-        Vector2[] _from;
-        float[] _when;
-        float _t, _long, _come, _next, _yaw;
+        float _t, _long, _next, _yaw;
         int _style;
 
-        /// <summary>Black with the head in it for this long. <paramref name="gather"/>: the head falls into place out of loose blocks.</summary>
-        public static void Show(Transform eyes, float seconds, bool gather)
+        /// <summary>Black with the head in it for this long. It's whole from the start: only its style changes (Larp wants no pieces flying together).</summary>
+        public static void Show(Transform eyes, float seconds)
         {
             if (_on != null) { _on._long = Mathf.Max(_on._long, _on._t + seconds); return; }
             var tex = Resources.Load<Texture2D>("Loading/head");
             var shader = Resources.Load<Shader>("Shaders/Loading");
             if (tex == null || shader == null) return;
             _on = new GameObject("Loading").AddComponent<Loading>();
-            _on.Build(eyes, seconds, gather ? 1f : 0f, tex, shader);
+            _on.Build(eyes, seconds, tex, shader);
         }
 
-        void Build(Transform eyes, float seconds, float come, Texture2D tex, Shader shader)
+        void Build(Transform eyes, float seconds, Texture2D tex, Shader shader)
         {
             _eyes = eyes;
             _long = seconds;
-            _come = come;
             _yaw = eyes.eulerAngles.y;
             _black = new Material(shader) { name = "Black", renderQueue = 4800 };
             _black.SetColor("_Color", Color.black);
@@ -55,8 +52,6 @@ namespace Boscis
             int n = Bits * Bits;
             _home = new Vector3[n * 4];
             _now = new Vector3[n * 4];
-            _from = new Vector2[n];
-            _when = new float[n];
             var uv = new Vector2[n * 4];
             var tris = new int[n * 6];
             for (int i = 0; i < n; i++)
@@ -70,8 +65,6 @@ namespace Boscis
                 }
                 int v = i * 4, t = i * 6;
                 tris[t] = v; tris[t + 1] = v + 2; tris[t + 2] = v + 1; tris[t + 3] = v + 1; tris[t + 4] = v + 2; tris[t + 5] = v + 3;
-                _from[i] = Random.insideUnitCircle.normalized * Random.Range(0.08f, 0.42f);
-                _when[i] = Random.value < 0.4f ? 0f : Random.Range(0.1f, 0.95f);
             }
             _mesh = new Mesh { name = "Head" };
             _mesh.vertices = _home;
@@ -95,14 +88,12 @@ namespace Boscis
             int s = Random.Range(0, Styles - 1);
             _style = s >= _style ? s + 1 : s;
             _picture.SetTextureOffset("_BaseMap", new Vector2(_style / (float)Styles, 0));
-            float done = _come > 0f ? _t / Mathf.Max(0.1f, _long * 0.8f) : 1f, px = Size / 56f;
             // Every now and then a row slips sideways by a few pixels.
             int row = Random.Range(0, Bits * 2);
-            float slip = Random.Range(-3, 4) * px;
-            for (int i = 0; i < _from.Length; i++)
+            float slip = Random.Range(-3, 4) * Size / 56f;
+            for (int i = 0; i < Bits * Bits; i++)
             {
-                float k = _when[i] > 0f ? Mathf.Clamp01((_when[i] - done) / 0.14f) : 0f;
-                var off = new Vector3(Mathf.Round(_from[i].x * k / px) * px + (i / Bits == row ? slip : 0f), Mathf.Round(_from[i].y * k / px) * px, 0);
+                var off = new Vector3(i / Bits == row ? slip : 0f, 0, 0);
                 for (int c = 0; c < 4; c++) _now[i * 4 + c] = _home[i * 4 + c] + off;
             }
             _mesh.vertices = _now;
