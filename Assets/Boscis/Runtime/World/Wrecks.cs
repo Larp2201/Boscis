@@ -62,6 +62,8 @@ namespace Boscis
         public static float Worst;
 
         const float CellSize = 8f;
+        /// <summary>Bites this big come from the bomber.</summary>
+        const float BombSize = 4.2f;
         readonly List<Part> _parts = new List<Part>();
         readonly List<Body> _bodies = new List<Body>();
         readonly List<Renderer> _loose = new List<Renderer>();
@@ -128,6 +130,19 @@ namespace Boscis
 
         float _next;
         int _seed;
+
+        /// <summary>For the automatic playtest: the nearest thing that looks like a house.</summary>
+        public Bounds? House(Vector3 from)
+        {
+            Bounds? best = null;
+            foreach (var b in _bodies)
+            {
+                float area = b.Box.size.x * b.Box.size.z;
+                if (b.Gone || area < 30f || area > 260f || b.Box.size.y < 3f || IsGround(b)) continue;
+                if (!best.HasValue || (b.Box.center - from).sqrMagnitude < (best.Value.center - from).sqrMagnitude) best = b.Box;
+            }
+            return best;
+        }
 
         /// <summary>Host: something hits the map here. Small bites can't come faster than the headset can chew.</summary>
         public void Hit(Vector3 at, Vector3 way, float radius)
@@ -251,7 +266,9 @@ namespace Boscis
                 {
                     if (b.Gone || !b.Open || _told.Contains(b.Id)) continue;
                     float around = 2f * (b.Box.size.x + b.Box.size.z) * Mathf.Min(3.4f, b.Box.size.y);
-                    if (b.Lost < around * 0.24f) continue;
+                    // A bomb shakes the whole house, wherever it lands (from a plane that's the roof): a normal house goes at once, a big block takes a few.
+                    if (r >= BombSize) b.Lost += around * 0.24f * Mathf.Min(1f, 170f / Mathf.Max(1f, b.Box.size.x * b.Box.size.z));
+                    if (b.Lost < around * 0.24f - 0.001f) continue;
                     _told.Add(b.Id);
                     Send(new NetAct { Kind = ActKind.Wreck, A = 1, B = b.Id, P = Num.N(at) });
                 }

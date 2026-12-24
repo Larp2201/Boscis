@@ -45,6 +45,7 @@ namespace Boscis
             Stand(V(44f, 0, 50f), -45f, 18f);
             Start();
             Around();
+            Fans();
 
             Spawn = new Pose(V(-2f, 0.1f, -31.5f), Quaternion.Euler(0, 180f, 0));
             for (int i = 0; i < 10; i++) RunnerSpawns.Add(V(-22f + i * 4.4f, 0.1f, -33f));
@@ -253,7 +254,108 @@ namespace Boscis
             m.Box("Zinc", -w, 0, back, w, top + 2.6f, back + 0.2f);
             for (int i = 0; i <= 4; i++) { float x = -w + i * wide / 4f; m.Beam("White", V(x, 0, back), V(x, top + 3.6f, back - 0.2f), 0.22f); m.Beam("White", V(x, top + 3.6f, back - 0.2f), V(x, top + 3.1f, -0.6f), 0.18f); }
             m.Hexa("Red", V(-w - 0.5f, top + 3.1f, -1f), V(w + 0.5f, top + 3.1f, -1f), V(w + 0.5f, top + 3.24f, -1f), V(-w - 0.5f, top + 3.24f, -1f), V(-w - 0.5f, top + 3.7f, back + 0.4f), V(w + 0.5f, top + 3.7f, back + 0.4f), V(w + 0.5f, top + 3.84f, back + 0.4f), V(-w - 0.5f, top + 3.84f, back + 0.4f));
+            // Flags along the roof
+            string[] flag = { "Yellow", "Red", "Blue", "Green" };
+            for (int i = 0; i * 6f <= wide; i++)
+            {
+                float x = -w + i * 6f;
+                m.Beam("White", V(x, top + 3.8f, back), V(x, top + 6.6f, back), 0.07f, false);
+                m.Quad(flag[i % 4], V(x, top + 5.6f, back), V(x, top + 6.5f, back), V(x + 1.5f, top + 6.35f, back - 0.25f), V(x + 1.5f, top + 5.5f, back - 0.25f), false);
+                m.Quad(flag[i % 4], V(x + 1.5f, top + 5.5f, back - 0.25f), V(x + 1.5f, top + 6.35f, back - 0.25f), V(x, top + 6.5f, back), V(x, top + 5.6f, back), false);
+            }
             m.Done();
+            for (int half = 0; half < 2; half++)
+            {
+                var c = new GameObject("Crowd").AddComponent<Crowd>();
+                c.transform.SetParent(Dynamic, false);
+                c.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+                c.Team = -1;
+                c.Fill(w - 0.6f, Rows, 0.95f, 0.5f, 0.58f, half, 20 + half + (int)wide);
+            }
+        }
+
+        /// <summary>The people who came to watch: a camp on the grass, flags along the straight, and an arch made of tyres over the road.</summary>
+        void Fans()
+        {
+            string[] paint = { "Red", "Yellow", "Blue", "Green", "Orange", "Purple" };
+            // Feather flags between the rail and the grandstand
+            var f = new Mason(Geo, "Flags", Vector3.zero, 0f) { Grime = 0f };
+            for (int i = 0; i < 10; i++)
+            {
+                float x = -9f + i * 5.6f; const float z = -53.2f;
+                f.Beam("Metal", V(x, 0, z), V(x, 4.2f, z), 0.06f);
+                Vector3 a = V(x, 1.1f, z), b = V(x, 4.2f, z), c = V(x + 0.55f, 4.0f, z), d = V(x + 0.8f, 3.2f, z), e = V(x + 0.7f, 1.3f, z);
+                string p = paint[i % 6];
+                Vector3 o = V(0, 0, 0.03f);
+                f.Quad(p, a, b, c, d, false); f.Tri(p, a, d, e, false); f.Quad(p, d + o, c + o, b + o, a + o, false); f.Tri(p, e + o, d + o, a + o, false);
+            }
+            // The camp: striped tents, tables, a van that sells bananas
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 p = V(17f + i * 7.4f, -0.12f, -14.6f + (i % 2) * 1.8f);
+                if (Near(p, 8.4f)) continue;
+                Tent(p, i * 24f, paint[(i * 2 + 1) % 6]);
+            }
+            foreach (var p in new[] { V(16f, -0.1f, -19f), V(24f, -0.1f, -19.6f), V(32f, -0.1f, -19f) }) Prop("LunchTable", p, p.x * 9f);
+            Prop("SnubVan", V(43f, -0.1f, -17.5f), 78f);
+            // Stacks of spare tyres and bales of hay by the corners
+            int n = Road.P.Length, bales = 0;
+            for (int i = 4; i < n && bales < 26; i += 3)
+            {
+                if (Road.P[i].y > 0.4f || Mathf.Abs(Road.Bend(i)) < 1.6f) continue;
+                Vector3 p = Road.P[i] + Road.Right(i) * (Road.Bend(i) > 0 ? -8.6f : 8.6f);
+                if (Near(p, 7.9f) || Mathf.Abs(p.x) < 38f && p.z > -40f && p.z < -20f) continue;
+                f.At = p; f.Turn = Quaternion.LookRotation(Road.Way(i));
+                f.Tone = 0.88f + bales % 3 * 0.06f;
+                f.Box("Sand", -0.45f, -0.2f, -0.85f, 0.45f, 0.62f, 0.85f);
+                if (bales % 3 == 0) f.Box("Sand", -0.4f, 0.62f, -0.5f, 0.42f, 1.36f, 0.95f);
+                foreach (float z in new[] { -0.4f, 0.4f }) f.Box("Rope", -0.47f, -0.2f, z - 0.03f, 0.47f, 0.64f, z + 0.03f, false);
+                f.Tone = 1f;
+                bales++;
+            }
+            f.At = Vector3.zero; f.Turn = Quaternion.identity;
+            // The arch: drive through a row of giant tyres
+            int at = Road.Wrap(Mathf.RoundToInt(0.53f * n));
+            f.At = Road.P[at]; f.Turn = Quaternion.LookRotation(Road.Way(at));
+            const int Parts = 22; const float R0 = 6.9f, R1 = 8.3f;
+            for (int k = 0; k < Parts; k++)
+            {
+                float a0 = Mathf.PI * k / Parts, a1 = Mathf.PI * (k + 1) / Parts;
+                Vector3 u = V(Mathf.Cos(a0), Mathf.Sin(a0), 0), w = V(Mathf.Cos(a1), Mathf.Sin(a1), 0), z = V(0, 0, 0.9f), dz = V(0, 0, 0.12f);
+                f.Quad("Rubber", u * R1 - z, u * R1 + z, w * R1 + z, w * R1 - z); // tread
+                f.Quad("Rubber", w * R0 - z, w * R0 + z, u * R0 + z, u * R0 - z);
+                f.Quad("Rubber", u * R0 - z, u * R1 - z, w * R1 - z, w * R0 - z);
+                f.Quad("Rubber", w * R0 + z, w * R1 + z, u * R1 + z, u * R0 + z);
+                string ring = k % 2 == 0 ? "Yellow" : "White";
+                f.Quad(ring, u * 7.25f - z - dz * 0.2f, u * 7.6f - z - dz * 0.2f, w * 7.6f - z - dz * 0.2f, w * 7.25f - z - dz * 0.2f, false);
+                f.Quad(ring, w * 7.25f + z + dz * 0.2f, w * 7.6f + z + dz * 0.2f, u * 7.6f + z + dz * 0.2f, u * 7.25f + z + dz * 0.2f, false);
+                if (k % 2 == 0) f.Hexa("Gunmetal", u * R1 - z, w * R1 - z, w * (R1 + 0.16f) - z, u * (R1 + 0.16f) - z, u * R1 + z, w * R1 + z, w * (R1 + 0.16f) + z, u * (R1 + 0.16f) + z);
+            }
+            f.At = Vector3.zero; f.Turn = Quaternion.identity;
+            f.Done(false);
+        }
+
+        void Tent(Vector3 at, float yaw, string paint)
+        {
+            var m = new Mason(Geo, "Tent", at, yaw) { Grime = 0f };
+            const float W = 2.3f, H = 2.3f;
+            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) m.Beam("White", V(a * W, 0, b * W), V(a * W, H, b * W), 0.08f);
+            for (int side = 0; side < 4; side++)
+            {
+                m.Turn = Quaternion.Euler(0, side * 90f, 0);
+                for (int k = 0; k < 6; k++)
+                {
+                    float x0 = -W - 0.15f + k * (W * 2 + 0.3f) / 6f, x1 = x0 + (W * 2 + 0.3f) / 6f, z = -W - 0.15f;
+                    string p = k % 2 == 0 ? paint : "White";
+                    m.Tri(p, V(x0, H, z), V(0, H + 1.5f, 0), V(x1, H, z)); m.Tri(p, V(x1, H - 0.02f, z), V(0, H + 1.48f, 0), V(x0, H - 0.02f, z));
+                    m.Tri(p, V(x0, H, z), V(x1, H, z), V((x0 + x1) / 2, H - 0.38f, z), false); m.Tri(p, V(x1, H, z + 0.03f), V(x0, H, z + 0.03f), V((x0 + x1) / 2, H - 0.38f, z + 0.03f), false);
+                }
+            }
+            m.Turn = Quaternion.identity;
+            m.Beam("White", V(0, H + 1.4f, 0), V(0, H + 2.4f, 0), 0.05f, false);
+            m.Box("Plank", -1.6f, 0, 0.9f, 1.6f, 0.95f, 1.5f); m.Box(paint, -1.7f, 0.95f, 0.85f, 1.7f, 1.02f, 1.55f);
+            m.Done(false);
+            Prop("Crate", at + Quaternion.Euler(0, yaw, 0) * V(-1.4f, 0, -1.2f), yaw + 20f);
         }
 
         void Start()

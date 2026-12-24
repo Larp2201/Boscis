@@ -632,6 +632,23 @@ namespace Boscis
         string DevRound => Mode is SiegeMode ? ((SiegeMode)Mode).Dev : Mode is AgentMode ? ((AgentMode)Mode).Dev : "";
 
         public void DevSmash(string s) { var f = Floats(s); if (Wrecks.Now != null) Wrecks.Now.Hit(new Vector3(f[0], f[1], f[2]), Vector3.zero, f[3]); }
+        /// <summary>Without a place: where's the nearest house ("found": the middle of its roof)? With one: let a real bomb fall there.</summary>
+        public void DevBomb(string s)
+        {
+            if (string.IsNullOrEmpty(s))
+            {
+                var house = Wrecks.Now == null ? null : Wrecks.Now.House(Player.HeadPosition);
+                _found = house.HasValue ? new Vector3(house.Value.center.x, house.Value.max.y, house.Value.center.z) : (Vector3?)null;
+                return;
+            }
+            var f = Floats(s);
+            var go = Props.Build(SpawnItem.AirBomb, new Vector3(f[0], f[1], f[2]), 0f);
+            go.transform.SetParent(GameMap.Loose, true);
+            var t = NetThing.Host(go, NetThing.Prop, (byte)SpawnItem.AirBomb);
+            t.Body = go.GetComponent<Rigidbody>();
+            t.Body.linearVelocity = Vector3.down * 12f;
+            go.AddComponent<Falling>().By = Mode == null ? null : Mode.Actors.FirstOrDefault(a => a.Id == MyId);
+        }
         public void DevRule(string s) { var f = Floats(s); Do(new NetAct { Kind = ActKind.Rule, A = (int)f[0], B = (int)f[1] }); }
         /// <summary>A photo for the lobby screen: hands and texts away.</summary>
         public void DevPhoto(string on) { Player.Photo = on == "1"; }

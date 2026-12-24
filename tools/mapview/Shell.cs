@@ -59,7 +59,7 @@ namespace Boscis
     public class MapLights : MonoBehaviour { public readonly List<Light> L = new List<Light>(); public void Add(Light l) => L.Add(l); public bool Cycle; public void Flicker(params object[] a) { } }
     public class Mirror : MonoBehaviour { public static void Create(params object[] a) { } }
     public class Spring : MonoBehaviour { public static Spring Add(params object[] a) => null; public float Power; }
-    public static class Sfx { public const string Motor = "", Crowd = "", Click = "", Bell = ""; public static AudioSource Looped(params object[] a) => new AudioSource(); public static void Play(params object[] a) { } }
+    public static class Sfx { public const string Roar = "", CrowdHum = "", Motor = "", Crowd = "", Click = "", Bell = ""; public static AudioSource Looped(params object[] a) => new AudioSource(); public static void Play(params object[] a) { } }
     public sealed class Walkable { public void Remove() { } }
     public static class Stills { public static float Shine = 1f; }
     public sealed class Lift : MonoBehaviour

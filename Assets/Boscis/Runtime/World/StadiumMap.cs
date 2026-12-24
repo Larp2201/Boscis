@@ -145,13 +145,13 @@ namespace Boscis
                 {
                     float w = x * 2 / 9f, c = -x + (i + 0.5f) * w;
                     Box("Board", V(c - w / 2, 0, s * z - 0.08f), V(c + w / 2, 0.95f, s * z + 0.08f), back[n % 8], false);
-                    Sign(ads[n % 8], V(c, 0.5f, s * (z - 0.1f)), s > 0 ? 0f : 180f, 0.62f, n % 8 == 1 || n % 8 == 6 ? Color.black : Color.white);
+                    Sign(ads[n % 8], V(c, 0.5f, s * (z - 0.1f)), s > 0 ? 180f : 0f, 0.62f, n % 8 == 1 || n % 8 == 6 ? Color.black : Color.white);
                 }
                 for (int i = 0; i < 5; i++, n++)
                 {
                     float w = z * 2 / 5f, c = -z + (i + 0.5f) * w;
                     Box("Board", V(s * x - 0.08f, 0, c - w / 2), V(s * x + 0.08f, 0.95f, c + w / 2), back[n % 8], false);
-                    Sign(ads[n % 8], V(s * (x - 0.1f), 0.5f, c), s > 0 ? 90f : -90f, 0.62f, n % 8 == 1 || n % 8 == 6 ? Color.black : Color.white);
+                    Sign(ads[n % 8], V(s * (x - 0.1f), 0.5f, c), s > 0 ? -90f : 90f, 0.62f, n % 8 == 1 || n % 8 == 6 ? Color.black : Color.white);
                 }
             }
             // A net behind each goal and glass along the sides: the ball stays in most of the time, and so do you.

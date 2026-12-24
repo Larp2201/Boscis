@@ -29,6 +29,9 @@ namespace Boscis
             Temple();
             Oasis();
             Camp();
+            Village();
+            Market();
+            Giant();
             Rubble();
 
             Spawn = new Pose(V(0, 0.1f, -46f), Quaternion.identity);
@@ -288,13 +291,153 @@ namespace Boscis
             Prop("MineCart", V(38f, 0.05f, 16f), 30f); Prop("Pickaxe", V(40.5f, 0.3f, 16f), 70f, false);
         }
 
+        /// <summary>Houses of mud bricks: a room inside, stairs up the side, roofs near enough to jump between.</summary>
+        void Village()
+        {
+            House(V(47f, 0, -44f), 0f, 6f, 5.4f, 3.3f, 0); House(V(55.5f, 0, -45f), 0f, 5.4f, 6f, 5.2f, 1); House(V(46.5f, 0, -23f), 180f, 5.6f, 5.6f, 3.1f, 2);
+            House(V(62f, 0, -35f), -90f, 6f, 5.4f, 3.4f, 3); House(V(55.5f, 0, -21.5f), 180f, 6f, 5.4f, 4.4f, 4); House(V(63f, 0, -26f), -90f, 5f, 5f, 3f, 5);
+            // The well in the middle
+            var m = new Mason(Geo, "Well", V(53f, 0, -33f), 0f) { Grime = 0.6f };
+            for (int i = 0; i < 10; i++) { float a = i * Mathf.PI / 5f; m.Turn = Quaternion.Euler(0, i * 36f, 0); m.Tone = 0.86f + i % 3 * 0.07f; m.Box("Limestone", -0.42f, -0.3f, -1.35f, 0.42f, 0.8f, -1.0f); }
+            m.Turn = Quaternion.identity; m.Tone = 1f;
+            m.Round("Water", V(0, -0.3f, 0), 1.05f, 1.05f, 0.55f, 10);
+            foreach (int s in new[] { -1, 1 }) m.Beam("Bark", V(s * 1.3f, 0, 0), V(s * 1.3f, 2.4f, 0), 0.16f);
+            m.Beam("Bark", V(-1.5f, 2.4f, 0), V(1.5f, 2.4f, 0), 0.14f); m.Beam("Rope", V(0.2f, 2.4f, 0), V(0.2f, 1.1f, 0), 0.04f, false); m.Round("Wood", V(0.2f, 0.8f, 0), 0.16f, 0.2f, 0.32f, 9, false);
+            m.Done(false);
+            foreach (var p in new[] { V(58f, 0, -39f), V(49f, 0, -28.5f), V(66f, 0, -43f), V(41.5f, 0, -47.5f) }) Prop("Palm", V(p.x, Dunes(p.x, p.z) - 0.05f, p.z), p.x * 40f).transform.localScale = Vector3.one * (1f + p.x % 3f * 0.1f);
+        }
+
+        /// <summary>Its door looks at +Z before it's turned.</summary>
+        void House(Vector3 at, float yaw, float wide, float deep, float high, int seed)
+        {
+            string clay = seed % 3 == 0 ? "HouseA" : seed % 3 == 1 ? "BlondSandstone" : "Limestone", cloth = new[] { "Blue", "RoyalRed", "Green" }[seed % 3];
+            var m = new Mason(Geo, "Mud house", at, yaw) { Grime = 1.6f };
+            float w = wide / 2, d = deep / 2; const float T = 0.32f, DW = 0.75f, DH = 2.25f;
+            m.Box(clay, -w, -0.4f, -d, w, high, -d + T);
+            foreach (int s in new[] { -1, 1 })
+            {
+                m.Box(clay, s < 0 ? -w : w - T, -0.4f, -d + T, s < 0 ? -w + T : w, high, d - T);
+                m.Box(clay, s < 0 ? -w : DW, -0.4f, d - T, s < 0 ? -DW : w, high, d);
+                // Windows with shutters, painted on: they're too small to climb through anyway
+                m.Box("Curtain", s * (w * 0.62f) - 0.3f, 1.3f, d, s * (w * 0.62f) + 0.3f, 2.0f, d + 0.01f, false, Mason.Side.None);
+                foreach (int k in new[] { -1, 1 }) m.Box(cloth, s * (w * 0.62f) + k * 0.46f - 0.15f, 1.25f, d, s * (w * 0.62f) + k * 0.46f + 0.15f, 2.05f, d + 0.06f, false, Mason.Side.None);
+            }
+            m.Box(clay, -DW, DH, d - T, DW, high, d, true, Mason.Side.None);
+            m.Box("Plank", -DW - 0.16f, DH, d, DW + 0.16f, DH + 0.16f, d + 0.1f, false, Mason.Side.None);
+            m.Box("Plank", -w, high, -d, w, high + 0.2f, d, true, Mason.Side.None);
+            // The ends of the roof beams stick out, and a low wall runs round the roof (open where the stairs come up)
+            for (float x = -w + 0.5f; x < w; x += 0.85f) m.Beam("Bark", V(x, high - 0.12f, d - 0.1f), V(x, high - 0.12f, d + 0.42f), 0.15f, false);
+            const float P = 0.55f; float r = high + 0.2f;
+            m.Box(clay, -w, r, d - 0.25f, w, r + P, d); m.Box(clay, -w, r, -d, w, r + P, -d + 0.25f); m.Box(clay, -w, r, -d + 0.25f, -w + 0.25f, r + P, d - 0.25f); m.Box(clay, w - 0.25f, r, -d + 1.5f, w, r + P, d - 0.25f);
+            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) if (a < 0 || b > 0) m.Box(clay, a * (w - 0.2f) - 0.22f, r + P, b * (d - 0.2f) - 0.22f, a * (w - 0.2f) + 0.22f, r + P + 0.3f, b * (d - 0.2f) + 0.22f);
+            // Stairs along the right side, up to the back corner
+            int steps = Mathf.RoundToInt(r / 0.27f); float run = Mathf.Min(deep + 1.6f, steps * 0.3f), z0 = -d + 1.4f + run - 1.4f;
+            for (int i = 0; i < steps; i++) { float za = z0 - run * i / steps + 0.0f, zb = z0 - run * (i + 1) / steps; m.Box(clay, w, -0.4f, zb, w + 1.1f, r * (i + 1) / steps, za); }
+            m.Box(clay, w, -0.4f, -d - 0.02f - 0f, w + 1.1f, r, Mathf.Min(-d + 0.02f, z0 - run + 0.02f));
+            // Inside: a rug, a bench along the wall, pots
+            m.Box(cloth, -1.2f, 0.0f, -0.9f, 1.2f, 0.04f, 0.9f, false); m.Box("Gold", -1.0f, 0.041f, -0.7f, 1.0f, 0.046f, 0.7f, false); m.Box(cloth, -0.8f, 0.047f, -0.5f, 0.8f, 0.052f, 0.5f, false);
+            m.Box(clay, -w + T, 0, -d + T, w - T, 0.45f, -d + T + 0.6f); m.Box("Sail", -w + T + 0.2f, 0.45f, -d + T + 0.05f, w - T - 0.2f, 0.52f, -d + T + 0.58f);
+            Pot(m, V(w - 0.85f, 0, d - 0.9f), 1f); Pot(m, V(-w + 0.8f, 0, d - 0.8f), 0.75f); Pot(m, V(-DW - 0.75f, 0, d + 0.5f), 1.1f); Pot(m, V(-w + 0.7f, r, -d + 0.7f), 0.9f);
+            // Washing, or a sunshade, on the roof
+            if (seed % 2 == 0)
+            {
+                foreach (int a in new[] { -1, 1 }) m.Beam("Bark", V(a * (w - 0.5f), r, 0), V(a * (w - 0.5f), r + 1.9f, 0), 0.08f);
+                m.Beam("Rope", V(-w + 0.5f, r + 1.85f, 0), V(w - 0.5f, r + 1.85f, 0), 0.025f, false);
+                for (int i = 0; i < 4; i++) { float x = -w + 0.9f + i * (wide - 2.2f) / 4f; string c = i % 2 == 0 ? "Sail" : cloth; m.Quad(c, V(x, r + 0.75f, 0.05f), V(x, r + 1.84f, 0), V(x + 0.75f, r + 1.84f, 0), V(x + 0.75f, r + 0.75f, 0.05f), false); m.Quad(c, V(x + 0.75f, r + 0.75f, 0.05f), V(x + 0.75f, r + 1.84f, 0), V(x, r + 1.84f, 0), V(x, r + 0.75f, 0.05f), false); }
+            }
+            else Shade(m, 0, r, 0, w - 0.4f, d - 0.6f, 2f, cloth);
+            m.Done();
+            Lamp(at + Vector3.up * (high - 0.6f), new Color(1f, 0.78f, 0.5f), 8f, 1.3f);
+        }
+
+        static void Pot(Mason m, Vector3 at, float s)
+        {
+            m.Round("Planter", at, 0.16f * s, 0.32f * s, 0.34f * s, 10); m.Round("Planter", at + V(0, 0.34f * s, 0), 0.32f * s, 0.15f * s, 0.26f * s, 10); m.Round("Planter", at + V(0, 0.6f * s, 0), 0.14f * s, 0.2f * s, 0.1f * s, 10, false);
+            m.Round("Sail", at + V(0, 0.29f * s, 0), 0.325f * s, 0.325f * s, 0.07f * s, 10, false, false);
+        }
+
+        /// <summary>Four poles with a striped cloth that sags in the middle.</summary>
+        static void Shade(Mason m, float x, float y, float z, float w, float d, float high, string cloth)
+        {
+            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) m.Beam("Bark", V(x + a * w, y, z + b * d), V(x + a * w, y + high + (b < 0 ? 0.35f : 0f), z + b * d), 0.08f);
+            const int N = 6;
+            for (int i = 0; i < N; i++) for (int k = 0; k < 3; k++)
+            {
+                float x0 = x - w - 0.1f + (w * 2 + 0.2f) * i / N, x1 = x - w - 0.1f + (w * 2 + 0.2f) * (i + 1) / N, t0 = k / 3f, t1 = (k + 1) / 3f;
+                float h0 = y + high + 0.35f * (1 - t0) - 0.7f * t0 * (1 - t0), h1 = y + high + 0.35f * (1 - t1) - 0.7f * t1 * (1 - t1), z0 = z - d + d * 2 * t0, z1 = z - d + d * 2 * t1;
+                string c = i % 2 == 0 ? cloth : "Sail";
+                m.Quad(c, V(x0, h0, z0), V(x0, h1, z1), V(x1, h1, z1), V(x1, h0, z0)); m.Quad(c, V(x1, h0 - 0.02f, z0), V(x1, h1 - 0.02f, z1), V(x0, h1 - 0.02f, z1), V(x0, h0 - 0.02f, z0));
+            }
+        }
+
+        /// <summary>Stalls along the way in: rugs, pots, fruit and gold that isn't gold.</summary>
+        void Market()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                bool left = i % 2 == 0;
+                Vector3 p = V(left ? 13.5f : 20.5f, 0, -45f + i / 2 * 6.2f);
+                var m = new Mason(Geo, "Stall", p, left ? 90f : -90f) { Grime = 0f };
+                string cloth = new[] { "RoyalRed", "Blue", "Gold", "Green", "Orange", "Purple" }[i];
+                Shade(m, 0, 0, 0, 1.9f, 1.25f, 2.15f, cloth);
+                m.Box("Plank", -1.7f, 0, 0.35f, 1.7f, 0.85f, 1.05f); m.Box(cloth, -1.75f, 0.85f, 0.3f, 1.75f, 0.9f, 1.1f, false); m.Box(cloth, -1.75f, 0.45f, 1.06f, 1.75f, 0.9f, 1.1f, false, Mason.Side.None);
+                for (int k = 0; k < 5; k++)
+                {
+                    float x = -1.4f + k * 0.7f;
+                    if (i % 3 == 0) { m.Round("Rope", V(x, 0.9f, 0.7f), 0.2f, 0.26f, 0.16f, 9, false); m.Round(k % 2 == 0 ? "Orange" : "Banana", V(x, 1.0f, 0.7f), 0.23f, 0.05f, 0.2f, 8, false); }
+                    else if (i % 3 == 1) Pot(m, V(x, 0.9f, 0.7f), 0.55f);
+                    else { m.Turn = Quaternion.Euler(0, 90f, 0); m.Turn = Quaternion.identity; m.Round(new[] { "Blue", "RoyalRed", "Gold" }[k % 3], V(x, 0.9f, 0.7f), 0.13f, 0.13f, 0.75f, 9, false); }
+                }
+                Pot(m, V(-2.2f, 0, -0.6f), 1.15f); Pot(m, V(-2.0f, 0, 0.15f), 0.8f);
+                m.Done(false);
+                Prop("Crate", p + Quaternion.Euler(0, left ? 90f : -90f, 0) * V(1.1f, 0, -0.7f), i * 37f);
+            }
+        }
+
+        /// <summary>A giant that fell over a long time ago: a face half in the sand, a hand, and its feet still standing.</summary>
+        void Giant()
+        {
+            const string S = "RedSandstone";
+            var m = new Mason(Geo, "Giant's head", V(-18f, -0.75f, -22.5f), -37f) { Grime = 2.5f };
+            m.At = V(0, 0.4f, 0); m.Turn = Quaternion.Euler(-24f, 0, 17f);
+            m.Hexa(S, V(-1.35f, 0, -1.3f), V(1.35f, 0, -1.3f), V(1.6f, 3.4f, -1.4f), V(-1.6f, 3.4f, -1.4f), V(-1.4f, 0, 1.6f), V(1.4f, 0, 1.6f), V(1.6f, 3.4f, 1.6f), V(-1.6f, 3.4f, 1.6f));
+            m.Hexa(S, V(-1.9f, 3.3f, -1.6f), V(1.9f, 3.3f, -1.6f), V(1.35f, 4.7f, -0.9f), V(-1.35f, 4.7f, -0.9f), V(-1.9f, 3.3f, 1.8f), V(1.9f, 3.3f, 1.8f), V(1.35f, 4.7f, 1.4f), V(-1.35f, 4.7f, 1.4f));
+            foreach (int s in new[] { -1, 1 })
+            {
+                m.Hexa("BlondSandstone", V(s * 1.95f - 0.45f, -0.4f, -0.7f), V(s * 1.95f + 0.45f, -0.4f, -0.7f), V(s * 1.8f + 0.35f, 3.6f, -0.9f), V(s * 1.8f - 0.35f, 3.6f, -0.9f), V(s * 1.95f - 0.45f, -0.4f, 1.6f), V(s * 1.95f + 0.45f, -0.4f, 1.6f), V(s * 1.8f + 0.35f, 3.6f, 1.6f), V(s * 1.8f - 0.35f, 3.6f, 1.6f));
+                m.Hexa(S, V(s * 0.72f - 0.55f, 2.72f, -1.75f), V(s * 0.72f + 0.55f, 2.72f, -1.75f), V(s * 0.72f + 0.55f, 2.95f, -1.7f), V(s * 0.72f - 0.55f, 2.95f, -1.7f), V(s * 0.72f - 0.55f, 2.7f, -1.3f), V(s * 0.72f + 0.55f, 2.7f, -1.3f), V(s * 0.72f + 0.55f, 3f, -1.3f), V(s * 0.72f - 0.55f, 3f, -1.3f));
+                m.Box("Soot", s * 0.72f - 0.42f, 2.28f, -1.46f, s * 0.72f + 0.42f, 2.6f, -1.3f, false, Mason.Side.None); m.Box("Limestone", s * 0.72f - 0.16f, 2.32f, -1.5f, s * 0.72f + 0.16f, 2.56f, -1.4f, false, Mason.Side.None);
+            }
+            m.Hexa(S, V(-0.5f, 0.75f, -2.5f), V(0.5f, 0.75f, -2.5f), V(0.42f, 1.5f, -2.55f), V(-0.42f, 1.5f, -2.55f), V(-0.45f, 1.2f, -1.3f), V(0.45f, 1.2f, -1.3f), V(0.26f, 2.7f, -1.35f), V(-0.26f, 2.7f, -1.35f));
+            m.Box("Soot", -0.75f, 0.62f, -1.4f, 0.75f, 0.74f, -1.25f, false, Mason.Side.None);
+            m.Turn = Quaternion.identity; m.At = Vector3.zero;
+            m.Done();
+            // The hand, reaching out of the sand
+            var h = new Mason(Geo, "Giant's hand", V(-23.5f, -0.4f, -19f), 35f) { Grime = 2.5f };
+            h.Turn = Quaternion.Euler(-18f, 0, 0);
+            h.Hexa(S, V(-0.75f, -0.4f, -0.4f), V(0.75f, -0.4f, -0.4f), V(1f, 1.6f, -0.45f), V(-1f, 1.6f, -0.45f), V(-0.75f, -0.4f, 0.4f), V(0.75f, -0.4f, 0.4f), V(1f, 1.6f, 0.4f), V(-1f, 1.6f, 0.4f));
+            for (int i = 0; i < 4; i++) { float x = -0.76f + i * 0.51f, l = i == 0 || i == 3 ? 1.1f : 1.5f; if (i == 3) l = 0.5f; h.Beam(S, V(x, 1.5f, 0), V(x * 1.1f, 1.5f + l * 0.6f, -0.1f), 0.44f); if (i < 3) h.Beam(S, V(x * 1.1f, 1.5f + l * 0.55f, -0.1f), V(x * 1.12f, 1.5f + l, -0.5f), 0.4f); }
+            h.Beam(S, V(0.9f, 0.5f, 0), V(1.7f, 1.35f, -0.25f), 0.46f);
+            h.Turn = Quaternion.identity; h.Done();
+            // The feet are where he stood
+            var f = new Mason(Geo, "Giant's feet", V(-25f, 0, -30f), -90f) { Grime = 2f };
+            f.Box("Limestone", -2.4f, -0.4f, -2.4f, 2.4f, 0.8f, 2.2f);
+            foreach (int s in new[] { -1, 1 })
+            {
+                f.Hexa(S, V(s * 1.1f - 0.65f, 0.8f, -2.1f), V(s * 1.1f + 0.65f, 0.8f, -2.1f), V(s * 1.1f + 0.6f, 1.25f, -1.9f), V(s * 1.1f - 0.6f, 1.25f, -1.9f), V(s * 1.1f - 0.6f, 0.8f, 1.3f), V(s * 1.1f + 0.6f, 0.8f, 1.3f), V(s * 1.1f + 0.5f, 1.9f, 1.2f), V(s * 1.1f - 0.5f, 1.9f, 1.2f));
+                f.Round(S, V(s * 1.1f, 1.4f, 0.6f), 0.62f, 0.7f, s < 0 ? 2.6f : 1.5f, 10);
+                for (int k = 0; k < 4; k++) f.Box("Soot", s * 1.1f - 0.39f + k * 0.26f - 0.02f, 0.8f, -2.12f, s * 1.1f - 0.39f + k * 0.26f + 0.02f, 1.2f, -1.7f, false);
+            }
+            f.Done();
+        }
+
         void Rubble()
         {
             var rng = new System.Random(4);
             for (int i = 0; i < 34; i++)
             {
                 float x = -60f + (float)rng.NextDouble() * 120f, z = -48f + (float)rng.NextDouble() * 104f;
-                if (Mathf.Abs(x) < 31f && z > -16f && z < 45f || Mathf.Abs(x - 47f) < 19f && z > 20f || Mathf.Abs(x + 46f) < 14f && (z > 30f || z < -8f) || Mathf.Abs(x) < 9f || x > 22f && x < 38f && z < -8f) continue;
+                if (Mathf.Abs(x) < 31f && z > -16f && z < 45f || Mathf.Abs(x - 47f) < 19f && z > 20f || Mathf.Abs(x + 46f) < 14f && (z > 30f || z < -8f) || Mathf.Abs(x) < 9f || x > 11f && z < -8f || x > 40f && z < 8f || x < -9f && x > -27f && z < -16f) continue;
                 float s = 0.5f + (float)rng.NextDouble() * 0.9f;
                 var m = new Mason(Geo, "Fallen stone", V(x, Dunes(x, z) - 0.15f, z), rng.Next(360)) { Tone = 0.8f + (float)rng.NextDouble() * 0.2f };
                 m.Turn = Quaternion.Euler(rng.Next(-14, 14), 0, rng.Next(-14, 14));

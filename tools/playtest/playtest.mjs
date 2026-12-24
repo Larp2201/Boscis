@@ -1156,6 +1156,19 @@ await part('smash', async () => {
   await p.rest(300, 1); await p.shot('smash-falling'); await p.rest(600, 2); await p.shot('smash-falling-2'); await p.rest(4000); await p.shot('smash-rubble');
   r = await p.report();
   check('a house comes down', r.downs > downs, `${r.downs} down, ${r.bites} holes, slowest ${r.wreckMs} ms, fps ${r.fps}`);
+  // The bomber's bomb, on the roof of a house, and this time we look at it: one is enough for a normal house.
+  await p.send('DevClock', 0); await p.send('DevMode', 'Sandbox,town'); await p.until('the town', (x) => x.mode >= 0 && x.map === 'town' && x.phase !== 'Over', 120000); await p.send('DevSkip'); await p.send('DevSafe', 1); await p.send('DevClock', 0); await p.rest(2000);
+  await p.send('DevBomb', ''); r = await p.report();
+  if (check('there is a house to bomb', !!r.found, JSON.stringify(r.found))) {
+    const [hx, hy, hz] = r.found, [px, py, pz] = r.head, far = Math.hypot(px - hx, pz - hz) || 1, d = 17, ex = hx + (px - hx) / far * d, ez = hz + (pz - hz) / far * d;
+    await p.send('DevTeleport', `${ex},0.1,${ez},${Math.atan2(hx - ex, hz - ez) * 180 / Math.PI}`); await p.send('DevLook', -6); await p.rest(1500); await p.shot('bomb-before');
+    const before = r.downs, bang = r.booms;
+    await p.send('DevBomb', `${hx},${hy + 6},${hz}`);
+    for (let i = 0; i < 60 && r.downs === before; i++) { await p.rest(150, 1); r = await p.report(); }
+    for (let i = 1; i <= 4; i++) { await p.shot('bomb-falling-' + i); await p.rest(250, 1); }
+    await p.rest(3500, 2); await p.shot('bomb-rubble'); r = await p.report();
+    check('one bomb on the roof brings the house down', r.booms > bang && r.downs > before, `booms ${bang} -> ${r.booms}, down ${before} -> ${r.downs}, slowest ${r.wreckMs} ms`);
+  }
   // Everywhere else shooting at walls does nothing at all.
   await p.send('DevMode', 'PvP,glasgow'); await p.until('PvP', (x) => x.mode >= 0 && x.mode !== r.mode && x.map === 'glasgow', 120000); await p.send('DevSkip'); await p.send('DevSafe', 1); await p.rest(1500);
   await p.send('DevGun', 3); await p.rest(500); const b = (await p.report()).bites;
