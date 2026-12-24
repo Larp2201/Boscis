@@ -130,3 +130,5 @@ at night roadman monkeys go about, you also get the vehicle ability you choose w
 
 - **Story: nothing corny** (Larp, 24 Dec). No jokes, speeches, confetti or cartoon villain. Quiet and uneasy: a voice on the radio that keeps things back, the Director only ever heard, people in cages you can walk past, and at the end a choice (shut it down / take the dose) without a big GOOD or BAD sign.
 - **Story mode is OUT of this update** (Larp, 24 Dec: "we can just remove the story mode if it will make the update come sooner"). `StoryMode.cs` stays, nothing in the game leads to it.
+
+- 24 Dec: the voices have to be deep and manly; somebody who loses an arm screams in agony (no moaning).

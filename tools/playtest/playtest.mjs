@@ -1047,7 +1047,7 @@ await part('vrteams', async () => {
     if (kind === 'hostage' && !attack) {
       await p.send('DevGo', 'siege'); await p.rest(900); await p.shot('siege-hostage');
     }
-    r = await p.until('the attack', (x) => job(x).stage === 2, 90000);
+    r = await p.until('the attack', (x) => job(x).stage === 2, 260000); // half a minute in the game: this machine is slower than that
     // Boards break, the wall next to them doesn't.
     await p.send('DevGo', 'wall'); await p.rest(1200); await p.shot(`siege-${kind}-boards`);
     const before = (await p.report()).broken;
