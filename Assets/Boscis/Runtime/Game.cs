@@ -645,7 +645,8 @@ namespace Boscis
             int by = text.IndexOf('>');
             if (by > 0) { DevFind(text.Substring(0, by)); if (_found.HasValue) near = _found.Value; text = text.Substring(by + 1); }
             var t = FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Where(x => (text.EndsWith("*") ? x.text.StartsWith(text.Substring(0, text.Length - 1)) : x.text == text) && x.gameObject.activeInHierarchy).OrderBy(x => (x.transform.position - near).sqrMagnitude).FirstOrDefault();
-            _found = t != null ? t.GetComponent<Renderer>().bounds.center : text.StartsWith("key ") && Keyboard.Here != null ? Keyboard.Here.Where(text.Substring(4)) : null;
+            var knob = t != null ? t.GetComponentInParent<PokeButton>() : null; // the button itself: its words can sit right on the edge
+            _found = t != null ? (knob != null ? knob.GetComponent<Collider>().bounds.center : t.GetComponent<Renderer>().bounds.center) : text.StartsWith("key ") && Keyboard.Here != null ? Keyboard.Here.Where(text.Substring(4)) : null;
         }
         Vector3? _found;
         string DevMonsters(Func<Vector3, string> v) => string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Monster).Select(t => "[\"" + t.Beast + "\"," + v(t.transform.position) + "," + (int)t.Anim + "," + t.Look.Lost + "," + (t.Limp ? 1 : 0) + "]").ToArray());

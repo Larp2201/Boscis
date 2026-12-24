@@ -71,6 +71,7 @@ namespace Boscis.Core.Tests
                     Assert.AreEqual(l, Limbs.PieceLimb(v));
                 }
             Assert.IsFalse(Limbs.IsPiece(1 | 5 << 3));
+            Assert.IsFalse(Limbs.IsPiece((ushort)(7 | 5 << 3 | Limbs.HalfMonkey))); // a monkey torn from top to bottom
         }
 
         [Test]

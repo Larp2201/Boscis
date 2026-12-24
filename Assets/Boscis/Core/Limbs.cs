@@ -61,7 +61,9 @@ namespace Boscis.Core
 
         // A loose piece of a monster: the lowest three bits are 7 (the others are pieces of monkey), then the kind, then the limb.
         public static ushort Piece(MonsterKind kind, Limb l) => (ushort)(7 | ((int)kind & 15) << 3 | (int)l << 7);
-        public static bool IsPiece(ushort part) => (part & 7) == 7;
+        /// <summary>The top bit marks half a monkey: that's a 7 as well, but not a monster's.</summary>
+        public const int HalfMonkey = 1 << 15;
+        public static bool IsPiece(ushort part) => (part & 7) == 7 && (part & HalfMonkey) == 0;
         public static MonsterKind PieceKind(ushort part) => (MonsterKind)(part >> 3 & 15);
         public static Limb PieceLimb(ushort part) => (Limb)(part >> 7 & 15);
 

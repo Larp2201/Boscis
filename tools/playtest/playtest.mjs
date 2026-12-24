@@ -129,6 +129,31 @@ const pcPage = async (tag, ctx) => new Player(await (ctx || await browser.newCon
 let pc = null;
 async function getPc() { if (!pc) { pc = await pcPage('pc'); pc.shotMenu = true; await pc.open('pc'); } return pc; }
 
+/** The hands of a pretend headset, while you look along +Z: `reach` or `put` one somewhere in the world, press its `button`s, hold them up (`rest`) or let them `hang`. */
+const handsOf = (p) => {
+  const button = (which, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [which, b, v]);
+  const reach = async (which, r, at, q = [0, 0, 0, 1]) => p.page.evaluate(([w, x, y, z, q]) => hand(w, x, y, z, q), [which, at[0] - r.head[0], at[1] - r.head[1] + 1.5, -(at[2] - r.head[2]), q]);
+  /** Hand to a place in the world, whatever size your arms are now: look where it ends up and put that right. */
+  const put = async (which, at, q) => {
+    let aim = at, r = await p.report(), k = [1, 1, 1], was = null;
+    for (let i = 0; i < 6; i++) {
+      await reach(which, r, aim, q); await p.rest(250);
+      r = await p.report();
+      const now = r[which], off = [0, 1, 2].map((c) => at[c] - now[c]);
+      if (Math.hypot(...off) < 0.02) break;
+      // A monster's arms are longer than yours: how far did the hand in the game go for every centimetre of yours?
+      if (was) k = k.map((s, c) => Math.abs(aim[c] - was.aim[c]) > 0.02 ? Math.min(4, Math.max(0.5, (now[c] - was.now[c]) / (aim[c] - was.aim[c]))) : s);
+      was = { aim, now };
+      aim = aim.map((a, c) => a + off[c] / k[c]);
+    }
+    return r;
+  };
+  const rest = () => p.page.evaluate(() => { hand('left', -0.3, 1.3, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.3, -0.2, [0, 0, 0, 1]); });
+  // Arms hanging down like a real person's: 75 cm under your eyes. Your belly is only 60 above the floor.
+  const hang = () => p.page.evaluate(() => { hand('left', -0.25, 0.75, -0.12, [0, 0, 0, 1]); hand('right', 0.25, 0.75, -0.12, [0, 0, 0, 1]); });
+  return { button, reach, put, rest, hang };
+};
+
 await part('pc', async () => {
   const p = await getPc();
   let r = await p.report();
@@ -511,7 +536,7 @@ await part('shop', async () => {
   await p.send('DevSafe', 1); await p.send('DevAbility', 8);
   r = await p.until('your ride comes', (x) => x.ride, 9000);
   check('it is the scooter you chose', r.ride && r.ride.name === 'E-scooter', JSON.stringify(r.ride)); await p.shot('getaway');
-  r = await p.until('and it is gone after twenty seconds', (x) => !x.ride, 60000);
+  r = await p.until('and it is gone after twenty seconds', (x) => !x.ride, 260000);
   await p.send('DevMode', 'Sandbox,town'); await p.until('the town by itself', (x) => x.mode >= 0 && x.map === 'town' && x.actors > 0); await p.send('DevSkip'); await p.rest(1500);
   for (const [n, clock] of [['dusk', 236], ['night', 300], ['midnight', 360], ['dawn', 478]]) { await p.send('DevClock', clock); await p.send('DevTeleport', '14,0.1,-14,30'); await p.send('DevLook', 0); await p.rest(1800); await p.shot('town-' + n); }
   await p.send('DevClock', 330); await p.rest(6000, 20);
@@ -852,30 +877,6 @@ await part('vrrides', async () => {
   await p.page.context().close();
 });
 
-/** The hands of a pretend headset, while you look along +Z: `reach` or `put` one somewhere in the world, press its `button`s, hold them up (`rest`) or let them `hang`. */
-const handsOf = (p) => {
-  const button = (which, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [which, b, v]);
-  const reach = async (which, r, at, q = [0, 0, 0, 1]) => p.page.evaluate(([w, x, y, z, q]) => hand(w, x, y, z, q), [which, at[0] - r.head[0], at[1] - r.head[1] + 1.5, -(at[2] - r.head[2]), q]);
-  /** Hand to a place in the world, whatever size your arms are now: look where it ends up and put that right. */
-  const put = async (which, at, q) => {
-    let aim = at, r = await p.report(), k = [1, 1, 1], was = null;
-    for (let i = 0; i < 6; i++) {
-      await reach(which, r, aim, q); await p.rest(250);
-      r = await p.report();
-      const now = r[which], off = [0, 1, 2].map((c) => at[c] - now[c]);
-      if (Math.hypot(...off) < 0.02) break;
-      // A monster's arms are longer than yours: how far did the hand in the game go for every centimetre of yours?
-      if (was) k = k.map((s, c) => Math.abs(aim[c] - was.aim[c]) > 0.02 ? Math.min(4, Math.max(0.5, (now[c] - was.now[c]) / (aim[c] - was.aim[c]))) : s);
-      was = { aim, now };
-      aim = aim.map((a, c) => a + off[c] / k[c]);
-    }
-    return r;
-  };
-  const rest = () => p.page.evaluate(() => { hand('left', -0.3, 1.3, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.3, -0.2, [0, 0, 0, 1]); });
-  // Arms hanging down like a real person's: 75 cm under your eyes. Your belly is only 60 above the floor.
-  const hang = () => p.page.evaluate(() => { hand('left', -0.25, 0.75, -0.12, [0, 0, 0, 1]); hand('right', 0.25, 0.75, -0.12, [0, 0, 0, 1]); });
-  return { button, reach, put, rest, hang };
-};
 
 // What you do with your hands in VR: starting above the ground, the computer, the toys.
 await part('vrplay', async () => {

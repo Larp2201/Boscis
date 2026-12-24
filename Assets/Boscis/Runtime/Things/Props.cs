@@ -302,7 +302,7 @@ namespace Boscis
         public static ushort PartVariant(Piece p, Color fur)
         {
             int r = Mathf.RoundToInt(Mathf.Clamp01(fur.r) * 15), g = Mathf.RoundToInt(Mathf.Clamp01(fur.g) * 15), b = Mathf.RoundToInt(Mathf.Clamp01(fur.b) * 15);
-            return (ushort)((int)p | r << 3 | g << 7 | b << 11);
+            return (ushort)((int)p | r << 3 | g << 7 | b << 11 | (p == Piece.Side ? Limbs.HalfMonkey : 0));
         }
         public static Color PartColor(ushort v) => new Color((v >> 3 & 15) / 15f, (v >> 7 & 15) / 15f, (v >> 11 & 15) / 15f);
     }
