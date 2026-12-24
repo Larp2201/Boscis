@@ -1260,7 +1260,7 @@ await part('vrsport', async () => {
     r = await p.report();
     check('the stick runs', Math.hypot(r.head[0] - from[0], r.head[2] - from[2]) > 1.5, `${from} -> ${r.head}`);
     let hard = 0, moved = 0;
-    for (let i = 0; i < 8 && hard < 4; i++) {
+    for (let i = 0; i < 16 && !(hard > 4 && moved > 0.8); i++) { // the bots are after the same ball: they often get there first
       await pose(0.92, 0.1); await p.rest(1, 2);
       r = await p.report();
       if (!r.ball || Math.abs(r.ball[0]) > 24) { await p.rest(1, 60); continue; }
