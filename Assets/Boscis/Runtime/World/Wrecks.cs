@@ -243,6 +243,7 @@ namespace Boscis
                 fell.AddRange(gone);
             }
             foreach (var l in _loose) if (l != null && l.enabled && (l.bounds.center - at).sqrMagnitude < r * r) l.enabled = false;
+            Gore.Wipe(new Bounds(at, Vector3.one * r * 2f));
             Bites++;
             if (!old)
             {
@@ -334,6 +335,9 @@ namespace Boscis
                 b.Cells.Clear();
             }
             foreach (var l in _loose) if (l != null && l.enabled && Within(box, l.bounds.center, 0.6f, 1f)) l.enabled = false;
+            // What was on its walls and its roof (not on the ground under it).
+            var marks = new Bounds(box.center + Vector3.up * 0.7f, box.size + new Vector3(1f, 0.6f, 1f));
+            Gore.Wipe(marks);
             yield return null;
             float area = 0f;
             foreach (var p in fell) area += Area(p);
@@ -845,9 +849,10 @@ namespace Boscis
                     if (Area(p) < 0.012f) continue;
                     var inner = Of(heaps, Inside);
                     was = inner.C.Count;
-                    // Its back, and the broken edges in between.
-                    for (int i = 1; i + 1 < p.V.Length; i++) { inner.C.Add(Back(p.V[0], thick)); inner.C.Add(Back(p.V[i + 1], thick)); inner.C.Add(Back(p.V[i], thick)); }
-                    Edge(p, thick, inner.C);
+                    // Its back, and the broken edges in between. A thin wall has its other side already: a made-up back would stick out through that.
+                    float other = OtherSide(p, piece, thick * 1.7f);
+                    if (other < 0f) for (int i = 1; i + 1 < p.V.Length; i++) { inner.C.Add(Back(p.V[0], thick)); inner.C.Add(Back(p.V[i + 1], thick)); inner.C.Add(Back(p.V[i], thick)); }
+                    if (other < 0f || other > 0.01f) Edge(p, other < 0f ? thick : other, inner.C);
                     Fill(inner, was, a4, b4, s4);
                 }
                 if (stay) Lump(solid, end, turn, box.size * 0.8f);
@@ -889,6 +894,22 @@ namespace Boscis
             // Old rubble goes when there's too much of it.
             while (_piles.Count > 14) { var o = _piles.Dequeue(); if (o != null) Destroy(o); }
             return last;
+        }
+
+        /// <summary>How far behind it, in the same piece, there's something that looks the other way. -1 = nothing.</summary>
+        static float OtherSide(Poly p, List<Poly> piece, float most)
+        {
+            Vector3 n = p.V[0].N, at = p.V[0].P;
+            float best = -1f;
+            int step = 1 + piece.Count / 200;
+            for (int i = 0; i < piece.Count; i += step)
+            {
+                var q = piece[i].V[0];
+                if (Vector3.Dot(q.N, n) > -0.85f) continue;
+                float d = Vector3.Dot(at - q.P, n);
+                if (d > -0.02f && d < most && (best < 0f || d < best)) best = Mathf.Max(0f, d);
+            }
+            return best;
         }
 
         static Heap Of(Dictionary<Material, Heap> all, Material m)

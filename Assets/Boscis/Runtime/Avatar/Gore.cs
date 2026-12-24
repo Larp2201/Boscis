@@ -79,6 +79,12 @@ namespace Boscis
             }
         }
 
+        /// <summary>The wall it was on is gone: no blood or soot left hanging in the air.</summary>
+        public static void Wipe(Bounds where)
+        {
+            foreach (var go in Splats) if (go != null && where.Contains(go.transform.position)) Object.Destroy(go);
+        }
+
         const int Ways = 12;
         static readonly float[] Room = new float[Ways];
         static readonly float[] Tries = { 1.05f, 0.75f, 0.5f, 0.3f, 0.15f };

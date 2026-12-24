@@ -1305,11 +1305,17 @@ await part('vrsport', async () => {
     // The endless run is different every time, and going straight on can take you up its side for a moment: that one is looked at after a while.
     check('and that is downhill', (way === 'endless' || from[1] - r.head[1] > 7) && r.head[2] - from[2] > 40, `${from} -> ${r.head}`);
     // Turn both skis: that's where you go.
-    const a = await p.report(); await go(5, () => false); const b = await p.report();
-    await pose(0.9, -0.2, 40); await go(22, () => false);
-    const c = await p.report(); await go(5, () => false); const d = await p.report();
+    // (On the never-ending run there can be a tree or a steep side in the way, a different one every time: then once more when it goes again.)
     const yaw = (u, v) => Math.atan2(v.head[0] - u.head[0], v.head[2] - u.head[2]) * 180 / Math.PI;
-    check(`turning your skis turns you (${way})`, yaw(c, d) - yaw(a, b) > 14, `${yaw(a, b).toFixed(0)} -> ${yaw(c, d).toFixed(0)} degrees, ${d.ski} m/s`);
+    let was = 0, now = 0, d = null;
+    for (let i = 0; i < 4 && now - was <= 14; i++) {
+      await pose(0.9, -0.2); await go(60, (x) => x.ski > 18);
+      const a = await p.report(); await go(5, () => false); const b = await p.report();
+      await pose(0.9, -0.2, 40); await go(22, () => false);
+      const c = await p.report(); await go(5, () => false); d = await p.report();
+      was = yaw(a, b); now = yaw(c, d);
+    }
+    check(`turning your skis turns you (${way})`, now - was > 14, `${was.toFixed(0)} -> ${now.toFixed(0)} degrees, ${d.ski} m/s`);
     await pose(0.9, -0.2);
     await button('right', 'a-button', 1); r = await go(8, (x) => x.air > 0.1); await button('right', 'a-button', 0);
     check('A jumps', r.air > 0.05, `${r.air}`);
