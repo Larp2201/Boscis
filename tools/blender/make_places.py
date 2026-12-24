@@ -681,7 +681,7 @@ def Rigging():
     for e in (1, -1):
         feet = [(e * 4.95, y, .92) for y in (-1.5, -.8, -.1, .6, 1.3)]; top = (e * .22, 0, 8.7); rope += [cyl(p, top, .022, seg=5) for p in feet]
         for i in range(1, 15): t = i / 16; a, b = [tuple(p[j] + (top[j] - p[j]) * t for j in range(3)) for p in (feet[0], feet[-1])]; rope.append(cyl(a, b, .014, seg=4))
-    k = Kit(); n = 8; A, B, C = V((0, -15.6, 2.6)), V((0, -.4, 11.2)), V((0, -5.2, 2.2)); belly = lambda u, v: 1.5 * math.sin(math.pi * min(1, u + v) * .9) * math.sin(math.pi * u) ** .5 * (1 - v) if u > 0 else 0
+    k = Kit(); n = 8; A, B, C = V((0, -15.6, 2.6)), V((0, -.35, 8.75)), V((0, -5.2, 2.2)); belly = lambda u, v: 1.5 * math.sin(math.pi * min(1, u + v) * .9) * math.sin(math.pi * u) ** .5 * (1 - v) if u > 0 else 0
     pt = lambda i, j: (lambda u, v: tuple(C + (A - C) * u + (B - C) * v + V((1.1 * 27 * u * v * max(0, 1 - u - v) * .55, 0, 0))))(i / n, j / n)
     for i in range(n):
         for j in range(n - i):

@@ -315,6 +315,12 @@ namespace Boscis
             // In the cabin: the captain's share.
             NoNav(Prop("Treasure", new Vector3(3.5f, 3.01f, -13f), 0));
             NoNav(Prop("RumBarrel", new Vector3(-4.4f, 3.01f, -7.9f), 0)); NoNav(Prop("RumBarrel", new Vector3(-4.4f, 3.01f, -8.8f), 50));
+            Unseen(Prop("JollyRoger", new Vector3(-1.45f, 3.75f, -13.56f), 0, false));
+            NoNav(Prop("CutlassRack", new Vector3(-4.88f, 3.9f, -11.6f), 90f, false));
+            for (int i = 0; i < 3; i++) Prop("Bottle", new Vector3(-0.45f + i * 0.42f, 3.8f, -11.5f + (i % 2) * 0.35f), i * 50f, false);
+            Deco("Chart", new Vector3(0.1f, 3.805f, -11.25f), new Vector3(0.7f, 0.012f, 0.45f), "Sail"); // the treasure's on it
+            Deco("ChartX", new Vector3(0.22f, 3.813f, -11.2f), new Vector3(0.09f, 0.008f, 0.09f), "Red");
+            foreach (float x in new[] { -0.8f, 3.2f }) { Prop("ShipLamp", new Vector3(x, 5.0f, -13.75f), 0, false).transform.localScale = Vector3.one * 0.5f; Lamp(new Vector3(x, 5.1f, -13f), new Color(1f, 0.72f, 0.38f), 8f, 1.7f); }
         }
 
         /// <summary>Something very big lives under the ships. Its arms sway; one of them feels its way over the rail.</summary>
