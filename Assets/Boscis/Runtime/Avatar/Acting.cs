@@ -31,6 +31,8 @@ namespace Boscis
         bool _any;
         float _phase, _t;
         Gesture _was;
+        // How it carries its weight: into a bend, back when it brakes, forward when it sets off.
+        float _bank, _push, _faced, _paced;
 
         public Acting(int seed = 0) { _phase = seed * 1.7f % 10f; }
         /// <summary>What it's in the middle of.</summary>
@@ -45,27 +47,58 @@ namespace Boscis
             _t += dt;
             var want = m.Arms == 0 ? Wriggle() : act != Gesture.None ? Act(act) : Walk(speed, reach, holding);
             _now = _any ? Stance.Lerp(_now, want, 1f - Mathf.Exp(-(speed > 0.5f ? 40f : 12f) * dt)) : want;
+            if (_any && dt > 1e-4f && act == Gesture.None && m.Arms > 0)
+            {
+                float turn = Mathf.DeltaAngle(_faced, feet.eulerAngles.y) / dt;
+                _bank = Mathf.Lerp(_bank, Mathf.Clamp(-turn * 0.09f * Mathf.Clamp01(speed / 3f), -17f, 17f), 1f - Mathf.Exp(-7f * dt));
+                _push = Mathf.Lerp(_push, Mathf.Clamp((speed - _paced) / dt * 1.6f, -15f, 12f), 1f - Mathf.Exp(-6f * dt));
+            }
+            else { _bank = Mathf.Lerp(_bank, 0f, 1f - Mathf.Exp(-10f * dt)); _push = Mathf.Lerp(_push, 0f, 1f - Mathf.Exp(-10f * dt)); }
+            _faced = feet.eulerAngles.y;
+            _paced = Mathf.Lerp(_paced, speed, 1f - Mathf.Exp(-9f * dt));
             _any = true;
             Quaternion q = feet.rotation;
+            if (act == Gesture.None && m.Arms > 0)
+            {
+                Vector3 head = _now.Head + new Vector3(-_bank * 0.0045f, -Mathf.Abs(_push) * 0.002f, _push * 0.006f);
+                m.Pose(feet.TransformPoint(head), q * Quaternion.Euler(_push * 0.8f, -_bank * 0.7f, _bank) * _now.Look, feet.TransformPoint(_now.Left), q * _now.LeftRot, feet.TransformPoint(_now.Right), q * _now.RightRot, _now.LeftCurl, _now.RightCurl);
+                return;
+            }
             m.Pose(feet.TransformPoint(_now.Head), q * _now.Look, feet.TransformPoint(_now.Left), q * _now.LeftRot, feet.TransformPoint(_now.Right), q * _now.RightRot, _now.LeftCurl, _now.RightCurl);
         }
 
         /// <summary>On its knuckles. Running: each hand plants, pulls back, swings forward.</summary>
         Stance Walk(float speed, bool reach, bool holding)
         {
-            float amp = Mathf.Clamp01(speed / 3f), bounce = Mathf.Abs(Mathf.Sin(_phase));
+            float amp = Mathf.Clamp01(speed / 3f);
             bool still = !reach && amp < 0.05f;
+            // Walking it goes left, right; flat out it gallops: both hands down nearly together, then a leap.
+            float gallop = Mathf.SmoothStep(0f, 1f, (speed - 3.6f) / 2.4f), apart = Mathf.Lerp(Mathf.PI, 0.95f, gallop);
+            // The body rides over the hand that's down and is thrown up when it lets go.
+            float mid = _phase + apart * 0.5f, ride = Mathf.Lerp(0.5f - 0.5f * Mathf.Cos(_phase * 2f + 0.9f), 0.5f - 0.5f * Mathf.Cos(mid + 0.4f), gallop);
+            float idle = 1f - amp, breath = Mathf.Sin(_phase * 1.5f), shift = Mathf.Sin(_phase * 0.37f);
             var s = new Stance
             {
-                Head = new Vector3(Mathf.Sin(_phase) * 0.03f * amp, 0.72f + bounce * 0.16f * amp + Mathf.Sin(_phase * 0.6f) * 0.012f, 0.03f * amp),
-                Look = Quaternion.identity,
+                Head = new Vector3(Mathf.Sin(_phase) * -0.045f * amp * (1f - gallop) + shift * 0.028f * idle, 0.71f + ride * Mathf.Lerp(0.11f, 0.21f, gallop) * amp + breath * 0.011f, 0.05f * amp + Mathf.Sin(mid) * 0.05f * gallop),
+                Look = Quaternion.Euler(Mathf.Lerp(0f, 5f + Mathf.Sin(mid + 0.6f) * 9f, gallop) + Mathf.Sin(_phase * 2f + 1.6f) * 3f * amp * (1f - gallop) + breath * 1.2f * idle,
+                    Mathf.Sin(_phase) * 5f * amp * (1f - gallop) + shift * 4f * idle, Mathf.Sin(_phase) * 6f * amp * (1f - gallop) - shift * 3f * idle),
                 LeftCurl = still, RightCurl = still,
             };
             for (int i = 0; i < 2; i++)
             {
-                float side = i == 0 ? -1f : 1f, p = _phase + i * Mathf.PI;
-                Vector3 at = new Vector3(side * 0.27f, 0.05f + Mathf.Max(0f, Mathf.Cos(p)) * 0.22f * amp, 0.16f + Mathf.Sin(p) * 0.34f * amp);
-                Quaternion rot = Quaternion.Euler(0, side * -8f, 0);
+                float side = i == 0 ? -1f : 1f, turn = Mathf.Repeat((_phase + i * apart) / (Mathf.PI * 2f), 1f);
+                const float Down = 0.52f; // that part of every round the hand stays put on the ground while the body goes over it
+                float z, up = 0f, wrist = 0f;
+                if (turn < Down) z = Mathf.Lerp(0.38f, -0.32f, turn / Down);
+                else
+                {
+                    float k = (turn - Down) / (1f - Down);
+                    z = Mathf.Lerp(-0.32f, 0.38f, Mathf.SmoothStep(0f, 1f, k));
+                    up = Mathf.Sin(k * Mathf.PI);
+                    wrist = Mathf.Lerp(62f, -24f, k) * up; // it hangs from the wrist going up and reaches for the ground coming down
+                }
+                Vector3 at = new Vector3(side * (0.27f + up * 0.03f * amp), 0.05f + up * Mathf.Lerp(0.20f, 0.27f, gallop) * amp, 0.16f + z * amp);
+                Quaternion rot = Quaternion.Euler(wrist * amp, side * -8f, 0);
                 if (reach) { at = new Vector3(side * 0.16f, 0.62f + Mathf.Sin(_phase * 2f + i) * 0.05f, 0.5f); rot = Quaternion.Euler(-12f, 0, 0); }
                 if (i == 0) { s.Left = at; s.LeftRot = rot; } else { s.Right = at; s.RightRot = rot; }
             }

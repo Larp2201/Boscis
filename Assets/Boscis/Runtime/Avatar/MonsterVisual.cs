@@ -478,6 +478,10 @@ namespace Boscis
             Sfx.Play(Sfx.Voice(Kind), transform.position + Vector3.up * 1.2f, chasing ? 1f : 0.45f);
         }
         bool _roared;
+        float _paced, _faced, _bank, _drive, _hunt, _jerkIn, _jerk, _jerkZ;
+
+        /// <summary>How heavily it treads: 0 floats, 1 makes the cups rattle.</summary>
+        static float Weight(MonsterKind k) => k == MonsterKind.OreGolem ? 1f : k == MonsterKind.Brute ? 0.85f : k == MonsterKind.Gnash ? 0.45f : k == MonsterKind.Wilt ? 0.35f : 0.2f;
 
         public void Animate(float speed, bool chasing)
         {
@@ -541,7 +545,25 @@ namespace Boscis
             }
             if (_model == null) return;
 
-            float bob = Mathf.Abs(Mathf.Sin(_phase)) * 0.05f * amp;
+            // Its weight: into a bend, forward when it sets off, back when it stops.
+            float heavy = Weight(Kind), ease = 1f - Mathf.Exp(-5f * dt);
+            if (dt > 1e-4f)
+            {
+                float turn = Mathf.DeltaAngle(_faced, transform.eulerAngles.y) / dt;
+                _bank = Mathf.Lerp(_bank, Mathf.Clamp(-turn * 0.055f * amp, -11f, 11f), ease);
+                _drive = Mathf.Lerp(_drive, Mathf.Clamp((speed - _paced) / dt * 1.3f, -11f, 11f), ease);
+                _paced = Mathf.Lerp(_paced, speed, 1f - Mathf.Exp(-8f * dt));
+                _hunt = Mathf.Lerp(_hunt, chasing ? 1f : 0f, ease);
+            }
+            _faced = transform.eulerAngles.y;
+            // Now and then the thin ones twitch, as if somebody else moves them.
+            if (Kind == MonsterKind.Hollow || Kind == MonsterKind.Gnash || Kind == MonsterKind.Crawler)
+            {
+                _jerkIn -= dt;
+                if (_jerkIn <= 0f) { bool on = _jerk == 0f; _jerk = on ? Random.Range(-28f, 28f) : 0f; _jerkZ = on ? Random.Range(-24f, 24f) : 0f; _jerkIn = on ? Random.Range(0.08f, 0.5f) : Random.Range(chasing ? 0.5f : 1.8f, chasing ? 1.8f : 6f); }
+            }
+            float step = Mathf.Abs(Mathf.Sin(_phase)), breath = Mathf.Sin(_phase * 1.1f + 0.7f);
+            float bob = Mathf.Pow(step, Mathf.Lerp(1f, 0.45f, heavy)) * Mathf.Lerp(0.05f, 0.10f, heavy) * amp;
             float nod = Mathf.Sin(_phase * 2f) * 4f * amp + (chasing ? Random.Range(-1f, 1f) * (Kind == MonsterKind.Hollow ? 5f : 1.5f) : 0f), gaze = Mathf.Sin(_phase * 0.7f) * 10f;
             if (Kind == MonsterKind.Crawler)
             {
@@ -557,8 +579,8 @@ namespace Boscis
                     }
                 _lean = Mathf.Lerp(_lean, (left - right) * 7f, dt * 4f);
                 _sag = Mathf.Lerp(_sag, Mathf.Max(left + right - 1, 0) * 0.075f + Mathf.Abs(left - right) * 0.02f, dt * 4f);
-                Turn(Limb.Head, nod * 0.6f, gaze * 0.7f, 0);
-                _model.localRotation = Quaternion.Euler(0, 0, _lean);
+                Turn(Limb.Head, nod * 0.6f, gaze * 0.7f + _jerk, _jerkZ);
+                _model.localRotation = Quaternion.Euler(_drive * 0.5f, Mathf.Sin(_phase * 2f) * 5f * amp, _lean + _bank);
                 _model.localPosition = Vector3.up * (bob - _sag);
                 return;
             }
@@ -568,25 +590,36 @@ namespace Boscis
             _down = Mathf.MoveTowards(_down, legs && !legL && !legR ? 1f : 0f, dt * 2.4f);
             _lean = Mathf.Lerp(_lean, legs && legL != legR ? (legL ? 9f : -9f) : 0f, dt * 5f);
             if (legs && legL != legR) bob = Mathf.Abs(Mathf.Sin(_phase * 1.3f)) * 0.15f * amp;
-            Turn(Limb.LegL, Mathf.Sin(_phase) * 30f * amp, 0, 0);
-            Turn(Limb.LegR, Mathf.Sin(_phase + Mathf.PI) * 30f * amp, 0, 0);
+            // The model leans and rolls with every step; the legs turn back by as much, so they still come down where the ground is.
+            float walk = (1f - _down) * amp, hunch = (Mathf.Lerp(4f, 11f - heavy * 3f, _hunt) * amp + _drive) * (1f - _down), roll = (legL == legR ? Mathf.Cos(_phase) * Mathf.Lerp(2.5f, 5.5f, heavy) * walk : 0f) + _bank * (1f - _down), twist = Mathf.Sin(_phase) * Mathf.Lerp(9f, 5f, heavy) * walk;
+            float stride = Mathf.Lerp(34f, 25f, heavy);
+            Turn(Limb.LegL, Stride(_phase) * stride * amp - hunch, -twist, -roll * 0.6f);
+            Turn(Limb.LegR, Stride(_phase + Mathf.PI) * stride * amp - hunch, -twist, -roll * 0.6f);
             for (int side = 0; side < 2; side++)
             {
                 var l = side == 0 ? Limb.ArmL : Limb.ArmR;
-                float s = Mathf.Sin(_phase + (side == 0 ? Mathf.PI : 0));
+                float s = Mathf.Sin(_phase + (side == 0 ? Mathf.PI : 0) - 0.35f); // the arms come a little after the legs
                 float reach = chasing ? (Kind == MonsterKind.Hollow ? -62f : Kind == MonsterKind.Gnash ? -52f : -38f) : 0f;
                 float sway = Kind == MonsterKind.Wilt ? Mathf.Sin(_phase * 1.3f + side * 2f) * 12f : 0f;
-                float x = s * 24f * Mathf.Max(amp, 0.12f) + reach;
-                Turn(l, Mathf.Lerp(x, -146f + s * 17f * Mathf.Max(amp, 0.1f), _down), 0, Mathf.Lerp(sway, (side == 0 ? 1f : -1f) * 8f, _down));
+                reach *= _hunt;
+                // Hunting, it claws at the air: one arm, then the other.
+                float claw = Mathf.Max(0f, Mathf.Sin(_phase * 0.8f + side * Mathf.PI)); claw = claw * claw * claw * _hunt * (Kind == MonsterKind.Wilt ? 12f : 34f);
+                float x = s * 24f * Mathf.Max(amp, 0.06f) * (1f - 0.55f * _hunt) + reach - claw - hunch * 0.7f, spread = (side == 0 ? -1f : 1f) * (breath * 1.6f + claw * 0.35f) - roll * 0.5f;
+                Turn(l, Mathf.Lerp(x, -146f + s * 17f * Mathf.Max(amp, 0.1f), _down), 0, Mathf.Lerp(sway + spread, (side == 0 ? 1f : -1f) * 8f, _down));
             }
-            Turn(Limb.Head, Mathf.Lerp(nod, nod - 52f, _down), gaze, 0);
+            // Its head stays level and on you while the body rolls underneath.
+            Turn(Limb.Head, Mathf.Lerp(nod - hunch * 0.8f, nod - 52f, _down), gaze * (1f - 0.7f * _hunt) - twist * 0.8f + _jerk, -roll * 0.7f + _jerkZ);
             float squash = Kind == MonsterKind.OreGolem ? Mathf.Lerp(0.42f, 1f, _wake) : 1f;
-            _model.localScale = new Vector3(1f + (1f - squash) * 0.25f, squash, 1f + (1f - squash) * 0.25f);
+            float air = Kind == MonsterKind.OreGolem ? 0f : breath * 0.009f * (1f + _hunt); // breathing
+            _model.localScale = new Vector3(1f + (1f - squash) * 0.25f + air, squash - air * 0.4f, 1f + (1f - squash) * 0.25f + air);
             var belly = Belly(Kind);
             float fall = _down * _down * (3f - 2f * _down);
-            _model.localRotation = Quaternion.Euler(belly.x * fall, 0, _lean * (1f - _down));
+            _model.localRotation = Quaternion.Euler(belly.x * fall + hunch, twist, _lean * (1f - _down) + roll);
             _model.localPosition = new Vector3(0, bob * (1f - _down) + belly.y * fall, belly.z * fall + Mathf.Sin(_phase * 2f) * 0.05f * amp * _down);
         }
+
+        /// <summary>A leg going round: slowly back while it carries the weight, quickly forward through the air.</summary>
+        static float Stride(float p) { float s = Mathf.Sin(p); return s + 0.22f * Mathf.Sin(2f * p); }
 
         /// <summary>Turns a limb around the monster's own axes.</summary>
         void Turn(Limb l, float x, float y, float z)

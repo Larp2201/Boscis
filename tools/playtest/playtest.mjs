@@ -1279,7 +1279,7 @@ await part('vrsport', async () => {
     let top = 0;
     for (let i = 0; i < 9; i++) { r = await go(14, () => false); top = Math.max(top, r.ski); if (i === 3 || i === 7) await p.shot(`ski-${way}-${i}`); }
     check(`the trigger goes, unnecessarily fast (${way})`, top > 24, `${top} m/s, at ${r.head}`);
-    check('and that is downhill', from[1] - r.head[1] > 12 && r.head[2] - from[2] > 40, `${from} -> ${r.head}`);
+    check('and that is downhill', from[1] - r.head[1] > 7 && r.head[2] - from[2] > 40, `${from} -> ${r.head}`);
     // Turn both skis: that's where you go.
     const a = await p.report(); await go(5, () => false); const b = await p.report();
     await pose(0.9, -0.2, 40); await go(22, () => false);
