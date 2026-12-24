@@ -79,7 +79,7 @@ namespace Boscis
         static void Fill()
         {
             var k = MonsterKind.Brute;
-            Head(k, V(0, 1.95f, 0.2f), V(0, 2.4f, 0.45f), V(0, 1.966f, 0.27f), V(0, 0.3f, 0.95f), 0.158f, 0.166f, V(0, 1.995f, 0.27f), V(0, 0.3f, 0.95f), 0.15f, 0.158f, "Brute_Body", "Brute_Head");
+            Head(k, V(0, 1.95f, 0.2f), V(0, 2.4f, 0.45f), V(0, 1.966f, 0.27f), V(0, 0.3f, 0.95f), 0.158f, 0.166f, V(0, 2.03f, 0.26f), V(0, 0.3f, 0.95f), 0.205f, 0.185f, "Brute_Body", "Brute_Head");
             Pair(k, Limb.ArmL, "Brute_Arm", V(-0.52f, 1.74f, -0.03f), V(-0.85f, 0.1f, 0.25f), V(-0.613f, 1.563f, -0.03f), V(-0.49f, -0.87f, 0), 0.189f, 0.188f);
             Pair(k, Limb.LegL, "Brute_Leg", V(-0.2f, 0.88f, -0.05f), V(-0.25f, 0.03f, 0.12f), V(-0.238f, 0.706f, 0.018f), V(-0.17f, -0.918f, 0.356f), 0.164f, 0.165f);
 
@@ -89,14 +89,14 @@ namespace Boscis
             Pair(k, Limb.LegL, "Gnash_Leg", V(-0.12f, 0.84f, -0.12f), V(-0.18f, 0.03f, 0.1f), V(-0.144f, 0.758f, -0.05f), V(-0.204f, -0.76f, 0.617f), 0.097f, 0.098f);
 
             k = MonsterKind.Hollow;
-            Head(k, V(0, 2.6f, 0.08f), V(0, 3.2f, 0.15f), V(0, 2.602f, 0.087f), V(0, 0.854f, 0.52f), 0.06f, 0.06f, V(0, 2.68f, 0.10f), V(0, 0.6f, 0.8f), 0.12f, 0.12f, "Hollow_Body", "Hollow_Head");
-            Pair(k, Limb.ArmL, "Hollow_Arm", V(-0.27f, 2.28f, -0.02f), V(-0.48f, 0.22f, 0.28f), V(-0.289f, 2.214f, -0.031f), V(-0.273f, -0.95f, -0.155f), 0.052f, 0.051f);
-            Pair(k, Limb.LegL, "Hollow_Leg", V(-0.09f, 1.3f, -0.05f), V(-0.13f, 0.03f, 0.06f), V(-0.101f, 1.217f, -0.017f), V(-0.13f, -0.922f, 0.363f), 0.063f, 0.063f);
+            Head(k, V(0, 2.6f, 0.08f), V(0, 3.2f, 0.15f), V(0, 2.602f, 0.087f), V(0, 0.854f, 0.52f), 0.072f, 0.071f, V(0, 2.68f, 0.10f), V(0, 0.6f, 0.8f), 0.135f, 0.15f, "Hollow_Body", "Hollow_Head");
+            Pair(k, Limb.ArmL, "Hollow_Arm", V(-0.27f, 2.28f, -0.02f), V(-0.48f, 0.22f, 0.28f), V(-0.324f, 2.224f, -0.031f), V(-0.273f, -0.95f, -0.155f), 0.081f, 0.081f);
+            Pair(k, Limb.LegL, "Hollow_Leg", V(-0.09f, 1.3f, -0.05f), V(-0.13f, 0.03f, 0.06f), V(-0.126f, 1.225f, -0.005f), V(-0.13f, -0.922f, 0.363f), 0.098f, 0.102f);
 
             // Its rocks only lean on each other: the break on the body sits on the body's own outside.
             k = MonsterKind.OreGolem;
             Head(k, V(0, 1.8f, 0.1f), V(0, 2.0f, 0.42f), V(0, 1.735f, 0.0f), V(0, 0.95f, 0.3f), 0.14f, 0.14f, V(0, 1.74f, 0.13f), V(0, 0.3f, 0.95f), 0.12f, 0.12f, null);
-            Pair(k, Limb.ArmL, null, V(-0.55f, 1.6f, 0), V(-0.74f, 0.27f, 0.12f), V(-0.60f, 1.487f, 0), V(-0.155f, -0.98f, 0.11f), 0.165f, 0.13f);
+            Pair(k, Limb.ArmL, null, V(-0.55f, 1.6f, 0), V(-0.74f, 0.27f, 0.12f), V(-0.67f, 1.49f, -0.05f), V(-0.155f, -0.98f, 0.11f), 0.195f, 0.15f);
             Pair(k, Limb.LegL, null, V(-0.22f, 0.82f, -0.03f), V(-0.28f, 0.0f, 0.05f), V(-0.253f, 0.724f, -0.006f), V(-0.06f, -0.99f, 0.11f), 0.125f, 0.125f);
             foreach (var l in new[] { Limb.ArmL, Limb.ArmR, Limb.LegL, Limb.LegR })
             {
@@ -120,8 +120,8 @@ namespace Boscis
             }
 
             // One solid lump each: these two break straight across.
-            All[Key(MonsterKind.Statue, Limb.Head)] = new Cut { At = V(0, 1.87f, -0.01f), Out = Vector3.up, Wide = new Vector2(0.057f, 0.058f) };
-            All[Key(MonsterKind.Statue, Limb.LegL)] = new Cut { At = V(0, 1.0f, 0), Out = Vector3.down, Wide = new Vector2(0.203f, 0.155f) };
+            All[Key(MonsterKind.Statue, Limb.Head)] = new Cut { At = V(0, 1.87f, 0.02f), Out = Vector3.up, Wide = new Vector2(0.15f, 0.17f) };
+            All[Key(MonsterKind.Statue, Limb.LegL)] = new Cut { At = V(0, 1.0f, 0), Out = Vector3.down, Wide = new Vector2(0.205f, 0.18f) };
             All[Key(MonsterKind.BunBun, Limb.Head)] = new Cut { At = V(0, 0.235f, 0.033f), Out = Vector3.up, Wide = new Vector2(0.085f, 0.13f) };
         }
 
