@@ -47,7 +47,7 @@ namespace Boscis
 
             Spawn = new Pose(V(38f, 0.2f, -8f), Quaternion.Euler(0, 285f, 0));
             foreach (float x in new[] { -28f, -4f, 14f, 50f, 72f, 96f, 118f }) RunnerSpawns.Add(V(x, 0.2f, x % 4 == 0 ? -8f : 8f));
-            RunnerSpawns.Add(V(20f, 0.1f, 27f)); RunnerSpawns.Add(V(44f, 0.1f, -27f)); RunnerSpawns.Add(V(-66f, 0.2f, 8f));
+            RunnerSpawns.Add(V(31.5f, 0.1f, 27f)); RunnerSpawns.Add(V(44f, 0.1f, -27f)); RunnerSpawns.Add(V(-66f, 0.2f, 8f));
             MonsterSpawns.Add(V(30f, 0.1f, 37f)); MonsterSpawns.Add(V(142f, 0.2f, -8f)); MonsterSpawns.Add(V(-76f, 0.1f, -30f)); MonsterSpawns.Add(V(62f, 0.1f, -37f));
             HillSpots.Add(V(62f, 0.1f, 0)); HillSpots.Add(V(-38f, 0.2f, 15f)); HillSpots.Add(V(-98f, 1.6f, 22f)); HillSpots.Add(V(129f, -3.9f, 40f));
             foreach (var p in new[] { V(129f, -3.9f, 46f), V(154f, 0.2f, -15f), V(-110f, 1.7f, 34f), V(48f, 0.1f, 28f), V(16f, 0.2f, 15f), V(8f, 0.1f, -28f), V(80f, 0.1f, 37f), V(-40f, 0.2f, 24f), V(90f, 0.2f, 15f), V(-58f, 0.1f, -28f) }) ItemSpots.Add(p);
@@ -706,7 +706,9 @@ namespace Boscis
                 for (int i = 0; i < 46; i++) m.Box("Wood", x - 1.25f, Y, 5f + i * 1.22f, x + 1.25f, Y + 0.08f, 5.3f + i * 1.22f, false);
             }
             // Under the street: a dark mouth. And the other end.
-            m.Box("Brick", X0 + 9f, -1.1f, Z0 - 0.6f, X0 + 17f, 0.95f, Z0, true, Mason.Side.None); m.Box("Brick", X0, Y, Z0 - 0.6f, X0 + 9f, 0.95f, Z0, true, Mason.Side.None); m.Box("Brick", X0 + 17f, Y, Z0 - 0.6f, X1, 0.95f, Z0, true, Mason.Side.None);
+            m.Box("Brick", X0 + 9f, -1.1f, Z0 - 0.6f, X0 + 17f, 0.95f, Z0, true, Mason.Side.None); m.Box("Brick", X0 + 3.35f, Y, Z0 - 0.6f, X0 + 9f, 0.95f, Z0, true, Mason.Side.None); m.Box("Brick", X0 + 17f, Y, Z0 - 0.6f, X1 - 3.35f, 0.95f, Z0, true, Mason.Side.None);
+            // (open where the stairs come up)
+            m.Box("Brick", X0, Y, Z0 - 0.6f, X0 + 3.35f, 0.13f, Z0, true, Mason.Side.None); m.Box("Brick", X1 - 3.35f, Y, Z0 - 0.6f, X1, 0.13f, Z0, true, Mason.Side.None);
             m.Quad("Darkness", V(X1, Y, 3f), V(X1, 0, 3f), V(X0, 0, 3f), V(X0, Y, 3f));
             foreach (float x in new[] { X0 + 9f, X0 + 17f }) m.Box("Soot", x - 0.2f, Y, 3f, x + 0.2f, -0.45f, Z0);
             m.Box("Brick", X0, 0f, Z1, X1, 1f, Z1 + 0.5f, true, Mason.Side.None); m.Box("Darkness", X0 + 9f, Y, Z1 + 0.3f, X0 + 17f, -0.4f, Z1 + 0.6f, true, Mason.Side.None); m.Box("Brick", X0, Y, Z1, X0 + 9f, 0f, Z1 + 0.5f, true, Mason.Side.None); m.Box("Brick", X0 + 17f, Y, Z1, X1, 0f, Z1 + 0.5f, true, Mason.Side.None);

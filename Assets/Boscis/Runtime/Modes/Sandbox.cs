@@ -28,11 +28,14 @@ namespace Boscis
             Info.Phase = RoundPhase.None;
             foreach (var a in People.ToList()) OnJoin(a);
             // The parked cars are real ones here: get in and drive.
+            int n = 0;
+            var kinds = new[] { SpawnItem.Car, SpawnItem.Supercar, SpawnItem.Jeep };
             foreach (var spot in Map.Parking.OrderBy(p => (p.position - Map.Spawn.position).sqrMagnitude).Take(6))
             {
-                var go = Props.Build(SpawnItem.Car, spot.position + Vector3.up * 0.05f, spot.rotation.eulerAngles.y);
+                var kind = kinds[n++ % 3];
+                var go = Props.Build(kind, spot.position + Vector3.up * 0.05f, spot.rotation.eulerAngles.y);
                 go.transform.SetParent(GameMap.Loose, true);
-                NetThing.Host(go, NetThing.Prop, (byte)SpawnItem.Car).Body = go.GetComponent<Rigidbody>();
+                NetThing.Host(go, NetThing.Prop, (byte)kind).Body = go.GetComponent<Rigidbody>();
             }
             foreach (var p in Map.Garage)
             {

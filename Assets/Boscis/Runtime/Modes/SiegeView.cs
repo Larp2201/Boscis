@@ -81,3 +81,23 @@ namespace Boscis
         }
     }
 }
+
+namespace Boscis
+{
+    /// <summary>The lamp on a bomb: blinks red, and stays green once it's off.</summary>
+    public class RaidLamp : MonoBehaviour
+    {
+        Renderer _lamp;
+        string _was = "";
+
+        void Update()
+        {
+            if (_lamp == null) { var t = Make.Find(transform, "Light_Lamp"); if (t == null) return; _lamp = t.GetComponent<Renderer>(); }
+            var thing = GetComponent<NetThing>();
+            string now = thing != null && thing.Variant == StoryItem.BombOff ? "NeonGreen" : Time.time % 1f < 0.5f ? "NeonRed" : "Black";
+            if (now == _was) return;
+            _was = now;
+            _lamp.sharedMaterial = Palette.Mat(now);
+        }
+    }
+}

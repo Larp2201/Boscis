@@ -31,6 +31,8 @@ namespace Boscis
         public float Beside = 1.45f;
         public float PitchLow = 0.7f, PitchHigh = 2.2f, Loud = 0.46f;
         public bool Electric, Bombs;
+        public Color? Paint;                // always this colour (none: every one gets another)
+        public Vector3? Hinge;              // it has doors: the left one's hinge
         public float Damping => 1.4f * Mathf.Sqrt(9.81f / Sink) * Mass / Hubs.Length;
         public float Spring => 9.81f * Mass / Hubs.Length / Sink;
     }
@@ -44,11 +46,24 @@ namespace Boscis
         static readonly Dictionary<SpawnItem, RideSpec> All = new Dictionary<SpawnItem, RideSpec>
         {
             { SpawnItem.Car, new RideSpec {
-                Model = "Buggy", Name = "Car", Tip = "Drive it! Grab the wheel to get in.",
+                Model = "Buggy", Name = "Buggy", Paint = new Color(0.78f, 0.06f, 0.07f), Tip = "Drive it! Grab the wheel to get in.",
                 Eyes = new[] { V(-0.39f, 1.2f, -0.06f), V(0.39f, 1.2f, -0.06f), V(-0.39f, 1.2f, -0.96f), V(0.39f, 1.2f, -0.96f) },
                 Hubs = Four(0.78f, 0.36f, 1.3f, -1.3f), Wheels = Corners, Front = 2, Radius = new[] { 0.36f, 0.36f, 0.36f, 0.36f },
                 SteerAt = V(-0.38f, 0.965f, 0.42f), SteerAxis = V(0, 0.469f, -0.883f),
                 Spin = V(170f, 190f, 24.8f), DoorAt = V(0, 1.2f, -0.35f), DoorSize = V(1.7f, 0.85f, 2.3f), Box = V(1.1f, 1.5f, 2.4f) } },
+            { SpawnItem.Supercar, new RideSpec {
+                Model = "Supercar", Name = "Supercar", Paint = new Color(1f, 0.74f, 0.02f), Tip = "Low, wide and a bit faster. Keep it on the road!",
+                Eyes = new[] { V(-0.36f, 0.95f, -0.14f), V(0.36f, 0.95f, -0.14f) },
+                Hubs = Four(0.83f, 0.345f, 1.3f, -1.3f), Wheels = Corners, Front = 2, Radius = new[] { 0.345f, 0.345f, 0.345f, 0.345f },
+                Sink = 0.05f, Shift = 0.05f, SteerAt = V(-0.36f, 0.7f, 0.34f), SteerAxis = V(0, 0.407f, -0.914f), Rim = 0.15f,
+                Fast = 20.5f, Pull = 11f, Stop = 19f, Grip = 18f, Wide1 = 33f, Wide2 = 11f, Spin = V(170f, 190f, 34f), Centre = V(0, 0.2f, 0),
+                DoorAt = V(0, 0.95f, -0.1f), DoorSize = V(1.7f, 0.7f, 1.7f), Box = V(1.1f, 1.2f, 2.4f), Beside = 1.5f, PitchLow = 0.85f, PitchHigh = 2.7f, Loud = 0.52f } },
+            { SpawnItem.Jeep, new RideSpec {
+                Model = "Jeep", Name = "Jeep", Paint = new Color(0.035f, 0.035f, 0.04f), Hinge = V(-0.782f, 1f, 0.545f), Tip = "Goes anywhere, room for four. Open a door to get in.",
+                Eyes = new[] { V(-0.38f, 1.4f, -0.02f), V(0.38f, 1.4f, -0.02f), V(-0.38f, 1.4f, -0.94f), V(0.38f, 1.4f, -0.94f) },
+                Hubs = Four(0.82f, 0.42f, 1.28f, -1.28f), Wheels = Corners, Front = 2, Radius = new[] { 0.42f, 0.42f, 0.42f, 0.42f },
+                Top = 0.9f, Sink = 0.12f, Shift = 0.15f, SteerAt = V(-0.38f, 1.12f, 0.38f), SteerAxis = V(0, 0.469f, -0.883f), Base = 2.56f,
+                Mass = 150f, Spin = V(230f, 240f, 40f), DoorAt = V(0, 1.4f, -0.4f), DoorSize = V(1.7f, 0.95f, 2.3f), Box = V(1.1f, 1.7f, 2.4f), Beside = 1.5f, PitchLow = 0.55f, PitchHigh = 1.7f, Loud = 0.5f } },
             { SpawnItem.GoKart, new RideSpec {
                 Model = "GoKart", Name = "Go-kart", Tip = "Tiny, loud and much too fast.",
                 Eyes = new[] { V(0, 0.83f, -0.16f) },

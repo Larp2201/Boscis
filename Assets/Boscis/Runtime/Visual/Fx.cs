@@ -38,6 +38,7 @@ namespace Boscis
                     else if (a.A == 19) { Sfx.Play(Sfx.Thud, p, Mathf.Clamp(a.F * 0.06f, 0.15f, 1f)); if (a.F > 9f) Gore.Dust(p + Vector3.down * 0.1f, Vector3.up, 6); }
                     else if (a.A == 20) { Sfx.Play(Sfx.Win, Game.Instance.Player.HeadPosition, 0.8f); StadiumMap.Cheer(a.B); Confetti.Throw(p + Vector3.up * 2f); }
                     else if (a.A == 18) Lift.Move(a.B, (int)a.F);
+                    else if (a.A == 22) { var jeep = Car.Of(NetThing.Get(a.B)); if (jeep != null) jeep.DoorsAre((int)a.F & 3); }
                     else if (a.A == 21) Rope.Take(a.B, p, a.F > 0f);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }

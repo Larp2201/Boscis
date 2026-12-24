@@ -461,6 +461,8 @@ def Buggy():
         return loft(rows)
     wings = [wing(sx, -1.3, .50, .90, .53, .05) for sx in (1, -1)] + [wing(sx, 1.3, .70, .88, .52, .05) for sx in (1, -1)]
     flare = [wing(sx, y, .84, .985, .505, .055) for sx in (1, -1) for y in (-1.3, 1.3)]
+    skin = _skin(nose); top = _skin(cowl); stripes = []
+    for x in (.115, -.115): stripes += [_onto(skin, [(x - .062, -1.955), (x + .062, -1.955), (x + .062, -.90), (x - .062, -.90)], .009, 6, 40), _onto(top, [(x - .062, -.895), (x + .062, -.895), (x + .062, -.745), (x - .062, -.745)], .009, 6, 10)]
     body = join([bev(tub, .022), nose, cowl] + wings, "Paint_Body")
     # The cage: over the front seats and down to the back, with a cross behind, and lamps on top.
     W = .70; cage = [tube([(s * .78, -.60, .96), (s * W, -.36, 1.44), (s * (W - .04), -.24, 1.62), (s * (W - .04), .30, 1.68), (s * (W - .04), .62, 1.67), (s * W, 1.10, 1.56), (s * .76, 1.80, .97)], [.030] * 7, 8) for s in (1, -1)]
@@ -497,7 +499,7 @@ def Buggy():
         return out
     spare = tread((0, 2.06, .86), .34, .20) + rim((0, 2.06, .86), .34, .20, 1)
     for o in spare: o.data.transform(Matrix.Translation(V((0, 2.10, .92))) @ Matrix.Rotation(math.radians(90), 4, "Z") @ Matrix.Translation(V((0, -2.06, -.86))) @ o.matrix_basis); o.matrix_basis = Matrix()
-    parts = [lite(body, .75), lite(join(cage + fr, "Gunmetal_Bars"), .5), lite(join(trim + rings, "Black_Trim"), .62), lite(join(seat, "Leather_Seats"), .5), join([glass], "Glass_Screen"), st, join(dials, "White_Dials"),
+    parts = [lite(body, .75), lite(join(cage + fr, "Gunmetal_Bars"), .5), lite(join(trim + rings, "Black_Trim"), .62), lite(join(seat, "Leather_Seats"), .5), join([glass], "Glass_Screen"), st, join(dials, "White_Dials"), join(stripes, "White_Stripes"),
              join(lamps, "Light_Head"), join(both(box((.70, 1.975, .74), (.12, .03, .20), bevel=.012)), "Red_Tail"), join(both(box((.60, -2.01, .50), (.12, .02, .05), bevel=.005)), "Orange_Blink")]
     n = len(spare) - 8; parts += [join(spare[:n], "Rubber_Spare"), join(spare[n:], "Metal_Spare")]
     for n, sx, y in (("FL", 1, -1.3), ("FR", -1, -1.3), ("BL", 1, 1.3), ("BR", -1, 1.3)):
@@ -545,13 +547,13 @@ def part(o, name, test):
         bm = bmesh.new(); bm.from_mesh(m.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if bool(test(f.calc_center_median(), f.normal)) != keep], context="FACES"); bm.to_mesh(m.data); bm.free()
     return join([c], name)
 
-def _mag(name, c, r, w, spokes=6, knobs=0, metal="Metal", disc=0.0, hub=.18, seg=28, wire=False):
-    """A cast wheel with split spokes; knobs = tread blocks round the tyre."""
+def _mag(name, c, r, w, spokes=6, knobs=0, metal="Metal", disc=0.0, hub=.18, seg=28, wire=False, fat=1, out=0):
+    """A cast wheel with split spokes; knobs = tread blocks round the tyre; fat = how thick the spokes are, out = how far they sit to the outside."""
     x, y, z = c; at = lambda a, q, dx=0: V((x + dx, y + q * math.cos(a), z + q * math.sin(a)))
     tyre = loft([[at(a, q, dx) for a in [k * 2 * math.pi / seg for k in range(seg)]] for q, dx in ((r * .70, -w * .40), (r * .86, -w * .52), (r * .96, -w * .42), (r, -w * .18), (r, w * .18), (r * .96, w * .42), (r * .86, w * .52), (r * .70, w * .40))], None, (False, False))
     tr = [tyre] + [box(at(a, r * 1.0, dx), (w * .34, r * .13, r * .055), (math.degrees(a) - 90, 0, 0), 0) for k in range(knobs) for a, dx in ((k * 2 * math.pi / knobs, w * .22), ((k + .5) * 2 * math.pi / knobs, -w * .22))]
     rim = loft([[at(a, q, dx) for a in [k * 2 * math.pi / seg for k in range(seg)]] for q, dx in ((r * .64, -w * .36), (r * .73, -w * .42), (r * .73, w * .42), (r * .64, w * .36), (r * .64, -w * .36))], None, (False, False))
-    sp = [tube([at(a, r * hub), at(a + d, r * .44), at(a + d * 1.7, r * .67)], [r * .045, r * .032, r * .036], 6) for k in range(spokes) for a in [k * 2 * math.pi / spokes] for d in (.16, -.16)]
+    sp = [tube([at(a, r * hub, out), at(a + d, r * .44, out), at(a + d * 1.7, r * .67, out)], [r * .045 * fat, r * .032 * fat, r * .036 * fat], 6) for k in range(spokes) for a in [k * 2 * math.pi / spokes] for d in (.16, -.16)]
     if wire: sp = [cyl(at(a, r * hub * .8, s * w * .30), at(a + d, r * .66), r * .009, seg=4) for k in range(spokes) for a in [k * 2 * math.pi / spokes] for d, s in ((.30, 1), (-.30, -1))]
     h = [rim] + sp + [cyl((x - w * .55, y, z), (x + w * .55, y, z), r * hub, seg=16, bevel=r * .02)]
     if disc: h += [cyl((x + disc, y, z), (x + disc + math.copysign(.004, disc), y, z), r * .42, seg=22)]
@@ -561,6 +563,161 @@ def _steer(name, p, lean, r=.13):
     """A steering wheel that leans away from the driver. The game spins it round the same lean."""
     st = join([ring((0, 0, 0), r, .013, a=26, b=8), cyl((0, 0, -.012), (0, 0, .02), .035, seg=14, bevel=.004), box((0, 0, 0), (r * 1.9, .026, .010), bevel=.003), box((0, -r * .45, 0), (.026, r * .9, .010), bevel=.003)], name)
     st.data.transform(Matrix.Translation(V(p)) @ Matrix.Rotation(math.radians(-lean), 4, "X") @ Matrix.Rotation(math.pi, 4, "Z")); pivot(st, p); return st
+
+def _slab(p, w, x=0):
+    """An outline seen from the side (y, z), as thick as 2 w."""
+    bm = bmesh.new(); L = [bm.verts.new((x + w, y, z)) for y, z in p]; R = [bm.verts.new((x - w, y, z)) for y, z in p]; n = len(p)
+    for k in range(n): j = (k + 1) % n; bm.faces.new((L[k], L[j], R[j], R[k]))
+    bm.faces.new(L); bm.faces.new(R); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new("s"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("s", me); bpy.context.collection.objects.link(o); return o
+
+def _bev(o, w, seg=2, a=.5):
+    m = o.modifiers.new("b", "BEVEL"); m.width = w; m.segments = seg; m.limit_method = "ANGLE"; m.angle_limit = a; _only(o); bpy.ops.object.modifier_apply(modifier="b"); return o
+
+def _skin(o):
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new(); bm.from_mesh(o.data); return BVHTree.FromBMesh(bm)
+
+def _onto(tree, q, lift, nx=9, ny=4):
+    """A patch over four corners (x, y seen from above), laid on a body: lights, stripes."""
+    me = bpy.data.meshes.new("p"); v = []
+    for j in range(ny):
+        for i in range(nx):
+            t, u = i / (nx - 1), j / (ny - 1); x, y = [(q[0][k] * (1 - t) + q[1][k] * t) * (1 - u) + (q[3][k] * (1 - t) + q[2][k] * t) * u for k in (0, 1)]
+            h = tree.ray_cast(V((x, y, 3)), V((0, 0, -1)))[0]; v.append((x, y, (h.z if h else .4) + (lift if 0 < i < nx - 1 and 0 < j < ny - 1 else -.004)))
+    up = (q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[3][0] - q[0][0]) > 0
+    me.from_pydata(v, [], [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i)[::1 if up else -1] for j in range(ny - 1) for i in range(nx - 1)])
+    o = bpy.data.objects.new("p", me); bpy.context.collection.objects.link(o); return o
+
+def _curve(keys, n):
+    """Smooth in between rows of numbers; the first one is where they are."""
+    out = []; cat = lambda a, b, c, d, t: .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+    for i in range(len(keys) - 1):
+        q = [keys[max(0, i - 1)], keys[i], keys[i + 1], keys[min(len(keys) - 1, i + 2)]]
+        out += [[cat(*[r[j] for r in q], k / n) for j in range(len(keys[0]))] for k in range(n)]
+    return out + [list(keys[-1])]
+
+def Supercar():
+    """Low, wide and open: two seats in the middle, the engine behind them, a wing. The driver sits on the left."""
+    reset()
+    #        y      wide  under fender deck
+    keys = [(-2.16, .66, .19, .36, .345), (-2.08, .80, .15, .44, .41), (-1.80, .92, .14, .62, .50), (-1.30, .965, .14, .765, .585), (-.90, .945, .14, .73, .675), (-.45, .93, .14, .665, .70), (.10, .925, .14, .675, .72), (.55, .945, .14, .755, .80),
+            (.90, .975, .14, .845, .895), (1.35, .99, .15, .90, .90), (1.75, .975, .20, .875, .85), (2.06, .93, .30, .83, .80), (2.12, .90, .36, .80, .775)]
+    def ring_(y, w, b, f, d):
+        m = b + (f - b) * .52
+        h = [(w * .90, b), (w * .965, b + .05), (w * .955, b + (f - b) * .28), (w, m), (w * .995, b + (f - b) * .74), (w * .955, f - (f - b) * .07), (w * .86, f), (w * .74, f - .004), (w * .60, (f + d) / 2 - .006), (w * .48, d), (w * .22, d + .012)]
+        return [(x, y, z) for x, z in h] + [(-x, y, z) for x, z in h[::-1]]
+    body = loft([ring_(*k) for k in _curve(keys, 3)])
+    for y in (-1.3, 1.3):
+        for s in (1, -1): _cut(body, cyl((s * .60, y, .345), (s * 1.1, y, .345), .385, seg=30))
+    _cut(body, _bev(_slab([(-.70, .235), (-.66, 1.3), (.62, 1.3), (.50, .235)], .70), .05))
+    # Air: two big mouths in front, a slash in each door that ends in front of the back wheel, slots over the engine.
+    for s in (1, -1):
+        _cut(body, _slab([(-2.3, .20), (-2.3, .315), (-1.98, .33), (-1.94, .20)], .215, s * .50))
+        g = loft([[(s * 1.05, y, z) for y, z in ((.02, .44), (.66, .33), (.80, .64), (.62, .66))], [(s * .80, y, z) for y, z in ((.56, .44), (.78, .36), (.86, .62), (.74, .62))]]); _cut(body, g)
+        _cut(body, _slab([(-1.02, .78), (-.86, .78), (-.80, .69), (-.90, .665)], .11, s * .66))
+    body = _bev(body, .010, 1, .62)
+    # Two humps behind the heads run down over the engine.
+    humps = [loft([oval(y, w, h, z, 18, 2.4, s * .36) for y, w, h, z in ((.60, .20, .19, .86), (.66, .235, .235, .87), (.95, .225, .19, .87), (1.35, .18, .11, .87), (1.72, .10, .03, .855))]) for s in (1, -1)]
+    lip = _bev(_slab([(-2.24, .125), (-2.235, .15), (-1.7, .155), (-1.7, .125)], .84), .006, 1)
+    skirts = [_bev(_slab([(-.86, .10), (-.86, .165), (.88, .175), (.88, .10)], .035, s * .925), .008, 1) for s in (1, -1)]
+    wing = loft([[(x, y + 1.96, z + 1.115 + (.015 if abs(x) > .7 else 0)) for y, z in ((-.17, .0), (-.10, .028), (.03, .024), (.15, .058), (.15, .046), (.03, .004), (-.10, -.006))] for x in (-.90, -.70, 0, .70, .90)])
+    ends = [_bev(_slab([(1.76, 1.03), (1.76, 1.15), (1.90, 1.19), (2.14, 1.21), (2.14, 1.04)], .010, s * .905), .004, 1) for s in (1, -1)]
+    struts = [_bev(_slab([(1.80, .84), (1.90, .84), (2.03, 1.125), (1.90, 1.115)], .014, s * .46), .004, 1) for s in (1, -1)]
+    diff = [_bev(_slab([(1.72, .13), (1.72, .19), (2.14, .33), (2.16, .30)], .74), .006, 1)] + [_slab([(1.80, .13), (2.17, .20), (2.17, .35), (1.80, .20)], .010, x) for x in (-.50, -.25, 0, .25, .50)]
+    back = [box((0, 2.095, .58), (1.52, .06, .20), (-6, 0, 0), .02)]
+    slots = [box((0, 1.10 + k * .135, .915 - k * .010), (.26, .07, .022), (-16, 0, 0), .004, 1) for k in range(5)]
+    mouths = [box((s * .50, -2.00, .265), (.42, .02, .12), bevel=0) for s in (1, -1)] + [box((s * .50, -2.06, z), (.42, .06, .010), bevel=0) for s in (1, -1) for z in (.245, .285)]
+    side = [box((s * .80, .74, .49), (.02, .26, .26), (12, 0, 0), 0) for s in (1, -1)]
+    seam = [tube([(s * .957, -.62, .22), (s * .958, -.70, .42), (s * .945, -.66, .62)], [.0045] * 3, 4) for s in (1, -1)] + [tube([(s * .948, .42, .20), (s * .955, .50, .40)], [.0045] * 2, 4) for s in (1, -1)]
+    wells = [cyl((s * .56, y, .345), (s * .64, y, .345), .383, seg=24) for s in (1, -1) for y in (-1.3, 1.3)]
+    inside = [box((0, -.08, .245), (1.36, 1.10, .03), bevel=.005, seg=1), _bev(_slab([(-.72, .48), (-.72, .70), (-.62, .765), (-.46, .755), (-.42, .69), (-.50, .60), (-.50, .48)], .69), .02), _bev(_slab([(-.55, .24), (-.50, .52), (-.30, .46), (.40, .44), (.50, .24)], .085), .02),
+              cyl((.36, -.50, .60), (.36, -.36, .685), .024, seg=8), box((.36, -.47, .775), (.30, .10, .05), (12, 0, 0), .018)]
+    mirrors = [tube([(s * .80, -.60, .72), (s * .92, -.60, .80), (s * .98, -.58, .84)], [.016, .012, .012], 6) for s in (1, -1)] + [ball((s * 1.03, -.575, .865), (.085, .05, .048), sub=2) for s in (1, -1)]
+    # The windscreen: bent round, with a frame.
+    def pane(t, off): return [(math.sin(a) * (.80 - .13 * t) + 0, -.98 + .50 * t + .34 * (1 - math.cos(a)) * (1 - .25 * t) + off, .675 + .425 * t - .015 * abs(math.sin(a))) for a in [math.radians(-62 + 124 * k / 12) for k in range(13)]]
+    glass = loft([pane(.03, 0) + pane(.03, .012)[::-1], pane(.98, 0) + pane(.98, .012)[::-1]])
+    fr = [tube(pane(1, .006), [.017] * 13, 6), tube([pane(t, .006)[0] for t in (-.05, .5, 1)], [.022, .019, .017], 6), tube([pane(t, .006)[-1] for t in (-.05, .5, 1)], [.022, .019, .017], 6)]
+    seat, belt = [], []
+    for x in (.36, -.36):
+        seat += [loft([oval(y, w, h, z, 14, 3.5, x) for y, w, h, z in ((-.14, .20, .035, .335), (-.08, .235, .055, .325), (.22, .235, .055, .315), (.32, .22, .06, .32))])]
+        b = loft([oval(0, w, h, z, 14, 3.5, 0) for z, w, h in ()]) if False else _bev(_slab([(.26, .30), (.18, .50), (.27, .78), (.36, .97), (.46, .97), (.42, .74), (.38, .30)], .20, x), .045)
+        seat += [b] + [_bev(_slab([(.10, .33), (.09, .50), (.18, .76), (.30, .78), (.32, .33)], .032, x + s * .215), .022) for s in (1, -1)]
+        belt += [box((x, .20, .56), (.055, .016, .42), (-18, 0, 0), .003, 1)]
+    st = _steer("Black_Steer", (.36, -.34, .70), 66, .15)
+    # Lights lie on the skin: narrow, swept back, a little proud of it.
+    skin = _skin(body); onto = lambda q, lift, nx, ny: _onto(skin, q, lift, nx, ny)
+    beds = [onto([(s * .50, -2.055), (s * .845, -1.86), (s * .875, -1.58), (s * .60, -1.90)], .010, 11, 5) for s in (1, -1)]
+    lamps = [onto([(s * .545, -2.025), (s * .82, -1.86), (s * .845, -1.72), (s * .60, -1.945)], .018, 11, 4) for s in (1, -1)]
+    tail = [box((0, 2.126, .665), (1.56, .024, .030), bevel=.006, seg=1)] + [box((s * .70, 2.122, .60), (.16, .024, .022), bevel=.006, seg=1) for s in (1, -1)]
+    pipes = [cyl((x, 2.02, .44), (x, 2.17, .44), .050, seg=16, bevel=.004) for x in (-.13, .13)]; soot = [cyl((x, 2.168, .44), (x, 2.173, .44), .038, seg=14) for x in (-.13, .13)]
+    parts = [lite(join([body] + humps, "Paint_Body"), .85), lite(join([lip] + skirts + [wing] + ends + struts + diff + back + slots + mouths + side + seam + wells + inside + mirrors + fr + soot + beds, "Black_Trim"), .8), lite(join(seat, "Leather_Seats"), .7), join(belt, "Red_Belts"), join([glass], "Glass_Screen"), st,
+             join(lamps, "Light_Head"), join(tail, "Red_Tail"), join(pipes, "Metal_Pipes"), join([box((.30, -.415, .735), (.20, .012, .055), (-18, 0, 0), .004, 1)], "NeonBlue_Dials")]
+    for n, s, y, w in (("FL", 1, -1.3, .24), ("FR", -1, -1.3, .24), ("BL", 1, 1.3, .29), ("BR", -1, 1.3, .29)): parts += _mag(n, (s * .83, y, .345), .345, w, 5, 0, "Metal", s * w * .02, .15, fat=2, out=s * w * .28)
+    done("Supercar", parts, ao=.5, dist=.4)
+
+def Jeep():
+    """Square and tall, for anywhere: flat wings, a windscreen that stands up straight, a canvas roof, four seats, cans and a spare wheel on the back."""
+    reset()
+    P = [(-1.86, .60), (-1.86, 1.06), (-.78, 1.12), (-.70, 1.13), (-.50, 1.13), (-.44, .84), (-.38, .78), (.34, .78), (.40, .84), (.46, 1.13), (1.86, 1.13), (1.86, .60), (1.70, .54), (-1.70, .54)]
+    tub = _slab([(-.80, .54), (-.80, 1.11), (-.50, 1.13), (-.44, .84), (-.38, .78), (.34, .78), (.40, .84), (.46, 1.13), (1.86, 1.13), (1.86, .62), (1.78, .54)], .76)
+    _cut(tub, box((0, .52, 1.22), (1.40, 2.46, 1.20), bevel=0))
+    for s in (1, -1): _cut(tub, _slab([(.74, .3), (.84, .86), (.96, .95), (1.64, .95), (1.76, .86), (1.82, .3)], .20, s * .80))
+    nose = loft([[(x * w, y, z) for x, z in ((-1, .56), (-1, h - .05), (-.90, h), (0, h + .022), (.90, h), (1, h - .05), (1, .56))] for y, w, h in ((-1.88, .53, 1.03), (-1.84, .54, 1.05), (-.80, .60, 1.115), (-.78, .60, 1.115))])
+    cowl = _bev(box((0, -.76, 1.05), (1.52, .20, .15), bevel=0), .02)
+    grille = _bev(_slab([(-1.93, .60), (-1.95, .64), (-1.93, 1.05), (-1.90, 1.075), (-1.82, 1.075), (-1.82, .60)], .60), .02)
+    boxes = [box((s * .60, 1.30, .98), (.32, 1.10, .10), bevel=.02) for s in (1, -1)]
+    # Wings: a flat sheet that folds down at both ends.
+    def wing(s, y, x0, x1, w=.56):
+        q = [(-w - .10, .66), (-w - .02, .90), (-w * .72, .985), (w * .72, .985), (w + .02, .90), (w + .10, .66)]
+        return _bev(loft([[(s * x, y + a, z) for a, z in q] + [(s * x, y + a * .93, z - .035) for a, z in q[::-1]] for x in (x0, x1)]), .010, 1)
+    wings = [wing(s, -1.28, .50, .97) for s in (1, -1)]; flares = [wing(s, 1.29, .74, .97) for s in (1, -1)]
+    lines = [box((s * .763, y, .98), (.006, .010, .24), bevel=0) for s in (1, -1) for y in (.56, .80)]
+    gate = [box((0, 1.885, .88), (1.30, .04, .42), bevel=.015)]
+    body = join([_bev(tub, .018), nose, cowl, grille] + boxes + gate + wings, "Paint_Body")
+    # Frame of the windscreen, posts and the canvas over the top.
+    fr = [cyl((s * .70, -.71, 1.12), (s * .67, -.56, 1.80), .028, seg=8) for s in (1, -1)] + [cyl((-.70, -.71, 1.13), (.70, -.71, 1.13), .024, seg=8), cyl((-.67, -.56, 1.80), (.67, -.56, 1.80), .028, seg=8), cyl((0, -.70, 1.13), (0, -.56, 1.80), .014, seg=6)]
+    fr += [tube([(s * .71, .52, 1.10), (s * .70, .52, 1.70), (s * .62, .52, 1.84), (0, .52, 1.88), ], [.026] * 4, 8) for s in (1, -1)] + [tube([(s * .71, 1.78, 1.10), (s * .68, 1.74, 1.66), (s * .60, 1.72, 1.78)], [.026] * 3, 8) for s in (1, -1)]
+    glass = _bev(_slab([(-.712, 1.15), (-.700, 1.15), (-.560, 1.79), (-.572, 1.79)], .665), .002, 1)
+    def roof(y, z, w, th=.022):
+        o = [(w, z - .16), (w * .99, z - .06), (w * .93, z), (w * .5, z + .030), (0, z + .038), (-w * .5, z + .030), (-w * .93, z), (-w * .99, z - .06), (-w, z - .16)]; return [(x, y, q) for x, q in o] + [(x * .965, y, q - th) for x, q in o[::-1]]
+    top = loft([roof(*r) for r in ((-.62, 1.83, .72), (-.10, 1.868, .735), (.20, 1.858, .735), (.52, 1.90, .74), (.95, 1.870, .735), (1.35, 1.865, .73), (1.80, 1.80, .72))])
+    sides = [loft([[(s * .725, y, z), (s * .705, y, z)] for y, z in ((.56, 1.76), (1.78, 1.70), (1.84, 1.13), (.56, 1.13))]) for s in ()]
+    def flap(s):
+        q = [(.56, 1.16), (.56, 1.78), (1.18, 1.77), (1.80, 1.70), (1.84, 1.16)]; o = _slab(q, .010, s * .725); return _cut(o, box((s * .725, 1.19, 1.47), (.1, .80, .34), bevel=.02))
+    back = _cut(_slab([(1.825, 1.14), (1.845, 1.14), (1.815, 1.72), (1.795, 1.72)], .71), box((0, 1.82, 1.46), (.92, .3, .32), bevel=.03))
+    straps = [tube([(x, y - .004, z + .012) for x, y, z in ((-.735, y0, 1.70), (-.73, y0, 1.80), (-.68, y0, z0), (-.36, y0, z0 + .032), (0, y0, z0 + .040), (.36, y0, z0 + .032), (.68, y0, z0), (.73, y0, 1.80), (.735, y0, 1.70))], [.011] * 9, 4) for y0, z0 in ((.30, 1.868), (1.35, 1.862))]
+    panes = [box((s * .725, 1.19, 1.47), (.006, .82, .36), bevel=0) for s in (1, -1)] + [box((0, 1.822, 1.46), (.94, .006, .34), (3, 0, 0), 0)]
+    # Bumpers of steel, a winch, tow hooks, steps, a snorkel, a shovel.
+    iron = flares + [_bev(_slab([(-2.16, .56), (-2.18, .62), (-2.16, .74), (-1.98, .74), (-1.98, .56)], .88), .012, 1), box((0, 1.98, .62), (1.50, .14, .15), bevel=.015), cyl((-.17, -2.10, .79), (.17, -2.10, .79), .052, seg=14), box((.21, -2.09, .79), (.06, .13, .13), bevel=.01, seg=1), box((-.21, -2.09, .79), (.06, .13, .13), bevel=.01, seg=1)]
+    iron += [ring((s * .52, -2.20, .62), .040, .012, (0, 90, 0), 12, 6) for s in (1, -1)] + [box((s * .86, 0, .50), (.18, 1.34, .045), bevel=.012, seg=1) for s in (1, -1)] + [box((s * .78, y, .50), (.14, .05, .05), bevel=0) for s in (1, -1) for y in (-.45, .45)]
+    iron += [box((0, 0, .49), (1.04, 3.6, .12), bevel=.02, seg=1), box((0, .46, .635), (1.42, 2.40, .05), bevel=.008, seg=1)]
+    iron += [cyl((-.655, -.90, .95), (-.66, -.90, 1.12), .035, seg=10), tube([(-.70, -.96, 1.02), (-.775, -.84, 1.10), (-.775, -.70, 1.40), (-.77, -.62, 1.78), (-.77, -.61, 1.90)], [.034] * 5, 8), box((-.77, -.645, 1.95), (.085, .12, .11), bevel=.02)]
+    iron += [box((0, -.60, 1.03), (1.42, .18, .20), bevel=.03), cyl((.38, -.54, 1.00), (.38, -.40, 1.11), .022, seg=8), cyl((0, -.22, .64), (.01, -.30, .90), .012, seg=6), ball((.01, -.30, .92), .028, sub=1)] + [box((s * .44, -.83 - .5, 1.092), (.03, .14, .02), bevel=.004, seg=1) for s in (1, -1)]
+    iron += [cyl((s * .74, -.70, 1.26), (s * .92, -.72, 1.28), .010, seg=6) for s in (1, -1)] + [box((s * .96, -.715, 1.32), (.13, .035, .19), bevel=.012, seg=1) for s in (1, -1)] + both(ring((.44, -1.955, .90), .112, .014, (90, 0, 0), 22, 6)) + [box((0, 1.93, .92), (.26, .10, .26), bevel=.01, seg=1)]
+    iron += [cyl((s * .20 + .0, -.695, 1.135), (s * .20 + .20, -.665, 1.34), .008, seg=4) for s in (-1.6, .6)]
+    slats = [box((x, -1.945, .845), (.060, .03, .29), bevel=.012, seg=1) for x in (-.26, -.13, 0, .13, .26)] + both(ring((.44, -1.962, .90), .106, .010, (90, 0, 0), 22, 6))
+    # Doors: steel below, a frame round a window above. The hinge is at the front; Car.cs swings everything that ends in DoorL / DoorR.
+    doors = []
+    for s, n in ((1, "L"), (-1, "R")):
+        d = _slab([(.36, .755), (.425, .83), (.49, 1.13), (.49, 1.765), (-.53, 1.765), (-.655, 1.15), (-.53, 1.115), (-.465, .83), (-.40, .755)], .017, s * .782)
+        _cut(d, _slab([(.43, 1.20), (.43, 1.705), (-.488, 1.705), (-.588, 1.20)], .1, s * .782)); _bev(d, .007, 1)
+        ribs = [box((s * .800, -.03, 1.0), (.012, .72, .020), bevel=.004, seg=1)]
+        d = lite(join([d] + ribs, "Paint_Door" + n), .9); g = join([_slab([(.44, 1.19), (.44, 1.715), (-.495, 1.715), (-.60, 1.19)], .004, s * .782)], "Glass_Door" + n)
+        h = join([box((s * .815, .34, 1.075), (.03, .15, .035), bevel=.010), box((s * .803, .34, 1.075), (.012, .18, .065), bevel=.008), box((s * .752, .30, 1.05), (.03, .12, .03), bevel=.010)] + [cyl((s * .79, -.545, z), (s * .79, -.545, z + .09), .016, seg=8) for z in (.86, 1.02)], "Metal_Door" + n)
+        for o in (d, g, h): pivot(o, (s * .782, -.545, 1.0))
+        doors += [d, g, h]
+    seat = [x for sx in (.38, -.38) for y in (.12, 1.02) for x in (box((sx, y, .735), (.50, .48, .12), bevel=.035), box((sx, y + .25, 1.01), (.48, .10, .48), (-8, 0, 0), .04), box((sx, y + .30, 1.30), (.25, .085, .13), (-8, 0, 0), .03))]
+    can = [_bev(box((s * .52, 1.965, .93), (.24, .14, .34), bevel=0), .022) for s in (1, -1)] + [tube([(s * .52 - .06, 1.965, 1.09), (s * .52 - .04, 1.965, 1.135), (s * .52 + .04, 1.965, 1.135), (s * .52 + .06, 1.965, 1.09)], [.012] * 4, 6) for s in (1, -1)]
+    lamps = both(cyl((.44, -1.94, .90), (.44, -1.966, .90), .102, .092, 20, .006)) + both(cyl((.30, -.665, 1.93), (.30, -.70, 1.93), .070, .066, 16, .004)); pods = both(cyl((.30, -.60, 1.93), (.30, -.685, 1.93), .050, .078, 16, .006)) + both(cyl((.30, -.62, 1.80), (.30, -.62, 1.88), .014, seg=6))
+    st = _steer("Black_Steer", (.38, -.38, 1.12), 62, .165)
+    spade = [cyl((-.79, .52, 1.03), (-.79, 1.08, 1.03), .016, seg=8)]; blade = [box((-.79, .38, 1.03), (.018, .26, .18), bevel=.008, seg=1)]
+    parts = [lite(body, .85), lite(join(fr + iron + pods, "Black_Trim"), .75), lite(join([top, back] + [flap(s) for s in (1, -1)], "Stealth_Canvas"), .9), join(straps, "Leather_Straps"), join([glass] + panes, "Glass_Screen"), lite(join(seat, "Leather_Seats"), .6), st, join(can, "Olive_Cans"),
+             join(lamps, "Light_Head"), join(both(box((.68, 1.905, .72), (.10, .03, .16), bevel=.01)), "Red_Tail"), join(both(box((.80, -1.86, .955), (.10, .06, .05), bevel=.01)), "Orange_Blink"), join(spade, "Wood_Spade"), join(blade + slats, "Metal_Blade"), join([cyl((.38 + s * .08, -.508, 1.075), (.38 + s * .08, -.502, 1.077), .045, seg=14) for s in (1, -1)], "White_Dials")]
+    sp = _mag("Spare", (0, 0, 0), .40, .24, 6, 14, "Metal", 0, .2)
+    for o in sp: o.data.transform(Matrix.Translation(V((0, 2.10, 1.00))) @ Matrix.Rotation(math.radians(90), 4, "Z")); o.matrix_basis = Matrix()
+    parts += sp + doors
+    for n, s, y in (("FL", 1, -1.28), ("FR", -1, -1.28), ("BL", 1, 1.28), ("BR", -1, 1.28)): parts += _mag(n, (s * .82, y, .42), .42, .27, 6, 16, "Metal", s * .02, .24, fat=2, out=s * .07)
+    done("Jeep", parts, ao=.5, dist=.4)
 
 def GoKart():
     """A racing kart: bare frame, fairings with a number, a hugging seat, an engine with fins next to it."""

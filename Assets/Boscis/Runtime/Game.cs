@@ -340,7 +340,8 @@ namespace Boscis
                 case ActKind.Sit:
                 {
                     var car = Car.Of(NetThing.Get(a.A));
-                    if (car != null) car.Sit(who, a.B >= 0, Num.U(a.P)); else who.Command(new NetAct { Kind = ActKind.Seat, B = -1 });
+                    if (car != null && a.B >= 2) { if ((who.Body - car.transform.position).sqrMagnitude < 25f) car.Swing(a.B == 2 ? 0 : 1); }
+                    else if (car != null) car.Sit(who, a.B >= 0, Num.U(a.P)); else who.Command(new NetAct { Kind = ActKind.Seat, B = -1 });
                     return;
                 }
                 case ActKind.Steer: { var car = Car.Of(NetThing.Get(a.A)); if (car != null) car.Control(who, a.P.X, a.P.Y, a.P.Z, a.F, a.B); return; }
@@ -565,7 +566,7 @@ namespace Boscis
             var car = FindObjectsByType<Car>(FindObjectsSortMode.None).Where(c => c.Kind == RideKind.Car && c.Seats > 1).OrderBy(c => (c.transform.position - Player.HeadPosition).sqrMagnitude).FirstOrDefault();
             if (car == null) return;
             Player.Teleport(car.Beside(0), car.Yaw);
-            car.Ask(Player.HeadPosition);
+            car.Ask(Player.HeadPosition, true);
         }
         /// <summary>'Ebike,x,y,z,yaw': one of those appears there and you're on it.</summary>
         public void DevClock(string seconds) { if (Map != null) Map.Lights.SetClock(Floats(seconds)[0]); }
@@ -584,7 +585,9 @@ namespace Boscis
             Invoke("DevMount", 0.3f);
         }
         Car _devRide;
-        void DevMount() { if (_devRide != null) _devRide.Ask(Player.HeadPosition); }
+        /// <summary>For the automatic playtest: stand next to the last one, in front of its driver's door.</summary>
+        public void DevDoor(string _) { if (_devRide != null) { Player.Teleport(_devRide.transform.TransformPoint(new Vector3(-1.35f, 0.05f, 0.1f)), _devRide.Yaw + 90f); _found = _devRide.transform.TransformPoint(new Vector3(-0.8f, 1.07f, -0.3f)); } }
+        void DevMount() { if (_devRide != null) _devRide.Ask(Player.HeadPosition, true); }
         string DevRiding(Func<Vector3, string> v)
         {
             var c = Player.Car;
@@ -657,7 +660,7 @@ namespace Boscis
             Func<Vector3, string> v = x => string.Format(CultureInfo.InvariantCulture, "[{0:0.000},{1:0.000},{2:0.000}]", x.x, x.y, x.z);
             Debug.Log("[Boscis-report] {\"tag\":\"" + tag + "\",\"frame\":" + Time.frameCount + ",\"found\":" + (_found.HasValue ? v(_found.Value) : "null") + ",\"torch\":" + (p.Torch.On ? "true" : "false") + ",\"black\":" + (Map.Lights.Black ? "true" : "false") + ",\"doing\":\"" + p.Doing + "\",\"frights\":" + Dread.Frights + ",\"ski\":" + F(p.SkiSpeed) + ",\"air\":" + F(p.Airborne) + ",\"shoes\":\"" + p.Shoes + "\",\"kick\":" + F(BootWork.LastKick) + ",\"score\":" + (InfoOf(MyId).HasValue ? InfoOf(MyId).Value.Score : 0) + ",\"extra\":" + Round.Extra + ",\"ball\":" + NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Prop && t.Variant == (ushort)SpawnItem.Football).Select(t => v(t.transform.position)).DefaultIfEmpty("null").First() + ",\"wrist\":" + (WristMenu.IsOpen ? "true" : "false")
                 + ",\"rules\":" + Round.Rules + ",\"stage\":" + Round.Stage + ",\"goal\":\"" + (Round.Goal ?? "").Replace("\n", " ").Replace("\"", "'") + "\",\"color\":[" + Save.Profile.ColorLevel(0) + "," + Save.Profile.ColorLevel(1) + "," + Save.Profile.ColorLevel(2) + "],\"name\":\"" + Save.Data.Name + "\",\"monsters\":[" + DevMonsters(v) + "]"
-                + ",\"booms\":" + ModeController.Booms + ",\"boards\":" + WoodWall.All.Count + ",\"broken\":" + WoodWall.Broken + ",\"roping\":" + (p.Roping ? "true" : "false") + ",\"team\":" + (InfoOf(MyId).HasValue ? InfoOf(MyId).Value.Team : 0) + ",\"bites\":" + Wrecks.Bites + ",\"downs\":" + Wrecks.Downs + ",\"wreckMs\":" + (int)Wrecks.Worst + ",\"roadmen\":" + Nightlife.Out.Count + ",\"roadAt\":" + (Nightlife.Out.Count > 0 ? v(Nightlife.Out[0].transform.position) : "null") + ",\"ride\":" + DevRiding(v) + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
+                + ",\"booms\":" + ModeController.Booms + ",\"door\":" + (_devRide != null ? _devRide.Swung : 0f).ToString("0", CultureInfo.InvariantCulture) + ",\"boards\":" + WoodWall.All.Count + ",\"broken\":" + WoodWall.Broken + ",\"roping\":" + (p.Roping ? "true" : "false") + ",\"team\":" + (InfoOf(MyId).HasValue ? InfoOf(MyId).Value.Team : 0) + ",\"bites\":" + Wrecks.Bites + ",\"downs\":" + Wrecks.Downs + ",\"wreckMs\":" + (int)Wrecks.Worst + ",\"roadmen\":" + Nightlife.Out.Count + ",\"roadAt\":" + (Nightlife.Out.Count > 0 ? v(Nightlife.Out[0].transform.position) : "null") + ",\"ride\":" + DevRiding(v) + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
                 + ",\"job\":\"" + DevRound + "\",\"map\":\"" + World.Map + "\",\"mode\":" + World.Mode + ",\"phase\":\"" + Round.Phase + "\",\"time\":" + Round.Time.ToString("0.0", CultureInfo.InvariantCulture)
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"topSpeed\":" + p.Mover.maxJumpSpeed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)

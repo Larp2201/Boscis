@@ -156,6 +156,7 @@ namespace Boscis
             {
                 // What it's about in Siege: big, heavy, and it stays where it is.
                 Make.Model("RaidBomb", go.transform);
+                go.AddComponent<RaidLamp>();
                 Layers.SetRecursive(go, Layers.Actor);
                 return go;
             }

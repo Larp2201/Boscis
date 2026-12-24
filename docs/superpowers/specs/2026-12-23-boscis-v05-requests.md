@@ -125,3 +125,5 @@ at night roadman monkeys go about, you also get the vehicle ability you choose w
   when the "blow up buildings" vote is on. Crashing never damages buildings, and no planes on the New York map.
 
 - **Siege walls (24 Dec):** only special wooden walls break in Siege, never all walls; shooting walls down works only in Sandbox (vote) and Siege.
+- **Three car types** (24 Dec): the buggy that's there, a **supercar** (only a bit faster than the rest) and a **jeep** (same speed as the buggy), modelled in Blender.
+  - Jeep: black, with doors you open to get in. Supercar: yellow. Buggy: stays red, two white stripes on the front.

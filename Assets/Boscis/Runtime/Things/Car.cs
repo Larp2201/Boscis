@@ -97,6 +97,7 @@ namespace Boscis
                 _bars[i] = Make.Find(transform, spec.SteerParts[i]);
                 if (_bars[i] != null) _barRest[i] = inv * _bars[i].rotation;
             }
+            Hang();
             if (_model != null) _modelRest = _model.localRotation;
             if (Kind == RideKind.Plane) _prop = new[] { Make.Find(transform, "Wood_Prop"), Make.Find(transform, "Yellow_PropTips") };
         }
@@ -120,7 +121,7 @@ namespace Boscis
             }
             if (Thing != null)
             {
-                var paint = Palette.Tinted("Paint", Paints[Thing.Id % Paints.Length]);
+                var paint = Palette.Tinted("Paint", Spec.Paint ?? Paints[Thing.Id % Paints.Length]);
                 foreach (var r in GetComponentsInChildren<Renderer>()) if (r.name.StartsWith("Paint_")) r.sharedMaterial = paint;
             }
             _engine = gameObject.AddComponent<AudioSource>();
@@ -182,7 +183,84 @@ namespace Boscis
             return any;
         }
 
-        public void Ask(Vector3 at) => Game.Instance.Do(new NetAct { Kind = ActKind.Sit, A = Thing.Id, P = Num.N(at) });
+        /// <summary>Your hand is on it here: a door opens (or shuts), or you get in.</summary>
+        public void Ask(Vector3 at, bool straightIn = false)
+        {
+            int b = 0;
+            if (Spec.Hinge.HasValue && !straightIn)
+            {
+                Vector3 p = transform.InverseTransformPoint(at);
+                int side = p.x < 0f ? 0 : 1;
+                // On a door that's open: that's the door you mean. In front of a shut one: open it first.
+                if (_doorCol[side] != null && (_open & 1 << side) != 0 && _doorCol[side].bounds.Contains(at) && Mathf.Abs(p.x) > 0.86f || (_open & 1 << side) == 0) b = 2 + side;
+            }
+            Game.Instance.Do(new NetAct { Kind = ActKind.Sit, A = Thing.Id, B = b, P = Num.N(at) });
+        }
+
+        // ---------------------------------------------------------------- doors
+
+        int _open;                                  // everybody: which doors stand open (1 = left, 2 = right)
+        readonly float[] _swing = new float[2], _since = new float[2];
+        readonly Transform[] _door = new Transform[2];
+        readonly BoxCollider[] _doorCol = new BoxCollider[2];
+        public int Doors => _open;
+        /// <summary>For the automatic playtest: how far they stand open, in degrees.</summary>
+        public float Swung => Mathf.Max(_swing[0], _swing[1]);
+
+        void Hang()
+        {
+            if (!Spec.Hinge.HasValue) return;
+            for (int s = 0; s < 2; s++)
+            {
+                Vector3 h = Spec.Hinge.Value;
+                if (s == 1) h.x = -h.x;
+                var d = new GameObject("Hinge").transform;
+                d.SetParent(transform, false);
+                d.localPosition = h;
+                _door[s] = d;
+                foreach (var m in new[] { "Paint_Door", "Glass_Door", "Metal_Door" }) { var part = Make.Find(transform, m + (s == 0 ? "L" : "R")); if (part != null) part.SetParent(d, true); }
+                var box = d.gameObject.AddComponent<BoxCollider>();
+                box.center = new Vector3(0, 0.26f, -0.54f);
+                box.size = new Vector3(0.07f, 1.02f, 1.04f);
+                d.gameObject.layer = gameObject.layer;
+                _doorCol[s] = box;
+            }
+        }
+
+        /// <summary>Host: a door opens or shuts.</summary>
+        public void Swing(int side, bool? open = null)
+        {
+            if (!Spec.Hinge.HasValue || Thing == null) return;
+            bool to = open ?? (_open & 1 << side) == 0;
+            int now = to ? _open | 1 << side : _open & ~(1 << side);
+            if (now != _open) G.Emit(new NetAct { Kind = ActKind.Fx, A = 22, B = Thing.Id, P = Num.N(transform.position), F = now });
+        }
+
+        /// <summary>Everybody: these stand open now.</summary>
+        public void DoorsAre(int open)
+        {
+            for (int s = 0; s < 2; s++) if (((open ^ _open) & 1 << s) != 0) { _since[s] = Time.time; if (_door[s] != null && (open & 1 << s) != 0) Sfx.Play(Sfx.Click, _door[s].position, 0.9f); }
+            _open = open;
+        }
+
+        void SwingDoors(float dt)
+        {
+            for (int s = 0; s < 2; s++)
+            {
+                if (_door[s] == null) continue;
+                bool open = (_open & 1 << s) != 0;
+                float to = open ? 68f : 0f, was = _swing[s];
+                if (was != to)
+                {
+                    _swing[s] = Mathf.MoveTowards(was, to, dt * (open ? 190f : 260f) * (0.35f + Mathf.Sin(Mathf.Clamp01(was / 68f) * Mathf.PI)));
+                    _door[s].localRotation = Quaternion.Euler(0, _swing[s] * (s == 0 ? 1f : -1f), 0);
+                    _doorCol[s].isTrigger = _swing[s] > 0.5f; // a door that moves doesn't push anybody
+                    if (_swing[s] == 0f) Sfx.Play(Sfx.Thud, _door[s].position, 0.7f);
+                }
+                // Nobody left it open: it falls shut when they're in, when it drives off, or after a while.
+                if (open && Thing != null && !Thing.Puppet && (Time.time - _since[s] > 9f || _in[0] != null && _gas > 0.2f)) Swing(s, false);
+            }
+        }
         public void AskOut() => Game.Instance.Do(new NetAct { Kind = ActKind.Sit, A = Thing.Id, B = -1 });
 
         /// <summary>Host: somebody wants in (the driver's seat if it's free) or out.</summary>
@@ -193,6 +271,7 @@ namespace Boscis
             if (!on)
             {
                 if (was >= 0) _in[was] = null;
+                if (was >= 0) Swing(was % 2, true); // you step out through the door
                 // Out of a plane in the air: that's what the parachute is for.
                 if (was >= 0 && Kind == RideKind.Plane && Aloft(transform.position, 4f)) Off(who, was, Thing.Body != null ? Thing.Body.linearVelocity * 0.5f + Vector3.up * 5f : Vector3.up * 5f);
                 else who.Command(new NetAct { Kind = ActKind.Seat, A = Thing.Id, B = -1 });
@@ -209,9 +288,12 @@ namespace Boscis
             }
             if (best < 0) { who.Hud("It's full!", 1.5f); return; }
             _in[best] = who;
+            if (Spec.Hinge.HasValue) StartCoroutine(ShutSoon(best % 2));
             who.Command(new NetAct { Kind = ActKind.Seat, A = Thing.Id, B = best });
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 5, P = Num.N(transform.position) });
         }
+
+        System.Collections.IEnumerator ShutSoon(int side) { yield return new WaitForSeconds(0.7f); for (int s = 0; s < 2; s++) Swing(s, false); }
 
         /// <summary>Host: everybody off.</summary>
         public void Empty() { for (int i = 0; i < Seats; i++) if (_in[i] != null) Sit(_in[i], false, transform.position); }
@@ -606,7 +688,7 @@ namespace Boscis
             Vector3 p = transform.InverseTransformPoint(body), v = transform.InverseTransformDirection(vel);
             if (Mathf.Abs(p.x) > Spec.Box.x || Mathf.Abs(p.z) > Spec.Box.z || p.y < -0.4f || p.y > Spec.Box.y) return false;
             // On the bonnet or in the back isn't in front of it.
-            if (Spec.Model == "Buggy" && p.y > 0.95f && Mathf.Abs(p.x) < 0.8f && Mathf.Abs(p.z) < 1.9f || v.z * p.z < 0f && Mathf.Abs(p.x) < 0.9f) return false;
+            if (Kind == RideKind.Car && Seats > 1 && p.y > 0.95f && Mathf.Abs(p.x) < 0.8f && Mathf.Abs(p.z) < 1.9f || v.z * p.z < 0f && Mathf.Abs(p.x) < 0.9f) return false;
             float until;
             if (_ran.TryGetValue(id, out until) && Time.time < until) return false;
             _ran[id] = Time.time + 0.9f;
@@ -635,6 +717,7 @@ namespace Boscis
                 foreach (var p in _prop) if (p != null) p.localRotation = PropAt(p);
             }
             if (Kind == RideKind.Board) Flip();
+            SwingDoors(dt);
             if (Mathf.Abs(speed) < 0.03f && Mathf.Abs(_show - _drawn) < 0.004f && Mathf.Abs(_bank - _drawnBank) < 0.01f && Time.time > _again) return;
             if (Mathf.Abs(speed) >= 0.03f) _again = Time.time + 1f;
             _drawn = _show;

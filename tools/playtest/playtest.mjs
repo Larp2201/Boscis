@@ -195,7 +195,7 @@ await part('pc', async () => {
     // Let go once it's off: whoever keeps pulling at a half pulls that apart too.
     await p.page.keyboard.down('KeyF');
     let after;
-    for (let i = 0; i < 16; i++) { await p.rest(200); after = await p.report(); if (after.bot.split(' ').includes(part)) break; }
+    for (let i = 0; i < 60; i++) { await p.rest(50, 1); after = await p.report(); if (after.bot.split(' ').includes(part)) break; }
     await p.page.keyboard.up('KeyF');
     check(`F rips off what you point at (${part})`, after.bot.split(' ').includes(part), `${after.bot} (monkey at ${after.botAt})`);
     for (let i = 0; i < 5 && !after.holding && after.bot.split(' ').includes(part); i++) { await p.rest(150); after = await p.report(); }
@@ -209,7 +209,10 @@ await part('pc', async () => {
   // Several switches say OFF: the bots' is the one nearest to the word BOTS.
   await p.send('DevTeleport', '7.7,0,13,0'); await p.rest(600); await p.send('DevFind', 'BOTS>OFF');
   const off = (await p.report()).found;
-  let g = await click(off[0], off[1], off[2], `7.7,0,13,${Math.atan2(off[0] - 7.7, off[2] - 13) * 180 / Math.PI}`);
+  await p.send('DevTeleport', `7.7,0,13,${Math.atan2(off[0] - 7.7, off[2] - 13) * 180 / Math.PI}`); await p.rest(700);
+  { const h = (await p.report()).head; await p.send('DevLook', Math.atan2(h[1] - off[1], Math.hypot(off[0] - h[0], off[2] - h[2])) * 180 / Math.PI); await p.rest(500); }
+  await p.key('KeyE'); await p.rest(900);
+  let g = await p.report();
   check('the board switches bots off', (g.rules & 1) === 0, String(g.rules));
   await p.press('King of the Hill', '-2.6,0,11.6');
   await p.press('Abandoned Mall', '0.9,0,12.2'); await p.shot('lobby-picked');
@@ -242,7 +245,7 @@ await part('sandbox', async () => {
   check('X rips your left hand off', r.gone === 'LeftHand', r.gone);
   await p.rest(900); await p.shot('own-hand');
   check('your own hand is in your other hand', (await p.report()).holding);
-  for (let i = 0; i < 3; i++) { await p.rest(900); await p.key('KeyX'); }
+  for (let i = 0; i < 12 && (await p.report()).arms > 0; i++) { await p.rest(600); await p.key('KeyX'); await p.rest(200); } // (they grow back quickly)
   r = await p.until('X again and again: both arms gone', (x) => x.arms === 0, 8000);
   check('X again and again: both arms gone', r.arms === 0, r.gone);
   await p.shot('no-arms');
@@ -528,7 +531,7 @@ await part('shop', async () => {
   await p.send('DevTeleport', '226.1,0,-11.4,0'); await p.rest(900); await p.shot('desk');
   r = await click(`BUY LEVEL ${poor.level + 1}*`);
   check('you can buy a level', r.level === poor.level + 1 && r.bananas < poor.bananas, `level ${poor.level} -> ${r.level}, coins ${poor.bananas} -> ${r.bananas}`);
-  r = await click('Bat>80 COINS', '242,0,-9.4,0');
+  r = await click('Bat>80 COINS', '242,0,-7.4,0');
   check('a gun from the shop is on you in the lab', r.slots.includes('Bat'), r.slots);
   r = await click('GET IT ALL: FREE', '233.2,0,-6.6,20');
   check('the bundle is yours, knife and all', r.slots.includes('Knife'), r.slots);
@@ -769,8 +772,8 @@ await part('vrrides', async () => {
   const ride = async (n, ok) => { let r; const f0 = (await p.report()).frame; do { await p.rest(60, 1); r = await p.report(); } while (!ok(r) && r.frame - f0 < n); return r; };
   await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1500);
   await p.send('DevSafe', 1);
-  const mine = share('vrrides', 3)(['GoKart', 'Ebike', 'Plane', 'Skateboard', 'Escooter']);
-  for (const [item, at, fast] of [['GoKart', '-60,-0.3,-98,90', 9], ['Ebike', '-60,-0.3,-98,90', 9], ['Escooter', '-60,-0.3,-98,90', 7], ['Skateboard', '-60,-0.3,-98,90', 6]].filter((x) => mine.includes(x[0]))) {
+  const mine = share('vrrides', 3)(['GoKart', 'Ebike', 'Plane', 'Skateboard', 'Escooter', 'Supercar', 'Jeep']);
+  for (const [item, at, fast] of [['GoKart', '-60,-0.3,-98,90', 9], ['Ebike', '-60,-0.3,-98,90', 9], ['Escooter', '-60,-0.3,-98,90', 7], ['Supercar', '-60,-0.3,-98,90', 8], ['Jeep', '-60,-0.3,-98,90', 7], ['Skateboard', '-60,-0.3,-98,90', 6]].filter((x) => mine.includes(x[0]))) {
     let r = await get(item, at);
     if (!r.ride) continue;
     r = await p.report();
@@ -804,6 +807,25 @@ await part('vrrides', async () => {
     await rest();
     await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
     check(`B gets off the ${item}`, !r.ride);
+    if (item === 'Jeep') {
+      // It has doors: the first grab opens one, the next one gets you in. (The hands here only know how to look along +Z.)
+      r = await get('Jeep', '-60,-0.3,-90,270');
+      await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
+      check('you step out through the door', !r.ride && r.door > 0, `${r.door} degrees`);
+      await ride(400, (x) => x.door === 0);
+      const { reach } = handsOf(p);
+      await p.send('DevDoor'); await p.rest(400, 4);
+      r = await p.report(); check('nobody there: the door falls shut', r.door === 0, `${r.door}`);
+      await p.shot('jeep-door-shut');
+      await reach('right', r, r.found); await p.rest(400, 4); await button('right', 'squeeze', 1); r = await ride(60, (x) => x.door > 60); await button('right', 'squeeze', 0);
+      check('grab the door and it opens', r.door > 60 && !r.ride, `${r.door} degrees, hand ${r.right} door ${r.found}`);
+      await p.shot('jeep-door-open');
+      await p.rest(300, 3); await button('right', 'squeeze', 1); r = await ride(40, (x) => x.ride); await button('right', 'squeeze', 0);
+      check('grab again and you get in', !!r.ride, `${r.door} hand ${r.right}`);
+      r = await ride(90, (x) => x.door === 0); check('and it shuts behind you', r.door === 0, `${r.door}`);
+      await p.shot('jeep-inside');
+      await button('right', 'b-button', 1); await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
+    }
   }
   let r = mine.includes('Plane') ? await get('Plane', '-70,-0.3,-98,90') : {};
   if (r.ride) {
@@ -934,7 +956,7 @@ await part('vrplay', async () => {
   await hang();
   // The toys: a finger on the drums and on the marimba, a fist in the punch bag.
   // A real hit goes on past the skin: your hand stops there by itself.
-  const tap = async (at) => { const r = await p.report(); await reach('right', r, [at[0], at[1] + 0.18, at[2] - 0.1]); await p.rest(400, 2); await reach('right', r, [at[0], at[1] - 0.06, at[2] - 0.1]); await p.rest(500, 2); const n = await p.report(); await reach('right', r, [at[0], at[1] + 0.18, at[2] - 0.1]); await p.rest(300, 2); return n; };
+  const tap = async (at) => { const r = await p.report(); await reach('right', r, [at[0], at[1] + 0.34, at[2] - 0.45]); await p.rest(400, 2); await reach('right', r, [at[0], at[1] + 0.18, at[2] - 0.1]); await p.rest(400, 2); await reach('right', r, [at[0], at[1] - 0.06, at[2] - 0.1]); await p.rest(500, 2); const n = await p.report(); await reach('right', r, [at[0], at[1] + 0.18, at[2] - 0.1]); await p.rest(300, 2); return n; };
   await p.send('DevTeleport', '-8.5,0,4.05,0'); await p.rest(1500);
   let toy = await tap([-8.5, 0.498, 4.55]);
   check('a drum sounds when you hit it', toy.toy.startsWith('Bongos'), `${toy.toy} hand ${toy.right}`);
