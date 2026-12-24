@@ -15,6 +15,8 @@ namespace Boscis
             {
                 case ActKind.Shot:
                     Shot((WeaponId)a.A, p, q);
+                    var shooter = a.B == g.MyId ? null : NetThing.Get(a.B);
+                    if (shooter != null) shooter.Kicks((WeaponId)a.A);
                     if (a.B == g.MyId && g.Player.Tools.Loan != WeaponId.None) g.Player.Tools.Kicks();
                     break;
                 case ActKind.Sound: Sfx.Play(Sfx.ByIndex(a.A), p, 0.9f); break;
@@ -22,7 +24,7 @@ namespace Boscis
                 case ActKind.Explosion: Gore.Boom(p, Mathf.Clamp(a.F, 0.5f, 6f)); Shake(p, a.F * 3f); break;
                 case ActKind.Fx:
                     if (a.A == 1) Gore.Burst(p, q.sqrMagnitude > 0.01f ? q : Vector3.up, 24);
-                    else if (a.A == 10 || a.A == 11) Holes.Show(a.B, (WeaponId)(int)a.F, a.S, a.A == 11);
+                    else if (a.A == 10 || a.A == 11) { Holes.Show(a.B, (WeaponId)(int)a.F, a.S, a.A == 11); var shot = NetThing.Get(a.B); if (shot != null) shot.Winces(-shot.transform.forward); }
                     else if (a.A == 9) Bleed(NetThing.Get(a.B), p, q.sqrMagnitude > 0.01f ? q : Vector3.up);
                     else if (a.A == 2) { Gore.Burst(p, Vector3.up, 40); Lump.Throw(p, Vector3.up * 2f, 4, Save.Gore ? Inside.Flesh : Inside.Stuffing); Sfx.Play(Sfx.Splat, p); }
                     else if (a.A == 3) { Gore.Burst(p, Vector3.up, 55); Lump.Throw(p, Vector3.up * 3.5f, 6, Save.Gore ? Inside.Flesh : Inside.Stuffing); Sfx.Play(Sfx.Splat, p); Sfx.Play(Sfx.Rip, p); Shake(p, 8f); }
@@ -171,6 +173,7 @@ namespace Boscis
         {
             var inside = t != null && t.Kind == NetThing.Monster ? Anatomy.Of(t.Beast) : Save.Gore ? Inside.Flesh : Inside.Stuffing;
             Gore.Spray(at, dir, 16, inside);
+            if (t != null) t.Winces(-dir); // (the blood comes out towards whoever did it)
         }
 
         public static void Quake(Vector3 at, float reach) => Shake(at, reach * 5f);

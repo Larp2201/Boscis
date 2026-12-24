@@ -239,6 +239,15 @@ namespace Boscis
             if (Avatar != null) Animate();
         }
 
+        /// <summary>Everybody sees it: its gun kicks.</summary>
+        public void Kicks(WeaponId w)
+        {
+            if (_acting != null) _acting.Recoil(w == WeaponId.Shotgun || w == WeaponId.Sniper || w == WeaponId.Revolver || w == WeaponId.Launcher ? 1.5f : w == WeaponId.Minigun || w == WeaponId.Smg || w == WeaponId.Rifle ? 0.6f : w == WeaponId.Taser ? 0.2f : 1f);
+        }
+
+        /// <summary>...and it gets hit, by something flying that way.</summary>
+        public void Winces(Vector3 way) { if (_acting != null && !Limp) _acting.Flinch(transform, way); }
+
         void Animate()
         {
             Avatar.Down = Limp;

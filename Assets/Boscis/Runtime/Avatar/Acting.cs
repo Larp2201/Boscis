@@ -35,6 +35,13 @@ namespace Boscis
         float _bank, _push, _faced, _paced;
 
         public Acting(int seed = 0) { _phase = seed * 1.7f % 10f; }
+        float _recoil, _flinch;
+        Vector2 _from;
+        /// <summary>Its gun went off. How hard: 1 = a pistol.</summary>
+        public void Recoil(float hard) => _recoil = Mathf.Min(1.6f, _recoil + hard);
+        /// <summary>Something hit it, flying that way.</summary>
+        public void Flinch(Transform feet, Vector3 way) { Vector3 l = feet.InverseTransformDirection(way); _from = new Vector2(l.x, l.z).normalized; _flinch = 1f; }
+
         /// <summary>What it's in the middle of.</summary>
         public Gesture Doing => _was;
 
@@ -58,6 +65,23 @@ namespace Boscis
             _paced = Mathf.Lerp(_paced, speed, 1f - Mathf.Exp(-9f * dt));
             _any = true;
             Quaternion q = feet.rotation;
+            _recoil = Mathf.MoveTowards(_recoil, 0f, dt * 6f);
+            _flinch = Mathf.MoveTowards(_flinch, 0f, dt * 3.2f);
+            if (_recoil > 0f || _flinch > 0f)
+            {
+                // Up and back with the gun; away from what hit it with the head.
+                float k = _recoil * _recoil, f = _flinch * _flinch;
+                var s = _now;
+                if (holding)
+                {
+                    s.Right += new Vector3(0, 0.035f, -0.075f) * k;
+                    s.RightRot = Quaternion.Euler(-13f * k, 0, 0) * s.RightRot;
+                }
+                s.Head += new Vector3(_from.x * 0.075f * f, -0.05f * f, _from.y * 0.075f * f - 0.02f * k);
+                s.Look = Quaternion.Euler(_from.y * -16f * f - 3f * k, _from.x * 14f * f, _from.x * -12f * f) * s.Look;
+                m.Pose(feet.TransformPoint(s.Head), q * s.Look, feet.TransformPoint(s.Left), q * s.LeftRot, feet.TransformPoint(s.Right), q * s.RightRot, s.LeftCurl, s.RightCurl);
+                return;
+            }
             if (act == Gesture.None && m.Arms > 0)
             {
                 Vector3 head = _now.Head + new Vector3(-_bank * 0.0045f, -Mathf.Abs(_push) * 0.002f, _push * 0.006f);
