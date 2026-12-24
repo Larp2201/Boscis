@@ -39,7 +39,7 @@ namespace Boscis
             foreach (float x in new[] { -30f, -24f, -8f, 8f, 24f, 30f }) RunnerSpawns.Add(V(x, 0.1f, -32f));
             foreach (float x in new[] { -28f, 28f }) { RunnerSpawns.Add(V(x, 0.1f, 6f)); RunnerSpawns.Add(V(x, 0.1f, 34f)); }
             MonsterSpawns.Add(V(0, 0.1f, 38f)); MonsterSpawns.Add(V(-34, 0.1f, -60f)); MonsterSpawns.Add(V(34, 0.1f, -60f));
-            HillSpots.Add(V(0, 0.1f, -14f)); HillSpots.Add(V(7.5f, 19.1f, 7.5f)); HillSpots.Add(V(0, 0.7f, 54f));
+            HillSpots.Add(V(0, 0.1f, -14f)); HillSpots.Add(V(26f, 0.1f, 6f)); HillSpots.Add(V(0, 0.7f, 54f));
             foreach (var p in new[] { V(8f, 19.1f, -8f), V(-8f, 19.1f, 8f), V(5f, 38.1f, 5f), V(3.4f, 78.1f, 3.4f), V(-46f, 0.2f, -30f), V(0, 0.7f, 50f), V(30f, 0.1f, -70f), V(-20f, 0.1f, -52f), V(14f, 0.1f, 0f), V(0, 0.1f, -78f) }) ItemSpots.Add(p);
             foreach (int s in new[] { -1, 1 })
             {

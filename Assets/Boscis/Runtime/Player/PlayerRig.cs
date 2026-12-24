@@ -789,6 +789,7 @@ namespace Boscis
             _seat = seat;
             LeftGrab.Drop();
             RightGrab.Drop();
+            Tools.Holster(); // both hands free: the trigger is the gas. You can still take a gun out while you ride.
             Solid(false);
             _rideHead = InVR ? _head.localPosition * Size : new Vector3(0, Eye, 0);
             _rideYaw = InVR ? -_head.localEulerAngles.y : 0f;

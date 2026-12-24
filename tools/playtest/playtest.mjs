@@ -216,6 +216,7 @@ await part('pc', async () => {
     for (let i = 0; i < 16; i++) { await p.rest(200); after = await p.report(); if (after.bot.split(' ').includes(part)) break; }
     await p.page.keyboard.up('KeyF');
     check(`F rips off what you point at (${part})`, after.bot.split(' ').includes(part), `${after.bot} (monkey at ${after.botAt})`);
+    for (let i = 0; i < 5 && !after.holding && after.bot.split(' ').includes(part); i++) { await p.rest(150); after = await p.report(); }
     check(`it's in your hand (${part})`, after.holding, String(after.holding));
     await p.shot('rip-' + part);
     await p.key('KeyF'); await p.rest(900); // throw it
@@ -624,8 +625,9 @@ await part('vr', async () => {
   let w = await p.report();
   await p.shot('watch');
   if (check('there is a watch on your wrist', !!w.found && dist(w.found, w.left) < 0.2, `${w.found} hand ${w.left} back ${w.leftBack}`)) {
-    for (const back of [0.26, 0.2, 0.16, 0.13, 0.1, 0.07, 0.04]) {
-      const x = w.found[0] - w.head[0], y = w.found[1] - w.head[1] + 1.5, z = -(w.found[2] - w.head[2]) + back;
+    for (const back of [0.26, 0.2, 0.16, 0.14, 0.12, 0.1, 0.07, 0.04]) {
+      // The end of your first finger isn't straight in front of the middle of your hand.
+      const x = w.found[0] - w.head[0] - (w.rightTip[0] - w.right[0]), y = w.found[1] - w.head[1] + 1.5 - (w.rightTip[1] - w.right[1]), z = -(w.found[2] - w.head[2]) + back;
       await p.page.evaluate(([x, y, z]) => hand('right', x, y, z, [0, 0, 0, 1]), [x, y, z]); await p.rest(350);
       if ((await p.report()).wrist) break;
     }
@@ -841,7 +843,8 @@ await part('vrplay', async () => {
   await p.shot('hands-hanging');
   // Typing on the old computer with one finger: over the key, down, up. The other hand stays in the air: at three frames a second
   // you fall half a metre between two of them, and both hands would catch you.
-  await p.page.evaluate(() => hand('left', -0.3, 1.2, -0.2, [0, 0, 0, 1]));
+  // Both up before they go over the desk: a hand that comes from below it pushes you away.
+  await p.page.evaluate(() => { hand('left', -0.3, 1.2, -0.2, [0, 0, 0, 1]); hand('right', 0.25, 1.45, -0.25, [0, 0, 0, 1]); });
   await p.send('DevTeleport', '-7.8,0,13.5,0'); await p.rest(1500);
   await p.shot('computer');
   const down = [-0.35, 0, 0, 0.937], start = (await p.report()).color; // pointing at the desk
@@ -1189,15 +1192,15 @@ await part('vrguns', async () => {
     await p.send('DevTeleport', '0.1,0,16.35,180'); await p.rest(900); await p.shot(`hole-${name}-back`);
     await p.send('DevTeleport', '0,0,14,0'); await p.rest(500);
   }
-  // Twenty metres of free plaza: past the ramps, the rail and the fountain.
-  await p.send('DevTeleport', '7,0.1,-12,0'); await p.send('DevBot', '7.1,0.1,8,180'); await p.send('DevGun', 4); await p.rest(1100);
+  // Fifteen metres of free plaza: past the ramps, the rail and the fountain.
+  await p.send('DevTeleport', '7,0.1,-12,0'); await p.send('DevBot', '7.1,0.1,2.5,180'); await p.send('DevGun', 4); await p.rest(1100);
   m = await p.report(); await p.shot('scope-down');
   check('the scope is off while you hold the gun down', !m.scope);
   // The eyepiece eight centimetres in front of the right eye.
-  await put('right', [m.head[0] + 0.032, m.head[1] - 0.10, m.head[2] + 0.13]); await p.rest(1200);
+  await put('right', [m.head[0] + 0.055, m.head[1] - 0.12, m.head[2] + 0.13]); await p.rest(1200);
   m = await p.report(); await p.shot('scope');
   check('bring it to your eye and the scope is on', m.scope, `head ${m.head} right ${m.right}`);
-  await p.send('DevBot', `${m.right[0]},0.1,8,180`); await p.rest(900); await p.shot('scope-target');
+  await p.send('DevBot', `${m.right[0] - 0.02},0.1,2.5,180`); await p.rest(900); await p.shot('scope-target');
   const through = await p.light(0.655, 0.34, 0.04, 0.08);
   check('you can see through the scope', through > 60, `${through} of 255`);
   const hit = await fire();

@@ -247,7 +247,8 @@ namespace Boscis
             // The button mesh is built at real size (unscaled), so local space is metres (times any board scale).
             Vector3 p = transform.InverseTransformPoint(world);
             float hx = _size.x * 0.5f, hy = _size.y * 0.5f;
-            float slack = 0.03f / Mathf.Max(0.001f, transform.lossyScale.z);
+            float size = Mathf.Max(0.001f, transform.lossyScale.z), slack = 0.03f / size;
+            if (size < 0.3f) { hx += 0.008f / size; hy += 0.008f / size; } // the watch is smaller than your finger
             return Mathf.Abs(p.x) <= hx && Mathf.Abs(p.y) <= hy && p.z >= -0.025f - slack && p.z <= 0.025f + slack;
         }
 

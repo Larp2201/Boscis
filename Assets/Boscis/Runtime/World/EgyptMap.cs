@@ -34,8 +34,8 @@ namespace Boscis
             Spawn = new Pose(V(0, 0.1f, -46f), Quaternion.identity);
             foreach (float x in new[] { -24f, -14f, -6f, 6f, 14f, 24f }) RunnerSpawns.Add(V(x, 0.1f, -40f));
             RunnerSpawns.Add(V(38f, 0.1f, 10f)); RunnerSpawns.Add(V(-38f, 0.1f, 12f));
-            MonsterSpawns.Add(V(0, 0.1f, 52f)); MonsterSpawns.Add(V(0, 0.15f, 14f)); MonsterSpawns.Add(V(62f, 0.1f, -10f));
-            HillSpots.Add(V(0, 0.1f, -20f)); HillSpots.Add(V(0, 0.15f, 15f)); HillSpots.Add(V(-42f, 0.4f, -24f));
+            MonsterSpawns.Add(V(0, 0.1f, 52f)); MonsterSpawns.Add(V(-4f, 0.15f, 12f)); MonsterSpawns.Add(V(62f, 0.1f, -10f));
+            HillSpots.Add(V(0, 0.1f, -20f)); HillSpots.Add(V(3f, 0.15f, 12.5f)); HillSpots.Add(V(-42f, 0.4f, -24f));
             foreach (var p in new[] { V(3f, 0.15f, 17f), V(-4f, 0.15f, 12f), V(0, 27.5f, 12f), V(47f, 0.2f, 20f), V(-46f, 0.2f, 29f), V(40f, 0.1f, -30f), V(-52f, 0.3f, -30f), V(0, 0.1f, 46f), V(24f, 0.1f, -14f), V(-20f, 0.1f, -14f) }) ItemSpots.Add(p);
             Fence(-88, 88, -72, 82, -4, 90);
             Centre = V(0, 0, 4f);

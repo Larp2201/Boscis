@@ -175,12 +175,13 @@ namespace Boscis
             for (int f = 0; f < 3; f++)
             {
                 Vector3 p = transform.InverseTransformPoint(rig.Fingertip(left, f));
-                if (Mathf.Abs(p.x) > Wide * Unit * 0.5f || Mathf.Abs(p.y) > Deep * Unit * 0.5f || p.z < -0.09f || p.z > 0.2f) continue;
+                if (Mathf.Abs(p.x) > Wide * Unit * 0.5f || Mathf.Abs(p.y) > Deep * Unit * 0.5f || p.z < -0.24f || p.z > 0.2f) continue;
                 above = true;
                 // Tapping: whatever is under that finger.
                 if (Digits.Tap(left, f)) { var k = Under(p); Press(k, Digits.Node(left)); _under[i] = k; _was[i] = true; _wait[i] = 0.3f; }
                 // Reaching: the finger that gets there first. The thumb hangs lower than the rest, so it only taps.
-                if (f < 2 && p.z < deep) { deep = p.z; deepest = Under(p); }
+                // Two at about the same time: you were pointing with the first.
+                if (f < 2 && p.z + f * 0.03f < deep) { deep = p.z; deepest = Under(p); }
             }
             if (above) rig.Delicate(left);
             if (deepest == null) { if (_wait[i] <= 0f) { _under[i] = null; _was[i] = false; } return; }

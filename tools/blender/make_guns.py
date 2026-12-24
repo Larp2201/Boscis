@@ -91,7 +91,7 @@ def Silencer():
 
 
 def Revolver():
-    """Gold, long in the barrel and with a straight handle."""
+    """Gold, long in the barrel and with a straight handle that bends back ever so slightly."""
     reset(); z = .062; b = z + .008
     frame = [slab([(-.026, .018), (-.030, .050), (-.020, .088), (.012, .0945), (.112, .0945), (.112, .028), (.100, .0165), (.028, .0165)], .0245, bevel=.0045)]
     frame[0] = cut(frame[0], box((0, -.054, z - .006), (.06, .074, .058), bevel=0))
@@ -101,9 +101,11 @@ def Revolver():
     drum = cut(drum, *[cyl((.0315 * math.sin(a), -.040, z - .006 + .0315 * math.cos(a)), (.0315 * math.sin(a), -.10, z - .006 + .0315 * math.cos(a)), .0068, seg=12) for a in [(k + .5) * math.pi / 3 for k in range(6)]])
     ch = [cyl((.0175 * math.sin(a), -.0885, z - .006 + .0175 * math.cos(a)), (.0175 * math.sin(a), -.0897, z - .006 + .0175 * math.cos(a)), .0064, seg=12) for a in [k * math.pi / 3 for k in range(6)]] + [_bore(-.2788, b, .0075)]
     caps = [cyl((.0175 * math.sin(a), -.0195, z - .006 + .0175 * math.cos(a)), (.0175 * math.sin(a), -.0172, z - .006 + .0175 * math.cos(a)), .0070, seg=12) for a in [k * math.pi / 3 for k in range(6)]]
-    # The handle: straight up and down, like a plain bar of wood with brass ends.
-    wood = slab([(.0195, .022), (.0195, -.086), (-.0210, -.086), (-.0210, .022)], .0275, bevel=.0075, seg=3)
-    ends = [slab([(.0215, -.084), (.0215, -.094), (-.0230, -.094), (-.0230, -.084)], .0295, bevel=.003), slab([(.0215, .026), (.0215, .016), (-.0230, .016), (-.0230, .026)], .0285, bevel=.002)] + screws((-.001, -.030), w=.0133, r=.0055)
+    # The handle: straight down, with only a hint of a curve in it, and brass ends.
+    bend = lambda t: -.0065 * t * t                      # how far it has gone back, 0 = top, 1 = bottom
+    hs = [k / 8 for k in range(9)]
+    wood = slab([(.0195 + bend(t), .022 - .108 * t) for t in hs] + [(-.0210 + bend(t), .022 - .108 * t) for t in reversed(hs)], .0275, bevel=.0065, seg=3)
+    ends = [slab([(.0215 + bend(.98), -.084), (.0215 + bend(1), -.094), (-.0230 + bend(1), -.094), (-.0230 + bend(.98), -.084)], .0295, bevel=.003), slab([(.0215, .026), (.0215, .016), (-.0230, .016), (-.0230, .026)], .0285, bevel=.002)] + screws((-.003, -.030), w=.0133, r=.0055)
     guard = band([(.022, .020), (.0255, -.014), (.036, -.0265), (.064, -.0270), (.079, -.012), (.083, .022)], [(.026, .020), (.0295, -.0120), (.038, -.0222), (.0625, -.0225), (.0750, -.0098), (.0785, .022)], .0095)
     trig = slab([(.030, .022), (.0355, .012), (.0375, .002), (.0362, -.007), (.0325, -.0145), (.0370, -.0135), (.0420, -.005), (.0435, .004), (.0420, .014), (.040, .022)], .0068, bevel=.0014)
     ham = [slab([(-.020, .066), (-.027, .080), (-.035, .094), (-.049, .101), (-.049, .105), (-.036, .1035), (-.026, .096), (-.012, .088), (-.012, .066)], .0085, bevel=.0014), tubef(.110, .172, .0044, z - .021, seg=10), box((0, .038, .1015), (.013, .012, .004), (-20, 0, 0), .001)]
