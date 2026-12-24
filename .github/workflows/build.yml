@@ -296,6 +296,16 @@ jobs:
           body: |
             Boscis for Meta Quest 2 / 3.
 
+            **What's new in v0.5**
+            - New maps: Paris, New York, Duke Street, Egypt, a football stadium, a mountain and a raceway. All the old maps are redone.
+            - New modes: football, skiing, Siege (bombs and hostage), Agent and Monster's Helper.
+            - Rides: go-kart, e-bike, e-scooter, skateboard, buggy, supercar, jeep, plane and bomber. The town has a skate park and an airfield.
+            - Sandbox works on every map, and you can vote to make buildings breakable.
+            - A shopping centre under the lab, with a gun shop and the free roadman bundle.
+            - New guns, better monsters, gore and jumpscares, voices and music.
+            - Day and night in the town. Watch out for the roadmen.
+            - Story mode is away for now.
+
             **Install on your Quest**
             1. Turn on developer mode for your headset in the Meta Horizon phone app.
             2. Install SideQuest on your PC and plug the Quest in with a USB cable (say yes to USB debugging in the headset).
