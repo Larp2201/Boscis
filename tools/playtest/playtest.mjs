@@ -150,6 +150,7 @@ await part('pc', async () => {
   const lit = await p.light(0.42, 0.2, 0.16, 0.3);
   check("the computer's screen is on", lit > 70, `${lit} of 255`);
   const desk = '-7.75,0,13.2', old = (await p.report()).color;
+  let q;
   for (const k of ['Up', 'Up', '0']) q = await p.press('key ' + k, desk); // from the room code past your name to blue; 0 is ten
   check('the computer changes your colour', q.color[0] === old[0] && q.color[1] === old[1] && q.color[2] === 10, `${old} -> ${q.color}`);
   q = await p.press('key N4', desk);
@@ -413,13 +414,13 @@ await part('maps', async () => {
     mineshaft: ['', '-31,5,-5,90', '29,0,1,270'], mall: ['', '-20,0,0,90', '30,4.5,6,250'], moonbase: ['14,0,-22,320', ''], treehouse: ['', '17,6.4,3,300'],
     rooftops: ['', '-20,3,-20,40'], pirateship: ['', '20,0.6,-9,300', '70,0.7,2,0', '-25,6.3,-8,60'], chessboard: ['', '-14,0,-14,45'], saloon: ['', '4,0,-5,320', '0,0,-34,0'],
     paris: ['', '0,0.1,-72,0', '-14,0.1,-14,45', '9,19.1,-9,315', '0,78.1,-3,180', '-39,0.1,-60,20', '0,0.8,54,180'], newyork: ['', '0,0.2,-12,0', '-20,0.2,-30,30', '0,-5,-40,200', '14,0,0,270', '0,5.2,49,180'],
-    glasgow: ['', '-52,0.1,0,80', '-24,0.1,30,150', '18,6.8,-14,300', '-82,9.3,-5,90', '62,0.1,0,40'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
+    glasgow: ['', '-30,0.1,1.5,82', '-74,0.1,0,75', '60,0.1,-1,262', '120,0.1,0,80', '-100,0.1,-4,130'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
     raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'], stadium: ['', '-22,0.1,-10,60', '0,0.1,14,180'], mountain: ['', '0,230.2,-396,0', '9,0.5,352,30', '-2,30,180,180', '0,3,346,0'],
   };
   const photos = {
     school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['0,0.1,-14,0', -3]],
     pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['-6,0.1,-12.6,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]],
-    paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-50,0.1,-2,82', -4]], egypt: [['-34,0.1,-52,42', -6]], raceway: [['-34,0.1,-37,65', -2]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
+    paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-30,0.1,1.5,82', -6]], egypt: [['0,0.1,-46,15', -8]], raceway: [['-34,0.1,-37,65', -2]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
   };
   for (const [map, at] of share('maps', 4)(Object.entries(views))) {
     await p.send('DevMap', map);
@@ -433,7 +434,7 @@ await part('maps', async () => {
       await p.send('DevPhoto', 0);
     }
     const e = await p.report();
-    check(`${map}: standing on the ground`, Math.abs(e.head[1]) < 95 && e.map === map, String(e.head));
+    check(`${map}: standing on the ground`, Math.abs(e.head[1]) < (map === 'mountain' ? 250 : 95) && e.map === map, String(e.head));
   }
 });
 
@@ -527,7 +528,7 @@ await part('shop', async () => {
   await p.send('DevTeleport', '226.1,0,-11.4,0'); await p.rest(900); await p.shot('desk');
   r = await click(`BUY LEVEL ${poor.level + 1}*`);
   check('you can buy a level', r.level === poor.level + 1 && r.bananas < poor.bananas, `level ${poor.level} -> ${r.level}, coins ${poor.bananas} -> ${r.bananas}`);
-  r = await click('Bat>80 COINS', '238,0,-7.6,20');
+  r = await click('Bat>80 COINS', '242,0,-9.4,0');
   check('a gun from the shop is on you in the lab', r.slots.includes('Bat'), r.slots);
   r = await click('GET IT ALL: FREE', '233.2,0,-6.6,20');
   check('the bundle is yours, knife and all', r.slots.includes('Knife'), r.slots);
@@ -536,7 +537,7 @@ await part('shop', async () => {
   await click('THE LAB', '230,0.05,-16.1,180');
   r = await p.until('and the lift takes you back', (x) => x.head[0] < 60, 40000);
   // The ride that comes with it, and the town by night.
-  await p.send('DevMode', 'Infection,town'); await p.until('Infection in town', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1500);
+  await p.send('DevMode', 'Infection,glasgow'); await p.until('Infection in Duke Street', (x) => x.mode >= 0 && x.map === 'glasgow'); await p.send('DevSkip'); await p.rest(1500);
   await p.send('DevSafe', 1); await p.send('DevAbility', 8);
   r = await p.until('your ride comes', (x) => x.ride, 9000);
   check('it is the scooter you chose', r.ride && r.ride.name === 'E-scooter', JSON.stringify(r.ride)); await p.shot('getaway');
@@ -837,6 +838,24 @@ await part('vrrides', async () => {
     await rest();
     r = await ride(500, (x) => !/Chute/.test(x.doing));
     check('and land on your feet', !/Chute/.test(r.doing) && !r.dead, `${r.doing} ${r.head}`);
+  }
+  if (mine.includes('Plane')) {
+    r = await get('Bomber', '-70,-0.3,-98,90');
+    if (r.ride) {
+      await p.shot('ride-Bomber');
+      await button('right', 'a-button', 1); await p.rest(200, 2); await button('right', 'a-button', 0);
+      await button('right', 'trigger', 1);
+      r = await ride(400, (x) => !x.ride || x.ride.speed > 15);
+      await stick('left', 0, 0.8);
+      r = await ride(300, (x) => !x.ride || x.ride.at[1] > 16);
+      check('the bomber takes off', r.ride && r.ride.at[1] > 16, JSON.stringify(r.ride));
+      await stick('left', 0, 0); await ride(40, () => false);
+      const before = (await p.report()).booms;
+      await button('right', 'a-button', 1); await p.rest(150, 2); await button('right', 'a-button', 0); await p.shot('bombing');
+      r = await ride(200, (x) => x.booms > before);
+      check('A drops a bomb and it goes off down there', r.booms > before && r.ride, `${before} -> ${r.booms} ${JSON.stringify(r.ride)}`);
+      await p.shot('bombed');
+    }
   }
   await p.send('DevFrames', 0);
   // The skate park and the airfield.
@@ -1298,7 +1317,7 @@ await part('online', async () => {
   check('the public button finds a room', /public/.test(r.status), r.status);
   r = await b.until('the vote for a map', (x) => x.stage === 1, 40000);
   await b.send('DevTeleport', '0,0,8.6,0'); await wait(900); await b.shot('vote-map');
-  r = await b.until('then the vote for a mode', (x) => x.stage === 2 || x.map === 'chessboard' && x.mode >= 0, 50000); // the chess board only has one mode: no vote
+  r = await b.until('then the vote for a mode', (x) => x.stage === 2 || x.map !== 'hub' && x.mode >= 0, 50000); // the raceway, the stadium... only have one mode: no vote
   await wait(900); await b.shot('vote-mode');
   r = await b.until('then it starts', (x) => x.mode >= 0 && x.map !== 'hub' && x.stage !== 2, 60000);
   check('a public room votes and then plays', r.map !== 'hub', `${r.map} ${r.goal}`);

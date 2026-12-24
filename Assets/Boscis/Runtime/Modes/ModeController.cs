@@ -454,6 +454,8 @@ namespace Boscis
         public void Fireball(Vector3 at) => Boom(null, at, 70, 4f);
         /// <summary>A big one, out of a bomber.</summary>
         public void Bombed(Actor by, Vector3 at) => Boom(by, at, 110, 7f);
+        /// <summary>For the automatic playtest: how many explosions there were.</summary>
+        public static int Booms;
 
         static readonly Collider[] Near = new Collider[64];
         public void Explode(Actor by, Vector3 at, Weapon w, float delay) { if (w != null && w.Splash > 0f) StartCoroutine(ExplodeSoon(by, at, w.Damage, w.Splash, delay)); }
@@ -467,6 +469,7 @@ namespace Boscis
         protected void Boom(Actor by, Vector3 at, int damage, float radius)
         {
             G.Emit(new NetAct { Kind = ActKind.Explosion, P = Num.N(at), F = radius });
+            Booms++;
             foreach (var a in Actors.ToList())
             {
                 float d = Vector3.Distance(a.Body, at);
