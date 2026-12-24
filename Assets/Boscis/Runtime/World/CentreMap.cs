@@ -71,6 +71,9 @@ namespace Boscis
                 m.Box("MallWall", s < 0 ? -MallX - 0.3f : MallX, Up, MallZ0 - 0.3f, s < 0 ? -MallX : MallX + 0.3f, MallH, MallZ1 + Deep + 0.3f);
                 Wing(m, s);
                 Steps(m, s);
+                // Before the first shop and after the last one.
+                foreach (var e in new[] { new Vector2(MallZ0 - 0.3f, -9f - Wide * 0.5f - 0.1f), new Vector2(9.6f + Wide * 0.5f + 0.1f, MallZ1 + 0.3f) })
+                    m.Box("MallWall", s < 0 ? -MallX - 0.3f : MallX, 0, e.x, s < 0 ? -MallX : MallX + 0.3f, Up, e.y);
                 // Beside the shop at the end: a wall with a poster.
                 m.Box("MallWall", s < 0 ? -MallX : 4.5f, 0, MallZ1, s < 0 ? -4.5f : MallX, Up - 0.35f, MallZ1 + 0.3f);
             }
@@ -128,12 +131,16 @@ namespace Boscis
                     if (z > 0f) continue;
                     Prop("Bench", M(s * 4.2f, 0, z), 0f, true);
                 }
-            foreach (var p in new[] { new Vector3(-4.6f, 0, -5.6f), new Vector3(5.2f, 0, -12.6f), new Vector3(-6.4f, 0, -13.2f), new Vector3(2.6f, 0, 12.9f), new Vector3(-2.6f, 0, 12.9f) })
+            Prop("PlanterBench", M(-4.5f, 0, -5.4f), 0);
+            Prop("Palm", M(-4.5f, 0.64f, -5.4f), 40f, false).transform.localScale = Vector3.one * 0.72f;
+            Prop("Fern", M(-4.1f, 0.66f, -5.1f), 10f, false).transform.localScale = Vector3.one * 0.5f;
+            foreach (var p in new[] { new Vector3(6.9f, 0, -13.5f), new Vector3(-6.4f, 0, -13.2f), new Vector3(2.6f, 0, 12.9f), new Vector3(-2.6f, 0, 12.9f) })
             {
                 Round("Planter", Mall + p + Vector3.up * 0.3f, 0.62f, 0.6f, "Planter");
                 Prop("Palm", Mall + p + Vector3.up * 0.5f, p.x * 50f).transform.localScale = Vector3.one * 0.62f;
             }
             Prop("Vending", M(6.9f, Up, 15.6f), -90f);
+            Dress();
             // Upstairs: tables on the terrace.
             for (int i = 0; i < 3; i++)
             {
@@ -146,11 +153,120 @@ namespace Boscis
             foreach (float z in new[] { -9.5f, 1f, 11f }) Lamp(M(0, 6.6f, z), new Color(1f, 0.96f, 0.9f), 14f, 1.0f);
             Lamp(M(0, 6.8f, 18f), new Color(1f, 0.85f, 0.65f), 11f, 1.0f);
             var lazy = new[] { Gesture.Eat, Gesture.Nose, Gesture.Scratch, Gesture.Think };
-            Spot(M(-6.8f, 0, -5.4f), M(-9f, 0.8f, -5.4f), lazy);
+            Spot(M(-6.7f, 0, -8.0f), M(-9f, 0.8f, -8.0f), lazy);
             Spot(M(6.8f, 0, -5.2f), M(9f, 0.8f, -5.2f), lazy);
             Spot(M(-2f, 0, -3.2f), M(0, 1f, 1f), Gesture.Think, Gesture.Clap, Gesture.Reach);
             Spot(M(1.4f, 0, -3.4f), M(0, 1f, 1f), Gesture.Think, Gesture.Wave, Gesture.Laugh);
             Pastimes.Add(new Pastime { Stand = M(4.2f, 0, -7.6f), Seat = M(4.2f, 0.44f, -6.7f), Face = M(4.2f, 0, -12f), Does = new[] { Gesture.Sit, Gesture.Eat, Gesture.Sleep } });
+        }
+
+        /// <summary>What makes it a shopping centre instead of a hall: columns, a snack kiosk, flags under the roof, plants upstairs.</summary>
+        void Dress()
+        {
+            // The galleries stand on something.
+            foreach (int s in new[] { -1, 1 })
+            {
+                foreach (float z in new[] { -4.35f, 4.95f }) { var c = Prop("MallColumn", M(s * 6f, 0, z), 0f); c.transform.localScale = new Vector3(0.62f, (Up - 0.35f) / 4.2f, 0.62f); NoNav(c); }
+                // A warm line under the gallery, along the shops.
+                for (int i = 0; i < 3; i++) Deco("Line", M(s * 6.7f, Up - 0.37f, -9f + i * 9.3f), new Vector3(0.14f, 0.04f, 7.4f), "Light");
+                // Gold round the dark bands in the floor.
+                foreach (float x in new[] { 6.72f, 7.48f }) Deco("Inlay", M(s * x, 0.008f, 0), new Vector3(0.035f, 0.016f, MallZ1 - MallZ0), "OldGold");
+                // Flags from the roof, one colour per shop below.
+                for (int i = 0; i < 3; i++)
+                {
+                    float z = -9.6f + i * 6.4f;
+                    string mat = s < 0 ? new[] { "Orange", "Purple", "White" }[i] : new[] { "Red", "Green", "NeonPink" }[i];
+                    Deco("FlagBar", M(s * 3.4f, 7.55f, z), new Vector3(1.3f, 0.05f, 0.05f), "Metal");
+                    foreach (int e in new[] { -1, 1 }) Deco("FlagWire", M(s * 3.4f + e * 0.55f, 8.05f, z), new Vector3(0.015f, 1f, 0.015f), "Black");
+                    Deco("Flag", M(s * 3.4f, 6.45f, z), new Vector3(1.15f, 2.15f, 0.03f), "Black");
+                    Deco("Flag", M(s * 3.4f, 6.55f, z), new Vector3(0.95f, 1.75f, 0.045f), mat);
+                    var b = Prop("Banana", M(s * 3.4f, 6.35f, z - 0.06f), 0f, false); b.transform.localScale = Vector3.one * 3.4f; b.transform.localRotation = Quaternion.Euler(-90f, 0, s * 25f);
+                }
+                // Something green along the glass upstairs, and somewhere to sit.
+                for (int i = 0; i < 6; i++) { var f = Prop("Fern", M(s * 5.75f, Up + 0.02f, -13f + i * 4.6f), i * 70f, false); f.transform.localScale = Vector3.one * (0.55f + i % 3 * 0.12f); }
+                foreach (float z in new[] { -4.4f, 4.9f }) Prop("Bench", M(s * 7.4f, Up, z), -s * 90f);
+            }
+            // Bananas, right by the way in.
+            NoNav(Prop("MallKiosk", M(4.1f, 0, -10.3f), 200f));
+            Lamp(M(4.1f, 2.2f, -10.3f), new Color(1f, 0.85f, 0.55f), 6f, 0.9f);
+            // Over the lift, for when you turn round: where you are.
+            Deco("Name", M(0, 5.5f, MallZ0 + 0.05f), new Vector3(9.4f, 1.7f, 0.1f), "Black");
+            foreach (float y in new[] { 4.66f, 6.34f }) Deco("NameEdge", M(0, y, MallZ0 + 0.1f), new Vector3(9.4f, 0.06f, 0.08f), "NeonPink");
+            Sign("BOSCIS CENTRE", M(0, 5.5f, MallZ0 + 0.13f), 0f, 0.95f, new Color(1f, 0.85f, 0.3f));
+        }
+
+        /// <summary>What a shop has in its windows and on its walls. <paramref name="at"/> = a place in the shop (x along the front, y up, z in).</summary>
+        void Stock(string spot, float yaw, System.Func<float, float, float, Vector3> at, string neon)
+        {
+            const float top = 0.46f;
+            System.Action<string, float, float, float, float, float> put = (model, x, y, d, turn, size) =>
+            {
+                var go = Prop(model, at(x, y, d), yaw + turn, false);
+                go.transform.localScale = Vector3.one * size;
+            };
+            // A block to put things on, as high as you like.
+            System.Action<float, float, float, float> block = (x, d, w, h) => Deco("Block", at(x, top + h * 0.5f, d), new Vector3(w, h, w), "White", yaw);
+            switch (spot)
+            {
+                case "hats":
+                    string[] hats = { "HatCowboy", "HatWizard", "HatTop", "HatViking", "HatCrown", "HatParty" };
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float x = (i < 3 ? -3.85f : 2.0f) + i % 3 * 0.92f, h = 0.35f + i * 5 % 3 * 0.28f;
+                        block(x, 0.62f, 0.3f, h); put(hats[i], x, top + h, 0.62f, 180f + i * 23 % 40 - 20, 1.25f);
+                    }
+                    break;
+                case "masks":
+                    string[] masks = { "MaskTiki", "MaskSkull", "MaskHockey", "MaskRobot", "MaskTiki", "MaskSkull" };
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float x = (i < 3 ? -3.85f : 2.0f) + i % 3 * 0.92f, h = 0.45f + i * 5 % 3 * 0.25f;
+                        block(x, 0.66f, 0.26f, h); put(masks[i], x, top + h + 0.18f, 0.6f, 180f + i * 23 % 40 - 20, 1.3f);
+                    }
+                    break;
+                case "jackets":
+                    Color[] cloth = { new Color(0.08f, 0.08f, 0.09f), new Color(0.7f, 0.1f, 0.12f), new Color(0.12f, 0.25f, 0.62f), new Color(0.85f, 0.7f, 0.1f) };
+                    for (int i = 0; i < 4; i++) Prop("Mannequin", at((i < 2 ? -3.6f : 2.2f) + i % 2 * 1.3f, top, 0.62f), yaw + 180f + i * 37 % 50 - 25, false, null, "Paint", cloth[i]);
+                    Prop("ClothesRack", at(-1.9f, 0, 1.9f), yaw + 12f);
+                    break;
+                case "guns":
+                    string[] guns = { "Rifle", "Shotgun", "Sniper", "Crossbow", "Smg", "Launcher" };
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float x = i < 3 ? -2.95f : 2.9f, y = 0.98f + i % 3 * 0.5f;
+                        foreach (int e in new[] { -1, 1 }) Deco("Peg", at(x + e * 0.25f, y - 0.06f, 0.62f), new Vector3(0.03f, 0.03f, 0.2f), "Metal", yaw);
+                        put(guns[i], x + 0.2f, y, 0.56f, i % 2 == 0 ? 90f : -90f, 1.5f);
+                    }
+                    foreach (float x in new[] { -2.95f, 2.9f }) { Deco("GunWall", at(x, 1.5f, 0.74f), new Vector3(2.7f, 1.9f, 0.05f), "Slate", yaw); Deco("GunWallEdge", at(x, 2.47f, 0.72f), new Vector3(2.7f, 0.04f, 0.06f), neon, yaw); }
+                    break;
+                case "abilityshop":
+                    string[] glow = { "NeonGreen", "NeonBlue", "NeonPink", "NeonOrange", "NeonPurple", "NeonRed" };
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float x = (i < 3 ? -3.85f : 2.0f) + i % 3 * 0.92f, h = 0.3f + i * 5 % 3 * 0.35f;
+                        block(x, 0.6f, 0.34f, h);
+                        Make.Shape(PrimitiveType.Sphere, Geo, "Power", at(x, top + h + 0.24f, 0.6f), Vector3.one * 0.34f, glow[i]);
+                        Round("PowerRing", at(x, top + h + 0.03f, 0.6f), 0.15f, 0.06f, "Metal", false);
+                    }
+                    break;
+                case "monstershop":
+                    // Small ones, in cages. They're only dolls. Probably.
+                    string[] pets = { "BunBun", "Wilt", "Statue", "Brute" };
+                    float[] big = { 0.42f, 0.4f, 0.42f, 0.36f };
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float x = (i < 2 ? -3.6f : 2.2f) + i % 2 * 1.35f;
+                        put(pets[i], x, top + 0.04f, 0.58f, 180f + i * 37 % 40 - 20, big[i]);
+                        for (int k = 0; k < 14; k++) { float a = k / 14f * 6.283f; Deco("Bar", at(x + Mathf.Cos(a) * 0.46f, top + 0.72f, 0.58f + Mathf.Sin(a) * 0.36f), new Vector3(0.022f, 1.44f, 0.022f), "OldGold", yaw); }
+                        foreach (float y in new[] { 0.02f, 1.44f }) Deco("CageLid", at(x, top + y, 0.58f), new Vector3(1.0f, 0.04f, 0.8f), "OldGold", yaw);
+                    }
+                    break;
+                case "pickaxes":
+                    put("OreRock", -3.7f, top, 0.6f, 40f, 0.62f); put("OreRock", 3.7f, top, 0.6f, 160f, 0.55f);
+                    for (int i = 0; i < 4; i++) { float x = i < 2 ? -2.9f + i * 0.9f : 2.0f + (i - 2) * 0.9f; block(x, 0.62f, 0.3f, 0.5f); put(i % 2 == 0 ? "HatMiner" : "OreBag", x, top + 0.5f, 0.62f, 160f, 1.2f); }
+                    Prop("MineCart", at(-3.1f, 0, 2.3f), yaw + 70f);
+                    break;
+            }
         }
 
         /// <summary>Glass with a metal bar on top.</summary>
@@ -229,12 +345,25 @@ namespace Boscis
             foreach (float y in new[] { 2.84f, 3.74f }) m.Box(neon, -w, y - 0.025f, -0.26f, w, y + 0.025f, -0.22f, false, Mason.Side.None);
             m.Box("Light", -3.2f, h - 0.05f, 2.6f, 3.2f, h - 0.01f, 2.8f, false, Mason.Side.Top);
             m.Box("Light", -3.2f, h - 0.05f, 4.9f, 3.2f, h - 0.01f, 5.1f, false, Mason.Side.Top);
+            // A low stage in both windows with a line of light, a rug, neon along the ceiling and dark skirting.
+            foreach (int s in new[] { -1, 1 })
+            {
+                float a = s < 0 ? -w + 0.02f : 1.45f, b = s < 0 ? -1.45f : w - 0.02f;
+                m.Box("HullDark", a, 0, 0.14f, b, 0.42f, 1.0f); m.Box("White", a, 0.42f, 0.14f, b, 0.46f, 1.03f);
+                m.Box(neon, a, 0.34f, 1.0f, b, 0.37f, 1.02f, false, Mason.Side.None);
+                m.Box(neon, s < 0 ? -w : w - 0.05f, h - 0.16f, 0.2f, s < 0 ? -w + 0.05f : w, h - 0.1f, Deep, false, Mason.Side.None);
+                m.Box("Black", s < 0 ? -w : w - 0.04f, 0, 1.03f, s < 0 ? -w + 0.04f : w, 0.16f, Deep, false, Mason.Side.None);
+            }
+            m.Box(neon, -w, h - 0.16f, Deep - 0.05f, w, h - 0.1f, Deep, false, Mason.Side.None);
+            m.Box("Black", -w, 0, Deep - 0.04f, w, 0.16f, Deep, false, Mason.Side.None);
+            m.Box("Black", -2.3f, 0, 2.2f, 1.9f, 0.012f, 5.9f, false); m.Box("Belly", -2.2f, 0, 2.3f, 1.8f, 0.018f, 5.8f, false); m.Box("Banner", -2.05f, 0, 2.45f, 1.65f, 0.022f, 5.65f, false);
             // The counter, just inside on the right.
             m.Box("HullDark", 2.3f, 0, 1.3f, 4.2f, 0.62f, 1.85f);
             m.Box(neon, 2.3f, 0.58f, 1.27f, 4.2f, 0.62f, 1.3f, false, Mason.Side.None);
             m.Box("Hull", 2.25f, 0.62f, 1.25f, 4.25f, 0.68f, 1.9f);
             m.Done();
             System.Func<float, float, float, Vector3> at = (x, y, d) => Mall + front + q * new Vector3(x, y, d);
+            Stock(spot, yaw, at, neon);
             Sign(name, at(0, 3.27f, -0.24f), yaw + 180f, 0.62f, letters);
             Lamp(at(0, 3.3f, 3.6f), new Color(1f, 0.95f, 0.86f), 8.5f, 1.15f);
             BoardSpots[spot] = new Pose(at(0, 1.75f, Deep - 0.12f), q * Quaternion.Euler(0, 180f, 0));
