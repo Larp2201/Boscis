@@ -653,6 +653,58 @@ def Plane():
     for n, c, r, w in (("FL", (.74, -.98, .28), .28, .11), ("FR", (-.74, -.98, .28), .28, .11), ("B", (0, 2.82, .58), .09, .05)): parts += _wheel(n, c, r, w, spokes=6, seg=20)
     done("Plane", parts, ao=.45, dist=.35)
 
+def Bomber():
+    """A flat black flying wing: no tail, a zigzag back edge, two humps that breathe in at the front. You sit under the glass in the middle."""
+    reset(); Y0, SW, B = -2.70, .72, .70            # nose, how far the front edge sweeps back, how high the flat belly is
+    back = ((0, 1.18), (.80, .60), (1.62, 1.19), (2.68, .43), (4.45, 1.70), (4.85, 1.12))
+    def tail(x):
+        for (a, p), (b, q) in zip(back, back[1:]):
+            if x <= b: return p + (q - p) * (x - a) / (b - a)
+        return back[-1][1]
+    bump = lambda x, c, w: math.exp(-((x - c) / w) ** 4)
+    def top(x, y, u):
+        a = abs(x); th = .30 * max(0, 1 - a / 5.0) ** .8 + .07; f = (1 - (1 - min(1, u / .30)) ** 2) ** .5 if u < .30 else max(0, 1 - ((u - .30) / .70) ** 1.6)
+        z = th * f
+        k = max(0, 1 - ((y + .75) / 1.72) ** 2); z += bump(a, 0, .62) * .40 * k ** .9 * min(1, u * 9)
+        k = max(0, 1 - ((y + .10) / .98) ** 2) if y > -.55 else max(0, min(1, (y + .98) / .30)); z += bump(a, 1.18, .40) * .24 * k ** .8
+        return z
+    xs = [0, .12, .24, .36, .46, .56, .68, .80, .92, 1.04, 1.18, 1.32, 1.44, 1.53, 1.62, 1.80, 2.05, 2.35, 2.68, 3.0, 3.4, 3.8, 4.15, 4.45, 4.62, 4.76, 4.85]; xs = [-x for x in xs[:0:-1]] + xs
+    us = [0, .006, .02, .045, .08, .13, .19, .25, .31, .37, .43, .50, .57, .64, .72, .80, .88, .95, 1]; low = [.95, .85, .7, .5, .3, .15, .06, .02]
+    rings = []
+    for x in xs:
+        a = abs(x); y0 = Y0 + SW * a; c = tail(a) - y0; th = .30 * max(0, 1 - a / 5.0) ** .8 + .07; rise = .035 * a
+        rings.append([(x, y0 + c * u, B + rise + top(x, y0 + c * u, u)) for u in us] + [(x, y0 + c * u, B + rise - .22 * th * math.sin(math.pi * min(1, u * 1.0)) ** .6) for u in low])
+    hull = loft(rings, None, (True, True)); _cut(hull, box((0, -.72, B + .62), (.60, .62, .98), bevel=.10, seg=3))
+    rim = tube([(.32 * math.copysign(abs(math.cos(a)) ** .6, math.cos(a)), -.72 + .33 * math.copysign(abs(math.sin(a)) ** .6, math.sin(a)), B + .700 + .03 * math.sin(a)) for a in [k * 2 * math.pi / 20 for k in range(21)]], [.028] * 21, 6)
+    # The windscreen: four flat panes round the front with dark frames, open above your head.
+    pts = [(-.40, -.62), (-.31, -1.06), (0, -1.24), (.31, -1.06), (.40, -.62)]; up = [(x * .90, y * .84 - .06) for x, y in pts]; z0, z1 = B + .60, B + .86; bm = bmesh.new()
+    for (a, b), (c, d) in zip(zip(pts, pts[1:]), zip(up, up[1:])): 
+        for f in ((0, 1), (1, 0)): q = [(*a, z0), (*b, z0), (*d, z1), (*c, z1)]; bm.faces.new([bm.verts.new(v) for v in (q if f[0] else q[::-1])])
+    me = bpy.data.meshes.new("g"); bm.to_mesh(me); bm.free(); glass = bpy.data.objects.new("g", me); bpy.context.collection.objects.link(glass)
+    frame = [tube([(*a, z0), (*b, z1)], [.016, .014], 6) for a, b in zip(pts, up)] + [tube([(*b, z1) for b in up], [.015] * 5, 6)]
+    seat = [box((0, -.58, B + .10), (.46, .40, .08), bevel=.03), box((0, -.42, B + .36), (.44, .08, .52), (-8, 0, 0), .035)]
+    scoop = [];
+    for s in (1, -1):
+        c = [(s * (1.18 + dx), -.985 + abs(math.sin(dx * 9)) * .05, B + .345 + dz) for dx, dz in ((-.36, -.02), (-.24, .15), (0, .20), (.24, .15), (.36, -.03), (.24, -.09), (0, -.10), (-.24, -.09))]
+        scoop.append(loft([[(x, y + .012, z) for x, y, z in c], [(x, y + .10, z) for x, y, z in c]], None))
+        scoop.append(box((s * 1.18, .50, B + .245), (.50, .34, .05), (14, 0, 0), .02))
+    stick = join([cyl((0, -.86, B + .10), (0, -.83, B + .38), .012, seg=8), cyl((0, -.832, B + .37), (0, -.82, B + .485), .021, .018, 12, .004), ball((0, -.819, B + .488), .012, sub=1)], "Black_Stick"); pivot(stick, (0, -.86, B + .10))
+    dash = box((0, -1.02, B + .60), (.58, .05, .20), (-14, 0, 0), .01); scr = [box((x, -.990, B + .605), (.15, .006, .12), (-14, 0, 0), .004) for x in (-.18, 0, .18)]
+    legs = [cyl((s * 1.18, -.05, B + .02), (s * 1.18, -.05, .22), .035, seg=10) for s in (1, -1)] + [cyl((0, -1.80, B + .04), (0, -1.80, .20), .030, seg=10)] + [cyl((s * 1.18 - .09, -.05, .22), (s * 1.18 + .09, -.05, .22), .02, seg=8) for s in (1, -1)]
+    flaps = [box((s * 1.40, -.05, B - .16), (.015, .50, .30), (0, s * -8, 0), .004) for s in (1, -1)] + [box((s * .16, -1.80, B - .13), (.012, .34, .24), (0, s * -8, 0), .004) for s in (1, -1)]
+    bay = [box((s * .24, .02, B - .105), (.40, 1.10, .02), bevel=.004) for s in (1, -1)]; lamp = [ball((s * 4.72, .78, B + .20), (.03, .05, .02), sub=1) for s in (1, -1)]
+    parts = [join([hull], "Stealth_Hull"), join([rim], "Leather_Rim"), join([glass], "Glass_Screen"), join(frame + flaps, "Black_Frame"), join(seat, "Leather_Seat"), join(scoop, "Black_Scoops"), stick, join([dash], "Black_Dash"), join(scr, "NeonGreen_Dials"), join(legs, "Metal_Legs"), join(bay, "Gunmetal_Bay"), join(lamp, "NeonRed_Lamps")]
+    for n, c, r, w in (("FL", (1.18, -.05, .22), .22, .13), ("FR", (-1.18, -.05, .22), .22, .13), ("B", (0, -1.80, .17), .17, .09)): parts += _wheel(n, c, r, w, spokes=6, seg=20)
+    done("Bomber", parts, ao=.45, dist=.35)
+
+def AirBomb():
+    """A fat bomb with four fins, nose towards -Y. Round its own middle."""
+    reset(); body = loft([oval(y, r, r, 0, 18, 2) for y, r in ((-.46, .01), (-.43, .06), (-.36, .105), (-.29, .125), (-.24, .135), (-.05, .14), (.12, .125), (.28, .085), (.40, .05), (.46, .045))])
+    ring = part(body, "Yellow_Ring", lambda c, n: -.28 < c.y < -.25)
+    fins = [box((math.cos(a) * .085, .38, math.sin(a) * .085), (.14, .17, .010), (0, -math.degrees(a), 0), .002) for a in [math.pi / 4 + k * math.pi / 2 for k in range(4)]]
+    band = [loft([oval(y, r, r, 0, 16, 2) for y, r in ((.34, .150), (.46, .150), (.46, .142), (.34, .142), (.34, .150))], None, (False, False))]
+    done("AirBomb", [join([body], "Olive_Body"), ring, join(fins + band, "Gunmetal_Fins")], ao=.4, dist=.15)
+
 def Parachute():
     """Hangs from its middle: the origin is where your hands and shoulders are."""
     reset(); n = 24; bm = [bmesh.new(), bmesh.new()]; lines = []

@@ -920,7 +920,7 @@ await part('vrplay', async () => {
   let toy = await tap([-8.5, 0.498, 4.55]);
   check('a drum sounds when you hit it', toy.toy.startsWith('Bongos'), `${toy.toy} hand ${toy.right}`);
   await p.shot('toy-drums');
-  await p.send('DevTeleport', '-8.6,0,6.05,0'); await p.rest(1500);
+  await p.send('DevTeleport', '-8.6,0,6.05,0'); await p.rest(1500); await hang(); await p.rest(500);
   toy = await tap([-8.6, 0.512, 6.9]); // the middle of it
   check('a marimba bar sounds when you hit it', toy.toy.startsWith('Marimba'), `${toy.toy} hand ${toy.right}`);
   await p.shot('toy-marimba');
@@ -1240,7 +1240,9 @@ await part('vrguns', async () => {
   await put('right', [m.head[0] + 0.055, m.head[1] - 0.12, m.head[2] + 0.13]); await p.rest(1200);
   m = await p.report(); await p.shot('scope');
   check('bring it to your eye and the scope is on', m.scope, `head ${m.head} right ${m.right}`);
-  await p.send('DevBot', `${m.right[0] - 0.02},0.1,2.5,180`); await p.rest(900); await p.shot('scope-target');
+  // Alone in the cross: another bot or something left lying about could have pushed it aside.
+  for (let i = 0; i < 4; i++) { await p.send('DevBot', `${m.right[0] - 0.02},0.1,-5,180`); await p.rest(700); const b = (await p.report()).botAt; if (Math.abs(b[0] - m.right[0]) < 0.12) break; }
+  await p.shot('scope-target');
   const through = await p.light(0.655, 0.34, 0.04, 0.08);
   check('you can see through the scope', through > 60, `${through} of 255`);
   const hit = await fire();

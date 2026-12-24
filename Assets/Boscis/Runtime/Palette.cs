@@ -87,6 +87,7 @@ namespace Boscis
             { "Blue", new Entry("#2B5FD9", smooth: 0.2f) },
             { "Green", new Entry("#2F9A3A", smooth: 0.2f) },
             { "Black", new Entry("#151517", smooth: 0.4f) },
+            { "Stealth", new Entry("#2B2E34", smooth: 0.28f) },
             { "White", new Entry("#F2F2F2", smooth: 0.2f) },
             { "Yellow", new Entry("#F2D333", smooth: 0.3f) },
             { "Orange", new Entry("#FF7A12", smooth: 0.3f) },

@@ -24,7 +24,7 @@ namespace Boscis
         float _flash;
         static readonly string[] Pages = { "THINGS", "RIDES", "ALIVE", "TOOLS", "GUNS", "BECOME" };
         static readonly SpawnItem[] Things = { SpawnItem.Crate, SpawnItem.Barrel, SpawnItem.Cone, SpawnItem.Ball, SpawnItem.Bench, SpawnItem.Tree, SpawnItem.Lamp, SpawnItem.Boulder, SpawnItem.Table, SpawnItem.Banana, SpawnItem.Plank, SpawnItem.Bomb, SpawnItem.Cannon, SpawnItem.Fern, SpawnItem.Balloon };
-        static readonly SpawnItem[] Drive = { SpawnItem.Car, SpawnItem.GoKart, SpawnItem.Skateboard, SpawnItem.Ebike, SpawnItem.Escooter, SpawnItem.Plane };
+        static readonly SpawnItem[] Drive = { SpawnItem.Car, SpawnItem.GoKart, SpawnItem.Skateboard, SpawnItem.Ebike, SpawnItem.Escooter, SpawnItem.Plane, SpawnItem.Bomber };
         static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Gnash, SpawnItem.Umbra, SpawnItem.Hollow };
         static readonly SandTool[] ToolList = { SandTool.Weld, SandTool.Spin, SandTool.Freeze, SandTool.Lift, SandTool.Explode, SandTool.Remove, SandTool.Clear };
 
@@ -77,7 +77,7 @@ namespace Boscis
         void FillThings()
         {
             bool flies = Game.Instance.Map == null || Game.Instance.Map.Planes;
-            int n = _page == 0 ? Things.Length : _page == 1 ? Drive.Length - (flies ? 0 : 1) : _page == 2 ? Alive.Length : ToolList.Length;
+            int n = _page == 0 ? Things.Length : _page == 1 ? Drive.Length - (flies ? 0 : 2) : _page == 2 ? Alive.Length : ToolList.Length;
             for (int i = 0; i < n; i++)
             {
                 byte id = _page == 0 ? (byte)Things[i] : _page == 1 ? (byte)Drive[i] : _page == 2 ? (byte)Alive[i] : (byte)ToolList[i];

@@ -317,6 +317,7 @@ namespace Boscis
             Suit();
             bool held = InVR ? XRInputs.Primary(XRNode.RightHand) : Controls.AbilityHeld && !Tools.MenuOpen;
             bool press = InVR ? _abilityButton.Pressed(held) : Controls.Ability && !Tools.MenuOpen;
+            if (Car != null && _seat == 0 && Car.WantsA) return; // that button does something on what you ride
             if (AsMonster == MonsterKind.Hollow && Game.Instance.Playing.HasValue && !Dead) { Shift(held); return; }
             _holding = -1f;
             if (!press || Dead) return;
@@ -812,7 +813,7 @@ namespace Boscis
             {
                 case RideKind.Bike: return "Hold the handlebars to steer (or use the left stick)\nRight trigger: go   Left trigger: brake\nPull the bars up, or hold A: WHEELIE   B: get off";
                 case RideKind.Board: return "Lean to steer. Right trigger: push   Left trigger: brake\nA: jump. In the air, left stick: tricks\nLand on a rail to grind   B: get off";
-                case RideKind.Plane: return "Right trigger: more power   Left trigger: less\nGrab the stick: pull back to go up, sideways to turn\nB in the air: parachute";
+                case RideKind.Plane: return "Right trigger: more power   Left trigger: less\nGrab the stick: pull back to go up, sideways to turn\n" + (car.Spec.Bombs ? "A: drop a bomb   " : "") + "B in the air: parachute";
                 default: return "Hold the wheel to steer (or use the left stick)\nRight trigger: gas   Left trigger: brake\nB: get out";
             }
         }
@@ -910,6 +911,7 @@ namespace Boscis
                 }
                 else if (Car.Kind == RideKind.Plane)
                 {
+                    if (Car.Spec.Bombs && _jump.Pressed(a)) trick = Car.Bomb;
                     Vector2 want = Mathf.Abs(st.x) > 0.15f || Mathf.Abs(st.y) > 0.15f ? new Vector2(st.x, -st.y) : HoldStick();
                     _wheel = Mathf.MoveTowards(_wheel, want.x * Car.Lock, 200f * Time.deltaTime);
                     _stick = lift = Mathf.MoveTowards(_stick, want.y, 6f * Time.deltaTime);
@@ -932,7 +934,7 @@ namespace Boscis
                 steer = _wheel / Car.Lock;
                 gas = Mathf.Clamp01(m.y * 1.2f);
                 brake = Mathf.Clamp01(-m.y * 1.2f);
-                if (Car.Kind == RideKind.Plane) { gas = 1f; brake = 0f; lift = _stick = -m.y; }
+                if (Car.Kind == RideKind.Plane) { gas = 1f; brake = 0f; lift = _stick = -m.y; if (Car.Spec.Bombs && _jump.Pressed(Controls.AbilityHeld)) trick = Car.Bomb; }
                 else if (Controls.AbilityHeld) lift = 1f;
                 if (Car.Kind == RideKind.Board && Controls.AbilityHeld) trick = TrickOf(_jump.Pressed(true), m);
                 else if (Car.Kind == RideKind.Board) _jump.Pressed(false);

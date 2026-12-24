@@ -7,7 +7,7 @@ namespace Boscis
     public enum SpawnItem : byte
     {
         Crate, Barrel, Cone, Ball, Car, Bench, Tree, Lamp, Boulder, Table, Banana, Plank, Bomb, Cannon, Fern, Balloon,
-        GoKart, Skateboard, Ebike, Escooter, Plane, Football,
+        GoKart, Skateboard, Ebike, Escooter, Plane, Football, Bomber, AirBomb,
         Monkey = 40, Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra,
     }
 
@@ -52,6 +52,7 @@ namespace Boscis
                 case SpawnItem.Banana: model = "Banana"; mass = 1; scale = 2.5f; break;
                 case SpawnItem.Cannon: model = "RouletteCannon"; mass = 40; break;
                 case SpawnItem.Fern: model = "Fern"; mass = 3; break;
+                case SpawnItem.AirBomb: model = "AirBomb"; mass = 25; break;
                 default: model = null; mass = 3; break;
             }
             if (model != null)

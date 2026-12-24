@@ -240,6 +240,29 @@ namespace Boscis
             _lift = Mathf.Clamp(lift, -1f, 1f);
             _heard = Time.time;
             if (trick > 0 && trick <= (int)Trick.Backflip) Do((Trick)trick);
+            else if (trick == Bomb) Drop(who);
+        }
+
+        /// <summary>What the driver's A button asks for on a bomber, where a board has its tricks.</summary>
+        public const int Bomb = 100;
+        /// <summary>A does something on this one, so it can't be the ability button.</summary>
+        public bool WantsA => Kind == RideKind.Bike || Kind == RideKind.Board || Spec.Bombs;
+        float _dropped = -9f;
+
+        /// <summary>Host: one out of the bay, as fast as the plane goes.</summary>
+        void Drop(Actor who)
+        {
+            if (!Spec.Bombs || Thing.Body == null || Time.time - _dropped < 0.35f || GameMap.Loose == null) return;
+            if (!Aloft(transform.position, 3f)) { who.Hud("Take off first!", 1.2f); return; }
+            _dropped = Time.time;
+            var go = Props.Build(SpawnItem.AirBomb, transform.TransformPoint(new Vector3(0, 0.3f, 0.1f)), Yaw);
+            go.transform.SetParent(GameMap.Loose, true);
+            var t = NetThing.Host(go, NetThing.Prop, (byte)SpawnItem.AirBomb);
+            t.Body = go.GetComponent<Rigidbody>();
+            t.Body.linearVelocity = Thing.Body.linearVelocity + Vector3.down * 2f;
+            foreach (var mine in go.GetComponentsInChildren<Collider>()) foreach (var c in GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(mine, c);
+            go.AddComponent<Falling>().By = who;
+            G.Emit(new NetAct { Kind = ActKind.Sound, A = 1, P = Num.N(transform.position) });
         }
 
         /// <summary>How far the front wheels turn: less when you're fast, or you'd spin.</summary>
@@ -456,7 +479,8 @@ namespace Boscis
             float bank = _steer, pull = _lift;
             Vector3 home = G.Map.Middle - transform.position;
             home.y = 0f;
-            float away = home.magnitude - G.Map.Wide;
+            // At this speed a turn takes a while: heading out, it starts earlier.
+            float away = home.magnitude - G.Map.Wide + 34f * Mathf.Clamp01(0.4f - Vector3.Dot(v.normalized, home.normalized));
             if (_ground == 0 && away > 0f)
             {
                 float off = Vector3.SignedAngle(Vector3.ProjectOnPlane(transform.forward, Vector3.up), home, Vector3.up);

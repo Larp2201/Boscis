@@ -266,6 +266,7 @@ namespace Boscis
             Deco("Sock", new Vector3(18.1f, 3.3f, z + 12f), new Vector3(1.8f, 0.4f, 0.4f), "Orange", 0f);
             Leave(SpawnItem.Plane, new Vector3(-14f, -0.36f, z + 18f), 180f);
             Leave(SpawnItem.Plane, new Vector3(4f, -0.36f, z + 15f), 200f);
+            Leave(SpawnItem.Bomber, new Vector3(20f, -0.36f, z + 17f), 190f);
             Leave(SpawnItem.Ebike, new Vector3(12f, -0.36f, z + 20f), 180f);
         }
 

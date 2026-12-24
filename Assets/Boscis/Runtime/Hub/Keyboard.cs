@@ -37,6 +37,8 @@ namespace Boscis
         readonly Key[] _under = new Key[2];
         readonly bool[] _was = { true, true };
         readonly float[] _wait = new float[2];
+        readonly Vector3[] _tip = new Vector3[6];
+        readonly int[] _seen = new int[6];
 
         public static Keyboard Create(Transform parent, Vector3 at, Quaternion turn, float scale)
         {
@@ -170,7 +172,6 @@ namespace Boscis
             if (!rig.Dabs(left)) { _under[i] = null; _was[i] = true; return; }
             _wait[i] -= Time.deltaTime;
             Key deepest = null;
-            float deep = High + 0.004f;
             bool above = false;
             for (int f = 0; f < 3; f++)
             {
@@ -181,7 +182,15 @@ namespace Boscis
                 if (Digits.Tap(left, f)) { var k = Under(p); Press(k, Digits.Node(left)); _under[i] = k; _was[i] = true; _wait[i] = 0.3f; }
                 // Reaching: the finger that gets there first. The thumb hangs lower than the rest, so it only taps.
                 // Two at about the same time: you were pointing with the first.
-                if (f < 2 && p.z + f * 0.03f < deep) { deep = p.z; deepest = Under(p); }
+                int n = i * 3 + f;
+                Vector3 was = _tip[n];
+                bool known = _seen[n] == Time.frameCount - 1;
+                _tip[n] = p;
+                _seen[n] = Time.frameCount;
+                if (f > 1 || p.z >= High + 0.004f || deepest != null) continue;
+                // The key is the one it came down on, not where the finger is by now, below it.
+                if (known && was.z > High && was.z > p.z) p = Vector3.Lerp(was, p, (was.z - High) / (was.z - p.z));
+                deepest = Under(p);
             }
             if (above) rig.Delicate(left);
             if (deepest == null) { if (_wait[i] <= 0f) { _under[i] = null; _was[i] = false; } return; }

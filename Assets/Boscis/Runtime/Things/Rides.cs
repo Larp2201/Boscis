@@ -30,7 +30,7 @@ namespace Boscis
         public Vector3 DoorAt, DoorSize, Box;  // Box: what runs people over (half its size)
         public float Beside = 1.45f;
         public float PitchLow = 0.7f, PitchHigh = 2.2f, Loud = 0.46f;
-        public bool Electric;
+        public bool Electric, Bombs;
         public float Damping => 1.4f * Mathf.Sqrt(9.81f / Sink) * Mass / Hubs.Length;
         public float Spring => 9.81f * Mass / Hubs.Length / Sink;
     }
@@ -88,10 +88,42 @@ namespace Boscis
                 Top = 1.1f, Sink = 0.06f, Shift = 0.06f, SteerAt = V(0, 1.21f, 0.1f), SteerPivot = V(0, 0.86f, 0.14f), Reach = 0.3f, Lock = 22f, SteerParts = new[] { "Black_Stick" },
                 Fast = 28f, Pull = 8f, Stop = 8f, Drag = 0.12f, Grip = 12f, Base = 3.8f, Wide1 = 26f, Wide2 = 4f, Mass = 220f, Spin = V(420f, 560f, 260f), Centre = V(0, 0.9f, 0.35f),
                 DoorAt = V(0, 1.5f, -0.45f), DoorSize = V(1.2f, 1f, 1.9f), Box = V(2.6f, 2.2f, 2.3f), Beside = 1.5f, PitchLow = 0.55f, PitchHigh = 1.5f, Loud = 0.5f } },
+            { SpawnItem.Bomber, new RideSpec {
+                Model = "Bomber", Name = "Bomber", Tip = "One big black wing full of bombs. Flies like the plane, A drops one.", Kind = RideKind.Plane, Bombs = true,
+                Eyes = new[] { V(0, 1.66f, 0.62f) },
+                Hubs = new[] { V(-1.18f, 0.22f, 0.05f), V(1.18f, 0.22f, 0.05f), V(0, 0.17f, 1.8f) }, Wheels = new[] { "FL", "FR", "B" }, Front = 0, Radius = new[] { 0.22f, 0.22f, 0.17f },
+                Top = 0.85f, Sink = 0.06f, Shift = 0.05f, SteerAt = V(0, 1.19f, 0.82f), SteerPivot = V(0, 0.8f, 0.86f), Reach = 0.32f, Lock = 22f, SteerParts = new[] { "Black_Stick" },
+                Fast = 32f, Pull = 9f, Stop = 9f, Drag = 0.12f, Grip = 12f, Base = 1.75f, Wide1 = 26f, Wide2 = 4f, Mass = 320f, Spin = V(520f, 1100f, 720f), Centre = V(0, 0.7f, 0.45f),
+                DoorAt = V(0, 1.3f, 0.7f), DoorSize = V(1.4f, 1.1f, 1.7f), Box = V(3.4f, 1.9f, 2.6f), Beside = 3.3f, PitchLow = 0.35f, PitchHigh = 0.8f, Loud = 0.62f } },
         };
 
         public static bool Is(SpawnItem i) => All.ContainsKey(i);
         public static RideSpec Get(SpawnItem i) { RideSpec s; return All.TryGetValue(i, out s) ? s : null; }
+    }
+
+    /// <summary>Host: a bomb on its way down. It points where it goes, and goes off at the first thing it meets.</summary>
+    public class Falling : MonoBehaviour
+    {
+        public Actor By;
+        float _until;
+        bool _off;
+        void Start() => _until = Time.time + 20f;
+
+        void FixedUpdate()
+        {
+            var rb = GetComponent<Rigidbody>();
+            if (rb == null) return;
+            if (rb.linearVelocity.sqrMagnitude > 4f) rb.MoveRotation(Quaternion.Slerp(rb.rotation, Quaternion.LookRotation(rb.linearVelocity), 0.08f));
+            if (Time.time > _until) Destroy(gameObject);
+        }
+
+        void OnCollisionEnter(Collision c)
+        {
+            if (_off || c.contactCount == 0 || Game.Instance.Mode == null) return;
+            _off = true;
+            Game.Instance.Mode.Bombed(By, c.GetContact(0).point + c.GetContact(0).normal * 0.3f);
+            Destroy(gameObject);
+        }
     }
 
     /// <summary>A metal edge or pipe you can slide along on a skateboard.</summary>

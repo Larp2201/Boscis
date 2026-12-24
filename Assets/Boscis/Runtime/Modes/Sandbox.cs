@@ -59,7 +59,7 @@ namespace Boscis
 
         void Spawn(Actor who, SpawnItem item, Vector3 at, float yaw)
         {
-            if (!System.Enum.IsDefined(typeof(SpawnItem), item) || item == SpawnItem.Plane && !Map.Planes) return;
+            if (!System.Enum.IsDefined(typeof(SpawnItem), item) || item == SpawnItem.AirBomb || !Map.Planes && Rides.Is(item) && Rides.Get(item).Kind == RideKind.Plane) return;
             _made.RemoveAll(t => t == null);
             while (_made.Count >= Most) { Remove(_made[0]); _made.RemoveAt(0); }
             NetThing made;

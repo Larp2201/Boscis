@@ -452,6 +452,8 @@ namespace Boscis
 
         /// <summary>A plane that hit something: fire and a bang for whoever stands there. Buildings don't care about planes, ever.</summary>
         public void Fireball(Vector3 at) => Boom(null, at, 70, 4f);
+        /// <summary>A big one, out of a bomber.</summary>
+        public void Bombed(Actor by, Vector3 at) => Boom(by, at, 110, 7f);
 
         static readonly Collider[] Near = new Collider[64];
         public void Explode(Actor by, Vector3 at, Weapon w, float delay) { if (w != null && w.Splash > 0f) StartCoroutine(ExplodeSoon(by, at, w.Damage, w.Splash, delay)); }

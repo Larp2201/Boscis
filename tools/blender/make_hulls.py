@@ -21,6 +21,7 @@ THINGS = {
     # its wheels and steering wheel move by themselves
     'Buggy': {'Paint_Body': (9, 0.04), 'Gunmetal_Bars': (7, 0.05), 'Leather_Seats': (8, 0.05), 'Black_Trim': (5, 0.05)},
     'GoKart': {'Paint_Body': (5, 0.06), 'Black_Seat': (4, 0.05), 'Gunmetal_Frame': (3, 0.15), 'Metal_Engine': (2, 0.15), 'White_Pod0': (1, 0.5), 'White_Pod1': (1, 0.5)},
+    'Bomber': {'Stealth_Hull': (9, 0.05)}, 'AirBomb': (1, 0.3),
     'Skateboard': {'Paint_Deck': (3, 0.05)},
     'Ebike': {'Metal_Frame': (4, 0.1), 'Black_Seat': (2, 0.1), 'Paint_Body': (2, 0.2), 'Gunmetal_Battery': (1, 0.5)},
     'Escooter': {'Paint_Body': (2, 0.1), 'Black_Steer': (4, 0.1)},
@@ -58,6 +59,8 @@ def dump(path):
             if o.type != 'MESH':
                 continue
             me = o.data
+            if not me.vertices:
+                continue
             me.calc_loop_triangles()
             v = np.array([tuple(o.matrix_world @ x.co) for x in me.vertices], dtype=np.float32)
             t = np.array([tuple(x.vertices) for x in me.loop_triangles], dtype=np.int32)

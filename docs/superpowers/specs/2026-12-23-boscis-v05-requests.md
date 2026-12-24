@@ -118,3 +118,8 @@ at night roadman monkeys go about, you also get the vehicle ability you choose w
 - Asked for a Blender polish of every map, the lab, the shop, cosmetics and monsters, then took it back: "i dont mean polish everything, just try get it out by 3".
   **So: out by 3 pm UK time comes first.** Order: Duke Street, broken things, missing features, tests, publish. Polish only with time left over.
 - Then: "polish most things like monsters, some models, cosmetics, weapons and some parts of maps". **So polish is in again** (Blender), after Duke Street and the broken things, still aiming for 3 pm. If something doesn't fit, tell Larp which before publishing.
+
+## Added 24 December, ~03:15 UK
+- "also fix the vehicles in blender": go over every vehicle model (buggy, go-kart, skateboard, e-bike, e-scooter, plane) in Blender.
+- New vehicle: a bomber like the B-2 (flat black flying wing, zigzag back edge). No real markings. Sandbox, drops bombs; bombs break buildings only
+  when the "blow up buildings" vote is on. Crashing never damages buildings, and no planes on the New York map.
