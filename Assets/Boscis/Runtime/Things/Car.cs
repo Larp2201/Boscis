@@ -188,6 +188,7 @@ namespace Boscis
         /// <summary>Host: somebody wants in (the driver's seat if it's free) or out.</summary>
         public void Sit(Actor who, bool on, Vector3 at)
         {
+            if (Thing == null) Thing = GetComponent<NetThing>(); // made this very moment: Start hasn't run yet
             int was = SeatOf(who);
             if (!on)
             {

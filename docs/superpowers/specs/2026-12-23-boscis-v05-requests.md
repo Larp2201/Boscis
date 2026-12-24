@@ -111,3 +111,10 @@ at night roadman monkeys go about, you also get the vehicle ability you choose w
 - **Helper of the monster** (variant of Be The Monster): work with the monster, ping where monkeys are or taze them.
 - Website first, before everything else (asked 2026-12-24 just after midnight). Wanted ready for 3 pm on 24 December; more ideas may come.
 - **Late addition (23:31):** make the PC (the lab's computer) smaller; on small gadgets (keyboard, the piano/marimba, buttons) let players use their FINGERS.
+
+## Added on 24 December, at night
+- Duke Street again, from Larp's own recording, only the main bit (Dunya to Lidl), shop names changed as little as possible, **modelled in Blender**, and not so many cars.
+- Revolver handle: straight with a tiny bit of curve (done).
+- Asked for a Blender polish of every map, the lab, the shop, cosmetics and monsters, then took it back: "i dont mean polish everything, just try get it out by 3".
+  **So: out by 3 pm UK time comes first.** Order: Duke Street, broken things, missing features, tests, publish. Polish only with time left over.
+- Then: "polish most things like monsters, some models, cosmetics, weapons and some parts of maps". **So polish is in again** (Blender), after Duke Street and the broken things, still aiming for 3 pm. If something doesn't fit, tell Larp which before publishing.

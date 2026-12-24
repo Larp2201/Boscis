@@ -1,0 +1,109 @@
+// The bits of the game a map talks to while it's built, and the writer: everything you'd see goes to a text file for draw.py.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+namespace Boscis
+{
+    public static class Make
+    {
+        public static readonly List<KeyValuePair<Transform, string>> Models = new List<KeyValuePair<Transform, string>>();
+        public static readonly Dictionary<Transform, KeyValuePair<string, Color>> Paint = new Dictionary<Transform, KeyValuePair<string, Color>>();
+        static readonly Mesh Cube = Block(), Can = Tube(), Ball = Globe();
+        static Mesh Block()
+        {
+            var m = new Mesh(); var v = m.V;
+            foreach (int y in new[] { 0, 1 }) foreach (var p in new[] { new Vector2(-.5f, -.5f), new Vector2(.5f, -.5f), new Vector2(.5f, .5f), new Vector2(-.5f, .5f) }) v.Add(new Vector3(p.x, y - .5f, p.y));
+            m.T.AddRange(new[] { 0, 1, 2, 0, 2, 3, 4, 7, 6, 4, 6, 5, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0 });
+            return m;
+        }
+        static Mesh Tube() { var m = new Mesh(); const int n = 20; for (int i = 0; i < n; i++) { float a = i * Mathf.PI * 2 / n; m.V.Add(new Vector3(Mathf.Cos(a) * .5f, -1, Mathf.Sin(a) * .5f)); m.V.Add(new Vector3(Mathf.Cos(a) * .5f, 1, Mathf.Sin(a) * .5f)); } for (int i = 0; i < n; i++) { int a = i * 2, b = (i + 1) % n * 2; m.T.AddRange(new[] { a, a + 1, b + 1, a, b + 1, b }); if (i > 0 && i < n - 1) m.T.AddRange(new[] { 0, a, b, 1, b + 1, a + 1 }); } return m; }
+        static Mesh Globe() { var m = new Mesh(); const int n = 14, k = 8; for (int j = 0; j <= k; j++) for (int i = 0; i <= n; i++) { float a = i * Mathf.PI * 2 / n, b = j * Mathf.PI / k; m.V.Add(new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Cos(b), Mathf.Sin(a) * Mathf.Sin(b)) * .5f); } for (int j = 0; j < k; j++) for (int i = 0; i < n; i++) { int a = j * (n + 1) + i, b = a + n + 1; m.T.AddRange(new[] { a, a + 1, b + 1, a, b + 1, b }); } return m; }
+        static GameObject Thing(Transform p, string name, Mesh mesh, Vector3 at, Vector3 size, string mat, bool collider)
+        {
+            var g = new GameObject(name); g.transform.SetParent(p, false); g.transform.localPosition = at; g.transform.localScale = size;
+            g.AddComponent<MeshFilter>().sharedMesh = mesh; g.AddComponent<MeshRenderer>().sharedMaterial = Palette.Mat(mat);
+            if (collider) g.AddComponent<BoxCollider>();
+            return g;
+        }
+        public static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, string mat, float yaw = 0f, bool collider = true, float round = 0.02f) { var g = Thing(parent, name, Cube, center, size, mat, collider); g.transform.localRotation = Quaternion.Euler(0, yaw, 0); return g; }
+        public static GameObject Shape(PrimitiveType type, Transform parent, string name, Vector3 pos, Vector3 scale, string mat, bool collider = false) => Thing(parent, name, type == PrimitiveType.Cylinder ? Can : type == PrimitiveType.Cube ? Cube : Ball, pos, scale, mat, collider);
+        public static TextMesh Text(Transform parent, string text, Vector3 localPos, float size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter) { var g = new GameObject("Text"); g.transform.SetParent(parent, false); g.transform.localPosition = localPos; var t = g.AddComponent<TextMesh>(); t.text = text; t.Size = size; t.color = color; t.anchor = anchor; return t; }
+        public static readonly Dictionary<Transform, string> Swap = new Dictionary<Transform, string>();
+        public static GameObject Model(string resource, Transform parent, Dictionary<string, Material> overrides = null)
+        {
+            var g = new GameObject("model " + resource); g.transform.SetParent(parent, false); Models.Add(new KeyValuePair<Transform, string>(g.transform, resource));
+            if (overrides != null) foreach (var kv in overrides) if (kv.Value.Tint) Paint[g.transform] = new KeyValuePair<string, Color>(kv.Key, kv.Value.color); else Swap[g.transform] = kv.Key + ">" + kv.Value.name;
+            return g;
+        }
+        public static Transform Find(Transform root, string name) => root.gameObject.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.gameObject.name.Contains(name));
+        public static Bounds RenderBounds(Transform root) => new Bounds(root.position, Vector3.one);
+    }
+    public static class Palette
+    {
+        static readonly Dictionary<string, Material> M = new Dictionary<string, Material>();
+        public static Material Mat(string n) { Material m; if (!M.TryGetValue(n, out m)) M[n] = m = new Material { name = n }; return m; }
+        public static Material ModelMat(string n) => Mat(n);
+        public static Material Tinted(string n, Color c) => new Material { name = n, color = c, Tint = true };
+    }
+    public static class Layers { public const int World = 0, Actor = 1, Player = 2, MirrorOnly = 3, HudOnly = 5, Small = 6, Still = 7, StillSmall = 8; public static void SetRecursive(GameObject g, int l) { } }
+    public static class Shapes { public static Mesh Shell(string m, Transform t) => null; public static void Fit(GameObject g, string m) { } }
+    public class Rail : MonoBehaviour { public Vector3 A, B; }
+    public class Ivory : MonoBehaviour { }
+    public class MapLights : MonoBehaviour { public readonly List<Light> L = new List<Light>(); public void Add(Light l) => L.Add(l); public bool Cycle; public void Flicker(params object[] a) { } }
+    public class Mirror : MonoBehaviour { public static void Create(params object[] a) { } }
+    public class Spring : MonoBehaviour { public static Spring Add(params object[] a) => null; public float Power; }
+    public static class Sfx { public const string Motor = "", Crowd = "", Click = "", Bell = ""; public static AudioSource Looped(params object[] a) => new AudioSource(); public static void Play(params object[] a) { } }
+    public sealed class Walkable { public void Remove() { } }
+    public static class Stills { public static float Shine = 1f; }
+    public sealed class Lift : MonoBehaviour
+    {
+        public const float Half = 1.6f, High = 2.7f;
+        public static Lift Create(Transform parent, Transform geo, params KeyValuePair<string, Pose>[] floors) { foreach (var f in floors) { var g = new GameObject("Lift"); g.transform.SetParent(geo, false); g.transform.localPosition = f.Value.position; g.transform.localRotation = f.Value.rotation; Make.Box(g.transform, "Cabin", new Vector3(0, High / 2, 0), new Vector3(Half * 2, High, Half * 2), "Gunmetal"); } return new Lift(); }
+    }
+    public sealed class Game { public static Game Instance = null; public GameMap Map; public Core.GameMode? Playing; }
+
+    public static class View
+    {
+        static string F(Vector3 v) => string.Format(CultureInfo.InvariantCulture, "{0:0.###} {1:0.###} {2:0.###}", v.x, v.y, v.z);
+        static string C(Color c) => string.Format(CultureInfo.InvariantCulture, "{0:0.###} {1:0.###} {2:0.###}", c.r, c.g, c.b);
+        public static int Main(string[] a)
+        {
+            var type = typeof(View).Assembly.GetTypes().First(t => t.Name == a[0]);
+            var g = new GameObject("Map");
+            var map = (GameMap)typeof(GameObject).GetMethod("AddComponent").MakeGenericMethod(type).Invoke(g, null);
+            map.Start0();
+            int tris = 0, solids = 0;
+            using (var w = new StreamWriter(a[1]))
+            {
+                w.WriteLine("mood " + map.Mood());
+                foreach (var o in GameObject.All)
+                {
+                    if (!o.activeInHierarchy) continue;
+                    var mf = o.GetComponent<MeshFilter>(); var r = o.GetComponent<Renderer>();
+                    if (mf != null && r != null && mf.sharedMesh != null && r.sharedMaterial != null)
+                    {
+                        var m = mf.sharedMesh; tris += m.T.Count / 3;
+                        w.WriteLine("mesh " + r.sharedMaterial.name + " " + (r.sharedMaterial.Tint ? C(r.sharedMaterial.color) : "-") + "|" + m.V.Count + " " + m.T.Count / 3 + " " + (m.C.Count == m.V.Count ? 1 : 0));
+                        for (int i = 0; i < m.V.Count; i++) w.WriteLine(F(o.transform.TransformPoint(m.V[i])) + (m.C.Count == m.V.Count ? " " + m.C[i].r : ""));
+                        for (int i = 0; i < m.T.Count; i += 3) w.WriteLine(m.T[i] + " " + m.T[i + 1] + " " + m.T[i + 2]);
+                    }
+                    var l = o.GetComponent<Light>(); if (l != null) w.WriteLine("light " + F(o.transform.position) + " " + C(l.color) + " " + l.range.ToString(CultureInfo.InvariantCulture) + " " + l.intensity.ToString(CultureInfo.InvariantCulture));
+                    var x = o.GetComponent<TextMesh>(); if (x != null) w.WriteLine("text " + F(o.transform.position) + " " + F(o.transform.rotation * Vector3.forward) + " " + C(x.color) + " " + x.Size.ToString(CultureInfo.InvariantCulture) + " " + x.text.Replace("\n", "\\n"));
+                    if (o.GetComponent<MeshCollider>() != null || o.GetComponent<BoxCollider>() != null) solids++;
+                }
+                foreach (var kv in Make.Models)
+                {
+                    KeyValuePair<string, Color> p; bool tint = Make.Paint.TryGetValue(kv.Key, out p);
+                    w.WriteLine("model " + kv.Value + " " + F(kv.Key.position) + " " + F(kv.Key.rotation * Vector3.forward) + " " + F(kv.Key.rotation * Vector3.up) + " " + F(kv.Key.lossyScale) + " " + (tint ? p.Key + " " + C(p.Value) : Make.Swap.ContainsKey(kv.Key) ? Make.Swap[kv.Key] : "-"));
+                }
+                w.WriteLine("spawn " + F(map.Spawn.position) + " " + F(map.Spawn.rotation * Vector3.forward));
+            }
+            Console.WriteLine(a[0] + ": " + tris + " triangles laid, " + Make.Models.Count + " models, " + solids + " solids");
+            return 0;
+        }
+    }
+}
