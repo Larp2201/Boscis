@@ -34,6 +34,7 @@ namespace Boscis
             River();
             Houses();
             Park();
+            Square();
 
             Spawn = new Pose(V(0, 0.1f, -36f), Quaternion.identity);
             foreach (float x in new[] { -30f, -24f, -8f, 8f, 24f, 30f }) RunnerSpawns.Add(V(x, 0.1f, -32f));
@@ -282,6 +283,110 @@ namespace Boscis
             Lamp(On(m, V(-3f, 3.2f, 5f)), new Color(1f, 0.82f, 0.55f), 9f, 1.4f); Lamp(On(m, V(3f, 3.2f, 5f)), new Color(1f, 0.82f, 0.55f), 9f, 1.4f);
             for (int i = 0; i < 3; i++) Small(Deco("Lamp", On(m, V(-3.5f + i * 3.5f, 3.1f, 5f)), V(0.4f, 0.3f, 0.4f), "Light"));
         }
+
+        /// <summary>Under the tower: pale paving, a carousel of bananas, ticket booths with a queue, souvenirs, and columns full of posters.</summary>
+        void Square()
+        {
+            var m = new Mason(Geo, "Paving", Vector3.zero, 0f) { Grime = 0f };
+            const float Y = 0.012f;
+            // Two crossing walks, a ring in the middle, a border
+            System.Action<string, float, float, float, float, float> flat = (mat, x0, z0, x1, z1, y) => m.Quad(mat, V(x0, y, z0), V(x0, y, z1), V(x1, y, z1), V(x1, y, z0), false);
+            flat("Sidewalk", -4f, -26f, 4f, 44.3f, Y); flat("Sidewalk", -45.9f, -3.5f, -4f, 3.5f, Y); flat("Sidewalk", 4f, -3.5f, 45.9f, 3.5f, Y);
+            foreach (int k in new[] { -1, 1 }) { flat("Limestone", k * 4f - 0.18f, -26f, k * 4f + 0.18f, 44.3f, Y + 0.004f); flat("Limestone", -45.9f, k * 3.5f - 0.18f, 45.9f, k * 3.5f + 0.18f, Y + 0.004f); }
+            const int N = 40;
+            for (int k = 0; k < N; k++)
+            {
+                float a = k * Mathf.PI * 2f / N, b = (k + 1) * Mathf.PI * 2f / N; Vector3 p = V(Mathf.Cos(a), 0, Mathf.Sin(a)), q = V(Mathf.Cos(b), 0, Mathf.Sin(b)), up = V(0, Y + 0.008f, 0);
+                m.Tri("Sidewalk", up, q * 7.4f + up, p * 7.4f + up, false);
+                foreach (var ring in new[] { new Vector2(7.4f, 8f), new Vector2(4.4f, 4.8f), new Vector2(1.6f, 1.9f) }) m.Quad("Limestone", p * ring.x + up * 1.3f, q * ring.x + up * 1.3f, q * ring.y + up * 1.3f, p * ring.y + up * 1.3f, false);
+                if (k % 5 == 0) { Vector3 e = V(Mathf.Cos(a + 0.12f), 0, Mathf.Sin(a + 0.12f)), f = V(Mathf.Cos(a - 0.12f), 0, Mathf.Sin(a - 0.12f)); m.Tri(k % 10 == 0 ? "Copper" : "Zinc", f * 1.9f + up * 1.4f, e * 1.9f + up * 1.4f, p * 4.4f + up * 1.4f, false); }
+            }
+            m.Done();
+
+            // The carousel
+            var at = V(32f, 0, 23f);
+            var c = new Mason(Geo, "Carousel", at, 0f) { Grime = 0f };
+            c.Round("Wood", Vector3.zero, 4.9f, 4.9f, 0.32f, 24); c.Round("Gold", V(0, 0.1f, 0), 4.94f, 4.94f, 0.1f, 24, false);
+            c.Round("White", V(0, 0.32f, 0), 1.1f, 1.1f, 3.5f, 12);
+            for (int k = 0; k < 12; k++)
+            {
+                float a = k * Mathf.PI / 6f, b = a + Mathf.PI / 6f; Vector3 p = V(Mathf.Sin(a), 0, Mathf.Cos(a)), q = V(Mathf.Sin(b), 0, Mathf.Cos(b)); string mat = k % 2 == 0 ? "RoyalRed" : "White";
+                Vector3 top = V(0, 5.6f, 0), rim = V(0, 4.2f, 0), low = V(0, 3.55f, 0);
+                c.Tri(mat, top, p * 5.2f + rim, q * 5.2f + rim); c.Tri("Plank", top - V(0, 0.08f, 0), q * 5.2f + rim, p * 5.2f + rim, false);
+                c.Quad(k % 2 == 0 ? "Banana" : "Blue", q * 5.2f + low, q * 5.2f + rim, p * 5.2f + rim, p * 5.2f + low); c.Quad("White", p * 5.17f + low, p * 5.17f + rim, q * 5.17f + rim, q * 5.17f + low, false);
+                c.Beam("Gold", p * 5.2f + low, q * 5.2f + low, 0.09f, false); c.Beam("Gold", p * 5.2f + rim, q * 5.2f + rim, 0.09f, false);
+                c.Round("NightGlow", p * 5.25f + V(0, 3.8f, 0), 0.09f, 0.09f, 0.16f, 6, false);
+                // Mirrors round the middle, and a pole for every other place
+                Vector3 mid = (p + q).normalized * 1.12f, side = (q - p).normalized * 0.2f;
+                c.Quad("Window", mid + side + V(0, 1f, 0), mid + side + V(0, 2.8f, 0), mid - side + V(0, 2.8f, 0), mid - side + V(0, 1f, 0), false);
+                float reach = k % 2 == 0 ? 4f : 2.7f; c.Beam("Gold", p * reach + V(0, 0.32f, 0), p * reach + V(0, 4.3f, 0), 0.07f);
+                float high = 1.15f + 0.3f * Mathf.Sin(k * 2.1f);
+                var ride = Prop("Banana", at + p * reach + V(0, high, 0), a * Mathf.Rad2Deg + 90f); ride.transform.localScale = Vector3.one * Ride;
+                if (k % 2 == 0) c.Box("Red", p.x * reach - 0.22f, high + 0.28f, p.z * reach - 0.22f, p.x * reach + 0.22f, high + 0.36f, p.z * reach + 0.22f, false, Mason.Side.None);
+            }
+            c.Round("Gold", V(0, 5.6f, 0), 0.26f, 0.05f, 0.7f, 10, false);
+            NoNav(c.Done());
+            Lamp(at + V(0, 3.2f, -2.6f), new Color(1f, 0.82f, 0.5f), 9f, 1.3f); Lamp(at + V(0, 3.2f, 2.6f), new Color(1f, 0.82f, 0.5f), 9f, 1.3f);
+            for (int k = 0; k < 14; k++) { if (k == 7) continue; float a = k * Mathf.PI / 7f, b = a + Mathf.PI / 7f; var f = new Mason(Geo, "Little fence", at, 0f) { Grime = 0f }; Railing(f, "Gunmetal", V(Mathf.Sin(a) * 6.6f, 0, Mathf.Cos(a) * 6.6f), V(Mathf.Sin(b) * 6.6f, 0, Mathf.Cos(b) * 6.6f), 0.7f, 0.5f, 0.035f); f.Done(); }
+
+            // Ticket booths by the southern legs, with ropes for a queue that isn't there
+            foreach (int s in new[] { -1, 1 })
+            {
+                var b = new Mason(Geo, "Ticket booth", V(s * 8f, 0, -21f), 0f);
+                b.Box("Green", -1.3f, 0, 0, 1.3f, 1f, 2f); foreach (int a in new[] { -1, 1 }) foreach (float z in new[] { 0.08f, 1.92f }) b.Box("Green", a * 1.22f - 0.08f, 1f, z - 0.08f, a * 1.22f + 0.08f, 2.5f, z + 0.08f);
+                b.Box("Window", -1.14f, 1f, 0.05f, 1.14f, 2.5f, 0.09f, true, Mason.Side.None); b.Box("Green", -1.3f, 1f, 1.9f, 1.3f, 2.5f, 2f);
+                b.Box("Limestone", -1.4f, 1f, -0.25f, 1.4f, 1.06f, 0.1f, true, Mason.Side.None);
+                b.Hexa("Zinc", V(-1.6f, 2.5f, -0.3f), V(1.6f, 2.5f, -0.3f), V(0.3f, 3.3f, 0.8f), V(-0.3f, 3.3f, 0.8f), V(-1.6f, 2.5f, 2.3f), V(1.6f, 2.5f, 2.3f), V(0.3f, 3.3f, 1.2f), V(-0.3f, 3.3f, 1.2f), true, Mason.Side.None);
+                SignOn(b, "BILLETS", V(0, 2.28f, 0.03f), 0.3f, Color.white); SignOn(b, "1 BANANE", V(0, 0.55f, -0.02f), 0.26f, Ink("#FFE070"));
+                b.Done();
+                var q = new Mason(Geo, "Queue", V(s * 8f, 0, -22.2f), 0f) { Grime = 0f };
+                for (int row = 0; row < 3; row++) for (int k = 0; k < 4; k++)
+                {
+                    Vector3 p = V(-1.6f + row * 1.1f, 0, -k * 1.1f); q.Round("Gold", p, 0.16f, 0.14f, 0.05f, 10, false); q.Beam("Gold", p, p + V(0, 0.95f, 0), 0.05f, false);
+                    if (k < 3) for (int e = 0; e < 4; e++) { float u = e / 4f, v = (e + 1) / 4f; q.Beam("RoyalRed", p + V(0, 0.88f - 0.8f * u * (1 - u), -u * 1.1f), p + V(0, 0.88f - 0.8f * v * (1 - v), -v * 1.1f), 0.045f, false); }
+                }
+                q.Done();
+            }
+            // Blankets full of little towers, the way it should be
+            foreach (var p in new[] { V(-22f, 0, 8f), V(14f, 0, 8.5f), V(-10f, 0, 27f) })
+            {
+                var t = new Mason(Geo, "Souvenirs", p, p.x * 9f) { Grime = 0f };
+                t.Box("White", -1.4f, 0f, -0.9f, 1.4f, 0.025f, 0.9f, false);
+                for (int i = 0; i < 24; i++)
+                {
+                    float x = -1.2f + i % 8 * 0.34f, z = -0.65f + i / 8 * 0.62f, h = 0.2f + i * 5 % 7 * 0.06f; string mat = i % 5 == 0 ? "Gold" : i % 5 == 2 ? "NeonPink" : Steel;
+                    foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) t.Beam(mat, V(x + a * h * 0.3f, 0.02f, z + b * h * 0.3f), V(x + a * h * 0.07f, h * 0.5f, z + b * h * 0.07f), h * 0.09f, false);
+                    t.Beam(mat, V(x, h * 0.42f, z), V(x, h * 1.15f, z), h * 0.12f, false); t.Box(mat, x - h * 0.16f, h * 0.3f, z - h * 0.16f, x + h * 0.16f, h * 0.34f, z + h * 0.16f, false, Mason.Side.None);
+                }
+                t.Done();
+            }
+            // Columns with posters
+            string[] tint = { "RoyalRed", "Banana", "Blue", "Green", "Purple", "Orange" };
+            int n = 0;
+            foreach (var p in new[] { V(-30f, 0, 14f), V(-14f, 0, 36f), V(16f, 0, 36f), V(-30f, 0, -10f), V(34f, 0, -9f), V(17.6f, 0, -46f), V(-17.6f, 0, -60f) })
+            {
+                var t = new Mason(Geo, "Poster column", p, n * 40f) { Grime = 0f };
+                t.Round("Green", Vector3.zero, 0.85f, 0.75f, 0.4f, 16); t.Round("Limestone", V(0, 0.4f, 0), 0.66f, 0.66f, 2.3f, 16); t.Round("Green", V(0, 2.7f, 0), 0.92f, 0.8f, 0.28f, 16); t.Round("Green", V(0, 2.98f, 0), 0.8f, 0.12f, 0.75f, 16); t.Round("Gold", V(0, 3.73f, 0), 0.09f, 0.03f, 0.3f, 8, false);
+                for (int k = 0; k < 4; k++)
+                {
+                    t.Turn = Quaternion.Euler(0, k * 90f, 0); string back = tint[(n + k) % 6];
+                    // A sheet bent round the column
+                    for (int e = -2; e < 2; e++) { float a = e * 0.3f, b = (e + 1) * 0.3f; System.Func<float, float, float, Vector3> w = (g, y, o) => V(Mathf.Sin(g) * o, y, -Mathf.Cos(g) * o); t.Quad(back, w(a, 0.62f, 0.7f), w(a, 2.5f, 0.7f), w(b, 2.5f, 0.7f), w(b, 0.62f, 0.7f), false); t.Quad("White", w(a, 0.75f, 0.705f), w(a, 0.95f, 0.705f), w(b, 0.95f, 0.705f), w(b, 0.75f, 0.705f), false); }
+                    Vector3 o2 = V(0, 1.7f, -0.74f);
+                    for (int e = 0; e < 12; e++) { float a = e * Mathf.PI / 6f, b = a + Mathf.PI / 6f; t.Tri((n + k) % 2 == 0 ? "White" : "Black", o2, o2 + V(Mathf.Sin(a) * 0.3f, Mathf.Cos(a) * 0.42f, 0), o2 + V(Mathf.Sin(b) * 0.3f, Mathf.Cos(b) * 0.42f, 0), false); }
+                    t.Flat("Nose", -0.07f, 1.4f, 0.07f, 1.8f, -0.75f); foreach (int e in new[] { -1, 1 }) t.Flat((n + k) % 2 == 0 ? "Black" : "White", e * 0.13f - 0.04f, 1.82f, e * 0.13f + 0.04f, 1.9f, -0.75f);
+                }
+                t.Turn = Quaternion.identity; t.Done(); n++;
+            }
+            foreach (int s in new[] { -1, 1 })
+            {
+                foreach (float z in new[] { -5.5f, 5.5f }) foreach (float x in new[] { 24f, 40f }) if (s < 0 || z < 0) Prop("Bench", V(s * x, 0, z), z > 0 ? 180f : 0f);
+                foreach (float z in new[] { 12f, 32f }) StreetLight(V(s * 5.2f, 0, z), 0f, new Color(1f, 0.82f, 0.55f), 12f, 1.1f);
+                foreach (float x in new[] { 22f, 40f }) StreetLight(V(s * x, 0, s > 0 ? -4.6f : 4.6f), 0f, new Color(1f, 0.82f, 0.55f), 12f, 1.1f);
+                for (int i = 0; i < 3; i++) { Vector3 p = V(s * (24f + i * 7f), 0, 38f); if (s > 0 && i == 1) continue; Round("Planter", p + V(0, 0.3f, 0), 0.95f, 0.6f, "Planter", true, true); Prop("Tree", p + V(0, 0.55f, 0), i * 80f + s * 30f); }
+            }
+        }
+        const float Ride = 9f;
 
         void Park()
         {
