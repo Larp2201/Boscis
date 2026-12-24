@@ -127,3 +127,6 @@ at night roadman monkeys go about, you also get the vehicle ability you choose w
 - **Siege walls (24 Dec):** only special wooden walls break in Siege, never all walls; shooting walls down works only in Sandbox (vote) and Siege.
 - **Three car types** (24 Dec): the buggy that's there, a **supercar** (only a bit faster than the rest) and a **jeep** (same speed as the buggy), modelled in Blender.
   - Jeep: black, with doors you open to get in. Supercar: yellow. Buggy: stays red, two white stripes on the front.
+
+- **Story: nothing corny** (Larp, 24 Dec). No jokes, speeches, confetti or cartoon villain. Quiet and uneasy: a voice on the radio that keeps things back, the Director only ever heard, people in cages you can walk past, and at the end a choice (shut it down / take the dose) without a big GOOD or BAD sign.
+- **Story mode is OUT of this update** (Larp, 24 Dec: "we can just remove the story mode if it will make the update come sooner"). `StoryMode.cs` stays, nothing in the game leads to it.

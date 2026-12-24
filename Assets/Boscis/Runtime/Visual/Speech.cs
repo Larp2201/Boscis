@@ -5,7 +5,7 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>What there is to say. The recordings are in Resources/Sfx/say_(name).</summary>
-    public enum Line : byte { Beg, Ouch, Rage, Gun, Held, Flee, Hello, Chat, Nice, Wary, Shop, Road, Doc, Boss, Pip }
+    public enum Line : byte { Beg, Ouch, Rage, Gun, Held, Flee, Hello, Chat, Nice, Wary, Shop, Road }
 
     /// <summary>
     /// Bots that talk. The host decides who says what (<see cref="ActKind.Say"/>), every machine plays it where that bot is, moves its
@@ -70,7 +70,7 @@ namespace Boscis
             a.minDistance = 1.8f;
             a.maxDistance = 26f;
             a.rolloffMode = AudioRolloffMode.Linear;
-            a.pitch = what >= Line.Doc ? 1f : 0.9f + (voice * 7 % 11) * 0.026f;
+            a.pitch = 0.9f + (voice * 7 % 11) * 0.026f;
             a.Play();
             Object.Destroy(go, clip.length / a.pitch + 0.1f);
             Mouths[id] = a;

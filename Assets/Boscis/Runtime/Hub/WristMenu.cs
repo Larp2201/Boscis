@@ -8,13 +8,13 @@ namespace Boscis
 {
     /// <summary>
     /// Everything about you, on your left wrist: look at the watch and press it (VR), press M (PC) or MENU (phone). A menu floats in
-    /// front of you with your monster, your ability, quests, the story, settings, and the mods if you switched those on in the secret
+    /// front of you with your monster, your ability, quests, settings, and the mods if you switched those on in the secret
     /// room. Pick something and a panel opens beside it with a spinning model and SELECT. Works in every map.
     /// </summary>
     public class WristMenu : MonoBehaviour
     {
         public static bool IsOpen { get; private set; }
-        public static readonly string[] Pages = { "MONSTER", "ABILITY", "QUESTS", "STORY", "SETTINGS", "MODS" };
+        public static readonly string[] Pages = { "MONSTER", "ABILITY", "QUESTS", "SETTINGS", "MODS" };
         static readonly Color Soft = new Color(0.85f, 0.9f, 1f), Gold = new Color(1f, 0.85f, 0.3f);
         static Game G => Game.Instance;
 
@@ -140,8 +140,7 @@ namespace Boscis
                 case 0: MonsterPage(); break;
                 case 1: AbilityPage(); break;
                 case 2: QuestPage(); break;
-                case 3: StoryPage(); break;
-                case 4: SettingsPage(); break;
+                case 3: SettingsPage(); break;
                 default: ModPage(); break;
             }
             // Both halves together in front of you.
@@ -213,7 +212,7 @@ namespace Boscis
                 });
         }
 
-        // ---------------------------------------------------------------- quests, story
+        // ---------------------------------------------------------------- quests
 
         void QuestPage()
         {
@@ -239,24 +238,6 @@ namespace Boscis
             var p = Save.Profile;
             int from = Levels.XpFor(p.Level), to = Levels.XpFor(p.Level + 1);
             _menu.ContentLabel(p.Level >= Levels.Max ? $"LEVEL {p.Level}" : $"LEVEL {p.Level}     {p.Data.Xp - from} / {to - from} XP     {p.Data.Bananas} COINS", new Vector2(0, -0.78f), 0.09f, Gold);
-        }
-
-        void StoryPage()
-        {
-            string[] names = { "1  THE SCHOOL", "2  THE PARKING LOT", "3  THE BACKROOMS" };
-            for (int i = 0; i < 3; i++)
-            {
-                int level = i + 1;
-                bool unlocked = Save.Data.StoryUnlocked >= level, done = Save.Data.StoryCompleted >= level;
-                _menu.AddButton(names[i] + (done ? "  (done)" : unlocked ? "" : "  (locked)"), new Vector2(0, 0.6f - i * 0.42f), new Vector2(2.6f, 0.35f), () =>
-                {
-                    if (Save.Data.StoryUnlocked < level) { G.ShowHud("Finish the level before it first!", 2f); return; }
-                    if (G.Net.InRoom && G.Net.Public) { G.ShowHud("Story is for private rooms and playing alone", 2f); return; }
-                    if (!G.IsHost) { G.ShowHud("Only the host can start it", 2f); return; }
-                    G.Do(new NetAct { Kind = ActKind.StartGame, A = (int)GameMode.Story, B = level });
-                }).SetStyle(!unlocked ? "ButtonOff" : done ? "ButtonOn" : "Button");
-            }
-            _menu.ContentLabel("It's dark in there and you're not alone.\nFind everything, then escape. Alone or with friends.", new Vector2(0, -0.78f), 0.08f, Soft);
         }
 
         // ---------------------------------------------------------------- settings
@@ -349,7 +330,7 @@ namespace Boscis
         {
             Save.Profile.UnlockAll();
             Sfx.Play(Sfx.Win, G.Player.HeadPosition);
-            G.ShowHud("Everything is yours: the whole shop,\nevery story level, level 50, VIP", 3.5f);
+            G.ShowHud("Everything is yours: the whole shop,\nlevel 50, VIP", 3.5f);
         }
 
         void OnDestroy() => IsOpen = false;

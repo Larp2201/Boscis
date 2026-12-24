@@ -164,7 +164,7 @@ await part('pc', async () => {
   await p.key('KeyM'); await p.rest(900);
   q = await p.report();
   check('M opens the menu on your wrist', q.wrist);
-  for (const [n, page] of [['monster', 0], ['ability', 1], ['quests', 2], ['story', 3], ['settings', 4]]) { await p.send('DevWrist', page); await p.rest(900); await p.shot('wrist-' + n); }
+  for (const [n, page] of [['monster', 0], ['ability', 1], ['quests', 2], ['settings', 3]]) { await p.send('DevWrist', page); await p.rest(900); await p.shot('wrist-' + n); }
   await p.send('DevWrist', 0); await p.send('DevPick', 'BunBun'); await p.rest(900); await p.shot('wrist-bunbun');
   await p.key('KeyM'); await p.rest(500);
   check('M closes it again', !(await p.report()).wrist);
@@ -176,14 +176,14 @@ await part('pc', async () => {
   check('the secret room unlocks everything', q.level === 50, `level ${q.level}`);
   await p.shot('unlocked');
   await p.press('MOD MENU ON YOUR WRIST: OFF', '22.8,0,10.7');
-  await p.send('DevTeleport', '0,0,-8,180'); await p.send('DevWrist', 5); await p.rest(900); await p.shot('wrist-mods');
+  await p.send('DevTeleport', '0,0,-8,180'); await p.send('DevWrist', 4); await p.rest(900); await p.shot('wrist-mods');
   await p.press('FLY: OFF', '0,0,-8');
   const low = await p.report();
   await p.key('KeyM'); await p.rest(400);
   await p.page.keyboard.down('Space'); await p.rest(1500); await p.page.keyboard.up('Space');
   q = await p.report();
   check('the FLY mod flies', q.head[1] > low.head[1] + 0.8, `${low.head[1]} -> ${q.head[1]}`);
-  await p.send('DevWrist', 5); await p.rest(500); await p.send('DevMods', 0); await p.send('DevNoMods'); await p.send('DevWrist', -1);
+  await p.send('DevWrist', 4); await p.rest(500); await p.send('DevMods', 0); await p.send('DevNoMods'); await p.send('DevWrist', -1);
   // Pulling somebody apart, with F like a player would.
   for (const [part, side, y] of [['RightArm', -0.2, 0.36], ['Nose', 0, 0.62], ['Head', 0, 0.84], ['Half', 0, 0.2]]) {
     await p.send('DevTeleport', '10,0,-9,0'); await p.rest(300);
@@ -313,6 +313,7 @@ await part('mine', async () => {
     const h = (await p.report()).head;
     check(`the cave is solid (${n})`, Math.abs(h[1] - (+at.split(',')[1])) < 1.7 && h[1] > +at.split(',')[1] + 0.2, `${h}`);
   }
+  await p.until('there is music for the cave', (x) => x.music === 'cave', 30000);
   await p.send('DevTorch', 0);
   await p.send('DevTeleport', '-0.7,0,-21.9,270'); await p.send('DevLook', 14); await p.rest(900);
   await p.shot('rack');
@@ -443,9 +444,9 @@ await part('maps', async () => {
 
 await part('modes', async () => {
   const p = await getPc();
-  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Race,raceway', 'Football,stadium', 'Skiing,mountain', 'Siege,town', 'Siege,saloon', 'Agent,mall', 'Helper,backrooms', 'Story'];
+  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Race,raceway', 'Football,stadium', 'Skiing,mountain', 'Siege,town', 'Siege,saloon', 'Agent,mall', 'Helper,backrooms'];
   for (const m of share('modes', 3)(list)) {
-    if (m === 'Story') await p.send('DevStory', 1); else await p.send('DevMode', m);
+    await p.send('DevMode', m);
     const [mode, map] = m.split(',');
     let r = await p.until(`${m} starts`, (x) => (x.phase === 'Countdown' || x.phase === 'Playing') && x.mode >= 0 && (!map || x.map === map));
     if (mode === 'ChessBattle') { await p.rest(1500); await p.shot('mode-ChessBattle-pick'); }
@@ -461,40 +462,6 @@ await part('modes', async () => {
   await p.until('back to the hub', (x) => x.map === 'hub');
 });
 
-await part('story', async () => {
-  // All three levels, from the first page to the way out. Nobody can catch us, but they try.
-  const p = await getPc();
-  await p.send('DevSafe', 1);
-  for (const [level, map, need] of [[1, 'school', 4], [2, 'parkinglot', 3], [3, 'backrooms', 4]]) {
-    await p.send('DevStory', level);
-    let r = await p.until(`story ${level} starts`, (x) => x.map === map && (x.phase === 'Countdown' || x.phase === 'Playing') && x.items.length > 0);
-    await p.rest(1500); await p.shot(`story-${level}-start`);
-    await p.send('DevSkip');
-    await p.until(`story ${level} plays`, (x) => x.phase === 'Playing');
-    r = await p.report();
-    check(`story ${level}: ${need} things to find`, r.items.length === need, r.goal);
-    const monsters = r.monsters.length, frights = r.frights;
-    check(`story ${level}: something hunts you`, monsters >= 1, `${monsters}`);
-    for (let i = 0; i < need + 3; i++) {
-      r = await p.report();
-      if (!r.items.length) break;
-      const [x, y, z] = r.items[0], left = r.items.length;
-      await p.send('DevTeleport', `${x},${y - 0.3},${z},${i * 90}`);
-      r = await p.until(`story ${level}: item ${i + 1} picked up`, (q) => q.items.length < left, 25000);
-      if (i === 0) await p.shot(`story-${level}-item`);
-      if (i === 1) await p.shot(`story-${level}-after`);
-    }
-    if (level < 3) check(`story ${level}: a second monster wakes up halfway`, r.monsters.length > monsters, `${monsters} -> ${r.monsters.length}`);
-    check(`story ${level}: it notices you`, r.frights > frights, `${frights} -> ${r.frights}`);
-    if (level === 1) for (const [n, name] of [[7, 'writing'], [9, 'figure'], [8, 'dart']]) { await p.send('DevTeleport', `${map === 'school' ? '0,0,10,0' : '0,0,0,0'}`); await p.rest(900); await p.send('DevFright', n); await p.rest(500); await p.shot('fright-' + name); await p.rest(2500); }
-    await p.send('DevTeleport', `${r.exit[0]},${r.exit[1] + 0.1},${r.exit[2]},180`);
-    r = await p.until(`story ${level}: you get out`, (q) => q.phase === 'Over', 25000);
-    await p.shot(`story-${level}-end`);
-  }
-  await p.send('DevSafe', 0);
-  await p.send('DevHub');
-  await p.until('back to the hub', (x) => x.map === 'hub');
-});
 if (pc) { await pc.page.context().close(); pc = null; }
 
 // Is there life in it? What the bots do with nobody around, the toys in the hall, the animals on the maps.

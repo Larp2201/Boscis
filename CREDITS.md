@@ -6,6 +6,10 @@ but these people deserve it.
 ## Textures (`tools/textures/make_textures.py`)
 - [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com). Which picture is which: the list at the top of the script.
 
+## Voices and music
+- The monkeys' lines were spoken by a computer with [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT licence): nobody's real voice. Text: `tools/sounds/voices.txt`.
+- The music is made for this game by `tools/sounds/make_music.py`; it's nobody else's song.
+
 ## Sounds (`tools/sounds/make_sounds.py`)
 Every sound is cut, mixed and evened out by the script; which recording goes where is written in it.
 - [BigSoundBank](https://bigsoundbank.com) by Joseph Sardin: creaking doors, whispers, laughs, water drops, flies, car engine, neon hum.

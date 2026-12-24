@@ -1012,6 +1012,73 @@ def LunchTable():
     legs = [tube([(x, -.36, .02), (x, -.33, .3), (x, -.3, .55), (x, -.2, .66), (x, .2, .66), (x, .3, .55), (x, .33, .3), (x, .36, .02)], [.016] * 8, 8) for x in (-.9, .9)] + [tube([(x, s * .3, .30), (x, s * .72, .30), (x, s * .72, .42)], [.02] * 3, 8) for x in (-.9, .9) for s in (1, -1)] + [tube([(-.9, 0, .4), (.9, 0, .4)], [.018] * 2, 8)]
     done("LunchTable", [join([box((0, 0, .715), (L, .76, .045), bevel=.018)], "PaintWhite_Top"), join([box((0, s * .72, .435), (L, .3, .04), bevel=.016) for s in (1, -1)], "Trim_Bench"), lite(join(legs, "Metal_Legs"), .35)], {"PaintWhite_Top": speck(.12, 7)}, ao=.5, dist=.3)
 
+def StoryCage():
+    """Somebody's in there. 1.2 m square, 1.75 high; the door (front, -Y) hangs on the left and swings out."""
+    reset(); H = 1.62; g = [-.55 + k * .1375 for k in range(9)]
+    fr = [box((0, 0, .05), (1.24, 1.24, .10), bevel=.012), box((0, 0, H + .05), (1.24, 1.24, .08), bevel=.012)] + [box((x * .58, y * .58, H / 2 + .05), (.07, .07, H), bevel=.008) for x in (1, -1) for y in (1, -1)]
+    fr += [box((0, .58, z), (1.12, .035, .05), bevel=.005) for z in (.62, 1.16)] + [box((s * .58, 0, z), (.035, 1.12, .05), bevel=.005) for s in (1, -1) for z in (.62, 1.16)]
+    bars = [cyl((x, .58, .1), (x, .58, H + .02), .014, seg=8) for x in g] + [cyl((s * .58, y, .1), (s * .58, y, H + .02), .014, seg=8) for s in (1, -1) for y in g]
+    bolts = [ball((x * .60, y * .615, z), .013, sub=1) for x in (1, -1) for y in (1, -1) for z in (.16, .24, H - .06, H - .14)]
+    top = [tube([(-.12, 0, H + .08), (-.1, 0, H + .2), (.1, 0, H + .2), (.12, 0, H + .08)], [.016] * 4, 8), ring((0, 0, H + .27), .07, .012, (90, 0, 0), 18, 6)]
+    straw = []; rng = random.Random(4)
+    for k in range(70):
+        a = rng.uniform(0, 6.28); x, y = rng.uniform(-.48, .48), rng.uniform(-.48, .48); straw.append(box((x, y, .108 + rng.uniform(0, .02)), (rng.uniform(.14, .3), .007, .005), (rng.uniform(-7, 7), rng.uniform(-6, 6), math.degrees(a)), 0))
+    bowl = [lathe([(.05, .0), (.075, .005), (.10, .05), (.094, .05), (.07, .014), (0, .012)], 18)]; bowl[0].data.transform(Matrix.Translation(V((.36, -.30, .11))))
+    dx = [-.50 + k * .125 for k in range(9)]
+    door = [box((x, -.58, H / 2 + .06), (.05, .045, H - .10), bevel=.006) for x in (-.515, .515)] + [box((0, -.58, z), (1.03, .045, .06), bevel=.006) for z in (.14, .84, H - .02)] + [cyl((x, -.58, .14), (x, -.58, H - .02), .013, seg=8) for x in dx[1:-1]]
+    door += [cyl((.548, -.60, z - .05), (.548, -.60, z + .05), .02, seg=10) for z in (.3, .84, 1.4)]
+    lock = [box((-.44, -.632, .84), (.17, .05, .15), bevel=.012), box((-.44, -.625, .97), (.22, .03, .05), bevel=.006)]
+    key = [cyl((-.44, -.655, .85), (-.44, -.664, .85), .024, seg=16)]
+    sign = [box((.22, -.61, 1.16), (.34, .012, .22), bevel=.004)]; words = [box((.22 + a, -.618, 1.16 + z), (w, .004, .02), bevel=0) for a, z, w in ((0, .06, .26), (-.03, .01, .2), (-.01, -.04, .24))]
+    parts = [join(fr + top, "Rust_Frame"), join(bars, "Gunmetal_Bars"), join(bolts, "Metal_Bolts"), join(straw, "Yellow_Straw"), join(bowl, "Metal_Bowl")]
+    swing = [join(door, "Gunmetal_Door"), join(lock, "Red_Lock"), join(key, "Gold_Key"), join(sign, "White_Sign"), join(words, "Black_Words")]
+    for o in swing: pivot(o, (.548, -.60, .8))
+    done("StoryCage", parts + swing, {"Rust_Frame": speck(.5, 5)}, ao=.55, dist=.2, sharp=False)
+
+def StoryMachine():
+    """What it was all about: the Director's serum machine. 3.6 m wide, 2.7 tall, front at -Y. A lever on the left (+X), a dose on the right."""
+    reset()
+    base = [box((0, .25, .12), (3.5, 1.2, .24), bevel=.03), box((0, .15, .30), (2.9, .9, .14), bevel=.03)]
+    col = [lathe([(0, .30), (.62, .30), (.62, .46), (.52, .52), (.52, .58), (0, .58)], 36), lathe([(0, 2.05), (.52, 2.05), (.52, 2.12), (.62, 2.18), (.62, 2.34), (.40, 2.48), (.22, 2.56), (0, 2.56)], 36)]
+    for o in col: o.data.transform(Matrix.Translation(V((0, .25, 0))))
+    ribs = [box((.50 * math.cos(a), .25 + .50 * math.sin(a), 1.31), (.05, .05, 1.5), (0, 0, math.degrees(a)), .008) for a in [math.pi / 6 + k * math.pi / 3 for k in range(6)]]
+    glass = lathe([(.44, .56), (.44, 2.07), (.425, 2.07), (.425, .56)], 36); goo = lathe([(0, .57), (.40, .57), (.40, 1.80), (.39, 1.83), (0, 1.84)], 32)
+    for o in (glass, goo): o.data.transform(Matrix.Translation(V((0, .25, 0))))
+    rng = random.Random(9); bub = [ball((.33 * math.sin(k * 2.4), .25 - .22 * abs(math.cos(k * 1.7)), .66 + k * .055), rng.uniform(.014, .042), sub=2) for k in range(20)]
+    tanks = []; bands = []
+    for s in (1, -1):
+        t = lathe([(0, .36), (.26, .36), (.32, .44), (.32, 1.46), (.26, 1.60), (.10, 1.68), (0, 1.69)], 28); t.data.transform(Matrix.Translation(V((s * 1.18, .42, 0)))); tanks.append(t); bands += [ring((s * 1.18, .42, z), .323, .016, a=32, b=6) for z in (.62, 1.3)]
+    pipes = []
+    for s in (1, -1):
+        pipes += [tube([(s * 1.18, .42, 1.66), (s * 1.18, .42, 2.0), (s * 1.05, .40, 2.16), (s * .6, .32, 2.24)], [.055] * 4, 12), tube([(s * .86, .42, .62), (s * .7, .36, .62), (s * .55, .32, .54)], [.045] * 3, 12), tube([(s * 1.42, .5, 1.2), (s * 1.62, .5, 1.2), (s * 1.66, .5, 1.05), (s * 1.66, .5, .2)], [.035] * 4, 10)]
+    pipes += [tube([(.25, .35, 2.5), (.25, .4, 2.7), (.6, .6, 2.74), (.9, .7, 2.6), (.95, .72, .3)], [.05] * 5, 12)]
+    # Desks either side, leaning towards you.
+    desk = []
+    for s in (1, -1):
+        d = _slab([(-.62, .24), (-.62, .86), (-.18, 1.04), (.05, 1.04), (.05, .24)], .40, s * 1.18); _bev(d, .02, 2); desk.append(d)
+    tr = math.degrees(math.atan2(.18, .44))
+    def on(x, t, up=.0): return (x, -.62 + .44 * t, .86 + .18 * t + up)
+    face = [box(on(s * 1.18, .5, .012), (.68, .40, .014), (tr, 0, 0), .004) for s in (1, -1)]
+    lights = {"NeonRed": [], "NeonGreen": [], "NeonOrange": []}
+    for k in range(12):
+        s = 1 if k < 6 else -1; lights[("NeonRed", "NeonGreen", "NeonOrange")[(k * 5) % 3]].append(cyl(on(s * (1.42 - .0), .1 + .15 * (k % 6), .015), on(s * 1.42, .1 + .15 * (k % 6), .034), .017, seg=10))
+    quad = [box(on(1.18, .5, .03), (.10, .30, .05), (tr, 0, 0), .012)]
+    lever = [cyl(on(1.18, .5, .03), on(1.18, .15, .36), .019, seg=10)]; knob = [ball(on(1.18, .13, .385), .052, sub=3)]
+    stand = [ring(on(-1.18, .5, .10), .055, .010, a=22, b=6), ring(on(-1.18, .5, .03), .075, .014, a=22, b=6)] + [cyl(on(-1.18 + .065 * math.cos(a), .5 + .14 * math.sin(a), .02), on(-1.18 + .065 * math.cos(a), .5 + .14 * math.sin(a), .10), .006, seg=6) for a in (0, 2.09, 4.19)]
+    c = on(-1.18, .5, 0); vial = lathe([(.038, .03), (.042, .035), (.042, .24), (.030, .26), (.030, .275), (.038, .28)], 20); dose = lathe([(0, .036), (.036, .036), (.036, .20), (0, .20)], 18); cap = lathe([(0, .27), (.034, .27), (.034, .31), (0, .31)], 16)
+    for o in (vial, dose, cap): o.data.transform(Matrix.Translation(V(c)))
+    screen = [box((0, -.36, 1.02), (.78, .08, .5), (12, 0, 0), .02)]; pane = [box((0, -.405, 1.012), (.68, .006, .40), (12, 0, 0), 0)]
+    neck = [box((0, -.22, .68), (.16, .10, .5), bevel=.015), box((0, -.22, .42), (.4, .24, .05), bevel=.012)]
+    haz = [box((k * .25 - 1.625, -.355, .12), (.10, .008, .20), (0, 28, 0), 0) for k in range(14)]
+    done("StoryMachine", [join(base + desk, "Gunmetal_Base"), join(col + ribs, "Metal_Column"), join([glass], "Glass_Tube"), join([goo], "NeonGreen_Goo"), join(bub, "White_Bubbles"), join(tanks, "Copper_Tanks"), join(bands + stand + quad, "Metal_Bands"), join(pipes, "Rust_Pipes"), join(face + screen + neck, "Black_Panels"), join(pane, "NeonGreen_Screen"),
+         pivot(join(lever, "Metal_Lever"), on(1.18, .5, .03)), pivot(join(knob, "Red_Lever"), on(1.18, .5, .03)), join([vial], "Glass_Dose"), join([dose], "NeonGreen_Dose"), join([cap], "Red_DoseCap"), join(haz, "Yellow_Stripes")] + [join(v, m + "_Lamps") for m, v in lights.items()],
+         {"Gunmetal_Base": speck(.3, 5), "Rust_Pipes": speck(.35, 5), "Copper_Tanks": speck(.3, 4)}, ao=.6, dist=.35, sharp=False)
+
+def PowerCell():
+    reset(); caps = [cyl((0, 0, z - .035), (0, 0, z + .035), .085, seg=28, bevel=.010) for z in (-.15, .15)] + [cyl((0, 0, s * .185), (0, 0, s * .215), .045, seg=20, bevel=.006) for s in (1, -1)]
+    rods = [cyl((.072 * math.cos(a), .072 * math.sin(a), -.13), (.072 * math.cos(a), .072 * math.sin(a), .13), .009, seg=8) for a in [k * math.pi / 2 + .4 for k in range(4)]]
+    done("PowerCell", [join(caps + rods, "Gunmetal_Caps"), join([cyl((0, 0, -.12), (0, 0, .12), .055, seg=24)], "NeonBlue_Core"), join([ring((0, 0, z), .087, .006, a=28, b=6) for z in (-.15, .15)] + [tube([(.09, 0, .15), (.15, 0, .12), (.15, 0, -.12), (.09, 0, -.15)], [.012] * 4, 8)], "Yellow_Rings")], ao=.4, dist=.08)
+
 def Boiler():
     """2 m wide, 3 m tall, front at -Y, with a fire in it."""
     reset()

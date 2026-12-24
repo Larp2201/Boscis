@@ -1,0 +1,63 @@
+beg_1  Please, no! You don't have to do this!
+beg_2  Please! I've got a family!
+beg_3  No, no, no! Don't shoot!
+beg_4  Why are you doing this to me?
+beg_5  I'll give you all my bananas! Please!
+beg_6  Please stop! It hurts!
+beg_7  You don't have to do this... please.
+beg_8  What did I ever do to you?
+ouch_1  Ow! What was that for?
+ouch_2  Ouch! Hey!
+ouch_3  Aaargh! My arm!
+ouch_4  Ow, ow, ow!
+ouch_5  Hey! Watch it!
+ouch_6  Aaah! That really hurt!
+rage_1  Oh, that is it! Come here!
+rage_2  Right! You asked for it!
+rage_3  You're going to regret that!
+rage_4  Nobody punches me! Nobody!
+rage_5  I'm going to rip your arm off!
+gun_1  Not so funny now, is it?
+gun_2  Let's see how you like it!
+gun_3  I came prepared, you muppet!
+held_1  Put me down! Put me down!
+held_2  Let go of me!
+held_3  Aaaaaaah! Help! Help!
+held_4  I'm going to be sick!
+held_5  Not again! Not again!
+flee_1  Run! Run!
+flee_2  Oh no, oh no, oh no!
+flee_3  It's right behind us!
+flee_4  Help! Somebody help!
+flee_5  Get away from me!
+hello_1  Hello there!
+hello_2  Alright, mate?
+hello_3  Nice nose!
+hello_4  Oh, hey! It's you!
+hello_5  Good to see you!
+chat_1  Has anybody seen my banana?
+chat_2  I had the weirdest dream about legs.
+chat_3  Do these arms make me look fat?
+chat_4  Did you hear something down in the mine?
+chat_5  My nose is itchy again.
+chat_6  I could really go for a banana right now.
+chat_7  They say there's a secret room in this lab.
+chat_8  I don't trust that computer.
+nice_1  There's the hero! Everybody loves you!
+nice_2  Thanks for not shooting me!
+nice_3  You're a good monkey, you know that?
+wary_1  Oh no. It's them. Don't look.
+wary_2  Stay away from me!
+wary_3  I heard what you did. Monster!
+shop_1  For you? Special price, my friend.
+shop_2  My favourite customer! Take a look around.
+shop_3  Prices just went up. For you.
+shop_4  I'm watching you. Touch nothing.
+road_1  Wagwan, fam.
+road_2  What are you saying, bruv?
+road_3  Oi! What are you looking at?
+road_4  Allow it, man. Allow it.
+road_5  You're not from round here, are you?
+road_6  Nice nose, bruv. Shame if something happened to it.
+road_7  This is our street, yeah?
+road_8  Safe, my guy. Safe.

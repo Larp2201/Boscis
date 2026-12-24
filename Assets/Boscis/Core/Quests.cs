@@ -27,7 +27,7 @@ namespace Boscis.Core
             new Quest(QuestKind.WinAnyMode, "Win 2 rounds of anything", 2, 80),
             new Quest(QuestKind.KillInPvP, "Splat 8 monkeys in PvP", 8, 70),
             new Quest(QuestKind.BeatWaves, "Beat 4 PvE waves", 4, 70),
-            new Quest(QuestKind.CollectStoryItem, "Find 5 story items", 5, 50),
+            new Quest(QuestKind.CollectStoryItem, "Put back 5 fuses in Blackout", 5, 50),
             new Quest(QuestKind.RipNoses, "Rip off 3 noses", 3, 40),
             new Quest(QuestKind.SpawnThings, "Spawn 20 things in Sandbox", 20, 40),
             new Quest(QuestKind.PlayModes, "Play 4 rounds", 4, 60),
