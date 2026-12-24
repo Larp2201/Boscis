@@ -67,16 +67,24 @@ def speck(amount=0.15, scale=30, tint=(1, 1, 1)):
 
 # ------------------------------------------------------------------ cosmetics (origin = top of head; glasses = between the eyes)
 def HatParty():
-    reset(); h = join([cyl((0, 0, -0.01), (0, 0, 0.19), 0.075, 0.004, 20)], "Red_Cone")
-    dots = join([ball(((0.075 * (1 - z / .19)) * math.cos(a), (0.075 * (1 - z / .19)) * math.sin(a), z), 0.009, sub=1) for z, n, o in ((.02, 7, 0), (.065, 6, .4), (.11, 4, .1)) for a in [o + k * 2 * math.pi / n for k in range(n)]], "Yellow_Dots")
-    done("HatParty", [h, dots, join([ball((0, 0, .195), .024, sub=2)], "White_Pom")], sharp=False)
+    reset(); A = lambda z: .078 * (1 - (z + .01) / .215); h = join([lathe([(.074, -.014), (.079, -.012), (.0785, -.006), (.004, .200), (0, .200)], 26)], "Red_Cone")
+    swirl = [tube([(A(z) * 1.01 * math.cos(a + z * 34), A(z) * 1.01 * math.sin(a + z * 34), z) for z in [i * .19 / 16 for i in range(17)]], [.0052 * (1 - i / 21) for i in range(17)], 6) for a in (0, math.pi * 2 / 3, math.pi * 4 / 3)]
+    frill = [cone(((.080) * math.cos(a), (.080) * math.sin(a), -.008), (.108 * math.cos(a), .108 * math.sin(a), -.020 + .008 * (k % 2)), .012, seg=4) for k, a in enumerate([i * math.tau / 22 for i in range(22)])]
+    pom = [cone((0, 0, .196), (.036 * math.cos(a) * math.cos(b), .036 * math.sin(a) * math.cos(b), .196 + .036 * math.sin(b)), .006, seg=4) for b, n in ((-.3, 9), (.25, 9), (.8, 6), (1.4, 2)) for a in [i * math.tau / n + b for i in range(n)]]
+    done("HatParty", [h, join(swirl, "Yellow_Swirl"), join(frill, "Blue_Frill"), join(pom, "White_Pom")], sharp=False)
 
 def HatCrown():
-    reset(); prof = [(.082, -.015), (.092, -.015), (.092, .045), (.082, .045)]
-    band = lathe(prof, 24); pts = [cyl((.088 * math.cos(a), .088 * math.sin(a), .035), (.097 * math.cos(a), .097 * math.sin(a), .115), .021, .002, 5) for a in [k * math.pi / 3 for k in range(6)]]
-    balls = [ball((.098 * math.cos(a), .098 * math.sin(a), .118), .009, sub=1) for a in [k * math.pi / 3 for k in range(6)]]
-    gems = join([ball((.092 * math.cos(a), .092 * math.sin(a), .015), (.011, .011, .013), sub=1) for a in [math.pi / 6 + k * math.pi / 3 for k in range(6)]], "Red_Gems")
-    done("HatCrown", [join([band] + pts + balls, "Gold_Crown"), gems, join([ball((0, 0, .015), (.08, .08, .06), sub=2)], "Purple_Velvet")])
+    reset(); at = lambda a, r, z: (r * math.cos(a), r * math.sin(a), z); q = []
+    band = [lathe([(.084, -.004), (.095, -.002), (.097, .004), (.093, .010), (.094, .030), (.098, .036), (.095, .042), (.085, .042)], 32)]
+    for k in range(8):
+        a = k * math.tau / 8 + math.pi / 8; big = k % 2 == 1; h = .118 if big else .088
+        q += [tube([at(a, .092, .034), at(a, .096, (.034 + h) / 2), at(a, .102, h)], [.019, .011, .004], 8), ball(at(a, .103, h + .006), .0105 if big else .008, sub=2)]
+        if big: q += [ball(at(a + d, .098, .078), .0095, sub=2) for d in (.17, -.17)] + [tube([at(a + d, .098, .078), at(a, .098, .070)], [.006, .007], 6) for d in (.17, -.17)]
+    fur = lathe([(.086, -.030), (.104, -.026), (.110, -.014), (.105, -.002), (.088, .002)], 34)
+    for v in fur.data.vertices: v.co *= 1 + .022 * noise.fractal(v.co * 60, 1, 2, 2)
+    spots = [ball(at(a, .1075, -.013 + .005 * (-1) ** i), (.0045, .0045, .007), sub=1) for i, a in enumerate([k * math.tau / 14 for k in range(14)])]
+    gem = lambda a, r: ball(at(a, .096, .020), (r, r, r * 1.25), sub=1)
+    done("HatCrown", [join(band + q, "Gold_Crown"), join([gem(k * math.tau / 8 + math.pi / 8, .0115) for k in range(1, 8, 2)], "Red_Gems"), join([gem(k * math.tau / 8 + math.pi / 8, .009) for k in range(0, 8, 2)], "Crystal_Gems"), join([fur], "White_Fur"), join(spots, "Black_Spots"), join([ball((0, 0, .030), (.082, .082, .052), sub=3)], "Purple_Velvet")])
 
 def HatCowboy():
     reset()
@@ -85,12 +93,13 @@ def HatCowboy():
     done("HatCowboy", [join([brim, top], "Leather_Cowboy"), join([ring((0, 0, .018), .09, .0085)], "Black_Band"), join([ball((0, -.1, .02), (.015, .006, .012), sub=1)], "Gold_Buckle")], {"Leather_Cowboy": speck(.2, 40)}, sharp=False)
 
 def HatBeanie():
-    reset(); cap = lathe([(.118, -.045), (.124, -.03), (.121, 0), (.108, .04), (.08, .07), (.04, .086), (.0, .09)], 28)
-    for v in cap.data.vertices:
-        a = math.atan2(v.co.y, v.co.x); v.co *= 1 + .018 * math.cos(a * 14)
-    cuff = lathe([(.121, -.06), (.134, -.055), (.136, -.03), (.124, -.02)], 28)
-    pom = fuse([ball((0, 0, .105), .034)], "White_Pom", .007, 0, 400, .009, 60)
-    done("HatBeanie", [join([cap], "Blue_Beanie"), join([cuff], "White_Cuff"), pom], sharp=False)
+    reset(); prof = [(.119, -.045), (.126, -.03), (.125, -.012), (.121, .008), (.113, .030), (.100, .050), (.083, .066), (.062, .078), (.038, .086), (.014, .090), (0, .091)]; cap = lathe(prof, 84)
+    for v in cap.data.vertices:   # knitted: ribs that twist round each other
+        a = math.atan2(v.co.y, v.co.x); k = 1 + (.026 * abs(math.cos(a * 11 + math.sin(v.co.z * 95) * .55)) - .008) * min(1, math.hypot(v.co.x, v.co.y) / .05); v.co.x *= k; v.co.y *= k
+    cuff = lathe([(.122, -.064), (.137, -.062), (.142, -.050), (.142, -.030), (.137, -.020), (.124, -.018)], 96)
+    for v in cuff.data.vertices: a = math.atan2(v.co.y, v.co.x); k = 1 + .020 * abs(math.cos(a * 24)); v.co.x *= k; v.co.y *= k
+    pom = fuse([ball((0, 0, .112), .040)], "White_Pom", .0058, 0, 900, .013, 75)
+    done("HatBeanie", [join([cap], "Blue_Beanie"), join([cuff], "White_Cuff"), pom], ao=.6, dist=.03, sharp=False)
 
 def HatPropeller():
     reset(); q = []
@@ -174,28 +183,35 @@ def MaskHockey():
     _mask("MaskHockey", [join([o], "Bone_Mask"), join(holes, "Black_Holes"), join(red, "Red_Marks"), join([_band(.03, .010, (.116, .15)), _band(-.05, .010, (.112, .145))], "Leather_Straps")], {"Bone_Mask": speck(.12, 30)})
 
 def MaskTiki():
-    reset(); r = (.118, .160, .152); o = _shell(-.140, .128, r, eyes=.027); thin(o, 2200)
-    brow = [box(_onmask(s * .042, .062, r, .006), (.074, .020, .022), (0, s * -16, s * 14), .006) for s in (1, -1)] + [box(_onmask(0, .10, r, .003), (.03, .014, .05), (30, 0, 0), .006)]
-    lips = [box(_onmask(0, -.108, r, .004), (.105, .020, .040), (-24, 0, 0), .010)]
-    teeth = [box(_onmask(x, -.106, r, .016), (.012, .010, .026), (-24, 0, 0), .002) for x in (-.034, -.0205, -.007, .007, .0205, .034)]
-    leaf = [box(_onmask(x, .118, r, -.03) + V((0, 0, .035 + .02 * math.cos(x * 24))), (.026, .008, .10), (10, x * 330, 0), .006) for x in (-.07, -.042, -.014, .014, .042, .07)]
-    stripes = [box(_onmask(s * .083, z, r, -.002), (.026, .008, .009), (0, 0, s * 42), .002) for s in (1, -1) for z in (-.02, -.042, -.064)]
-    _mask("MaskTiki", [join([o] + brow, "Wood_Tiki"), join(lips, "Red_Lips"), join(teeth, "Bone_Teeth"), join(leaf, "Leaf_Hair"), join(stripes, "White_Paint"), join([_band(.02, .012, (.118, .152))], "Rope_Strap")], {"Wood_Tiki": speck(.3, 18)})
+    reset(); r = (.118, .160, .152); o = _shell(-.140, .128, r, eyes=.030, slant=-10); thin(o, 2400)
+    brow = [box(_onmask(s * .044, .064, r, .008), (.080, .026, .024), (0, s * -20, s * 14), .009) for s in (1, -1)] + [box(_onmask(0, .098, r, .004), (.030, .016, .056), (30, 0, 0), .008)] + [box(_onmask(s * .030, .100, r, .002), (.012, .012, .040), (28, s * 14, s * 8), .004) for s in (1, -1)]
+    rims = [ring(_onmask(s * .039, .026, r, .001), .032, .0062, (90, 0, s * 18), 22, 6) for s in (1, -1)]
+    lips = [ring((0, 0, 0), 1, .16, a=26, b=8)]; lips[0].data.transform(Matrix.Translation(_onmask(0, -.106, r, .004)) @ Matrix.Rotation(math.radians(66), 4, "X") @ Matrix.Diagonal((.058, .027, .050, 1)))
+    teeth = [box(_onmask(x, -.106 + e * .012, r, .008), (.013, .010, .017), (-24, 0, x * -200), .003) for x in (-.040, -.024, -.008, .008, .024, .040) for e in (1, -1)]; gum = [ball(_onmask(0, -.106, r, -.003), (.052, .010, .022), (-24, 0, 0), sub=2)]
+    def feather(x, l, lean):
+        p = _onmask(x, .112, r, -.026); q = _slab([(-.004, 0), (-.017, l * .35), (-.015, l * .70), (0, l), (.015, l * .70), (.017, l * .35), (.004, 0)], .003, 0); q.data.transform(Matrix.Translation(p) @ Matrix.Rotation(math.radians(lean), 4, "Y") @ Matrix.Rotation(math.radians(12), 4, "X") @ Matrix.Rotation(math.radians(90), 4, "Z")); return q
+    F = [(-.084, .085, -52), (-.066, .115, -36), (-.044, .140, -22), (-.022, .155, -10), (0, .165, 0), (.022, .155, 10), (.044, .140, 22), (.066, .115, 36), (.084, .085, 52)]
+    stripes = [box(_onmask(s * (.080 - .004 * i), z, r, -.001), (.034, .008, .008), (0, s * -10, s * 42), .003) for s in (1, -1) for i, z in enumerate((-.012, -.030, -.048, -.066))]
+    ears = [ring((s * .120, -.010, -.010), .020, .0055, (0, 90, 0), 18, 6) for s in (1, -1)]
+    _mask("MaskTiki", [join([o] + brow, "Wood_Tiki"), join(lips + [feather(*f) for f in F[1::2]], "Red_Lips"), join(teeth + ears, "Bone_Teeth"), join(gum, "Black_Mouth"), join([feather(*f) for f in F[0::4]] + rims, "Yellow_Feathers"), join([feather(*f) for f in F[2::4]], "Leaf_Hair"), join(stripes, "White_Paint"), join([_band(.02, .012, (.118, .152))], "Rope_Strap")], {"Wood_Tiki": speck(.35, 18)})
 
 def MaskSkull():
-    reset(); r = (.117, .161, .147); o = _shell(-.104, .125, r, eyes=.031, eye_z=.024, slant=14); thin(o, 2200)
-    cheek = both(ball(_onmask(.070, -.032, r, -.012), (.026, .024, .015), (0, 24, 0), sub=2)); brow = both(ball(_onmask(.040, .060, r, -.008), (.034, .018, .012), (0, 12, 0), sub=2))
-    teeth = [box(_onmask(x, -.106, r, .001), (.013, .012, .026), (-20, 0, x * -300), .004) for x in (-.052, -.0375, -.0225, -.0075, .0075, .0225, .0375, .052)]
-    rims = [ring(_onmask(s * .039, .024, r, .0005), .029, .0045, (90, 0, s * 18), 20, 6) for s in (1, -1)]
-    _mask("MaskSkull", [join([o] + cheek + brow + teeth, "Bone_Skull"), join(rims, "Black_Rims"), join([_band(.03, .010, (.116, .15))], "Black_Strap")], {"Bone_Skull": speck(.16, 22)})
+    reset(); r = (.117, .161, .147); o = _shell(-.100, .128, r, eyes=.034, eye_z=.022, slant=16); thin(o, 2600)
+    cheek = both(tube([_onmask(.030, -.030, r, .000), _onmask(.066, -.024, r, .008), _onmask(.098, .004, r, .002)], [.010, .014, .007], 9)); brow = both(tube([_onmask(.010, .048, r, .002), _onmask(.040, .062, r, .007), _onmask(.080, .050, r, .003), _onmask(.090, .020, r, .000)], [.010, .013, .011, .006], 9)); temple = both(ball(_onmask(.084, .072, r, -.016), (.022, .030, .026), sub=2))
+    up = [box(_onmask(x, -.094, r, .000), (.0135, .013, .026), (-18, 0, x * -300), .004) for x in (-.052, -.0375, -.0225, -.0075, .0225, .0375, .052)]; low = [box(_onmask(x, -.118, r, .004), (.0125, .012, .019), (-28, 0, x * -300), .004) for x in (-.050, -.036, -.0215, -.0072, .0072, .0215, .036, .050)]
+    jaw = [tube([_onmask(-.098, -.040, r, .000), _onmask(-.080, -.100, r, .002), _onmask(-.045, -.128, r, .006), _onmask(0, -.134, r, .012), _onmask(.045, -.128, r, .006), _onmask(.080, -.100, r, .002), _onmask(.098, -.040, r, .000)], [.007, .012, .013, .015, .013, .012, .007], 9)]
+    dark = [ring(_onmask(s * .039, .022, r, -.002), .030, .0060, (90, 0, s * 18), 22, 6) for s in (1, -1)] + [tube([_onmask(x, z, r, .0005) for x, z in ((.022, .118), (.034, .098), (.026, .084), (.040, .072))], [.0012, .0030, .0022, .0010], 5), tube([_onmask(x, z, r, .0005) for x, z in ((.034, .098), (.054, .094), (.066, .082))], [.0024, .0018, .0008], 5)]
+    _mask("MaskSkull", [join([o] + cheek + brow + temple + up + low + jaw, "Bone_Skull"), join(dark, "Black_Rims"), join([box(_onmask(.0075, -.094, r, .001), (.0140, .0135, .026), (-18, 0, -2), .004)], "Gold_Tooth"), join([_band(.03, .010, (.116, .15))], "Black_Strap")], {"Bone_Skull": lambda p, n: tuple(c * (1 + noise.fractal(p * 22, 1, 2, 3) * .16) for c in mix((.72, .60, .44), (1, .98, .93), step(-.13, .0, p.z)))})
 
 def MaskRobot():
-    reset(); r = (.119, .162, .146); o = _shell(-.112, .118, r, eyes=.030, back=.0); thin(o, 2200)
-    eyes = [ring(_onmask(s * .039, .026, r, -.001), .028, .0048, (90, 0, s * 18), 20, 6) for s in (1, -1)]
-    grill = [box(_onmask(x, -.098, r, .0), (.007, .010, .030), (-20, 0, 0), .002) for x in (-.045, -.03, -.015, 0, .015, .03, .045)]
-    ears = both(cyl((.112, .0, .02), (.142, .0, .02), .034, .030, 18, .004)); ant = [cyl((.134, 0, .045), (.150, 0, .175), .0035, seg=8)]
-    bolts = [ball(_onmask(x, z, r), .0062, sub=1) for x, z in ((-.05, .092), (.05, .092), (-.084, -.05), (.084, -.05), (0, .108))]
-    _mask("MaskRobot", [join([o], "Metal_Face"), join(ears + ant + grill, "Gunmetal_Parts"), join(eyes + [ball((.150, 0, .18), .010, sub=2)], "Glow_Eyes"), join(bolts, "Copper_Bolts"), join([_band(.03, .010, (.114, .150))], "Black_Strap")])
+    reset(); r = (.119, .162, .146); o = _shell(-.112, .118, r, eyes=.031, back=.0); thin(o, 2400)
+    eyes = [ring(_onmask(s * .039, .026, r, -.001), .028, .0045, (90, 0, s * 18), 22, 6) for s in (1, -1)]; rims = [ring(_onmask(s * .039, .026, r, .0025), .0345, .0050, (90, 0, s * 18), 24, 6) for s in (1, -1)]
+    plates = [tube([_onmask(0, .112, r, .001), _onmask(0, .090, r, .003), _onmask(0, .068, r, .003)], [.010, .013, .008], 8)] + [box(_onmask(s * .078, -.050, r, .000), (.040, .010, .050), (-8, 0, s * 40), .006) for s in (1, -1)] + [box(_onmask(s * .052, .082, r, .000), (.046, .010, .020), (26, 0, s * 22), .005) for s in (1, -1)]
+    slot = [box(_onmask(0, -.094, r, -.003), (.108, .012, .038), (-18, 0, 0), .008)]; grill = [box(_onmask(x, -.094, r, .003), (.0065, .012, .036), (-18, 0, x * -260), .002) for x in (-.045, -.030, -.015, 0, .015, .030, .045)]
+    ears = [q for s in (1, -1) for q in (cyl((s * .112, .0, .02), (s * .136, .0, .02), .036, .033, 22, .004), cyl((s * .134, .0, .02), (s * .146, .0, .02), .022, .019, 18, .003))]; ant = [cyl((.138, 0, .045), (.150, 0, .175), .0035, seg=8), cyl((.137, 0, .040), (.141, 0, .072), .0075, seg=10)]
+    cable = [tube([_onmask(s * .096, -.050, r, .002), (s * .128, -.060, -.075), (s * .134, -.015, -.045), (s * .126, .005, .000)], [.0055] * 4, 8) for s in (1, -1)]
+    bolts = [ball(_onmask(x, z, r, .001), .0055, sub=1) for x, z in ((-.072, .070), (.072, .070), (-.092, -.034), (.092, -.034), (-.066, -.070), (.066, -.070), (0, .118))]
+    _mask("MaskRobot", [join([o], "Metal_Face"), join(plates, "White_Plates"), join(ears + ant + grill + rims, "Gunmetal_Parts"), join(slot, "Black_Slot"), join(cable, "Red_Cables"), join(eyes + [ball((.150, 0, .18), .010, sub=2)], "Glow_Eyes"), join(bolts, "Copper_Bolts"), join([_band(.03, .010, (.114, .150))], "Black_Strap")])
 
 def VipBadge():
     reset(); bm = bmesh.new(); pts = []

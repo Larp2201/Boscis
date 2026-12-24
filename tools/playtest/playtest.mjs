@@ -1389,6 +1389,7 @@ await part('vrguns', async () => {
   check('bring it to your eye and the scope is on', m.scope, `head ${m.head} right ${m.right}`);
   // Alone in the cross: another bot or something left lying about could have pushed it aside.
   for (let i = 0; i < 4; i++) { await p.send('DevBot', `${m.right[0] - 0.02},0.1,-5,180`); await p.rest(700); const b = (await p.report()).botAt; if (Math.abs(b[0] - m.right[0]) < 0.12) break; }
+  await p.send('DevClock', 0); await p.rest(400); // by day: the night comes round in this town
   await p.shot('scope-target');
   const through = await p.light(0.655, 0.34, 0.04, 0.08);
   check('you can see through the scope', through > 60, `${through} of 255`);
