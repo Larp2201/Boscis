@@ -561,16 +561,19 @@ namespace Boscis
                 }
             }
             // Castle walls, towers and banners
-            string[] mats = { "Banner", "PaintBlue" };
+            foreach (var far in new[] { new Vector4(-13f, 41f, 2.1f, 30f), new Vector4(9f, 46f, 2.7f, 0f), new Vector4(27f, 39f, 1.7f, 70f), new Vector4(-46f, 12f, 2.2f, 10f), new Vector4(47f, -14f, 2f, 50f) }) // the rest of the castle
+                Prop("CastleTower", new Vector3(far.x, -0.3f, far.y), far.w, false).transform.localScale = Vector3.one * far.z;
             for (int i = 0; i < 4; i++)
             {
                 var q = Quaternion.Euler(0, i * 90f, 0);
-                BoxAt("CastleWall", q * new Vector3(0, 2.2f, 22f), new Vector3(44f, 5f, 1.2f), i * 90f, "Concrete", false);
-                for (int k = -10; k <= 10; k++) if (k % 2 == 0) BoxAt("Merlon", q * new Vector3(k * 2f, 5.1f, 22f), new Vector3(1.3f, 0.9f, 1.2f), i * 90f, "Concrete", false);
-                Round("Turret", q * new Vector3(22, 3.8f, 22), 2.4f, 8f, "Rock");
-                Make.Shape(PrimitiveType.Sphere, Geo, "TurretRoof", q * new Vector3(22, 7.8f, 22), new Vector3(5.8f, 6f, 5.8f), "Purple");
-                foreach (int k in new[] { -12, -4, 4, 12 }) Deco("Banner", q * new Vector3(k, 2.9f, 21.3f), new Vector3(1.6f, 3f, 0.06f), mats[i % 2], i * 90f);
-                Prop("LampPost", q * new Vector3(15f, -0.05f, 15f), 45 + i * 90f);
+                BoxAt("CastleWall", q * new Vector3(0, 2.2f, 22f), new Vector3(44f, 5f, 1.2f), i * 90f, "Concrete", false).GetComponent<Renderer>().enabled = false;
+                for (int k = 0; k < 4; k++) Prop("CastleWall", q * new Vector3(-16.5f + k * 11f, -0.05f, 22f), 180 + i * 90f, false);
+                Round("Turret", q * new Vector3(22, 3.8f, 22), 2.4f, 8f, "Rock").GetComponent<Renderer>().enabled = false;
+                Prop("CastleTower", q * new Vector3(22, -0.05f, 22), i * 90f, false);
+                if (i % 2 == 0) NoNav(Prop("CastleGate", q * new Vector3(0, -0.05f, 21f), 180 + i * 90f));
+                foreach (int k in i % 2 == 0 ? new[] { -14, -8, 8, 14 } : new[] { -14, -5, 5, 14 }) Prop("CastleBanner", q * new Vector3(k, 3.62f, 21.4f), 180 + i * 90f, false, null, "Paint", i % 2 == 0 ? new Color(0.45f, 0.05f, 0.07f) : new Color(0.08f, 0.14f, 0.42f));
+                NoNav(Prop("Brazier", q * new Vector3(14.6f, -0.05f, 14.6f), 45 + i * 90f));
+                Lamp(q * new Vector3(14.6f, 2.2f, 14.6f), new Color(1f, 0.62f, 0.3f), 11f, 1.6f);
                 Prop("Tree", q * new Vector3(18.5f, -0.05f, 18.5f), i * 70f);
             }
             // Statues of the pieces, looking on
@@ -599,7 +602,7 @@ namespace Boscis
             Id = "saloon";
             Sky = new Color(0.9f, 0.62f, 0.4f);
             Horizon = new Color(1f, 0.82f, 0.6f);
-            Ambient = new Color(0.52f, 0.44f, 0.38f);
+            Ambient = new Color(0.78f, 0.68f, 0.6f);
             SunIntensity = 0.35f;
             SunColor = new Color(1f, 0.8f, 0.55f);
 
@@ -616,7 +619,27 @@ namespace Boscis
             foreach (float x in new[] { -9f, 9f }) { Box("Sill", V(x - 1.2f, 0, -Z - 0.2f), V(x + 1.2f, 1f, -Z + 0.2f), "Wood"); Box("Pane", V(x - 1.2f, 1f, -Z - 0.03f), V(x + 1.2f, 2.6f, -Z + 0.03f), "Glass", false); }
             NoNav(Box("Ceiling", V(-X, H, -Z), V(X, H + 0.2f, Z), "Wood"));
             for (int i = -3; i <= 3; i++) Deco("Beam", V(i * 4.4f, H - 0.15f, 0), V(0.3f, 0.3f, Z * 2), "Wood");
-            foreach (int s in new[] { -1, 1 }) Box("SwingDoor", V(s * 0.55f - 0.5f, 0.5f, -Z - 0.04f), V(s * 0.55f + 0.5f, 1.9f, -Z + 0.04f), "Red", false);
+            Prop("SaloonDoors", V(0, 0, -Z), 180, false);
+            // Panelling along the walls, lamps, a rug under the table.
+            for (int i = 0; i < 10; i++) if (i < 3 || i > 6) Panelling(V(-13.5f + i * 3f, 0, Z - 0.15f), 180f);
+            for (int i = 0; i < 8; i++) foreach (int s in new[] { -1, 1 }) Panelling(V(s * (X - 0.15f), 0, -10.5f + i * 3f), s * -90f);
+            foreach (float x in new[] { -13.4f, -6f, -2.8f, 2.8f, 6f, 13.4f }) Panelling(V(x, 0, -Z + 0.15f), 0f);
+            foreach (int s in new[] { -1, 1 })
+            {
+                foreach (float z in new[] { -2.6f, 6.8f }) { Prop("WallLamp", V(s * (X - 0.15f), 2.5f, z), s * -90f, false); Lamp(V(s * (X - 0.7f), 2.7f, z), new Color(1f, 0.7f, 0.4f), 7f, 1.3f); }
+                Prop("WallLamp", V(s * 2.2f, 2.6f, -Z + 0.15f), 0f, false);
+                Prop("WallLamp", V(s * 7.1f, Up + 1.9f, Z - 0.15f), 180f, false);
+                Lamp(V(s * 7.1f, Up + 2f, Z - 0.8f), new Color(1f, 0.7f, 0.4f), 7f, 1.2f);
+            }
+            // Wallpaper that was dear once
+            Deco("Paper", V(0, (0.98f + Up - 0.2f) / 2f, Z - 0.156f), V(X * 2 - 0.3f, Up - 0.2f - 0.98f, 0.012f), "Wallpaper");
+            foreach (int s in new[] { -1, 1 })
+            {
+                Deco("Paper", V(0, (Up + H) / 2f, s * (Z - 0.156f)), V(X * 2 - 0.3f, H - Up, 0.012f), "Wallpaper");
+                Deco("Paper", V(s * (X - 0.156f), (Up + H) / 2f, 0), V(0.012f, H - Up, Z * 2 - 0.3f), "Wallpaper");
+                foreach (var r in s > 0 ? new[] { V(-5.6f, 11.8f, 0) } : new[] { V(-4.7f, -0.3f, 0), V(2.3f, 11.8f, 0) }) Deco("Paper", V(s * (X - 0.156f), (0.98f + Up - 0.2f) / 2f, (r.x + r.y) / 2f), V(0.012f, Up - 0.2f - 0.98f, r.y - r.x), "Wallpaper");
+            }
+            Round("Rug", V(0, 0.008f, 0), 3.5f, 0.012f, "Gold", false); Round("Rug", V(0, 0.012f, 0), 3.36f, 0.014f, "Banner", false);
             // Balcony: rooms to hide in, a rail to fall over.
             Box("Balcony", V(-X, Up - 0.2f, 8f), V(X, Up, Z), "Plank");
             Box("Balcony", V(-X, Up - 0.2f, -Z), V(-10.6f, Up, 8f), "Plank");
@@ -626,7 +649,12 @@ namespace Boscis
             Box("Balcony", V(10.6f, Up - 0.2f, 3.4f), V(X, Up, 8f), "Plank");
             Box("Balcony", V(-10.6f, Up - 0.2f, -Z), V(10.6f, Up, -9f), "Plank");
             Banister(V(-10.6f, Up, 8f), V(10.6f, Up, 8f)); Banister(V(-10.6f, Up, -9f), V(10.6f, Up, -9f)); Banister(V(-10.6f, Up, -9f), V(-10.6f, Up, 8f)); Banister(V(10.6f, Up, -9f), V(10.6f, Up, 8f)); Banister(V(12.3f, Up, -5.7f), V(12.3f, Up, 3.4f)); Banister(V(12.3f, Up, -5.7f), V(X - 0.1f, Up, -5.7f));
-            foreach (float x in new[] { -10.5f, 0f, 10.5f }) foreach (float z in new[] { -8.9f, 7.9f }) if (x != 0f) Round("Pillar", V(x, H * 0.5f, z), 0.16f, H, "Wood");
+            foreach (float x in new[] { -10.5f, 0f, 10.5f }) foreach (float z in new[] { -8.9f, 7.9f }) if (x != 0f)
+                {
+                    Round("Pillar", V(x, H * 0.5f, z), 0.16f, H, "Wood").GetComponent<Renderer>().enabled = false;
+                    Prop("SaloonPost", V(x, 0, z), 0, false);
+                    Prop("SaloonPost", V(x, Up, z), 0, false);
+                }
             Ramp(V(13.6f, 0, -5.4f), V(13.6f, Up, 3.5f), 2.4f, "Plank");
             foreach (int s in new[] { -1, 1 }) for (int i = 0; i < 2; i++)
             {
@@ -639,12 +667,14 @@ namespace Boscis
             Street();
 
             // Bar
-            Box("Bar", new Vector3(-6f, 0, 8.6f), new Vector3(6f, 1.05f, 9.4f), "Wood");
-            Deco("BarTop", new Vector3(0, 1.09f, 9f), new Vector3(12.3f, 0.08f, 1.05f), "Leather");
+            Box("Bar", new Vector3(-6f, 0, 8.6f), new Vector3(6f, 1.1f, 9.45f), "Wood").GetComponent<Renderer>().enabled = false;
+            Prop("BarFront", new Vector3(0, 0, 9f), 180, false);
+            var back = Prop("BackBar", new Vector3(0, 0, Z - 0.15f), 180, true);
+            back.transform.localScale = new Vector3(1f, 0.9f, 1f);
+            NoNav(back);
             for (int r = 0; r < 3; r++)
             {
-                Deco("Shelf", new Vector3(0, 1.3f + r * 0.75f, 11.65f), new Vector3(9f, 0.06f, 0.4f), "Wood");
-                for (int i = 0; i < 14; i++) Prop("Bottle", new Vector3(-4f + i * 0.61f, 1.335f + r * 0.75f, 11.65f), i * 50f, false, null, "Green", Drinks[(i * 3 + r) % Drinks.Length]).transform.localScale = Vector3.one * (1f + i % 3 * 0.12f);
+                for (int i = 0; i < 14; i++) Prop("Bottle", new Vector3(-4f + i * 0.61f, 1.178f + r * 0.675f, 11.65f), i * 50f, false, null, "Green", Drinks[(i * 3 + r) % Drinks.Length]).transform.localScale = Vector3.one * (1f + i % 3 * 0.12f);
             }
             Deco("Mirror", new Vector3(0, 5.2f, 7.86f), new Vector3(6.4f, 1.1f, 0.05f), "Gold");
             Sign("THE BANANA SALOON", new Vector3(0, 5.2f, 7.81f), 180f, 0.6f, new Color(0.35f, 0.12f, 0.05f));
@@ -657,7 +687,7 @@ namespace Boscis
                 for (int i = 0; i < 3; i++) { var st = Prop("Stool", p + Quaternion.Euler(0, i * 120f + p.z * 20f, 0) * V(0, 0, 1.7f), i * 50f); st.transform.localScale = V(0.8f, 1.5f, 0.8f); NoNav(st); }
                 Small(Deco("Cards", p + V(0.2f, 0.93f, 0.1f), V(0.1f, 0.01f, 0.14f), "White", 30f)); Small(Deco("Cards", p + V(-0.25f, 0.93f, 0.2f), V(0.1f, 0.01f, 0.14f), "Red", 75f));
             }
-            Prop("Barrel", V(-14.2f, 0, 10.8f), 0); Prop("Barrel", V(-13.3f, 0, 11.2f), 0); Prop("Barrel", V(-13.8f, 0.88f, 11f), 0);
+            Prop("Barrel", V(-14.2f, 0, 10.8f), 0, true, null, "Red", new Color(0.3f, 0.17f, 0.08f)); Prop("Barrel", V(-13.3f, 0, 11.2f), 0, true, null, "Red", new Color(0.3f, 0.17f, 0.08f)); Prop("Barrel", V(-13.8f, 0.88f, 11f), 0, true, null, "Red", new Color(0.3f, 0.17f, 0.08f));
             Prop("Crate", V(14f, 0, 10.8f), 30); Prop("Crate", V(13.2f, 0, 11.2f), 8); Prop("Crate", V(13.8f, 0.5f, 11f), 50);
             Deco("Poster", new Vector3(14.82f, 2.6f, -3.4f), new Vector3(0.04f, 1.4f, 1f), "Belly");
             Sign("WANTED\n\nTHE HOLLOW\n\n500\nBANANAS", new Vector3(14.78f, 2.6f, -3.4f), 270f, 0.13f, new Color(0.25f, 0.12f, 0.06f));
@@ -677,11 +707,9 @@ namespace Boscis
                 Seats.Add(new Pose(p + Vector3.up * 0.33f, q));
             }
             // Wagon-wheel lamp
-            Round("Wheel", new Vector3(0, 4.4f, 0), 1.6f, 0.08f, "Wood", false);
-            for (int i = 0; i < 6; i++) Deco("Candle", Quaternion.Euler(0, i * 60f, 0) * new Vector3(1.4f, 0, 0) + Vector3.up * 4.55f, new Vector3(0.1f, 0.24f, 0.1f), "NightGlow");
-            Deco("Chain", new Vector3(0, 6.5f, 0), new Vector3(0.05f, 4.2f, 0.05f), "Metal");
-            Lamp(new Vector3(0, 3.8f, 0), new Color(1f, 0.8f, 0.5f), 15f, 2.5f);
-            Lamp(new Vector3(0, 3.2f, 10f), new Color(1f, 0.65f, 0.4f), 9f, 1.5f);
+            Prop("WheelLamp", new Vector3(0, H, 0), 0, false);
+            Lamp(new Vector3(0, 3.8f, 0), new Color(1f, 0.84f, 0.6f), 18f, 3.4f);
+            Lamp(new Vector3(0, 3.2f, 10f), new Color(1f, 0.75f, 0.5f), 10f, 2.2f);
             foreach (int s in new[] { -1, 1 }) Lamp(V(s * 12.4f, Up + 2.6f, -2f), new Color(1f, 0.75f, 0.5f), 11f, 1.3f);
 
             Spawn = new Pose(new Vector3(0, 0, -7.6f), Quaternion.identity);
@@ -693,6 +721,7 @@ namespace Boscis
             MonsterSpawns.Add(new Vector3(5, 0, 0));
         }
 
+        static readonly Color[] Coats = { new Color(0.16f, 0.24f, 0.3f), new Color(0.34f, 0.12f, 0.08f), new Color(0.12f, 0.28f, 0.2f), new Color(0.12f, 0.1f, 0.12f), new Color(0.42f, 0.28f, 0.08f), new Color(0.3f, 0.1f, 0.14f) };
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         void Banister(Vector3 a, Vector3 b)
@@ -700,8 +729,17 @@ namespace Boscis
             Vector3 d = b - a;
             float yaw = Quaternion.LookRotation(d).eulerAngles.y;
             BoxAt("Banister", (a + b) * 0.5f + Vector3.up * 0.9f, V(0.12f, 0.1f, d.magnitude), yaw, "Leather", false);
-            int n = Mathf.RoundToInt(d.magnitude / 0.7f);
-            for (int i = 0; i <= n; i++) Small(Deco("BanisterPost", a + d * (i / (float)n) + Vector3.up * 0.45f, V(0.07f, 0.9f, 0.07f), "Wood"));
+            int n = Mathf.RoundToInt(d.magnitude / 0.5f);
+            for (int i = 0; i <= n; i++) Prop("Baluster", a + d * (i / (float)n), yaw, false);
+        }
+
+        void Panelling(Vector3 at, float yaw) { Prop("Wainscot", at, yaw, false).transform.localScale = V(1f, 0.86f, 1f); }
+
+        /// <summary>A window with shutters. <paramref name="at"/>: on the wall's face, the hole starts a metre up. Blind ones have a dark pane.</summary>
+        void WestWindow(Vector3 at, float yaw, Color shutters, float wide = 1f, bool blind = false)
+        {
+            Prop("WestWindow", at, yaw, false, null, "Paint", shutters).transform.localScale = V(wide, 1f, 1f);
+            if (blind) Deco("Pane", at + V(0, 1.7f, 0) + Quaternion.Euler(0, yaw, 0) * V(0, 0, 0.012f), V(1.96f * wide, 1.42f, 0.012f), "NightGlow", yaw);
         }
 
         /// <summary>One street, two rows of houses that are mostly front, a water tower and a train that never came.</summary>
@@ -713,6 +751,10 @@ namespace Boscis
             Box("Front", V(-9f, 8.6f, -12.2f), V(9f, 11f, -11.9f), "Plank", false);
             Sign("SALOON", V(0, 9.8f, -12.26f), 180f, 1.9f, new Color(0.45f, 0.12f, 0.06f));
             Sign("SALOON", V(0, 5.4f, -12.26f), 180f, 1.1f, new Color(1f, 0.85f, 0.4f));
+            var green = new Color(0.1f, 0.25f, 0.17f);
+            foreach (int s in new[] { -1, 1 }) { WestWindow(V(s * 9f, 0.04f, -12.16f), 180f, green, 1.2f); WestWindow(V(s * 6.4f, 3.9f, -12.16f), 180f, green, 1f, true); WestWindow(V(s * 11.8f, 3.9f, -12.16f), 180f, green, 1f, true); }
+            Prop("WestTop", V(0, 8.6f, -12.22f), 180f, false, null, "Paint", green).transform.localScale = V(1.93f, 1f, 1f);
+            Prop("Wagon", V(8.6f, -0.05f, -47.5f), 24f); Prop("Wagon", V(-9.4f, -0.05f, -21f), 168f);
             string[] names = { "BANK", "JAIL", "HATS", "UNDERTAKER", "STORE", "DENTIST" }, mats = { "HouseA", "Plank", "HouseC", "ShipHull", "HouseB", "Plank" };
             for (int i = 0; i < 6; i++)
             {
@@ -726,6 +768,12 @@ namespace Boscis
                 Box("HouseFloor", V(lo, -0.06f, z - 10f), V(hi, 0.02f, z), "Plank");
                 Box("FalseFront", V(x0 - 0.12f, h, z - 9.6f), V(x0 + 0.12f, h + 2f, z - 0.4f), mats[i], false);
                 Sign(names[i], V(x0 - x * 0.16f, h + 1f, z - 5f), x > 0 ? 270f : 90f, 1f, new Color(0.3f, 0.1f, 0.05f));
+                Color coat = Coats[i % Coats.Length];
+                float turn = x > 0 ? 270f : 90f, face = x0 - x * 0.16f;
+                Prop("WestTop", V(face, h, z - 5f), turn, false, null, "Paint", coat).transform.localScale = V(0.99f, 0.86f, 1f);
+                WestWindow(V(face, 0, z - 7f), turn, coat);
+                foreach (int k in new[] { -1, 1 }) Deco("DoorFrame", V(face, 1.28f, z - 3f + k * 0.98f), V(0.1f, 2.56f, 0.16f), "White");
+                Deco("DoorFrame", V(face, 2.6f, z - 3f), V(0.14f, 0.2f, 2.3f), "White");
                 Box("Walk", V(Mathf.Min(x0, x0 - x * 2.2f), -0.06f, z - 10f), V(Mathf.Max(x0, x0 - x * 2.2f), 0.03f, z), "Plank");
                 Box("Awning", V(Mathf.Min(x0, x0 - x * 2.3f), h - 0.9f, z - 10f), V(Mathf.Max(x0, x0 - x * 2.3f), h - 0.75f, z), "Wood");
                 foreach (float k in new[] { -9.6f, -0.4f }) Box("AwningPost", V(x0 - x * 2.1f - 0.08f, 0, z + k - 0.08f), V(x0 - x * 2.1f + 0.08f, h - 0.9f, z + k + 0.08f), "Wood", false);
@@ -736,7 +784,7 @@ namespace Boscis
                     case 1: for (int k = 0; k < 13; k++) Box("Bar", V(mx + 1f - 0.03f, 0, z - 9.8f + k * 0.45f), V(mx + 1f + 0.03f, h, z - 9.74f + k * 0.45f), "Gunmetal", false); Box("Cot", V(back - 0.6f, 0.4f, z - 9f), V(back + 0.6f, 0.55f, z - 6.8f), "Sail"); break;
                     case 2: for (int k = 0; k < 3; k++) Prop("Bookcase", V(mx - 3f + k * 2.4f, 0, z - 0.4f), 180); break;
                     case 3: for (int k = 0; k < 3; k++) { Box("Coffin", V(mx - 3f + k * 2.2f, 0, z - 4.6f), V(mx - 1.9f + k * 2.2f, 0.5f, z - 2.2f), "Door"); } Prop("Skeleton", V(mx - 0.2f, 0, z - 8f), 90); break;
-                    case 4: for (int k = 0; k < 5; k++) Prop(k % 2 == 0 ? "Crate" : "Barrel", V(back, 0, z - 1.4f - k * 1.6f), k * 33); Box("Counter", V(mx - 0.4f, 0, z - 8f), V(mx + 0.4f, 1f, z - 2f), "Desk"); break;
+                    case 4: for (int k = 0; k < 5; k++) Prop(k % 2 == 0 ? "Crate" : "Barrel", V(back, 0, z - 1.4f - k * 1.6f), k * 33, true, null, "Red", new Color(0.3f, 0.17f, 0.08f)); Box("Counter", V(mx - 0.4f, 0, z - 8f), V(mx + 0.4f, 1f, z - 2f), "Desk"); break;
                     default: BoxAt("Chair", V(mx, 0.6f, z - 5f), V(0.8f, 0.2f, 1.6f), 30f, "Leather"); Deco("Puddle", V(mx + 0.4f, 0.03f, z - 4.4f), V(1.2f, 0.012f, 0.9f), "Blood", 20f); break;
                 }
             }
@@ -760,16 +808,11 @@ namespace Boscis
                 if ((p - w).magnitude < 6f) continue;
                 if (i % 4 == 3) { Solid("Boulder", p, rng.Next(360), 1.6f + (float)rng.NextDouble() * 1.6f); continue; }
                 float tall = 1.8f + (float)rng.NextDouble();
-                Make.Shape(PrimitiveType.Capsule, Geo, "Cactus", p + Vector3.up * tall * 0.5f, V(0.5f, tall * 0.55f, 0.5f), "Leaf", true);
-                foreach (int s in new[] { -1, 1 })
-                {
-                    Make.Shape(PrimitiveType.Capsule, Geo, "CactusArm", p + V(s * 0.5f, tall * (0.5f + s * 0.08f), 0), V(0.28f, 0.42f, 0.28f), "Leaf").transform.localRotation = Quaternion.Euler(0, 0, 90f);
-                    Make.Shape(PrimitiveType.Capsule, Geo, "CactusArm", p + V(s * 0.8f, tall * (0.66f + s * 0.08f), 0), V(0.28f, 0.42f, 0.28f), "Leaf");
-                }
+                Solid("Cactus", p, i * 67f, tall / 2.3f);
             }
             for (int i = 0; i < 9; i++) { float a = i * 40f; NoNav(Solid("Boulder", Quaternion.Euler(0, a, 0) * V(0, 0, 66f) + V(0, -2f, -20f), rng.Next(360), 9f + rng.Next(6))); }
-            Prop("Barrel", V(-5f, 0, -14f), 0); Prop("Bench", V(5f, 0, -12.6f), 0);
-            Prop("Crate", V(-11f, 0, -40f), 24); Prop("Barrel", V(10.4f, 0, -26f), 0);
+            Prop("Barrel", V(-5f, 0, -14f), 0, true, null, "Red", new Color(0.3f, 0.17f, 0.08f)); Prop("Bench", V(5f, 0, -12.6f), 0);
+            Prop("Crate", V(-11f, 0, -40f), 24); Prop("Barrel", V(10.4f, 0, -26f), 0, true, null, "Red", new Color(0.3f, 0.17f, 0.08f));
             Lamp(V(0, 3f, -13.6f), new Color(1f, 0.75f, 0.45f), 9f, 1.2f);
         }
     }

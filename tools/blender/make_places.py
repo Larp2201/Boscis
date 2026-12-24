@@ -7,6 +7,7 @@ from kit import *
 from kit import _only
 from make_props import cyl, lathe, crisp, speck, done, _slab, _cut, _bev
 from make_glasgow import Kit
+from make_town import mesh
 
 
 def put(o, x=0, y=0, z=0, turn=0):
@@ -167,6 +168,209 @@ def ShopDesk():
     till = [box((.95, .02, 1.05), (.40, .40, .12), bevel=.015), box((.95, .10, 1.20), (.36, .18, .2), (18, 0, 0), .015), box((.95, .16, 1.42), (.22, .03, .13), bevel=.006), cyl((.95, .16, 1.25), (.95, .16, 1.38), .015, seg=8)]
     keys = [box((.83 + (i % 5) * .06, -.012 + (i // 5) * -.013, 1.165 + (i // 5) * .042), (.045, .03, .012), (18 + 90, 0, 0), 0) for i in range(15)]; drawer = [box((.95, -.30, 1.03), (.34, .24, .03), bevel=.004)]
     done("ShopDesk", [join(body, "Desk_Body"), join(top, "Stealth_Top"), join(glass, "Glass_Front"), join(shelf + drawer, "Metal_Shelf"), join(till, "Black_Till"), join(keys, "White_Keys")] + [join(v, m + "_Goods") for m, v in bits.items()], ao=.5, dist=.25)
+
+
+# ---------------------------------------------------------------- the castle
+def _merlon(k, x, y, z, w=1.3, d=1.2, h=.95):
+    k.box("Limestone", x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h, skip="tu"); k.box("Limestone", x - w / 2 - .06, x + w / 2 + .06, y - d / 2 - .06, y + d / 2 + .06, z + h, z + h + .08, skip="t")
+    a = [(x - w / 2 - .06, y - d / 2 - .06), (x + w / 2 + .06, y - d / 2 - .06), (x + w / 2 + .06, y + d / 2 + .06), (x - w / 2 - .06, y + d / 2 + .06)]; t = z + h + .08
+    k.face("Limestone", (*a[0], t), (*a[1], t), (x + w / 2, y, t + .16), (x - w / 2, y, t + .16)); k.face("Limestone", (*a[2], t), (*a[3], t), (x - w / 2, y, t + .16), (x + w / 2, y, t + .16)); k.face("Limestone", (*a[1], t), (*a[2], t), (x + w / 2, y, t + .16)); k.face("Limestone", (*a[3], t), (*a[0], t), (x - w / 2, y, t + .16))
+
+def CastleWall():
+    """11 m of curtain wall, 4.7 m to the walk and merlons on top. Its middle runs over y = 0."""
+    reset(); k = Kit(); X = 5.5
+    prof = [(1.05, 0), (.62, .95), (.60, 3.55), (.70, 3.60), (.70, 3.74), (.60, 3.80)]
+    for t in (0, 180):
+        k.at(turn=t); k.run("Limestone", prof, -X, X, ends=False)
+        for i in range(11): x = -5 + i; k.box("Limestone", x - .16, x + .16, -.82, -.60, 4.02, 4.36, skip="bt"); k.face("Limestone", (x - .16, -.60, 3.80), (x + .16, -.60, 3.80), (x + .16, -.82, 4.02), (x - .16, -.82, 4.02))
+        k.wall("Limestone", -X, X, 3.80, 4.36, -.60); k.box("Limestone", -X, X, -.84, -.5, 4.36, 4.86, skip="blr"); k.box("Limestone", -X, X, -.88, -.5, 4.80, 4.90, skip="blr")
+        for x in (-2.75, 2.75): k.box("Black", x - .06, x + .06, -.625, -.60, 1.75, 2.95); k.box("Black", x - .26, x + .26, -.623, -.60, 2.32, 2.44); [k.box("Limestone", x + a, x + b, -.68, -.60, 1.55, 3.1) for a, b in ((-.40, -.27), (.27, .40))]; k.box("Limestone", x - .44, x + .44, -.70, -.60, 3.1, 3.24)
+    k.at(); k.face("Limestone", (-X, -.5, 4.7), (X, -.5, 4.7), (X, .5, 4.7), (-X, .5, 4.7)); [k.wall("Limestone", -X, X, 4.7, 4.86, y) for y in ()]
+    for x in (-4.4, -2.2, 0, 2.2, 4.4): _merlon(k, x, -.67, 4.88, 1.25, .36); _merlon(k, x, .67, 4.88, 1.25, .36)
+    k.done("CastleWall", dist=.8, ao=.5)
+
+def CastleTower():
+    """A round tower: 2.4 m at the shaft, a parapet on corbels, a slate roof and a gold ball. 14 m."""
+    reset(); n = 28
+    shaft = lathe([(2.9, 0), (2.5, 1.0), (2.4, 1.1), (2.4, 4.2), (2.48, 4.25), (2.48, 4.42), (2.4, 4.48), (2.38, 6.5), (2.85, 7.0), (2.85, 7.6), (2.92, 7.63), (2.92, 7.75), (2.5, 7.75), (2.5, 7.2), (0, 7.2)], n)
+    P = lambda a, r, z: (r * math.cos(a), r * math.sin(a), z)
+    corb = [box(P(a, 2.62, 6.78), (.42, .24, .34), (0, 0, math.degrees(a)), 0) for a in [i * math.tau / 18 for i in range(18)]]
+    mer = [box(P(a, 2.70, 8.12), (.36, .78, .76), (0, 0, math.degrees(a)), 0) for a in [i * math.tau / 11 for i in range(11)]] + [box(P(a, 2.70, 8.54), (.46, .88, .10), (0, 0, math.degrees(a)), 0) for a in [i * math.tau / 11 for i in range(11)]]
+    drum = lathe([(1.9, 7.2), (1.9, 9.2), (2.05, 9.3)], n); roof = lathe([(2.45, 9.1), (2.35, 9.35), (1.55, 10.9), (.72, 12.7), (.10, 14.0), (0, 14.0)], n); under = lathe([(1.8, 9.25), (2.42, 9.12)], n)
+    slits = []; trim = []
+    for a in [math.radians(d) for d in (45, 135, 225, 315)]:
+        for z, r in ((2.6, 2.40), (5.5, 2.38)): slits += [box(P(a, r, z), (.05, .13, 1.1), (0, 0, math.degrees(a)), 0)]; trim += [box(P(a, r, z + s * .66), (.14, .55, .16), (0, 0, math.degrees(a)), 0) for s in (1, -1)] + [box(P(a + s * .10, r, z), (.12, .14, 1.2), (0, 0, math.degrees(a)), 0) for s in (1, -1)]
+        slits.append(box(P(a, 1.9, 8.4), (.05, .5, .9), (0, 0, math.degrees(a)), 0))
+    done("CastleTower", [crisp(join([shaft, drum, under] + corb + mer + trim, "Limestone_Stone"), 34), join([roof], "Slate_Roof"), join(slits, "NightGlow_Slits"), join([ball((0, 0, 14.12), .20, sub=2), cyl((0, 0, 14.1), (0, 0, 15.6), .03, seg=8)], "Gold_Ball"), join([_slab([(0, 15.5), (1.25, 15.2), (0, 14.85)], .02)], "Red_Pennant")], {"Limestone_Stone": speck(.16, 1.2)}, ao=.5, dist=1.0, sharp=False)
+
+def CastleGate():
+    """The way out, and it's shut: two half-round towers, an arch, a portcullis. 8.4 m wide, stands against the wall (its back at y = 0.4)."""
+    reset(); k = Kit(); n = 9; W, SP, r = 1.7, 2.3, 1.7; F = -1.3; arc = [(-W, 0), (-W, SP)] + [(-r * math.cos(t), SP + 1.35 * r * math.sin(t)) for t in [i * math.pi / 14 for i in range(1, 14)]] + [(W, SP), (W, 0)]
+    # The face round the arch: strips from the arch out to the edge.
+    top, side = 6.4, 2.3; out = lambda x, z: (max(-side, min(side, x * 3)), top) if z > SP else (math.copysign(side, x), z)
+    for (a, b), (c, d) in zip(arc, arc[1:]):
+        (A, B), (C, D) = out(a, b), out(c, d)
+        if (b <= SP) != (d <= SP): 
+            m = (math.copysign(side, a + c), SP); k.face("Limestone", (a, F, b), (c, F, d), (C, F, D), (math.copysign(side, a + c), F, top), (m[0], F, m[1])) if a < 0 else k.face("Limestone", (a, F, b), (c, F, d), (m[0], F, m[1]), (math.copysign(side, a + c), F, top), (A, F, B))
+        else: k.face("Limestone", (a, F, b), (c, F, d), (C, F, D), (A, F, B))
+        k.face("Limestone", (a, F, b), (a, F + .9, b), (c, F + .9, d), (c, F, d))
+        for r0, r1, y in ((1.0, 1.16, F - .09),):
+            p = lambda x, z, q: (x * q, z if z <= SP else SP + (z - SP) * (q * .98)); (x0, z0), (x1, z1), (x2, z2), (x3, z3) = p(a, b, r0), p(c, d, r0), p(c, d, r1), p(a, b, r1); k.face("RedSandstone", (x0, y, z0), (x1, y, z1), (x2, y, z2), (x3, y, z3)); k.face("RedSandstone", (x3, y, z3), (x2, y, z2), (x2, F, z2), (x3, F, z3)); k.face("RedSandstone", (x1, y, z1), (x0, y, z0), (x0, F, z0), (x1, F, z1))
+    k.box("Wood", -W, W, F + .82, F + .9, 0, 4.7); [k.box("Black", -W + i * .34, -W + i * .34 + .012, F + .812, F + .82, 0, 4.7) for i in range(1, 10)]
+    for z in (.7, 2.0, 3.2): k.box("Gunmetal", -W, W, F + .78, F + .82, z, z + .14)
+    for i in range(8): x = -1.5 + i * .43; k.box("Gunmetal", x - .035, x + .035, F + .42, F + .49, 1.5, 4.6, skip=""); k.face("Gunmetal", (x - .035, F + .42, 1.5), (x, F + .455, 1.28), (x + .035, F + .42, 1.5)); k.face("Gunmetal", (x + .035, F + .49, 1.5), (x, F + .455, 1.28), (x - .035, F + .49, 1.5))
+    for z in (1.8, 2.5, 3.2, 3.9): k.box("Gunmetal", -W, W, F + .40, F + .44, z, z + .07, skip="")
+    k.box("Limestone", -side, side, F - .16, .4, top, top + .7, skip=""); k.run("RedSandstone", [(0, 0), (.1, .05), (.1, .16), (0, .2)], -side, side) if False else None
+    for x in (-1.5, 0, 1.5): _merlon(k, x, F + .1, top + .7, 1.0, .5)
+    k.box("White", -.72, .72, F - .06, F, 4.95, 6.2); k.box("Gold", -.8, .8, F - .05, F, 4.87, 6.28)
+    tow = [];
+    for s in (1, -1):
+        t = lathe([(1.55, 0), (1.30, .9), (1.25, 1.0), (1.25, 4.3), (1.33, 4.35), (1.33, 4.5), (1.25, 4.56), (1.25, 6.6), (1.6, 7.0), (1.6, 7.7), (1.35, 7.7), (1.35, 7.3), (0, 7.3)], 20); tow.append(put(t, s * 3.05, -.75, 0))
+        tow += [put(box((1.48 * math.cos(a), 1.48 * math.sin(a), 8.0), (.3, .52, .62), (0, 0, math.degrees(a)), .015), s * 3.05, -.75) for a in [i * math.tau / 8 for i in range(8)]]
+    slit = [box((s * 3.05, -2.0, z), (.12, .05, 1.0), bevel=0) for s in (1, -1) for z in (2.7, 5.6)]
+    knight = fuse([ball((0, F - .10, 5.42), (.20, .05, .26)), ball((-.12, F - .10, 5.70), (.24, .05, .13), rot=(0, 20, 0)), ball((.06, F - .1, 5.66), (.17, .05, .20)), box((0, F - .10, 5.14), (.62, .09, .10), bevel=.02), ball((.10, F - .1, 5.88), (.05, .04, .08))], "Red_Knight", .012, 3, 700)
+    k.done("CastleGate", dist=.8, ao=.5, extra={"Limestone_Towers": tow, "NightGlow_Slits": slit, "Red_Crest": [knight]})
+
+def CastleBanner():
+    """1.7 m wide, 3.6 long, hangs from its pole at z = 0; the back at y = 0."""
+    reset(); k = Kit(); n = 10; w = .85
+    y = lambda x, z: -.10 - .035 * math.sin(x * 5.5 + z * .8) - .012 * math.sin(x * 11)
+    def strip(m, x0, x1, z0, z1, off=0, tail=False):
+        for i in range(n):
+            a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; lo = lambda x: z0 - (.55 * (1 - abs(x) / w) if tail else 0)
+            for j in range(6): u, v = (lambda x, t: lo(x) + (z1 - lo(x)) * t), (j / 6, (j + 1) / 6); k.face(m, (a, y(a, u(a, v[0])) - off, u(a, v[0])), (b, y(b, u(b, v[0])) - off, u(b, v[0])), (b, y(b, u(b, v[1])) - off, u(b, v[1])), (a, y(a, u(a, v[1])) - off, u(a, v[1])))
+    strip("Paint", -w, w, -3.0, 0, 0, True); strip("Gold", -w, -w + .09, -3.0, 0, .006); strip("Gold", w - .09, w, -3.0, 0, .006)
+    for i in range(12): x = -w + .07 + i * (2 * w - .14) / 11; z = -3.0 - .55 * (1 - abs(x) / w); k.box("Gold", x - .022, x + .022, y(x, z) - .015, y(x, z) + .015, z - .14, z)
+    crown = [box((0, -.165, -1.62), (.86, .03, .16), bevel=.008)] + [_slab([(-.165, -1.56), (-.165, -1.56), (-.15, -1.56)], .01) for _ in ()] + [box((x, -.165, -1.36 + .1 * (x == 0)), (.12, .028, .44), bevel=.01) for x in (-.36, 0, .36)] + [ball((x, -.165, -1.08 + .11 * (x == 0)), .075, sub=2) for x in (-.36, 0, .36)] + [box((x, -.165, -1.50), (.24, .028, .16), bevel=.01) for x in (-.18, .18)]
+    k.done("CastleBanner", dist=.3, ao=.35, extra={"Gold_Crown": crown + [ball((s * 1.02, -.08, .03), .055, sub=2) for s in (1, -1)], "Wood_Pole": [cyl((-1.0, -.08, .03), (1.0, -.08, .03), .035, seg=10)], "Gunmetal_Hooks": [box((s * .7, -.04, .03), (.05, .09, .05), bevel=.005) for s in (1, -1)]})
+
+def Brazier():
+    """Iron basket on three legs, coals and a flame. 1.6 m to the rim."""
+    reset(); legs = [tube([(.42 * math.cos(a), .42 * math.sin(a), 0), (.10 * math.cos(a), .10 * math.sin(a), .75), (.34 * math.cos(a), .34 * math.sin(a), 1.35)], [.028, .024, .026], 8) for a in (.5, .5 + math.tau / 3, .5 + 2 * math.tau / 3)]
+    rings = [ring((0, 0, .75), .115, .022, a=16, b=6), ring((0, 0, 1.18), .30, .02, a=24, b=6), ring((0, 0, 1.60), .42, .028, a=28, b=6)]; ribs = [tube([(.10 * math.cos(a), .10 * math.sin(a), 1.02), (.30 * math.cos(a), .30 * math.sin(a), 1.18), (.42 * math.cos(a), .42 * math.sin(a), 1.60), (.47 * math.cos(a), .47 * math.sin(a), 1.72)], [.016, .016, .016, .006], 6) for a in [i * math.tau / 10 for i in range(10)]]
+    pan = lathe([(0, 1.0), (.14, 1.02), (.30, 1.18), (.34, 1.30)], 20); rng = random.Random(4); coal = [ball((r * math.cos(a), r * math.sin(a), 1.36 + rng.uniform(0, .1)), (rng.uniform(.06, .11),) * 3, sub=1) for a, r in [(rng.uniform(0, 6.28), rng.uniform(0, .28)) for _ in range(18)]]
+    fl = lambda x, y, h, r: tube([(x, y, 1.42), (x * 1.1, y * 1.1, 1.42 + h * .35), (x * .7 + .03, y * .7, 1.42 + h * .7), (x * .5 - .02, y * .5 + .02, 1.42 + h)], [r, r * 1.15, r * .6, .004], 8)
+    done("Brazier", [join(legs + rings + ribs + [pan], "Gunmetal_Iron"), join(coal, "Ember_Coals"), join([fl(.10, .05, .62, .11), fl(-.12, .06, .5, .10), fl(.0, -.12, .55, .10)], "Flame_Fire"), join([fl(0, 0, .5, .10)], "FlameCore_Fire")], ao=.4, dist=.3, sharp=False)
+
+# ---------------------------------------------------------------- the saloon
+def _turned(r, h, n=12):
+    """A turned post: feet, vase, neck."""
+    return lathe([(0, 0), (r, 0), (r, h * .14), (r * .62, h * .17), (r * .95, h * .26), (r * 1.02, h * .34), (r * .55, h * .50), (r * .40, h * .66), (r * .62, h * .74), (r * .40, h * .79), (r, h * .84), (r, h), (0, h)], n)
+
+def Baluster():
+    reset(); done("Baluster", [join([_turned(.045, .86, 7)], "Leather_Post")], ao=.3, dist=.2)
+
+def SaloonPost():
+    """What holds up the balcony, 4.2 m."""
+    reset(); done("SaloonPost", [join([box((0, 0, .32), (.36, .36, .64), bevel=.02), box((0, 0, .67), (.42, .42, .06), bevel=.012), lathe([(.15, .7), (.16, .76), (.12, .84), (.15, 1.1), (.14, 2.6), (.11, 3.1), (.15, 3.2), (.11, 3.28), (.11, 3.4)], 18), box((0, 0, 3.72), (.24, .24, .7), bevel=.015), box((0, 0, 4.12), (.40, .40, .16), bevel=.015)]
+        + [put(_slab([(-.12, 4.04), (-.72, 4.04), (-.72, 3.95), (-.46, 3.86), (-.30, 3.68), (-.20, 3.42), (-.12, 3.38)], .06), turn=a) for a in (0, 90, 180, 270)], "Leather_Post")], ao=.5, dist=.4)
+
+def SaloonDoors():
+    """Two louvred wings on springs: 2.1 m wide, from 0.45 to 1.95 m."""
+    reset(); wood = []
+    for s in (1, -1):
+        c = s * .54; top = _slab([(0, 0)] * 0 or [(-.5, 1.62), (-.5, 1.80), (-.25, 1.92), (0, 1.86), (.25, 1.92), (.5, 1.80), (.5, 1.62)], .05); top.data.transform(Matrix.Translation(V((c, 0, 0))) @ Matrix.Rotation(math.radians(90), 4, "Z"))
+        wood += [top] + [box((c + e * .455, 0, 1.12), (.09, .05, 1.02), bevel=.008) for e in (1, -1)] + [box((c, 0, z), (.84, .05, h), bevel=.008) for z, h in ((.54, .16), (1.14, .09))] + [box((c, 0, z), (.82, .012, .07), (38, 0, 0), 0) for z in [.66 + i * .062 for i in range(7)] + [1.22 + i * .062 for i in range(7)]]
+    iron = [box((s * 1.06, 0, z), (.05, .07, .14), bevel=.006) for s in (1, -1) for z in (.62, 1.68)] + [cyl((s * 1.06, -.03, z - .1), (s * 1.06, -.03, z + .1), .018, seg=8) for s in (1, -1) for z in (.62, 1.68)]
+    done("SaloonDoors", [join(wood, "Red_Wings"), join(iron, "OldGold_Hinges")], ao=.5, dist=.12)
+
+def BackBar():
+    """What's behind the bar: 9.6 m of carved wood, three mirrors, shelves at 1.30, 2.05 and 2.80. The back at y = 0."""
+    reset(); k = Kit(); W = "Leather"
+    k.box(W, -4.8, 4.8, -.52, 0, 0, 1.0); k.box("Wood", -4.88, 4.88, -.58, 0, 1.0, 1.06)
+    for i in range(8): x = -4.2 + i * 1.2; k.box("Wood", x - .48, x + .48, -.54, -.52, .14, .88); k.box(W, x - .38, x + .38, -.553, -.54, .24, .78); k.box("OldGold", x - .03, x + .03, -.575, -.553, .56, .62)
+    k.box(W, -4.8, 4.8, -.06, 0, 1.06, 3.5)
+    for x in (-3.1, 0, 3.1): k.wall("ShopTile", x - 1.35, x + 1.35, 1.12, 3.35, -.065); [k.box("OldGold", x + a, x + b, -.09, -.06, 1.08, 3.4) for a, b in ((-1.41, -1.35), (1.35, 1.41))]; k.box("OldGold", x - 1.41, x + 1.41, -.09, -.06, 3.34, 3.4)
+    for z in (1.27, 2.02, 2.77): k.box("Wood", -4.6, 4.6, -.40, 0, z, z + .035, skip="b")
+    k.run(W, [(.0, 3.44), (.42, 3.5), (.42, 3.62), (.50, 3.68), (.56, 3.80), (.56, 3.88), (0, 3.90)], -4.7, 4.7)
+    post = [put(_turned(.09, 2.42, 14), x, -.36, 1.06) for x in (-4.62, -1.55, 1.55, 4.62)]
+    crest = [_slab([(-.10, 3.88)] * 0 or [(-1.6, 3.88), (-1.5, 4.0), (-1.1, 4.04), (-.8, 4.3), (-.35, 4.36), (0, 4.62), (.35, 4.36), (.8, 4.3), (1.1, 4.04), (1.5, 4.0), (1.6, 3.88)], .10)]; crest[0].data.transform(Matrix.Translation(V((0, -.3, 0))) @ Matrix.Rotation(math.radians(90), 4, "Z"))
+    horn = [tube([(s * .10, -.42, 4.16), (s * .42, -.46, 4.14), (s * .72, -.50, 4.30), (s * .80, -.52, 4.52)], [.05, .045, .03, .006], 10) for s in (1, -1)]; skull = [ball((0, -.44, 4.10), (.13, .09, .15)), ball((0, -.47, 3.94), (.075, .07, .11))]
+    k.done("BackBar", dist=.4, ao=.5, extra={"Leather_Turned": post + crest, "Bone_Horns": horn + skull, "Black_Eyes": [ball((s * .06, -.52, 4.12), .028, sub=1) for s in (1, -1)]})
+
+def BarFront():
+    """The bar: 12 m, 1.05 high, panels, a brass rail for your feet. Its front at y = -0.4."""
+    reset(); k = Kit(); W = "Leather"
+    k.box("Wood", -6, 6, -.34, .4, 0, 1.02, skip=""); k.box(W, -6.02, 6.02, -.37, -.34, 0, .16); k.box(W, -6.02, 6.02, -.37, -.34, .84, .98)
+    for i in range(11): x = -6 + i * 1.2; k.box(W, max(-6.02, x - .07), min(6.02, x + .07), -.385, -.34, .0, .98)
+    for i in range(10): x = -5.4 + i * 1.2; k.box(W, x - .36, x + .36, -.365, -.34, .27, .73); k.box("Wood", x - .28, x + .28, -.375, -.365, .34, .66)
+    k.run(W, [(.36, .98), (.44, 1.02), (.47, 1.05), (.47, 1.09), (.44, 1.11)], -6.1, 6.1, ends=False); k.box(W, -6.1, 6.1, -.44, .5, 1.03, 1.11, skip="f")
+    rail = [cyl((-6, -.58, .20), (6, -.58, .20), .028, seg=10)] + [tube([(x, -.36, .20), (x, -.58, .20)], [.022, .022], 8) for x in [-5.7 + i * 1.9 for i in range(7)]] + [ball((s * 6.0, -.58, .20), .045, sub=2) for s in (1, -1)]
+    taps = [lathe([(0, 1.11), (.10, 1.11), (.10, 1.14), (.045, 1.17), (.045, 1.52), (.07, 1.56), (.05, 1.62), (0, 1.64)], 14)]; [put(t, 2.2, .1) for t in taps]; taps += [cyl((2.2 + s * .10, .0, 1.44), (2.2 + s * .10, -.14, 1.42), .014, seg=8) for s in (1, -1)] + [box((2.2, 0.05, 1.44), (.26, .05, .05), bevel=.01)]
+    k.done("BarFront", dist=.3, ao=.5, extra={"OldGold_Rail": rail + taps, "White_Towel": [box((-3.6, -.475, .90), (.34, .02, .42), bevel=.006), box((-3.6, -.28, 1.12), (.34, .40, .016), bevel=.004)]})
+
+def WheelLamp():
+    """A wagon wheel with eight oil lamps, 3.4 m; hangs from z = 0, the wheel is at -4.2 m."""
+    reset(); Z = -4.2; wood = [ring((0, 0, Z), 1.55, .075, a=48, b=8), lathe([(.0, Z - .16), (.17, Z - .14), (.21, Z), (.17, Z + .14), (0, Z + .16)], 18)]; wood += [tube([(.18 * math.cos(a), .18 * math.sin(a), Z), (.8 * math.cos(a), .8 * math.sin(a), Z), (1.5 * math.cos(a), 1.5 * math.sin(a), Z)], [.045, .032, .042], 8) for a in [i * math.tau / 12 for i in range(12)]]
+    iron = [ring((0, 0, Z), 1.64, .022, a=48, b=6)] + [tube([(1.5 * math.cos(a), 1.5 * math.sin(a), Z + .05), (0, 0, Z + 1.7)], [.014, .014], 6) for a in [i * math.tau / 4 + .4 for i in range(4)]] + [cyl((0, 0, Z + 1.65), (0, 0, 0), .02, seg=8), ring((0, 0, Z + 1.7), .07, .018, (90, 0, 0), 14, 6)]
+    base, glass, fl = [], [], []
+    for a in [i * math.tau / 8 + .2 for i in range(8)]:
+        x, y = 1.55 * math.cos(a), 1.55 * math.sin(a); base.append(put(lathe([(0, .06), (.05, .06), (.085, .10), (.08, .16), (.035, .19), (.045, .22), (0, .22)], 12), x, y, Z)); glass.append(put(lathe([(.036, .22), (.062, .30), (.045, .40), (.03, .50)], 12), x, y, Z)); fl.append(put(ball((0, 0, .31), (.022, .022, .055), sub=2), x, y, Z))
+    done("WheelLamp", [join(wood, "Leather_Wheel"), join(iron, "Gunmetal_Iron"), join(base, "OldGold_Lamps"), join(glass, "Glass_Chimneys"), join(fl, "FlameCore_Flames")], ao=.3, dist=.2, sharp=False)
+
+def WallLamp():
+    """An oil lamp on the wall (the wall is at y = 0), with a tin reflector. It hangs at z = 0."""
+    reset(); done("WallLamp", [join([cyl((0, -.01, .12), (0, -.03, .12), .15, seg=22, bevel=.004)], "Metal_Tin"), join([box((0, -.03, -.06), (.05, .05, .22), bevel=.01), tube([(0, -.03, -.12), (0, -.14, -.10), (0, -.17, -.04)], [.014] * 3, 8), put(lathe([(0, -.05), (.05, -.04), (.075, .0), (.06, .05), (.03, .06), (.038, .085), (0, .085)], 14), 0, -.17)], "OldGold_Arm"), join([put(lathe([(.03, .085), (.055, .15), (.036, .24), (.027, .32)], 14), 0, -.17)], "Glass_Chimney"), join([ball((0, -.17, .15), (.02, .02, .05), sub=2)], "FlameCore_Flame")], ao=.3, dist=.15, sharp=False)
+
+def Wainscot():
+    """3 m of panelling, 1.15 high. The wall's at y = 0."""
+    reset(); k = Kit(); W = "Leather"; k.box(W, -1.5, 1.5, -.03, 0, 0, 1.08, skip="blr"); k.box("Wood", -1.5, 1.5, -.055, 0, 0, .14, skip="blr"); k.run("Wood", [(.03, 1.04), (.06, 1.07), (.075, 1.12), (.0, 1.15)], -1.5, 1.5, ends=False)
+    for i in range(5):
+        x = -1.2 + i * .6; [k.face("Wood", *q) for q in [((x - .24, -.031, .2), (x + .24, -.031, .2), (x + .19, -.05, .25), (x - .19, -.05, .25)), ((x + .24, -.031, .2), (x + .24, -.031, .98), (x + .19, -.05, .93), (x + .19, -.05, .25)), ((x + .24, -.031, .98), (x - .24, -.031, .98), (x - .19, -.05, .93), (x + .19, -.05, .93)), ((x - .24, -.031, .98), (x - .24, -.031, .2), (x - .19, -.05, .25), (x - .19, -.05, .93)), ((x - .19, -.05, .25), (x + .19, -.05, .25), (x + .19, -.05, .93), (x - .19, -.05, .93))]]
+    k.done("Wainscot", dist=.12, ao=.4)
+
+def WestWindow():
+    """Round a hole of 2.0 x 1.4 (from 1.0 to 2.4 m): a frame, a sill, a little roof, shutters. The wall's face at y = 0."""
+    reset(); k = Kit(); P = "White"
+    for s in (1, -1): a, b = sorted((s * .98, s * 1.13)); k.box(P, a, b, -.07, .02, 1.0, 2.42)
+    k.box(P, -1.2, 1.2, -.16, .02, .88, 1.0, skip="b"); k.run(P, [(.07, 2.42), (.07, 2.60), (.12, 2.64), (.20, 2.70), (.20, 2.76), (0, 2.80)], -1.13, 1.13); k.box(P, -.03, .03, -.03, .02, 1.0, 2.42); k.box(P, -.98, .98, -.03, .02, 1.70, 1.76)
+    for s in (1, -1):
+        a, b = sorted((s * 1.16, s * 1.80)); k.box("Paint", a, b, -.05, .0, .98, 2.44); c = (a + b) / 2
+        for i in range(18): z = 1.08 + i * .072; k.face("Paint", (c - .24, -.052, z), (c + .24, -.052, z), (c + .24, -.075, z + .05), (c - .24, -.075, z + .05)); k.face("Paint", (c - .24, -.075, z + .05), (c + .24, -.075, z + .05), (c + .24, -.052, z + .055), (c - .24, -.052, z + .055))
+    k.done("WestWindow", dist=.2, ao=.4)
+
+def WestTop():
+    """The top of a front that's bigger than the house: 9.4 m wide, stands on z = 0 and is 2.4 high. The wall's face at y = 0."""
+    reset(); k = Kit(); P = "White"
+    k.run(P, [(0, -.06), (.08, -.02), (.08, .10), (0, .14)], -4.65, 4.65); k.run(P, [(0, 1.66), (.06, 1.70), (.06, 1.82), (.20, 1.94), (.30, 2.02), (.30, 2.12), (0, 2.18)], -4.65, 4.65)
+    for i in range(9): x = -4.4 + i * 1.1; k.box(P, x - .07, x + .07, -.22, 0, 1.62, 1.96); k.box(P, x - .07, x + .07, -.13, 0, 1.44, 1.62)
+    for s in (1, -1): a, b = sorted((s * 4.45, s * 4.68)); k.box(P, a, b, -.07, .3, -3.2, 1.70)
+    n = 12; R = 1.5; pts = [(R * math.cos(math.pi - math.pi * i / n), 2.12 + .62 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    k.face(P, *[(x, -.16, z) for x, z in reversed(pts)][::1]); k.face(P, *[(x, .12, z) for x, z in pts])
+    for (a, b), (c, d) in zip(pts, pts[1:]): k.face("Paint", (a, -.24, b), (c, -.24, d), (c, .14, d), (a, .14, b)); k.face("Paint", (a, -.24, b - .08), (c, -.24, d - .08), (c, -.24, d), (a, -.24, b)); k.face("Paint", (c, -.24, d - .08), (a, -.24, b - .08), (a, -.16, b - .08), (c, -.16, d - .08))
+    k.done("WestTop", dist=.4, ao=.4)
+
+def Wagon():
+    """A covered wagon with nobody on it. 4.2 m, the horses are gone too."""
+    reset(); wood = [box((0, 0, .98), (1.5, 3.2, .10), bevel=.01)] + [box((s * .76, 0, 1.24), (.06, 3.2, .44), (0, s * 8, 0), .01) for s in (1, -1)] + [box((0, s * 1.6, 1.22), (1.5, .06, .42), bevel=.01) for s in (1, -1)] + [box((0, -1.75, 1.45), (1.2, .34, .05), bevel=.01), box((0, 1.1, .72), (.14, .14, .4), bevel=.01), box((0, -1.1, .66), (.14, .14, .5), bevel=.01), cyl((-.95, 1.1, .60), (.95, 1.1, .60), .05, seg=10), cyl((-.95, -1.1, .48), (.95, -1.1, .48), .05, seg=10), tube([(0, -1.1, .5), (0, -2.4, .38), (0, -3.5, .12)], [.05, .045, .035], 8)]
+    iron = []
+    for s in (1, -1):
+        for y, r in ((1.1, .60), (-1.1, .48)):
+            wood += [ring((s * .92, y, r), r - .05, .045, (0, 90, 0), 28, 6), cyl((s * .84, y, r), (s * 1.02, y, r), .09, seg=12)] + [cyl((s * .92, y + .08 * math.cos(a), r + .08 * math.sin(a)), (s * .92, y + (r - .06) * math.cos(a), r + (r - .06) * math.sin(a)), .022, seg=6) for a in [i * math.tau / 10 for i in range(10)]]; iron.append(ring((s * .92, y, r), r - .005, .016, (0, 90, 0), 28, 5))
+    k = Kit(); prof = [(.80, 1.42), (.84, 1.80), (.74, 2.18), (.48, 2.46), (0, 2.56), (-.48, 2.46), (-.74, 2.18), (-.84, 1.80), (-.80, 1.42)]; ys = [-1.75, -1.2, -.6, 0, .6, 1.2, 1.7]
+    for i, (a, b) in enumerate(zip(ys, ys[1:])):
+        f = lambda j: 1.0 if j % 1 == 0 else .97
+        m = (a + b) / 2
+        for y0, y1, s0, s1 in ((a, m, 1.03, .96), (m, b, .96, 1.03)):
+            sc = lambda p, q: (p[0] * q, 1.42 + (p[1] - 1.42) * q)
+            for p, q in zip(prof, prof[1:]): A, B, C, D = sc(p, s0), sc(q, s0), sc(q, s1), sc(p, s1); k.face("Sail", (A[0], y0, A[1]), (D[0], y1, D[1]), (C[0], y1, C[1]), (B[0], y0, B[1])); k.face("Sail", (B[0] * .98, y0, B[1] - .02), (C[0] * .98, y1, C[1] - .02), (D[0] * .98, y1, D[1] - .02), (A[0] * .98, y0, A[1] - .02))
+    k.done("Wagon", dist=.4, ao=.5, extra={"Plank_Wood": wood, "Gunmetal_Iron": iron})
+
+def Cactus():
+    """2.6 m, ribbed, two arms."""
+    reset(); n = 11
+    def rib(path, rad, seg=44):
+        vs, fs = [], []; P = [V(p) for p in path]
+        for i, p in enumerate(P):
+            d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); a = d.cross(V((0, 1, 0))).normalized() if abs(d.y) < .9 else V((1, 0, 0)); b = d.cross(a)
+            for j in range(seg): t = math.tau * j / seg; r = rad[i] * (1 + .11 * math.cos(n * t)); vs.append(tuple(p + a * r * math.cos(t) + b * r * math.sin(t)))
+        for i in range(len(P) - 1):
+            for j in range(seg): fs.append((i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j))
+        fs.append(tuple(range((len(P) - 1) * seg, len(P) * seg))); return mesh("c", vs, fs)
+    seg = 33
+    body = [rib([(0, 0, 0), (0, 0, .3), (.01, 0, 1.2), (.02, 0, 2.1), (.02, 0, 2.42), (.02, 0, 2.55), (.02, 0, 2.60)], [.20, .235, .25, .23, .18, .10, .02], seg), rib([(-.18, 0, 1.15), (-.46, 0, 1.17), (-.62, 0, 1.30), (-.66, 0, 1.6), (-.66, 0, 1.95), (-.66, 0, 2.06), (-.66, 0, 2.10)], [.13, .14, .145, .145, .13, .07, .01], seg), rib([(.18, 0, .92), (.42, 0, .93), (.57, 0, 1.05), (.60, 0, 1.3), (.60, 0, 1.52), (.60, 0, 1.62), (.60, 0, 1.65)], [.12, .13, .135, .13, .12, .065, .01], seg)]
+    fl = [ball((x, 0, z), (.05, .05, .04), sub=1) for x, z in ((.02, 2.62), (-.66, 2.12), (.60, 1.68))]; rng = random.Random(1)
+    done("Cactus", [join(body, "Leaf_Body"), join(fl, "Pink_Flowers")], ao=.4, dist=.3, sharp=False)
 
 
 if __name__ == "__main__":
