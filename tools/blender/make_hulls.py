@@ -29,6 +29,8 @@ THINGS = {
     'Escooter': {'Paint_Body': (2, 0.1), 'Black_Steer': (4, 0.1)},
     'Plane': {'Paint_Hull': (4, 0.08), 'White_Cowl': (1, 0.5), 'Paint_WingL': (1, 0.5), 'Paint_WingR': (1, 0.5), 'Paint_WingTopL': (1, 0.5), 'Paint_WingTopR': (1, 0.5), 'Paint_TailL': (1, 0.5), 'Paint_TailR': (1, 0.5), 'Paint_Fin': (1, 0.5)},
 }
+# Nothing solid lower than this (metres), or it rests on its belly with its wheels in the air: the pieces close the wheel arches.
+CLEAR = {'Supercar': 0.14}
 # Monsters come apart, so every limb has its own pieces. The two that are one solid lump break across: limb, from, to (height).
 MONSTERS = ('Brute', 'Crawler', 'Wilt', 'OreGolem', 'Hollow', 'Gnash')
 LUMPS = {'Statue': (('Head', 1.87, 9), ('Body', 1.0, 1.87), ('LegL', -9, 1.0)), 'BunBun': (('Head', 0.235, 9), ('Body', -9, 0.235))}
@@ -168,6 +170,8 @@ def pack(path, only=None):
         else:
             v, t = join([p for n, p in parts[m].items() if not n.startswith(SOFT)] or list(parts[m].values()))
             out[m] = [hull(v)] if how[0] == 1 else cut(v, t, *how)
+        if m in CLEAR:
+            out[m] = [h for h in (hull(np.maximum(h[0], (-99, CLEAR[m], -99))) for h in out[m] if h[0][:, 1].max() > CLEAR[m] + 0.02) if h is not None]
         fit(m, v, t, out[m])
     for m in MONSTERS:
         if only and m not in only:

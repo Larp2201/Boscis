@@ -291,7 +291,8 @@ def Knife():
     guard = slab([(.030, .062), (.030, .070), (-.0225, .070), (-.0225, .062)], .0170, bevel=.0026)
     h = slab([(.0170, .064), (.0145, .044), (.0175, .026), (.0140, .008), (.0170, -.012), (.0135, -.030), (.0175, -.052), (.0120, -.066), (-.0150, -.066), (-.0185, -.040), (-.0165, .0), (-.0180, .036), (-.0165, .064)], .0215, bevel=.0070, seg=3)
     cap = [slab([(.0130, -.064), (.0090, -.078), (-.0120, -.078), (-.0165, -.064)], .0190, bevel=.003)]
-    done("Knife", [join([b], "Metal_Blade"), join(groove, "Gunmetal_Groove"), join([h], "Rubber_Handle"), join([guard] + cap + [both(cyl((.0098, .001, h_), (.0118, .001, h_), .0036, seg=10)) for h_ in (.040, -.002, -.044)], "Black_Guard")], {"Metal_Blade": speck(.06, 50)}, dist=.03)
+    loop = [ring((0, -.002, -.086), .0085, .0018, (90, 0, 0), 14, 5)]
+    done("Knife", [join([b], "Metal_Blade"), join(groove, "Gunmetal_Groove"), join([h], "Rubber_Handle"), join([guard] + cap + loop, "Black_Guard"), join( [both(cyl((.0098, .001, h_), (.0128, .001, h_), .0030, seg=10)) for h_ in (.040, -.002, -.044)], "Metal_Rivets")], {"Metal_Blade": speck(.10, 40)}, dist=.03)
 
 
 def Bat():

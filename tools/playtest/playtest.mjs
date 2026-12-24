@@ -270,14 +270,14 @@ await part('sandbox', async () => {
   check('X rips your left hand off', r.gone === 'LeftHand', r.gone);
   await p.rest(900); await p.shot('own-hand');
   check('your own hand is in your other hand', (await p.report()).holding);
-  for (let i = 0; i < 12 && (await p.report()).arms > 0; i++) { await p.rest(600); await p.key('KeyX'); await p.rest(200); } // (they grow back quickly)
+  for (let i = 0; i < 30 && (await p.report()).arms > 0; i++) { await p.key('KeyX'); await p.rest(120, 1); } // (they grow back quickly)
   r = await p.until('X again and again: both arms gone', (x) => x.arms === 0, 8000);
   check('X again and again: both arms gone', r.arms === 0, r.gone);
   await p.shot('no-arms');
   // They grow back in ten seconds: only a try in which they stayed off counts.
   let stuck, still;
   for (let i = 0; i < 4; i++) {
-    for (let k = 0; k < 6 && (await p.report()).arms > 0; k++) { await p.key('KeyX'); await p.rest(700); }
+    for (let k = 0; k < 30 && (await p.report()).arms > 0; k++) { await p.key('KeyX'); await p.rest(120, 1); }
     stuck = await p.report();
     await p.page.keyboard.down('KeyW'); await p.rest(1000); await p.page.keyboard.up('KeyW');
     still = await p.report();
@@ -449,7 +449,7 @@ await part('maps', async () => {
   const photos = {
     school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['0,0.1,-14,0', -3]],
     pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['-6,0.1,-12.6,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]],
-    paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-30,0.1,1.5,82', -6]], egypt: [['0,0.1,-46,15', -8]], raceway: [['-34,0.1,-37,65', -2]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
+    paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-30,0.1,1.5,82', -6]], egypt: [['0,0.1,-46,15', -8]], raceway: [['-30,1,-46,40', -4]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
   };
   for (const [map, at] of share('maps', 4)(Object.entries(views))) {
     await p.send('DevMap', map);
@@ -1027,7 +1027,7 @@ await part('vrteams', async () => {
   if (!check('VR starts', r0.vr)) return;
   const { button } = handsOf(p);
   const stick = (w, x, y) => p.page.evaluate(([w, x, y]) => xr.controllers[w].updateAxes('thumbstick', x, y), [w, x, y]);
-  const pose = (ly, lz, ry, rz) => p.page.evaluate(([ly, lz, ry, rz]) => { hand('left', -0.22, ly, lz, [0, 0, 0, 1]); hand('right', 0.22, ry, rz, [0, 0, 0, 1]); }, [ly, lz, ry, rz]);
+  const pose = (ly, lz, ry, rz, rx = 0.22) => p.page.evaluate(([ly, lz, ry, rz, rx]) => { hand('left', -0.22, ly, lz, [0, 0, 0, 1]); hand('right', rx, ry, rz, [0, 0, 0, 1]); }, [ly, lz, ry, rz, rx]);
   const job = (r) => { const [kind, stage, round, won, lead, done] = (r.job || '0,0,0,0:0,0,0').split(','); return { kind: +kind, stage: +stage, round: +round, won, lead: +lead, done: +done }; };
   const which = share('vrteams', 3)(['bomb', 'hostage', 'agent']);
   await p.send('DevUnlock');
@@ -1099,13 +1099,17 @@ await part('vrteams', async () => {
     check('you have a target', of(r)[3] >= 0, r.job);
     await p.send('DevGo', 'mark'); await p.rest(600); await p.shot('agent-target');
     await p.send('DevGun', 14); await p.rest(600);
-    for (let i = 0; i < 14 && of(r)[2] < 1; i++) {
-      await p.send('DevGo', 'mark'); await p.rest(250, 1); await pose(1.2, -0.3, 1.28, -0.4); await p.rest(150, 1);
+    let high = 1.28; // the hand as high as the target's chest: they sit, stand and lie about
+    for (let i = 0; i < 24 && of(r)[2] < 1; i++) {
+      if (r.gun !== 'Silenced') await p.send('DevGun', 14); // (a guard got you: you start again with it on your hip)
+      await p.send('DevGo', 'mark'); await p.rest(150, 1); r = await p.report();
+      if (r.found && r.right) high = Math.max(0.85, Math.min(1.5, high + r.found[1] - r.right[1] - 0.04));
+      await pose(1.2, -0.3, high, -0.4, 0); await p.rest(120, 1);
       await button('right', 'trigger', 1); await p.rest(200, 1); await button('right', 'trigger', 0); await p.rest(200, 1); r = await p.report();
     }
     await p.shot('agent-shot');
     check('you take your target out', of(r)[2] >= 1, r.job);
-    let hot = 0; for (let i = 0; i < 16 && hot < 60; i++) { await p.send('DevGo', 'guard'); await p.rest(400, 1); r = await p.report(); hot = Math.max(hot, of(r)[0], of(r)[1]); }
+    let hot = 0; for (let i = 0; i < 16 && hot < 60; i++) { if (r.gun !== 'Silenced') await p.send('DevGun', 14); await p.send('DevGo', 'guard'); await p.rest(400, 1); r = await p.report(); hot = Math.max(hot, of(r)[0], of(r)[1]); }
     check('a gun in front of a guard is a bad idea', hot > 30, `${hot} ${r.job}`); await p.shot('agent-guard');
     await p.send('DevHub'); await p.until('back in the hub', (x) => x.map === 'hub');
     // The monster's helper: point at somebody, and taze them.

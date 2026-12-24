@@ -155,6 +155,7 @@ namespace Boscis
             { "BoardLight", new Entry("#EAD9B5", texture: "grain", tile: 2.4f, smooth: 0.4f) },
             { "BoardDark", new Entry("#5A3B2A", texture: "grain", tile: 2.4f, smooth: 0.4f) },
             { "Felt", new Entry("#1F6B45", texture: "carpet", tile: 0.6f, smooth: 0.02f) },
+            { "Wool", new Entry("#141519", texture: "carpet", tile: 0.35f, smooth: 0.03f) }, // the balaclava
             { "Banner", new Entry("#8E1B2F", smooth: 0.05f) },
             { "Sand", new Entry("#DCC58C", texture: "sand", tile: 2.4f, smooth: 0.02f) },
 
