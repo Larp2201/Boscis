@@ -54,9 +54,9 @@ namespace Boscis
             ClimbPaths.Add(up4.ToArray());
 
             var rng = new System.Random(9);
-            for (int i = 0; i < 46; i++)
+            for (int i = 0; i < 68; i++)
             {
-                float a = i * 2.4f, r = 41f + (i % 5) * 6f;
+                float a = i * 2.4f, r = 41f + i * 5 % 7 * 4.4f;
                 Vector3 p = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r - 3f);
                 Prop(i % 3 == 0 ? "JungleTree" : i % 3 == 1 ? "Tree" : "Palm", p, rng.Next(360), false).transform.localScale = Vector3.one * (i % 3 == 0 ? 0.9f : 1.6f);
             }
@@ -68,7 +68,7 @@ namespace Boscis
             }
             foreach (var b in new[] { new Vector4(-6, -20, 2f, 30), new Vector4(24, -8, 2.6f, 80), new Vector4(-27, 4, 3f, 150), new Vector4(6, 22, 2.2f, 210), new Vector4(27, 21, 2.8f, 10), new Vector4(-4, 9, 1.4f, 60) })
                 Solid("Boulder", new Vector3(b.x, 0, b.y), b.w, b.z);
-            Deco("Pond", new Vector3(22, 0.03f, -26), new Vector3(15, 0.04f, 13), "Water");
+            Undergrowth(new Vector3(22, 0, -26), new[] { t0, t1, t2, t3, t4 });
 
             Spawn = new Pose(new Vector3(4, 0, -33f), Quaternion.identity);
             RunnerSpawns.AddRange(new[] { new Vector3(4, 0, -26), new Vector3(16, 0, -30), new Vector3(-8, 0, -27), new Vector3(-20, 0, -26), new Vector3(20, 0, -14), new Vector3(-22, 0, 22), new Vector3(6, 0, 14), new Vector3(-8, 0, -8), new Vector3(24, 0, 12), t3 + new Vector3(2.4f, 0, 0) });
@@ -76,6 +76,67 @@ namespace Boscis
             MonsterSpawns.Add(new Vector3(27, 0, 2));
             HillSpots.AddRange(new[] { t3 + new Vector3(0, 0, -2.3f), t1 + new Vector3(2.4f, 0, 0), t2 + new Vector3(0, 0, 2.4f), new Vector3(0, 0, 12), t0 + new Vector3(0, 0, 2.4f) });
             ItemSpots.AddRange(new[] { t0 + new Vector3(2.8f, 0, 2.8f), t1 + new Vector3(2.8f, 0, -2.8f), t2 + new Vector3(-2.8f, 0, 2.8f), t4 + new Vector3(-2.8f, 0, 2.8f), new Vector3(-28, 0, -10), new Vector3(28, 0, -20), new Vector3(12, 0, 26), top + new Vector3(2.8f, 0, 2.8f) });
+        }
+
+        /// <summary>A pond with a muddy edge, reeds and lily pads; grass, flowers and mushrooms; vines hanging off the decks.</summary>
+        void Undergrowth(Vector3 pond, Vector3[] decks)
+        {
+            var rng = new System.Random(41);
+            System.Func<float, float, float> rnd = (a, b) => a + (float)rng.NextDouble() * (b - a);
+            var m = new Mason(Geo, "Pond", pond, 0f) { Grime = 0f };
+            const int N = 30;
+            System.Func<int, float, float, Vector3> rim = (i, more, y) =>
+            {
+                float a = i % N * Mathf.PI * 2f / N, r = 1f + 0.13f * Mathf.Sin(a * 2f + 1f) + 0.08f * Mathf.Sin(a * 5f);
+                return new Vector3(Mathf.Cos(a) * (7f * r + more), y, Mathf.Sin(a) * (6f * r + more));
+            };
+            for (int i = 0; i < N; i++)
+            {
+                m.Tri("Water", new Vector3(0, 0.035f, 0), rim(i + 1, 0f, 0.035f), rim(i, 0f, 0.035f), false);
+                m.Quad("Dirt", rim(i, -0.25f, 0.045f), rim(i + 1, -0.25f, 0.045f), rim(i + 1, 0.9f, 0.012f), rim(i, 0.9f, 0.012f), false);
+                if (i % 3 == 0) { var s = Prop("Boulder", pond + rim(i, 0.35f, -0.05f), i * 77f, false); s.transform.localScale = Vector3.one * rnd(0.16f, 0.34f); }
+                if (i % 5 < 2)
+                    for (int k = 0; k < 5; k++)
+                    {
+                        Vector3 p = rim(i, rnd(-0.9f, 0.1f), 0f) + new Vector3(rnd(-0.4f, 0.4f), 0, rnd(-0.4f, 0.4f)), q = p + new Vector3(rnd(-0.2f, 0.2f), rnd(0.9f, 1.7f), rnd(-0.2f, 0.2f));
+                        m.Beam("Leaf", p, q, 0.035f, false); if (k % 2 == 0) m.Beam("Bark", q - (q - p) * 0.05f, q + (q - p).normalized * 0.22f, 0.08f, false);
+                    }
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 2.4f, r = 1.4f + i * 0.42f, w = rnd(0.28f, 0.5f); Vector3 c = new Vector3(Mathf.Cos(a) * r, 0.05f, Mathf.Sin(a) * r);
+                for (int k = 0; k < 9; k++) { float u = a + 0.35f + k * 0.62f, v = u + 0.62f; m.Tri(i % 2 == 0 ? "Leaf" : "Green", c, c + new Vector3(Mathf.Cos(v) * w, 0, Mathf.Sin(v) * w), c + new Vector3(Mathf.Cos(u) * w, 0, Mathf.Sin(u) * w), false); }
+                if (i % 3 == 0) m.Round("NeonPink", c, 0.06f, 0.16f, 0.12f, 7, false);
+            }
+            m.Done();
+            // Tufts of grass with flowers in between, thicker near the trees
+            for (int part = 0; part < 4; part++)
+            {
+                var g = new Mason(Geo, "Tufts", Vector3.zero, 0f) { Grime = 0f };
+                for (int i = 0; i < 75; i++)
+                {
+                    Vector3 p = i % 3 == 0 ? decks[(i / 3) % decks.Length] + new Vector3(rnd(-7f, 7f), 0, rnd(-7f, 7f)) : new Vector3(rnd(-33f, 33f), 0, rnd(-36f, 31f)); p.y = 0f;
+                    if ((p - pond).magnitude < 8.5f || Mathf.Abs(p.x - 10f) < 2f && p.z < -18f) continue;
+                    for (int k = 0; k < 5; k++)
+                    {
+                        float a = rnd(0f, 6.28f), h = rnd(0.16f, 0.42f); Vector3 o = p + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * rnd(0f, 0.16f), side = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)) * 0.035f, tip = o + new Vector3(Mathf.Cos(a) * h * 0.5f, h, Mathf.Sin(a) * h * 0.5f);
+                        g.Tri(k % 2 == 0 ? "Leaf" : "Jungle", o - side, tip, o + side, false); g.Tri(k % 2 == 0 ? "Leaf" : "Jungle", o + side, tip, o - side, false);
+                    }
+                    if (i % 4 == 1) { Vector3 f = p + new Vector3(0.12f, rnd(0.25f, 0.4f), 0.05f); g.Beam("Leaf", p, f, 0.02f, false); g.Round(new[] { "Yellow", "White", "NeonPink", "Purple" }[i / 4 % 4], f, 0.03f, 0.09f, 0.06f, 6, false); }
+                    if (i % 11 == 0) for (int k = 0; k < 3; k++) { Vector3 f = p + new Vector3(0.2f + k * 0.17f, 0, k * 0.12f - 0.3f); float h = 0.1f + k * 0.05f; g.Round("Belly", f, 0.035f, 0.03f, h, 6, false); g.Round("Red", f + Vector3.up * h, 0.12f, 0.03f, 0.08f, 9, false); }
+                }
+                g.Done();
+            }
+            // Vines
+            var v2 = new Mason(Geo, "Vines", Vector3.zero, 0f) { Grime = 0f };
+            foreach (var d in decks)
+                for (int i = 0; i < 9; i++)
+                {
+                    float side = i % 2 == 0 ? 1f : -1f, along = rnd(-3.3f, 3.3f), len = Mathf.Min(rnd(0.8f, 3.4f), d.y - 0.6f); Vector3 p = d + (i % 4 < 2 ? new Vector3(side * 3.62f, -0.1f, along) : new Vector3(along, -0.1f, side * 3.62f));
+                    v2.Beam("Leaf", p, p - new Vector3(rnd(-0.12f, 0.12f), len, rnd(-0.12f, 0.12f)), 0.035f, false);
+                    for (float y = 0.25f; y < len; y += 0.32f) { Vector3 q = p - Vector3.up * y; float a = y * 7f; Vector3 w = new Vector3(Mathf.Cos(a), -0.6f, Mathf.Sin(a)) * 0.2f, s = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)) * 0.07f; v2.Tri("Jungle", q, q + w * 0.5f + s, q + w, false); v2.Tri("Jungle", q, q + w, q + w * 0.5f + s, false); v2.Tri("Leaf", q, q + w, q + w * 0.5f - s, false); v2.Tri("Leaf", q, q + w * 0.5f - s, q + w, false); }
+                }
+            v2.Done();
         }
 
         void Deck(Vector3 c)

@@ -262,6 +262,20 @@ namespace Boscis
                 Lamp(new Vector3(x, y + 2.9f, s * 13.4f), glow, 11f, 1.8f);
                 for (int i = -1; i <= 1; i += 2) LightPanel(new Vector3(x + i * 2.4f, (top - y > 4.3f ? y + 4.4f : top) - 0.03f, s * 15f), new Vector3(1.8f, 0.05f, 0.4f), glow);
             }
+            // Colour on the side walls, and pictures nobody took down
+            string[] tint = { "HouseB", "Banner", "HouseC", "Olive", "RoyalRed", "Blue" };
+            foreach (int e in new[] { -1, 1 })
+            {
+                float wall = x + e * 4.885f;
+                Deco("Dado", new Vector3(wall, y + 0.55f, s * 15.8f), new Vector3(0.03f, 1.1f, 11.4f), "Wood"); Deco("DadoTop", new Vector3(wall - e * 0.02f, y + 1.13f, s * 15.8f), new Vector3(0.06f, 0.07f, 11.4f), lit ? Neon[n % 4] : "Gunmetal");
+                for (int i = 0; i < 3; i++)
+                {
+                    if ((n + i * 2 + e) % 4 == 3) continue;
+                    float pz = s * (12.6f + i * 3.1f), high = i % 2 == 0 ? 1.2f : 0.85f;
+                    Deco("Frame", new Vector3(wall, y + 2.05f, pz), new Vector3(0.04f, high + 0.1f, 1f), "Black"); Deco("Poster", new Vector3(wall - e * 0.02f, y + 2.05f, pz), new Vector3(0.02f, high, 0.9f), i % 2 == 0 ? "White" : "Yellow");
+                    Deco("PosterArt", new Vector3(wall - e * 0.03f, y + 2.05f + high * 0.12f, pz), new Vector3(0.02f, high * 0.55f, 0.7f), tint[(n + i) % 6]); Deco("PosterLine", new Vector3(wall - e * 0.03f, y + 2.05f - high * 0.34f, pz), new Vector3(0.02f, 0.07f, 0.6f), "Black");
+                }
+            }
             // What's left inside
             float mid = s * 15.5f, face = s > 0 ? 180f : 0f;
             string[] cloth = { "Red", "Blue", "Yellow", "Green", "Orange", "Purple" };

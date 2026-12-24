@@ -302,8 +302,8 @@ namespace Boscis
             {
                 if (b.Gone) continue;
                 bool own = b == first || b.T.IsChildOf(clump);
-                // On the roof: chimneys, tanks, signs.
-                bool on = !small && b != first && b.Box.min.y > first.Box.min.y + 1.5f && b.Box.size.x * b.Box.size.z < first.Box.size.x * first.Box.size.z && Within(first.Box, b.Box.center, 0.3f, 5f) && !IsGround(b);
+                // On the roof, however high: chimneys, tanks, signs, a clock tower.
+                bool on = !small && b != first && b.Box.min.y > first.Box.min.y + 1.5f && b.Box.size.x * b.Box.size.z < first.Box.size.x * first.Box.size.z && Within(first.Box, new Vector3(b.Box.center.x, b.Box.min.y, b.Box.center.z), 0.3f, 5f) && !IsGround(b);
                 if (!own && !on) continue;
                 all.Add(b);
                 if (own) box.Encapsulate(b.Box);

@@ -37,7 +37,77 @@ namespace Boscis
                 m.Flat(glass, mid - d + 0.18f, y + 0.9f, mid + d - 0.18f, top - 0.2f, -0.045f);
                 m.Box("Gold", mid + d - 0.22f, y + 0.95f, -0.1f, mid + d - 0.16f, y + 1.3f, -0.03f, false, Mason.Side.None);
             }
+            if (!open && !string.IsNullOrEmpty(name))
+            {
+                int seed = name.Length * 7; foreach (char c in name) seed = seed * 31 + c;
+                Display(m, x0 + 0.38f, mid - d - 0.1f, y + 0.55f, top, seed); Display(m, mid + d + 0.1f, x1 - 0.38f, y + 0.55f, top, seed / 3 + 1);
+            }
             if (!string.IsNullOrEmpty(name)) SignOn(m, name, V(mid, top + 0.35f, -0.32f), Mathf.Min(0.62f, (x1 - x0 - 0.6f) / Mathf.Max(4, name.Length) * 1.55f), ink);
+        }
+
+        static readonly string[] Goods = { "Red", "Blue", "Yellow", "Green", "Orange", "Purple", "White", "Planter", "Copper", "Sail" };
+
+        static void Blob(Mason m, string mat, Vector3 at, float wide, float high)
+        {
+            for (int i = 0; i < 9; i++) { float a = i * Mathf.PI * 2f / 9f, b = (i + 1) * Mathf.PI * 2f / 9f; m.Tri(mat, at, at + V(Mathf.Sin(a) * wide, Mathf.Cos(a) * high, 0), at + V(Mathf.Sin(b) * wide, Mathf.Cos(b) * high, 0), false); }
+        }
+
+        /// <summary>What's in a shop window: flat, right behind the glass. Shelves, clothes on dummies, or lamps over a counter.</summary>
+        static void Display(Mason m, float x0, float x1, float y0, float y1, int seed)
+        {
+            float w = x1 - x0, h = y1 - y0;
+            if (w < 0.8f || h < 1.2f) return;
+            var rng = new System.Random(seed & 0xffffff);
+            float kept = m.Grime; m.Grime = 0f;
+            const float Z = -0.045f, Z2 = -0.055f;
+            // The back of the shop: darker at the bottom, a bright strip under the ceiling
+            m.Flat("Plank", x0, y0, x1, y0 + 0.16f, Z2); m.Flat("Light", x0, y1 - 0.12f, x1, y1 - 0.05f, Z);
+            int kind = (seed & 0x7fffffff) % 3;
+            if (kind == 0)
+                for (int r = 0; r < 3; r++)
+                {
+                    float y = y0 + 0.16f + r * (h - 0.4f) / 3f;
+                    if (r > 0) m.Flat("Wood", x0, y - 0.06f, x1, y, Z2);
+                    for (float x = x0 + 0.1f; x < x1 - 0.25f;)
+                    {
+                        float a = 0.14f + (float)rng.NextDouble() * 0.24f, b = Mathf.Min((h - 0.4f) / 3f - 0.16f, 0.2f + (float)rng.NextDouble() * 0.5f);
+                        if (rng.Next(5) > 0) m.Flat(Goods[rng.Next(Goods.Length)], x, y, x + a, y + b, Z);
+                        x += a + 0.04f + (float)rng.NextDouble() * 0.08f;
+                    }
+                }
+            else if (kind == 1)
+            {
+                int n = Mathf.Max(1, Mathf.FloorToInt(w / 1.05f));
+                for (int i = 0; i < n; i++)
+                {
+                    float x = x0 + (i + 0.5f) * w / n, y = y0 + 0.16f, k = Mathf.Min(1f, (h - 0.35f) / 1.75f);
+                    string top = Goods[rng.Next(7)], legs = rng.Next(2) == 0 ? "NightWall" : "Leather";
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        // Legs that taper, and an arm; each one drawn the way round that faces the street
+                        Vector3 a = V(x + s * 0.02f, y, Z), b = V(x + s * 0.015f, y + 0.82f * k, Z), c = V(x + s * 0.2f, y + 0.82f * k, Z), d = V(x + s * 0.13f, y, Z);
+                        if (s > 0) m.Quad(legs, a, b, c, d, false); else m.Quad(legs, d, c, b, a, false);
+                        a = V(x + s * 0.29f, y + 0.8f * k, Z); b = V(x + s * 0.17f, y + 1.3f * k, Z); c = V(x + s * 0.21f, y + 1.42f * k, Z); d = V(x + s * 0.38f, y + 0.84f * k, Z);
+                        if (s > 0) m.Quad(top, a, b, c, d, false); else m.Quad(top, d, c, b, a, false);
+                    }
+                    m.Quad(top, V(x - 0.19f, y + 0.76f * k, Z2), V(x - 0.17f, y + 1.1f * k, Z2), V(x + 0.17f, y + 1.1f * k, Z2), V(x + 0.19f, y + 0.76f * k, Z2), false);
+                    m.Quad(top, V(x - 0.17f, y + 1.1f * k, Z2), V(x - 0.24f, y + 1.4f * k, Z2), V(x + 0.24f, y + 1.4f * k, Z2), V(x + 0.17f, y + 1.1f * k, Z2), false);
+                    m.Quad(top, V(x - 0.24f, y + 1.4f * k, Z2), V(x - 0.08f, y + 1.47f * k, Z2), V(x + 0.08f, y + 1.47f * k, Z2), V(x + 0.24f, y + 1.4f * k, Z2), false);
+                    Blob(m, "Belly", V(x, y + 1.62f * k, Z2), 0.105f, 0.14f); Blob(m, "Nose", V(x, y + 1.56f * k, Z2 - 0.006f), 0.04f, 0.09f);
+                }
+            }
+            else
+            {
+                m.Flat("Wood", x0, y0 + 0.16f, x1, y0 + h * 0.36f, Z); m.Flat("Limestone", x0, y0 + h * 0.36f, x1, y0 + h * 0.36f + 0.06f, Z2);
+                for (float x = x0 + 0.3f; x < x1 - 0.2f; x += 0.75f)
+                {
+                    m.Flat("Gunmetal", x - 0.012f, y1 - h * 0.3f, x + 0.012f, y1, Z); m.Quad("Copper", V(x - 0.17f, y1 - h * 0.36f, Z2), V(x - 0.05f, y1 - h * 0.28f, Z2), V(x + 0.05f, y1 - h * 0.28f, Z2), V(x + 0.17f, y1 - h * 0.36f, Z2), false);
+                    m.Flat(Goods[rng.Next(Goods.Length)], x - 0.13f, y0 + h * 0.36f + 0.06f, x + 0.13f, y0 + h * 0.36f + 0.16f + (float)rng.NextDouble() * 0.22f, Z);
+                }
+            }
+            // A poster stuck on the glass
+            if (w > 2f) { float x = x0 + 0.15f + (float)rng.NextDouble() * (w - 0.9f); m.Flat("White", x, y0 + 0.5f, x + 0.5f, y0 + 1.15f, Z2 - 0.008f); m.Flat(Goods[rng.Next(6)], x + 0.05f, y0 + 0.72f, x + 0.45f, y0 + 1.1f, Z2 - 0.012f); }
+            m.Grime = kept;
         }
 
         /// <summary>A striped awning over a shop front.</summary>
@@ -159,7 +229,7 @@ namespace Boscis
                 int longest = 1, lines = 1;
                 foreach (var l in text.Split('\n')) longest = Mathf.Max(longest, l.Length);
                 foreach (char c in text) if (c == '\n') lines++;
-                SignOn(m, text, V((x0 + x1) * 0.5f, y0 + room * 0.5f, z - 0.08f), Mathf.Min(w / longest * 1.45f, room / lines * 0.72f), ink);
+                SignOn(m, text, V((x0 + x1) * 0.5f, y0 + room * 0.5f, z - 0.08f), Mathf.Min(w / longest * 1.28f, room / lines * 0.72f), ink);
             }
         }
 

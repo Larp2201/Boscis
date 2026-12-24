@@ -118,6 +118,7 @@ namespace Boscis
             }
             foreach (float x in new[] { -20f, 4f, 28f }) { Prop("LampPost", new Vector3(x, 0, 43f), 90, true); Box("Planter", new Vector3(x - 3f, 0, 41f), new Vector3(x + 3f, 0.5f, 42.2f), "Concrete"); Prop("Fern", new Vector3(x + 1f, 0.8f, 41.6f), x, false); Prop("Fern", new Vector3(x - 1.4f, 0.8f, 41.6f), x + 90, false); }
             Lamp(new Vector3(3.3f, 3.6f, 43f), new Color(1f, 0.85f, 0.55f), 14f, 1.6f);
+            Wear(rng);
             Motel();
             Diner();
             GasStation();
@@ -156,6 +157,82 @@ namespace Boscis
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         /// <summary>Nine rooms in a row, three of them open. Somebody checked in and never checked out.</summary>
+        /// <summary>Years of cars: arrows, oil, skid marks, puddles, patches, weeds in the cracks; wires and a billboard over the fence.</summary>
+        void Wear(System.Random rng)
+        {
+            System.Func<float, float, float> rnd = (a, b) => a + (float)rng.NextDouble() * (b - a);
+            var m = new Mason(Geo, "Wear", Vector3.zero, 0f) { Grime = 0f };
+            System.Action<string, Vector3, float, float, int> blot = (mat, at, w, d, seed) =>
+            {
+                const int K = 14;
+                for (int k = 0; k < K; k++)
+                {
+                    float a = k * Mathf.PI * 2f / K, b = (k + 1) % K * Mathf.PI * 2f / K, ra = 1f + 0.22f * Mathf.Sin(a * 3f + seed) + 0.1f * Mathf.Sin(a * 5f + seed * 2f), rb = 1f + 0.22f * Mathf.Sin(b * 3f + seed) + 0.1f * Mathf.Sin(b * 5f + seed * 2f);
+                    m.Tri(mat, at, at + new Vector3(Mathf.Cos(b) * w * rb, 0, Mathf.Sin(b) * d * rb), at + new Vector3(Mathf.Cos(a) * w * ra, 0, Mathf.Sin(a) * d * ra), false);
+                }
+            };
+            for (int row = 0; row < 3; row++) for (int i = 0; i < 12; i += 2) blot("Stealth", new Vector3(-34f + i * 3.2f + rnd(-0.4f, 0.4f), 0.006f + i * 0.0002f, -28f + row * 12f + rnd(-1.4f, 1.4f)), rnd(0.25f, 0.6f), rnd(0.25f, 0.7f), i + row * 7);
+            int n = 0;
+            foreach (var p in new[] { new Vector4(-12f, 5f, 2.4f, 1.3f), new Vector4(4f, 9f, 1.6f, 2.2f), new Vector4(16f, -4f, 2.8f, 1.7f), new Vector4(-28f, 21f, 2f, 1.4f), new Vector4(2f, 20f, 1.5f, 1.1f), new Vector4(-14f, 38f, 2.6f, 1.5f), new Vector4(22f, 6f, 1.8f, 1.2f) }) blot("Pane", new Vector3(p.x, 0.012f, p.y), p.z, p.w, n++);
+            foreach (var p in new[] { new Vector4(-20f, 14.5f, 1.8f, 1.2f), new Vector4(9f, 3f, 1.4f, 2.1f), new Vector4(-4f, 24f, 2.2f, 1.1f), new Vector4(-34f, 14f, 1.2f, 1.6f) })
+            {
+                m.Quad("Tarmac", new Vector3(p.x - p.z, 0.007f, p.y - p.w), new Vector3(p.x - p.z, 0.007f, p.y + p.w), new Vector3(p.x + p.z, 0.007f, p.y + p.w), new Vector3(p.x + p.z, 0.007f, p.y - p.w), false);
+            }
+            // Arrows that say where to drive
+            foreach (var p in new[] { new Vector3(-28f, 90f, 7.6f), new Vector3(-10f, 90f, 7.6f), new Vector3(-22f, 270f, 12.4f), new Vector3(-4f, 270f, 12.4f), new Vector3(8f, 0f, -20f), new Vector3(8f, 0f, 0f), new Vector3(12f, 180f, -10f) })
+            {
+                m.At = new Vector3(p.x, 0.011f, p.z); m.Turn = Quaternion.Euler(0, p.y, 0);
+                m.Quad("LineWhite", new Vector3(-0.1f, 0, -1.4f), new Vector3(-0.1f, 0, 0.5f), new Vector3(0.1f, 0, 0.5f), new Vector3(0.1f, 0, -1.4f), false); m.Tri("LineWhite", new Vector3(-0.42f, 0, 0.5f), new Vector3(0, 0, 1.4f), new Vector3(0.42f, 0, 0.5f), false);
+            }
+            m.At = Vector3.zero; m.Turn = Quaternion.identity;
+            // Somebody left in a hurry
+            foreach (var c in new[] { new Vector4(2f, 14f, 7f, 20f), new Vector4(14f, -14f, 9f, 200f) })
+                foreach (float off in new[] { -0.75f, 0.75f })
+                    for (int k = 0; k < 14; k++)
+                    {
+                        float a = (c.w + k * 6f) * Mathf.Deg2Rad, b = (c.w + (k + 1) * 6f) * Mathf.Deg2Rad, r0 = c.z + off - 0.11f, r1 = c.z + off + 0.11f;
+                        m.Quad("Rubber", new Vector3(c.x + Mathf.Cos(a) * r0, 0.009f, c.y + Mathf.Sin(a) * r0), new Vector3(c.x + Mathf.Cos(b) * r0, 0.009f, c.y + Mathf.Sin(b) * r0), new Vector3(c.x + Mathf.Cos(b) * r1, 0.009f, c.y + Mathf.Sin(b) * r1), new Vector3(c.x + Mathf.Cos(a) * r1, 0.009f, c.y + Mathf.Sin(a) * r1), false);
+                    }
+            // Weeds along the fence and the kerbs
+            for (int i = 0; i < 150; i++)
+            {
+                Vector3 p; if (i < 90) { float u = rnd(-54f, 54f); p = Quaternion.Euler(0, i % 4 * 90f, 0) * new Vector3(u, 0, 55.5f); } else p = new Vector3(rnd(-36f, 4f), 0, -28f + i % 3 * 12f + 3.65f);
+                for (int k = 0; k < 4; k++) { float a = rnd(0f, 6.28f), h = rnd(0.15f, 0.5f); Vector3 s = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)) * 0.04f, t = p + new Vector3(Mathf.Cos(a) * h * 0.5f, h, Mathf.Sin(a) * h * 0.5f); m.Tri("Jungle", p - s, t, p + s, false); m.Tri("Jungle", p + s, t, p - s, false); }
+            }
+            // Shopping trolleys: one standing, one on its side
+            foreach (var p in new[] { new Vector4(5.2f, 5.4f, 30f, 0f), new Vector4(-1.5f, -14f, 200f, 90f), new Vector4(6.3f, 5.8f, 50f, 0f) })
+            {
+                m.At = new Vector3(p.x, p.w > 0 ? 0.32f : 0f, p.y); m.Turn = Quaternion.Euler(0, p.z, p.w);
+                for (int k = 0; k <= 5; k++) { float y = 0.45f + k * 0.09f, w = 0.24f + k * 0.012f; foreach (int s in new[] { -1, 1 }) m.Beam("Metal", new Vector3(s * w, y, -0.42f), new Vector3(s * w * 0.8f, y + 0.02f, 0.42f), 0.016f, false); m.Beam("Metal", new Vector3(-w * 0.8f, y + 0.02f, 0.42f), new Vector3(w * 0.8f, y + 0.02f, 0.42f), 0.016f, false); }
+                for (int k = 0; k <= 6; k++) foreach (int s in new[] { -1, 1 }) m.Beam("Metal", new Vector3(s * 0.23f, 0.45f, -0.42f + k * 0.14f), new Vector3(s * 0.28f, 0.92f, -0.42f + k * 0.14f), 0.014f, false);
+                foreach (int s in new[] { -1, 1 }) { m.Beam("Metal", new Vector3(s * 0.25f, 0.12f, -0.4f), new Vector3(s * 0.27f, 1f, -0.52f), 0.03f, false); m.Beam("Metal", new Vector3(s * 0.25f, 0.14f, -0.4f), new Vector3(s * 0.2f, 0.14f, 0.42f), 0.03f, false); foreach (float z in new[] { -0.38f, 0.4f }) m.Box("Rubber", s * 0.23f - 0.02f, 0f, z - 0.06f, s * 0.23f + 0.02f, 0.12f, z + 0.06f, false); }
+                m.Beam("Red", new Vector3(-0.3f, 1f, -0.52f), new Vector3(0.3f, 1f, -0.52f), 0.045f, false); m.Box("Metal", -0.24f, 0.44f, -0.42f, 0.24f, 0.46f, 0.42f, false, Mason.Side.None);
+            }
+            m.At = Vector3.zero; m.Turn = Quaternion.identity;
+            m.Done();
+            // Wires along two sides, outside the fence
+            foreach (int s in new[] { -1, 1 })
+            {
+                Vector3 last = Vector3.zero;
+                for (int i = -3; i <= 3; i++)
+                {
+                    var p = new Mason(Geo, "Telegraph pole", new Vector3(s * 59f, -0.3f, i * 18f), 0f) { Grime = 0f };
+                    p.Beam("Bark", Vector3.zero, new Vector3(0, 8.4f, 0), 0.26f); p.Beam("Bark", new Vector3(-1f, 7.6f, 0), new Vector3(1f, 7.6f, 0), 0.13f, false);
+                    if (i > -3) foreach (float o in new[] { -0.9f, 0f, 0.9f }) for (int k = 0; k < 6; k++) { float a = k / 6f, b = (k + 1) / 6f; p.Beam("Black", new Vector3(o, 7.7f - 4f * a * (1 - a) * 1.1f, -18f + a * 18f), new Vector3(o, 7.7f - 4f * b * (1 - b) * 1.1f, -18f + b * 18f), 0.04f, false); }
+                    p.Done();
+                }
+            }
+            // The billboard, lit from below. Half the bulbs work.
+            var bb = new Mason(Geo, "Billboard", new Vector3(-8f, 0, 59f), 0f) { Grime = 0f };
+            foreach (float x in new[] { -5f, 0f, 5f }) bb.Beam("Iron", new Vector3(x, -0.4f, 0.4f), new Vector3(x, 10.5f, 0.4f), 0.3f);
+            bb.Box("Gunmetal", -8.2f, 4.8f, 0f, 8.2f, 11.2f, 0.25f, true, Mason.Side.None); bb.Flat("Red", -8f, 5f, 8f, 11f, -0.01f); bb.Flat("LineYellow", -8f, 5f, 8f, 5.9f, -0.02f);
+            bb.Box("Iron", -8.4f, 4.4f, -1.1f, 8.4f, 4.5f, 0.2f, true, Mason.Side.None);
+            foreach (float x in new[] { -6f, -2f, 2f, 6f }) { bb.Beam("Gunmetal", new Vector3(x, 4.5f, -1f), new Vector3(x, 5f, -1.4f), 0.06f, false); bb.Box(x > 3f ? "Gunmetal" : "NightGlow", x - 0.3f, 4.95f, -1.55f, x + 0.3f, 5.05f, -1.25f, false, Mason.Side.None); }
+            bb.Done();
+            Sign("LOST? KEEP DRIVING", new Vector3(-8f, 8.3f, 58.95f), 180f, 1.25f, Color.white); Sign("LAST MOTEL FOR 200 MILES", new Vector3(-8f, 5.45f, 58.95f), 180f, 0.6f, new Color(0.2f, 0.05f, 0.05f));
+            Lamp(new Vector3(-10f, 7f, 55.5f), new Color(1f, 0.86f, 0.62f), 13f, 1.9f);
+        }
+
         void Motel()
         {
             const float X0 = -55f, X1 = -46f, H = 3f;

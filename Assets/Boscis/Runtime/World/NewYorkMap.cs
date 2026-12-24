@@ -31,6 +31,7 @@ namespace Boscis
             Ends();
             Middle1();
             Traffic();
+            Street();
 
             Spawn = new Pose(V(0, 0.2f, 34f), Quaternion.Euler(0, 180f, 0));
             foreach (float z in new[] { -40f, -12f, 12f, 40f }) foreach (int s in new[] { -1, 1 }) RunnerSpawns.Add(V(s * 20f, 0.2f, z));
@@ -308,6 +309,91 @@ namespace Boscis
             for (int i = 0; i < 6; i++) foreach (int s in new[] { -1, 1 }) { float z = -56f + i * 22.4f; if (Mathf.Abs(z) > 9f) { Prop("LampPost", V(s * 17.8f, 0.15f, z), s > 0 ? -90f : 90f); Lamp(V(s * 17.8f, 3.6f, z), new Color(1f, 0.86f, 0.62f), 10f, 1f); } }
             foreach (int s in new[] { -1, 1 }) { Prop("Hydrant", V(s * 18.2f, 0.15f, 30f), 0f); Prop("Mailbox", V(s * 18.4f, 0.15f, -33f), s * 90f); Prop("Bench", V(s * 4.2f, 0.15f, -36f), s * -90f); Prop("Bench", V(s * 4.2f, 0.15f, -42f), s * -90f); Prop("Barrel", V(s * 18.3f, 0.15f, 47f), 0f); Prop("Cone", V(s * 4.3f, 0.15f, 15f), 0f); }
         }
+
+        /// <summary>What makes a pavement a New York pavement: a shed of scaffolding, paper boxes, bin bags, planters, street names, manholes.</summary>
+        void Street()
+        {
+            var m = new Mason(Geo, "Street bits", Vector3.zero, 0f) { Grime = 0f };
+            // Manholes and patches in the road
+            foreach (var p in new[] { V(-11.8f, 0, 28f), V(8.4f, 0, 37f), V(12.6f, 0, -21f), V(-7.6f, 0, -31f), V(2.5f, 0, 3f), V(-3f, 0, -6f), V(30f, 0, 1.5f), V(-34f, 0, -2f) })
+            {
+                m.Round("Iron", p + V(0, 0.002f, 0), 0.52f, 0.52f, 0.012f, 14, false); m.Round("Gunmetal", p + V(0, 0.01f, 0), 0.4f, 0.4f, 0.01f, 14, false);
+                for (int k = -1; k <= 1; k++) m.Box("Iron", p.x - 0.28f, 0.02f, p.z + k * 0.17f - 0.03f, p.x + 0.28f, 0.025f, p.z + k * 0.17f + 0.03f, false);
+            }
+            // Kerbs along every pavement
+            foreach (int s in new[] { -1, 1 }) foreach (int k in new[] { -1, 1 })
+            {
+                float a = Mathf.Min(s * Road, s * (Road + 0.3f)), b = Mathf.Max(s * Road, s * (Road + 0.3f));
+                m.Box("Kerb", a, 0f, k < 0 ? -End : 6f, b, 0.165f, k < 0 ? -6f : End, false);
+                m.Box("Kerb", s < 0 ? -5.02f : 4.72f, 0f, k < 0 ? -End : 14f, s < 0 ? -4.72f : 5.02f, 0.165f, k < 0 ? -14f : End, false);
+            }
+            foreach (int s in new[] { -1, 1 })
+            {
+                // Paper boxes in a row by the kerb
+                foreach (float z in new[] { s * 24.4f, s * -27.6f, s * 49.2f })
+                    for (int i = 0; i < 3; i++)
+                    {
+                        m.At = V(s * 17.9f, 0.15f, z + i * 0.62f); m.Turn = Quaternion.Euler(0, s * 90f, 0);
+                        string c = new[] { "Red", "Blue", "Yellow", "Green", "Orange" }[(i * 2 + (int)Mathf.Abs(z)) % 5];
+                        m.Box("Gunmetal", -0.2f, 0, -0.16f, 0.2f, 0.3f, 0.16f); m.Hexa(c, V(-0.27f, 0.3f, -0.22f), V(0.27f, 0.3f, -0.22f), V(0.27f, 1.02f, -0.22f), V(-0.27f, 1.02f, -0.22f), V(-0.27f, 0.3f, 0.22f), V(0.27f, 0.3f, 0.22f), V(0.27f, 1.18f, 0.22f), V(-0.27f, 1.18f, 0.22f));
+                        m.Flat("White", -0.2f, 0.6f, 0.2f, 0.96f, -0.226f); m.Flat("Black", -0.16f, 0.84f, 0.16f, 0.91f, -0.23f); m.Flat("Metal", -0.16f, 0.66f, 0.02f, 0.8f, -0.23f);
+                    }
+                // Bin bags against the walls, waiting for a van that never comes
+                foreach (float z in new[] { s * 29.6f, s * -44.6f, s * -13.4f })
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float r = 0.3f + i % 3 * 0.06f; Vector3 p = V(s * (22.1f - i % 2 * 0.55f), 0.15f + (i == 4 ? 0.42f : 0f), z + (i == 4 ? 0.45f : i * 0.42f));
+                        m.At = p; m.Turn = Quaternion.Euler(0, i * 50f, 0);
+                        m.Round(i % 4 == 3 ? "White" : "Black", Vector3.zero, r * 0.85f, r, r * 0.5f, 7); m.Round(i % 4 == 3 ? "White" : "Black", V(0, r * 0.5f, 0), r, r * 0.3f, r * 0.75f, 7); m.Round("Black", V(0, r * 1.25f, 0), r * 0.12f, r * 0.28f, 0.1f, 6, false);
+                    }
+                m.At = Vector3.zero; m.Turn = Quaternion.identity;
+                // Planters round the islands, with bollards between them
+                for (int i = 0; i < 5; i++)
+                {
+                    float x = -3.6f + i * 1.8f;
+                    if (Mathf.Abs(x) < 0.1f && s < 0) continue;
+                    m.Round("Metal", V(x, 0.15f, s * 14.5f), 0.1f, 0.1f, 0.85f, 10); m.Round("Yellow", V(x, 0.82f, s * 14.5f), 0.105f, 0.105f, 0.08f, 10, false);
+                }
+                foreach (float z in new[] { 20f, 33f }) foreach (int e in new[] { -1, 1 })
+                {
+                    if (s < 0 && z < 30f) continue;
+                    Vector3 p = V(e * 4.1f, 0.15f, s * z + (s < 0 ? -28f : 0f));
+                    if (Mathf.Abs(p.z) > 62f) continue;
+                    m.Box("Concrete", p.x - 0.5f, 0.15f, p.z - 1f, p.x + 0.5f, 0.75f, p.z + 1f); m.Box("Dirt", p.x - 0.42f, 0.7f, p.z - 0.92f, p.x + 0.42f, 0.78f, p.z + 0.92f, false);
+                    Prop("Bush", p + V(0, 0.55f, -0.45f), z * 9f).transform.localScale = Vector3.one * 0.55f; Prop("Bush", p + V(0, 0.55f, 0.5f), z * 5f).transform.localScale = Vector3.one * 0.6f;
+                }
+                // Street names on green plates at the crossing
+                foreach (int k in new[] { -1, 1 })
+                {
+                    Vector3 c = V(s * 17.7f, 0.15f, k * 13.4f);
+                    m.Round("Gunmetal", c, 0.06f, 0.05f, 3.5f, 8);
+                    m.Box("Green", c.x - 1.1f, 3.3f, c.z - 0.02f, c.x + 1.1f, 3.62f, c.z + 0.02f, false, Mason.Side.None); m.Box("Green", c.x - 0.02f, 2.92f, c.z - 1.1f, c.x + 0.02f, 3.24f, c.z + 1.1f, false, Mason.Side.None);
+                    foreach (int f in new[] { -1, 1 }) { Sign("BANANA ST", V(c.x, 3.46f, c.z + f * 0.03f), f > 0 ? 0f : 180f, 0.24f, Color.white); Sign("NOSE AVE", V(c.x + f * 0.03f, 3.08f, c.z), f > 0 ? 90f : -90f, 0.24f, Color.white); }
+                }
+            }
+            // The shed: planks on steel legs over the pavement. Walk under it or on it.
+            foreach (int s in new[] { -1, 1 })
+            {
+                float z0 = s > 0 ? 28.5f : -62f, z1 = z0 + 15f, xa = s * 17.5f, xb = s * 22.6f, lo = Mathf.Min(xa, xb), hi = Mathf.Max(xa, xb);
+                for (int i = 0; i <= 5; i++)
+                {
+                    float z = z0 + i * 3f;
+                    foreach (float x in new[] { xa, xb }) { m.Beam("Iron", V(x, 0.15f, z), V(x, 3.1f, z), 0.09f); m.Box("Plank", x - 0.16f, 0.15f, z - 0.16f, x + 0.16f, 0.22f, z + 0.16f, false); }
+                    m.Beam("Iron", V(lo, 3.02f, z), V(hi, 3.02f, z), 0.12f);
+                    if (i < 5) { m.Beam("Iron", V(xa, 1.1f, z), V(xa, 3f, z + 3f), 0.05f, false); m.Beam("Iron", V(xa, 3f, z), V(xa, 1.1f, z + 3f), 0.05f, false); }
+                }
+                m.Box("Plank", lo - 0.15f, 3.1f, z0 - 0.2f, hi + 0.15f, 3.22f, z1 + 0.2f, true, Mason.Side.None);
+                m.Box("Jungle", xa - 0.05f, 3.22f, z0 - 0.2f, xa + 0.05f, 4.2f, z1 + 0.2f, true, Mason.Side.None);
+                foreach (float z in new[] { z0 - 0.2f, z1 + 0.2f }) m.Box("Jungle", lo, 3.22f, z - 0.05f, hi, 4.2f, z + 0.05f, true, Mason.Side.None);
+                for (int i = 0; i < 4; i++) { m.Box("White", xa - s * 0.06f - 0.005f, 3.35f, z0 + 1f + i * 3.6f, xa - s * 0.06f + 0.005f, 4.05f, z0 + 3.2f + i * 3.6f, false, Mason.Side.None); m.Box(Goods1[i], xa - s * 0.07f - 0.005f, 3.42f, z0 + 1.07f + i * 3.6f, xa - s * 0.07f + 0.005f, 3.98f, z0 + 3.13f + i * 3.6f, false, Mason.Side.None); }
+                for (int i = 0; i < 3; i++) m.Round("NightGlow", V((lo + hi) / 2, 2.8f, z0 + 2.5f + i * 5f), 0.09f, 0.09f, 0.18f, 8, false);
+                Lamp(V((lo + hi) / 2, 2.6f, z0 + 7.5f), new Color(1f, 0.85f, 0.6f), 10f, 1.1f);
+            }
+            m.Done();
+            // A red bus full of tourists, stuck here since this morning
+            Prop("DoubleDecker", V(14.2f, 0, -46f), 0f); Sign("SEE THE NOSE", V(14.2f, 2.44f, -40.6f), 0f, 0.24f, Ink("#FFB020"));
+        }
+        static readonly string[] Goods1 = { "NeonPink", "Blue", "LineYellow", "RoyalRed" };
 
         void Traffic()
         {
