@@ -81,6 +81,11 @@ namespace Boscis
             q.transform.localRotation = TextFacing;
             q.layer = Layers.Actor;
             if (pic == null) return q;
+            q.GetComponent<Renderer>().sharedMaterial = PictureOf(pic);
+            return q;
+        }
+        public Material PictureOf(Texture pic)
+        {
             Material m;
             if (!_pictures.TryGetValue(pic, out m) || m == null)
             {
@@ -93,10 +98,59 @@ namespace Boscis
                 }
                 _pictures[pic] = m;
             }
-            q.GetComponent<Renderer>().sharedMaterial = m;
-            return q;
+            return m;
         }
         readonly Dictionary<Texture, Material> _pictures = new Dictionary<Texture, Material>();
+
+        /// <summary>A card with a name and a picture that can go anywhere: it hangs from what this returns.</summary>
+        public Transform AddCard(string name, Texture pic, Vector2 size, Action onPress, out PokeButton button)
+        {
+            var root = new GameObject("Card_" + name).transform;
+            root.SetParent(_content, false);
+            var go = Holo.Show(root, "Button", Vector3.zero, Holo.Plate(size, Mathf.Min(0.1f, size.y * 0.16f), 0.045f, Holo.Tint("Button")), _holo.Buttons).gameObject;
+            var col = go.AddComponent<BoxCollider>();
+            col.size = new Vector3(size.x, size.y, 0.05f);
+            col.isTrigger = true;
+            button = go.AddComponent<PokeButton>();
+            button.Init(name, size, onPress, _holo);
+            _buttons.Add(button);
+            float bar = size.y * 0.2f;
+            button.Text.transform.localPosition = new Vector3(0, size.y * 0.5f - bar * 0.56f, 0.04f);
+            button.Text.characterSize = Mathf.Min(bar * 0.62f, size.x * 0.9f / (Mathf.Max(7, name.Length) * 0.56f)) / 6.4f * 1.12f;
+            var q = Make.Shape(PrimitiveType.Quad, root, "Picture", new Vector3(0, -bar * 0.5f, 0.022f), new Vector3(size.x - 0.09f, size.y - bar - 0.08f, 1f), "Screen");
+            q.transform.localRotation = TextFacing;
+            q.layer = Layers.Actor;
+            if (pic != null) q.GetComponent<Renderer>().sharedMaterial = PictureOf(pic);
+            return root;
+        }
+
+        /// <summary>Behind everything, over the whole board: the place this is about.</summary>
+        public void Backdrop(Texture pic)
+        {
+            if (pic == _behind || _holo == null) return;
+            _behind = pic;
+            if (_back == null)
+            {
+                _back = Holo.BackdropMat();
+                var q = Make.Shape(PrimitiveType.Quad, Body, "Backdrop", new Vector3(0, 0, 0.034f), new Vector3(Size.x - 0.1f, Size.y - 0.1f, 1f), "Screen");
+                q.transform.localRotation = TextFacing;
+                q.layer = Layers.Actor;
+                _backdrop = q.GetComponent<MeshRenderer>();
+                _backdrop.sharedMaterial = _back;
+            }
+            _backdrop.enabled = pic != null;
+            if (pic != null) { _back.SetTexture("_MainTex", pic); _fade = 0f; _holo.Jolt(); }
+        }
+        Texture _behind;
+        Material _back;
+        MeshRenderer _backdrop;
+        float _fade = 1f;
+        void Update()
+        {
+            if (_back == null || _fade >= 1f) return;
+            _fade = Mathf.Min(1f, _fade + Time.deltaTime * 2.5f);
+            _back.SetFloat("_Power", _fade);
+        }
 
         /// <summary>Folds up and goes away.</summary>
         public void Shut()
@@ -113,7 +167,7 @@ namespace Boscis
             foreach (Transform c in _content) Destroy(c.gameObject);
         }
 
-        void OnDestroy() { foreach (var m in _pictures.Values) if (m != null) Destroy(m); }
+        void OnDestroy() { foreach (var m in _pictures.Values) if (m != null) Destroy(m); if (_back != null) Destroy(_back); }
     }
 
     public class PokeButton : MonoBehaviour

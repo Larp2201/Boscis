@@ -28,6 +28,8 @@ namespace Boscis
         public static Material ButtonMat() => New("HoloButton", Button, 2988, true, true);
         public static Material BeamMat() => New("HoloBeam", Beam, 3010, false, true);
         public static Material PictureMat(Texture pic) { var m = New("HoloPicture", Picture, 2990, true, true); m.SetTexture("_MainTex", pic); return m; }
+        /// <summary>A big dim picture behind everything else on a board.</summary>
+        public static Material BackdropMat() => New("HoloBackdrop", 5f, 2986, false, true);
         public static void Set(Material m, float power, float glitch) { m.SetFloat(Power, power); m.SetFloat(Glitch, glitch); }
         public static bool Is(Material m) => m != null && _shader != null && m.shader == _shader;
 

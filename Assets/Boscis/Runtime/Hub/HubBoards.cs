@@ -86,47 +86,75 @@ namespace Boscis
                 BuildFoot();
                 return;
             }
-            _lobby.ContentLabel("PICK A MODE", new Vector2(-2.84f, 1.7f), 0.12f, Gold);
-            _lobby.ContentLabel("PICK A MAP", new Vector2(2.42f, 1.7f), 0.12f, Gold);
-            var modes = ModeCatalog.All.Where(m => m.Mode != GameMode.Story).ToList();
-            for (int i = 0; i < modes.Count; i++)
+            // Tabs, a wheel of modes, a wheel of maps, and what you're about to do to yourself.
+            _group = ModeCatalog.Get(_mode).Group;
+            var groups = (ModeGroup[])System.Enum.GetValues(typeof(ModeGroup));
+            for (int i = 0; i < groups.Length; i++)
             {
-                var info = modes[i];
-                Card(new Vector2(-4.78f + i % 5 * 0.97f, 1.25f - i / 5 * 0.71f), new Vector2(0.93f, 0.66f), info.Name, ModePictures.Of(info.Mode), info.Mode == _mode ? "ButtonOn" : "Button", null, () =>
+                var g = groups[i];
+                _lobby.AddButton(g.ToString().ToUpperInvariant(), new Vector2(-4.3f, 1.44f - i * 0.42f), new Vector2(1.5f, 0.36f), () =>
                 {
-                    _mode = info.Mode;
+                    if (g == _group) return;
+                    _mode = ModeCatalog.In(g)[0].Mode;
                     if (_map != "" && !MapCatalog.Get(_map).Fits(_mode)) _map = "";
                     BuildLobby();
-                });
+                }).SetStyle(g == _group ? "ButtonOn" : "Button");
             }
-            var maps = MapCatalog.All.Where(m => m.Id != "hub").ToList();
-            var fits = MapCatalog.AllFor(_mode);
-            for (int i = 0; i < maps.Count; i++)
+            var modes = ModeCatalog.In(_group);
+            Flow.Create(_lobby, new Vector2(-0.35f, 0.92f), new Vector2(1.95f, 1.36f), modes.Select(m => new Flow.Card { Name = m.Name, Picture = ModePictures.Of(m.Mode) }).ToList(), modes.FindIndex(m => m.Mode == _mode), i =>
             {
-                var m = maps[i];
-                bool ok = fits.Any(f => f.Id == m.Id);
-                Card(Cell(i, 0.16f, 5), new Vector2(1.08f, 0.66f), m.Name, ModePictures.OfMap(m.Id), _map == m.Id ? "ButtonOn" : ok ? "Button" : "ButtonOff", null, () =>
-                {
-                    if (!ok)
-                    {
-                        // A map with a mode of its own brings that along.
-                        var only = ModeCatalog.All.FirstOrDefault(x => x.Mode != GameMode.Story && m.Fits(x.Mode));
-                        if (only == null) return;
-                        _mode = only.Mode;
-                    }
-                    _map = _map == m.Id ? "" : m.Id;
-                    BuildLobby();
-                });
-            }
+                _mode = modes[i].Mode;
+                if (_map != "" && !MapCatalog.Get(_map).Fits(_mode)) _map = "";
+                _later = 0.35f;
+            });
+            var maps = MapCatalog.AllFor(_mode);
+            var cards = maps.Select(m => new Flow.Card { Name = m.Name, Picture = ModePictures.OfMap(m.Id) }).ToList();
+            if (maps.Count > 1) cards.Insert(0, new Flow.Card { Name = "Surprise me", Picture = Resources.Load<Texture2D>("Loading/surprise") });
+            int extra = maps.Count > 1 ? 1 : 0;
+            if (extra == 0) _map = maps[0].Id;
+            Flow.Create(_lobby, new Vector2(-0.35f, -0.52f), new Vector2(1.95f, 1.36f), cards, _map == "" ? 0 : maps.FindIndex(m => m.Id == _map) + extra, i =>
+            {
+                _map = i < extra ? "" : maps[i - extra].Id;
+                Tell();
+            });
+            _what = _lobby.ContentLabel("", new Vector2(4.05f, 1.42f), 0.17f, Gold);
+            _tells = _lobby.ContentLabel("", new Vector2(4.05f, 0.86f), 0.085f, Color.white);
+            _where = _lobby.ContentLabel("", new Vector2(4.05f, 0.02f), 0.13f, Holo.Cyan);
+            Tell();
             BuildFoot();
         }
 
-        static Vector2 Cell(int i, float left, int wide) => new Vector2(left + (i % wide) * 1.13f, 1.25f - (i / wide) * 0.71f);
+        ModeGroup _group;
+        TextMesh _what, _tells, _where;
+        float _later;
+
+        /// <summary>In words what you picked, and its place big behind it all.</summary>
+        void Tell()
+        {
+            var info = ModeCatalog.Get(_mode);
+            _what.text = info.Name.ToUpperInvariant();
+            _what.characterSize = Mathf.Min(0.17f, 2.15f / (info.Name.Length * 0.6f)) / 6.4f * WorldBoard.TextScale;
+            _tells.text = Fold(info.Blurb, 24);
+            _where.text = _map == "" ? "anywhere" : MapCatalog.Get(_map).Name;
+            _lobby.Backdrop(_map == "" ? ModePictures.OfMap(MapCatalog.AllFor(_mode)[0].Id) : ModePictures.OfMap(_map));
+        }
+
+        static string Fold(string text, int wide)
+        {
+            string all = "", line = "";
+            foreach (var w in text.Split(' '))
+            {
+                if (line.Length + w.Length > wide) { all += line.TrimEnd() + "\n"; line = ""; }
+                line += w + " ";
+            }
+            return all + line.TrimEnd();
+        }
+
 
         void BuildFoot()
         {
             _status = _lobby.ContentLabel("", new Vector2(-3.2f, -1.58f), 0.075f, Soft);
-            if (!Public) _lobby.AddButton("START", new Vector2(0, -1.6f), new Vector2(2.1f, 0.42f), StartPressed).SetStyle("ButtonOn");
+            if (!Public) _lobby.AddButton("START", new Vector2(-0.35f, -1.56f), new Vector2(2.6f, 0.46f), StartPressed).SetStyle("ButtonOn");
             _lobby.AddButton(Public ? "LEAVE" : "PLAY WITH ANYONE", new Vector2(2.3f, -1.6f), new Vector2(1.9f, 0.34f), () => { if (Public) G.Net.Leave(); else G.Net.JoinPublic(); }).SetStyle(Public ? "ButtonRed" : "Yellow");
             if (!Public && G.Net.InRoom) _lobby.AddButton("LEAVE ROOM", new Vector2(4.2f, -1.6f), new Vector2(1.5f, 0.34f), () => G.Net.Leave()).SetStyle("ButtonRed");
             else _lobby.ContentLabel("Monster, ability, settings:\non your wrist " + (G.Player.InVR ? "(look at your watch)" : "(press M)"), new Vector2(4.25f, -1.58f), 0.062f, Gold);
@@ -137,6 +165,7 @@ namespace Boscis
             var r = G.Round;
             bool maps = r.Stage == 1;
             _clock = _lobby.ContentLabel("", new Vector2(0, 1.62f), 0.17f, Gold);
+            int most = -1;
             for (int i = 0; i < r.Options.Count && i < 4; i++)
             {
                 var p = r.Options[i].Split('=');
@@ -144,6 +173,8 @@ namespace Boscis
                 string id = p[0], votes = p[1] + (p[1] == "1" ? " vote" : " votes");
                 GameMode m = GameMode.PvP;
                 if (maps ? !MapCatalog.Exists(id) : !System.Enum.TryParse(id, out m)) continue;
+                int n;
+                if (maps && int.TryParse(p[1], out n) && n > most) { most = n; _lobby.Backdrop(ModePictures.OfMap(id)); }
                 Card(new Vector2((i - (r.Options.Count - 1) * 0.5f) * 2.52f, 0.12f), new Vector2(2.4f, 2.4f), maps ? MapCatalog.Get(id).Name : ModeCatalog.Get(m).Name, maps ? ModePictures.OfMap(id) : ModePictures.Of(m),
                     _vote == id ? "ButtonOn" : "Button", votes, () => { _vote = id; G.Do(new NetAct { Kind = ActKind.Vote, S = id }); BuildLobby(); });
             }
@@ -259,6 +290,7 @@ namespace Boscis
                 Vector3 target = _doorClosed + (_doorOpen ? Vector3.up * 2.6f : Vector3.zero);
                 _labDoor.position = Vector3.MoveTowards(_labDoor.position, target, Time.deltaTime * 2f);
             }
+            if (_later > 0f && (_later -= Time.deltaTime) <= 0f) BuildLobby(); // the wheel has come to a stop: other maps for this mode
             _refresh -= Time.deltaTime;
             if (_refresh > 0f) return;
             _refresh = 0.2f;

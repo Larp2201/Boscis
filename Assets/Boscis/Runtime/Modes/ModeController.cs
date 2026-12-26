@@ -987,6 +987,7 @@ namespace Boscis
             by.Rest(14f);
         }
 
+        bool _gone;
         readonly bool[] _awake = new bool[4];
         float _caves;
 
@@ -1051,7 +1052,7 @@ namespace Boscis
                 return;
             }
             bool next = _vote.Tick(dt);
-            if (_vote.Stage == 3) { G.StartMode(_vote.Mode, _vote.Map); return; }
+            if (_vote.Stage == 3) { if (!_gone) G.Travel(_vote.Mode, _vote.Map); _gone = true; return; }
             Info.Time = _vote.Left;
             Info.Goal = $"VOTE for a {(_vote.Stage == 1 ? "map" : "mode")} on the big screen! {Mathf.CeilToInt(_vote.Left)}";
             if (next) Count();

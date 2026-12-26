@@ -526,7 +526,7 @@ namespace Boscis
         /// <summary>The four caves under the mine, and the lift that goes to all of them.</summary>
         public DeepCaves Under { get; private set; }
 
-        void Below()
+        IEnumerable<float> Below()
         {
             Under = DeepCaves.Create(transform);
             var stops = new List<KeyValuePair<string, Pose>> { new KeyValuePair<string, Pose>("MINE", Door(new Vector3(9.6f, 0, -41.4f), new Vector3(0, 0, -45.5f), 0f)) };
@@ -553,6 +553,7 @@ namespace Boscis
             Stills.Merge(hall, Lights.Painted(), true);
             foreach (var z in CaveZone.All)
             {
+                yield return z.Depth * 0.18f;
                 var root = roots[z.Depth - 1];
                 Dress(z, root);
                 var lamps = new List<Stills.Lamp>();
@@ -596,9 +597,16 @@ namespace Boscis
         }
 
 
+        protected override IEnumerable<float> Finish()
+        {
+            foreach (float k in Below()) yield return k;
+            yield return 0.9f;
+            AfterBuild();
+            yield return 1f;
+        }
+
         protected override void AfterBuild()
         {
-            Below();
             Dynamic.gameObject.AddComponent<Mine>().Init(this);
             var toys = Toys.Create(Dynamic);
             toys.Marimba(Keys, 90f, Small8);

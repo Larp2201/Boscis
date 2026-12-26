@@ -100,6 +100,14 @@ namespace Boscis
             float show = Page.Here ? 0.1f : 1.5f;
             Loading.Show(Player.Camera.transform, show);
             for (float t = 0f; t < show; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f)) yield return null;
+            // The lab, a piece per picture, so the bar moves.
+            if (!Page.Here)
+            {
+                var lab = GameMap.CreateSlowly("hub", out _ready);
+                while (lab.MoveNext()) { Loading.Bar(lab.Current); yield return null; }
+                Loading.Bar(1f);
+                yield return null;
+            }
             GoHub();
             ShowHud("Welcome to Boscis!\nPush the ground with your hands to move.", 6f);
             yield return null;
@@ -109,6 +117,28 @@ namespace Boscis
         }
 
         // ------------------------------------------------------------ maps and modes (host)
+
+        GameMap _ready;
+        bool _leaving;
+
+        /// <summary>Through a portal: everybody sees it open, and then the map is there.</summary>
+        public void Travel(GameMode mode, string mapId)
+        {
+            if (_leaving || !IsHost) { if (!IsHost) StartMode(mode, mapId); return; }
+            if (!MapCatalog.Exists(mapId) || !MapCatalog.Get(mapId).Fits(mode)) mapId = MapCatalog.CandidatesFor(mode, new System.Random())[0].Id;
+            StartCoroutine(Leave(mode, mapId));
+        }
+
+        System.Collections.IEnumerator Leave(GameMode mode, string mapId)
+        {
+            _leaving = true;
+            byte from = _serial;
+            Emit(new NetAct { Kind = ActKind.Fx, A = 26, S = mapId });
+            yield return new WaitForSeconds(Portal.Swallow);
+            _leaving = false;
+            if (_serial == from && IsHost) StartMode(mode, mapId);
+            else Portal.Arrive();
+        }
 
         public void GoHub() => StartWorld("hub", -1, 0);
 
@@ -158,7 +188,9 @@ namespace Boscis
             _serial = info.Serial;
             Round = new RoundInfo();
             Stills.Keep = info.Mode == (int)GameMode.Sandbox && (info.Rules & (byte)LobbyRules.Destroy) != 0;
-            Map = GameMap.Create(info.Map);
+            if (_ready != null && info.Map == "hub") Map = _ready;
+            else { if (_ready != null) Destroy(_ready.gameObject); Map = GameMap.Create(info.Map); }
+            _ready = null;
             Pace.NewMap();
             Map.Lights.ForMode(info.Mode < 0 ? (GameMode?)null : (GameMode)info.Mode, info.Map);
             ApplyMood();
@@ -182,7 +214,8 @@ namespace Boscis
             Net.WorldChanged();
             View = ModeView.Create(info);
             if (info.Map == "hub") HubBoards.Build(Map);
-            Loading.Show(Player.Camera.transform, 0.45f); // while the new map settles
+            if (Portal.Up) Portal.Arrive();
+            else Loading.Show(Player.Camera.transform, 0.45f); // while the new map settles
             Debug.Log($"[Boscis] world {info.Map} mode {info.Mode}");
         }
 
@@ -306,7 +339,7 @@ namespace Boscis
                     who.Monster = Monsters.Clamp(a.B);
                     return;
                 case ActKind.StartGame:
-                    if (who == Me) { if (a.A == (int)GameMode.Story) StartStory(a.B); else StartMode((GameMode)a.A, a.S); }
+                    if (who == Me) { if (a.A == (int)GameMode.Story) StartStory(a.B); else Travel((GameMode)a.A, a.S); }
                     else who.Hud("Only the host can start a game");
                     return;
                 case ActKind.Grab:

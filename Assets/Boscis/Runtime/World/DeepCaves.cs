@@ -69,7 +69,7 @@ namespace Boscis
         void Update()
         {
             var g = Game.Instance;
-            if (g == null || g.Player == null) return;
+            if (g == null || g.Player == null || g.Map == null) return;
             Vector3 me = g.Player.HeadPosition;
             _look -= Time.deltaTime;
             if (_look <= 0f) { _look = 0.25f; Look(me); }

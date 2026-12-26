@@ -8,7 +8,7 @@ Shader "Boscis/Hologram"
         _BaseColor ("Tint", Color) = (1,1,1,1)
         _Power ("How far it's switched on", Range(0,2)) = 1
         _Glitch ("Slices out of place", Range(0,1)) = 0
-        _Kind ("0 panel, 1 button, 2 beam, 3 model, 4 picture", Float) = 0
+        _Kind ("0 panel, 1 button, 2 beam, 3 model, 4 picture, 5 backdrop", Float) = 0
         [HideInInspector] _Cull ("", Float) = 0
         [HideInInspector] _ZWrite ("", Float) = 1
     }
@@ -112,6 +112,20 @@ Shader "Boscis/Hologram"
                     light += half3(0.2, 0.8, 1.0) * band * 0.5;
                     half a = 0.86 * saturate(_Power);
                     return half4(light * power, a);
+                }
+                if (_Kind > 4.5)
+                {
+                    // The place you picked, big and dim behind the menu: it breathes, and it seems further away than the wall.
+                    float zoom = 0.86 + 0.05 * sin(_Time.y * 0.13);
+                    float2 at = (i.uv - 0.5) * zoom + 0.5 + float2(sin(_Time.y * 0.09) * 0.03, 0) - i.eye.xy * float2(0.010, 0.014);
+                    half3 pic = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, at).rgb * _BaseColor.rgb;
+                    float2 v = abs(i.uv * 2.0 - 1.0);
+                    half dim = saturate(1.05 - v.x * v.x * 0.75) * saturate(1.1 - v.y * v.y * v.y);
+                    float band = floor(i.uv.y * 60.0);
+                    pic *= 0.9 + 0.1 * Lines(i.uv.y * 90.0, 0.3) + step(0.985, Hash(band + floor(_Time.y * 7.0))) * 0.25;
+                    half grey = dot(pic, half3(0.3, 0.6, 0.1));
+                    pic = lerp(pic, grey * half3(0.45, 0.8, 1.15), 0.4) * dim * 0.5;
+                    return half4(pic, 1) * saturate(_Power);
                 }
                 if (_Kind > 3.5)
                 {

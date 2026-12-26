@@ -45,6 +45,7 @@ namespace Boscis
                     else if (a.A == 23) Spores.Show(p, Mathf.Clamp(a.F, 1f, 8f));
                     else if (a.A == 24) IceSpikes.Show(p, q);
                     else if (a.A == 25) FireBreath.Show(a.B, p, q, Mathf.Clamp(a.F, 0.2f, 4f));
+                    else if (a.A == 26) Portal.Enter(Game.Instance.Player.Camera.transform, a.S);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }
                     break;

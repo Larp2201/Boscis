@@ -89,7 +89,10 @@ namespace Boscis
         /// <summary>Holes in the walls, but nothing here ever comes down (New York).</summary>
         public virtual bool Stands => false;
 
-        public void Build()
+        public void Build() { foreach (var step in Steps()) { } }
+
+        /// <summary>The same, one thing after another: gives back how far it is, 0 to 1.</summary>
+        IEnumerable<float> Steps()
         {
             Lights = gameObject.AddComponent<MapLights>();
             Lights.Init(this);
@@ -97,18 +100,25 @@ namespace Boscis
             Geo.SetParent(transform, false);
             Dynamic = new GameObject("Dynamic").transform;
             Dynamic.SetParent(transform, false);
+            yield return 0.02f;
             BuildGeometry();
+            yield return 0.3f;
             Settle();
             _walk = new Walkable(transform, Roam, RoamDetail);
+            yield return 0.5f;
             Join();
             Stills.Merge(Geo, Lights.Painted());
+            yield return 0.65f;
             WoodWall.Forget();
             if (Stills.Keep) Wrecks.Create(this, Geo); else Wrecks.Forget();
             Stills.Kept.Clear();
             Measure();
             Life = Critters.Fill(this);
-            AfterBuild();
+            foreach (float k in Finish()) yield return Mathf.Lerp(0.7f, 1f, k);
         }
+
+        /// <summary>What comes after the walls stand: things that move. In pieces, when it's a lot.</summary>
+        protected virtual IEnumerable<float> Finish() { AfterBuild(); yield return 1f; }
 
         /// <summary>Things to find lie on whatever is really under them, and nobody starts inside the furniture.</summary>
         void Settle()
@@ -635,7 +645,11 @@ namespace Boscis
         /// <summary>Where loose things (blood, ripped-off parts, ore) go so they're cleared with the map.</summary>
         public static Transform Loose => Game.Instance != null && Game.Instance.Map != null ? Game.Instance.Map.Dynamic : null;
 
-        public static GameMap Create(string id)
+        public static GameMap Create(string id) { var map = Start(id); map.Build(); return map; }
+        /// <summary>Built bit by bit: go on until it's done, and there's your map.</summary>
+        public static IEnumerator<float> CreateSlowly(string id, out GameMap map) { map = Start(id); return map.Steps().GetEnumerator(); }
+
+        static GameMap Start(string id)
         {
             var go = new GameObject("Map_" + id);
             GameMap map;
@@ -662,7 +676,6 @@ namespace Boscis
                 case "saloon": map = go.AddComponent<SaloonMap>(); break;
                 default: map = go.AddComponent<HubMap>(); break;
             }
-            map.Build();
             return map;
         }
     }

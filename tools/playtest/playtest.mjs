@@ -239,11 +239,22 @@ await part('pc', async () => {
   await p.key('KeyE'); await p.rest(900);
   let g = await p.report();
   check('the board switches bots off', (g.rules & 1) === 0, String(g.rules));
-  await p.press('King of the Hill', '-4.4,0,12.4');
-  await p.press('Abandoned Mall', '4.4,0,12.4'); await p.shot('lobby-picked');
+  // The tabs, then a card on each wheel; what isn't in sight comes round with the arrow.
+  await p.press('SPORT', '-3.6,0,12.4'); await p.rest(1200); await p.send('DevTeleport', '0,0,10.4,0'); await p.rest(700); await p.shot('lobby-sport');
+  await p.press('FIGHTS', '-3.6,0,12.4'); await p.rest(1200);
+  const roll = async (name, below) => {
+    for (let i = 0; i < 40; i++) {
+      await p.send('DevFind', name); if ((await p.report()).found) { await p.press(name, '0,0,12.2'); return; }
+      await p.press(below + '>>', '2.6,0,12.4'); await p.rest(400);
+    }
+  };
+  await roll('King of the Hill', 'FIGHTS'); await p.rest(1500);
+  await roll('Abandoned Mall', 'START'); await p.rest(1200); await p.send('DevTeleport', '0,0,10.4,0'); await p.rest(700); await p.shot('lobby-picked');
   await p.press('START', '0,0,12.4');
+  for (let i = 0; i < 6; i++) { await p.shot('portal-' + i); await p.rest(120, 1); }
   g = await p.until('START starts what you picked', (x) => x.map === 'mall' && x.mode >= 0);
   // King of the Hill needs somebody to fight for it: alone, you get one bot instead of a roomful.
+  await p.shot('portal-out');
   check('START starts what you picked, without bots', g.map === 'mall' && g.actors === 2, `${g.map}, ${g.actors} actors`);
   await p.send('DevHub'); await p.until('back in the lab', (x) => x.map === 'hub');
   await p.send('DevRule', '0,1');

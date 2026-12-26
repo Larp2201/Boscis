@@ -11,16 +11,21 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper
     }
 
+    /// <summary>The tabs on the lobby screen.</summary>
+    public enum ModeGroup { Scary, Fights, Sport, Crazy }
+
     public sealed class ModeInfo
     {
+        public ModeGroup Group { get; }
         public GameMode Mode { get; }
         public string Name { get; }
         public string Blurb { get; }
         public bool Playable { get; }
         public bool AllowedInPublic { get; }
 
-        public ModeInfo(GameMode mode, string name, string blurb, bool playable = true, bool allowedInPublic = true)
+        public ModeInfo(GameMode mode, string name, string blurb, ModeGroup group, bool playable = true, bool allowedInPublic = true)
         {
+            Group = group;
             Mode = mode; Name = name; Blurb = blurb; Playable = playable; AllowedInPublic = allowedInPublic;
         }
     }
@@ -29,28 +34,29 @@ namespace Boscis.Core
     {
         public static readonly IReadOnlyList<ModeInfo> All = new[]
         {
-            new ModeInfo(GameMode.Story, "Story", "Do every objective, then escape."),
-            new ModeInfo(GameMode.BotIsMonster, "Bot is Monster", "A monster hunts everyone. Last 2 minutes to win."),
-            new ModeInfo(GameMode.BeTheMonster, "Be the Monster", "One of you is the monster. Catch every monkey."),
-            new ModeInfo(GameMode.Blackout, "Blackout", "Pitch black, and one of you might be the monster. Find the fuses."),
-            new ModeInfo(GameMode.Infection, "Infection", "Get touched and you turn. Last clean monkey wins."),
-            new ModeInfo(GameMode.PvP, "PvP", "Guns, abilities and headshots. First to 10."),
-            new ModeInfo(GameMode.PvE, "PvE Waves", "Everyone against 6 waves of monsters."),
-            new ModeInfo(GameMode.ChessBattle, "Chess Battle", "Move like your piece, shoot like a maniac."),
-            new ModeInfo(GameMode.DontSplash, "Don't Splash", "The water's rising. Climb or get splashed."),
-            new ModeInfo(GameMode.RussianRoulette, "Russian Roulette", "One gun, one bullet. Your head or theirs?"),
-            new ModeInfo(GameMode.HideAndSeek, "Hide & Seek", "Hide, or turn into a crate. Don't move."),
-            new ModeInfo(GameMode.KingOfTheHill, "King of the Hill", "Hold the glowing hill to score."),
-            new ModeInfo(GameMode.Siege, "Siege", "Attack or defend: two bombs, or a hostage."),
-            new ModeInfo(GameMode.Agent, "Agent", "Blend in with the monkeys. Take out your targets, quietly."),
-            new ModeInfo(GameMode.Helper, "Monster's Helper", "One of the monkeys works for the monster."),
-            new ModeInfo(GameMode.Race, "Race", "Go-karts. Three laps, green arrows, no brakes."),
-            new ModeInfo(GameMode.Football, "Football", "Boots instead of hands. Five a side, first to 5."),
-            new ModeInfo(GameMode.Skiing, "Skiing", "Skis instead of hands, and far too fast."),
-            new ModeInfo(GameMode.Sandbox, "Sandbox", "Spawn, weld, spin, explode.", allowedInPublic: false),
+            new ModeInfo(GameMode.Story, "Story", "Do every objective, then escape.", ModeGroup.Scary),
+            new ModeInfo(GameMode.BotIsMonster, "Bot is Monster", "A monster hunts everyone. Last 2 minutes to win.", ModeGroup.Scary),
+            new ModeInfo(GameMode.BeTheMonster, "Be the Monster", "One of you is the monster. Catch every monkey.", ModeGroup.Scary),
+            new ModeInfo(GameMode.Blackout, "Blackout", "Pitch black, and one of you might be the monster. Find the fuses.", ModeGroup.Scary),
+            new ModeInfo(GameMode.Infection, "Infection", "Get touched and you turn. Last clean monkey wins.", ModeGroup.Scary),
+            new ModeInfo(GameMode.PvP, "PvP", "Guns, abilities and headshots. First to 10.", ModeGroup.Fights),
+            new ModeInfo(GameMode.PvE, "PvE Waves", "Everyone against 6 waves of monsters.", ModeGroup.Fights),
+            new ModeInfo(GameMode.ChessBattle, "Chess Battle", "Move like your piece, shoot like a maniac.", ModeGroup.Fights),
+            new ModeInfo(GameMode.DontSplash, "Don't Splash", "The water's rising. Climb or get splashed.", ModeGroup.Crazy),
+            new ModeInfo(GameMode.RussianRoulette, "Russian Roulette", "One gun, one bullet. Your head or theirs?", ModeGroup.Crazy),
+            new ModeInfo(GameMode.HideAndSeek, "Hide & Seek", "Hide, or turn into a crate. Don't move.", ModeGroup.Crazy),
+            new ModeInfo(GameMode.KingOfTheHill, "King of the Hill", "Hold the glowing hill to score.", ModeGroup.Fights),
+            new ModeInfo(GameMode.Siege, "Siege", "Attack or defend: two bombs, or a hostage.", ModeGroup.Fights),
+            new ModeInfo(GameMode.Agent, "Agent", "Blend in with the monkeys. Take out your targets, quietly.", ModeGroup.Scary),
+            new ModeInfo(GameMode.Helper, "Monster's Helper", "One of the monkeys works for the monster.", ModeGroup.Scary),
+            new ModeInfo(GameMode.Race, "Race", "Go-karts. Three laps, green arrows, no brakes.", ModeGroup.Sport),
+            new ModeInfo(GameMode.Football, "Football", "Boots instead of hands. Five a side, first to 5.", ModeGroup.Sport),
+            new ModeInfo(GameMode.Skiing, "Skiing", "Skis instead of hands, and far too fast.", ModeGroup.Sport),
+            new ModeInfo(GameMode.Sandbox, "Sandbox", "Spawn, weld, spin, explode.", ModeGroup.Crazy, allowedInPublic: false),
         };
 
         public static ModeInfo Get(GameMode mode) => All.First(m => m.Mode == mode);
+        public static List<ModeInfo> In(ModeGroup g) => All.Where(m => m.Group == g && m.Mode != GameMode.Story && m.Playable).ToList();
 
         /// <summary>Up to <paramref name="count"/> random modes a public room can play on this map.</summary>
         public static List<ModeInfo> CandidatesFor(string map, Random rng, int count = 4)

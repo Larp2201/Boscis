@@ -16,6 +16,38 @@ namespace Boscis
         /// <summary>Somebody is looking at the head right now.</summary>
         public static bool Up => _on != null;
 
+        Transform _bar;
+        TextMesh _version;
+        static float _want, _is;
+        Material _light, _dim;
+        /// <summary>How much of it is done, 0 to 1. Shows the bar.</summary>
+        public static void Bar(float done) { _want = Mathf.Max(_want, done); if (_on != null) { _on._long = Mathf.Max(_on._long, _on._t + 0.5f); if (_on._bar == null) _on.Rails(); } }
+
+        /// <summary>Under the head: a bar in the same fat pixels, and which version this is.</summary>
+        void Rails()
+        {
+            var shader = _black.shader;
+            _light = new Material(shader) { name = "Bar", renderQueue = 4802 };
+            _dim = new Material(shader) { name = "BarBack", renderQueue = 4801 };
+            var white = Texture2D.whiteTexture;
+            _light.SetTexture("_BaseMap", white);
+            _dim.SetTexture("_BaseMap", white);
+            Slab(new Vector3(0, -Size * 0.5f - 0.17f, 0), new Vector2(Size + 0.04f, 0.09f), _dim);
+            _bar = Slab(new Vector3(0, -Size * 0.5f - 0.17f, -0.002f), new Vector2(0.001f, 0.05f), _light);
+            _version = Make.Text(_head, "v" + Application.version, new Vector3(0, -Size * 0.5f - 0.31f, 0), 0.07f, Color.white);
+            var r = _version.GetComponent<MeshRenderer>();
+            r.material.renderQueue = 4803;
+            r.material.SetFloat("_ZTest", 8f);
+            Layers.SetRecursive(gameObject, Layers.HudOnly);
+        }
+
+        Transform Slab(Vector3 at, Vector2 size, Material mat)
+        {
+            var q = Make.Shape(PrimitiveType.Quad, _head, "Bar", at, new Vector3(size.x, size.y, 1f), "Black");
+            q.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return q.transform;
+        }
+
         Transform _eyes, _head;
         Material _black, _picture;
         Mesh _mesh;
@@ -115,12 +147,25 @@ namespace Boscis
             float a = Mathf.Clamp01((_long + Fade - _t) / Fade);
             _black.SetColor("_Color", new Color(0, 0, 0, a));
             _picture.SetColor("_Color", new Color(1, 1, 1, a));
+            if (_bar != null)
+            {
+                _is = Mathf.MoveTowards(_is, _want, dt * 1.6f);
+                // In steps of a pixel, like everything here.
+                float wide = Mathf.Max(0.001f, Mathf.Floor(_is * 28f) / 28f * Size);
+                _bar.localScale = new Vector3(wide, 0.05f, 1f);
+                _bar.localPosition = new Vector3((wide - Size) * 0.5f, -Size * 0.5f - 0.17f, -0.002f);
+                _light.SetColor("_Color", new Color(0.35f, 0.85f, 1f, a));
+                _dim.SetColor("_Color", new Color(0.16f, 0.18f, 0.22f, a));
+                _version.color = new Color(1f, 1f, 1f, a * 0.8f);
+            }
             if (_t > _long + Fade) Destroy(gameObject);
         }
 
         void OnDestroy()
         {
             if (_on == this) _on = null;
+            if (_light != null) Destroy(_light);
+            if (_dim != null) Destroy(_dim);
             if (_black != null) Destroy(_black);
             if (_picture != null) Destroy(_picture);
             if (_mesh != null) Destroy(_mesh);
