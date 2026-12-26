@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(process.argv[2] || 'site');
-const parts = (process.argv[3] || 'pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrbeasts,vrroulette,vrleap,vrpeople,vrguns,online').split(',');
+const parts = (process.argv[3] || 'pc,sandbox,mine,monsters,maps,modes,phone,vr,vrplay,vrbeasts,vrroulette,vrleap,vrpeople,vrguns,vrfilm,online').split(',');
 // "maps:1" is every map of the second share, so several machines can split the work.
 const share = (name, of) => { const p = parts.find((x) => x.startsWith(name + ':')); return (list) => p ? list.filter((_, i) => i % of === +p.split(':')[1]) : list; };
 const out = path.resolve('tools/.out/playtest');
@@ -595,7 +595,7 @@ await part('shop', async () => {
   if (!check('you are in the shopping centre', r.head[0] > 200, `${r.head}`)) await p.send('DevTeleport', '230,0,-13,0');
   await p.rest(2500);
   for (const [n, at, look] of [['mall', '230,0,-13,0', -4], ['mall-bundle', '230,0,-6.2,0', -2], ['mall-west', '234,0,-9,280', 0], ['mall-east', '226,0,-9,80', 0], ['mall-back', '230,0,12.6,180', -6], ['mall-upstairs', '224.5,4.3,-12,20', 8], ['mall-terrace', '230,4.3,20,180', 6],
-    ['shop-hats', '219.5,0,-9,270', 0], ['shop-masks', '219.5,0,0.3,270', 0], ['shop-jackets', '219.5,0,9.6,270', 0], ['shop-guns', '240.5,0,-9,90', 0], ['shop-abilities', '240.5,0,0.3,90', 0], ['shop-monsters', '240.5,0,9.6,90', 0], ['shop-tools', '230,0,17,0', 0]]) {
+    ['shop-hats', '219.5,0,-9,270', 0], ['shop-masks', '219.5,0,0.3,270', 0], ['shop-jackets', '219.5,0,9.6,270', 0], ['shop-finishers', '219.5,4.2,0.3,270', 0], ['shop-finishers-front', '226,4.2,0.3,270', 0], ['shop-guns', '240.5,0,-9,90', 0], ['shop-abilities', '240.5,0,0.3,90', 0], ['shop-monsters', '240.5,0,9.6,90', 0], ['shop-tools', '230,0,17,0', 0]]) {
     await p.send('DevTeleport', at); await p.send('DevLook', look); await p.rest(1300); await p.shot(n);
   }
   await p.send('DevCoins', 3000); await p.rest(400);
@@ -1480,6 +1480,38 @@ await part('vrpeople', async () => {
 });
 
 // Guns: a bullet leaves a hole you can look through, and the sniper has a scope that shows what it will hit.
+// The finishers: twelve films you're in yourself. Slowed down, so there's time to take pictures of all the shots.
+await part('vrfilm', async () => {
+  const [p, r0] = await putOnHeadset('vrf');
+  if (!check('VR starts', r0.vr)) return;
+  const all = ['SpinePull', 'BananaSplit', 'Meteor', 'PianoDrop', 'BlackHole', 'HomeRun', 'Woodchipper', 'Shark', 'RocketRide', 'FreezeShatter', 'Train', 'ThousandPunches'];
+  const mine = share('vrfilm', 4)(all), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  await p.send('DevUnlock'); await p.rest(400);
+  await p.send('DevMode', 'PvP,town'); await p.until('PvP for the finishers', (x) => x.mode >= 0 && x.map === 'town' && x.look !== 0); await p.send('DevSkip'); await p.rest(1500);
+  await p.page.evaluate(() => { hand('left', -0.24, 1.0, -0.2, [0, 0, 0, 1]); hand('right', 0.24, 1.0, -0.2, [0, 0, 0, 1]); });
+  for (const name of mine) {
+    const id = all.indexOf(name) + 1, first = name === mine[0];
+    await p.send('DevMods', 0); await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBot', '0.1,0,16,180'); await p.rest(900);
+    const before = await p.report();
+    // The first one goes through the rules: a shot that would have killed. The others just start.
+    await p.send(first ? 'DevFinish' : 'DevFilm', id);
+    await p.send('DevFrames', 26);
+    let r = await p.until(`${name} starts`, (x) => x.film === name, 20000);
+    check(`${name}: the film starts`, r.film === name, r.film);
+    check(`${name}: you're somewhere else`, r.head[1] > 300, r.head);
+    let shots = 0;
+    for (; shots < 26 && r.film === name; shots++) { await p.shot(`film-${name}-${String(shots).padStart(2, '0')}`); r = await p.report(); }
+    if (r.film === name) { await p.send('DevFrames', 0); r = await p.until(`${name} ends`, (x) => x.film !== name, 30000); }
+    await p.send('DevFrames', 0);
+    check(`${name}: enough to see`, shots > 5, `${shots} pictures`);
+    r = await p.until('back on the ground', (x) => x.film === '' && x.head[1] < 100, 15000);
+    check(`${name}: you're back where you were`, dist(r.head, before.head) < 0.6 || r.dead, `${before.head} -> ${r.head}`);
+    if (first) { await p.rest(900); r = await p.report(); check(`${name}: and that was the end of them`, r.score > before.score, `${before.score} -> ${r.score}`); }
+    await p.shot(`film-${name}-after`);
+  }
+  await p.page.context().close();
+});
+
 await part('vrguns', async () => {
   const [p, r0] = await putOnHeadset('vrg');
   if (!check('VR starts', r0.vr)) return;
