@@ -340,10 +340,11 @@ namespace Boscis
             {
                 if (_out > 0f || !rig.InVR || rig.Dead || rig.Driving || rig.Captive || rig.AsMonster.HasValue) return;
                 Vector3 near = rig.HeadPosition - (hook + down * Seat);
-                if (near.y < -0.6f || near.y > 0.75f || new Vector2(near.x, near.z).sqrMagnitude > 0.85f * 0.85f) return;
+                // Your hand pushes the tyre away from you as it reaches in: up to 40 cm further than where it hung.
+                if (near.y < -0.9f || near.y > 0.9f || new Vector2(near.x, near.z).sqrMagnitude > 1.35f * 1.35f) return;
                 bool got = false;
                 foreach (bool left in new[] { true, false })
-                    if (XRInputs.Grip(Digits.Node(left)) > 0.55f && !rig.Tools.HandBusy(Digits.Node(left)) && ((left ? rig.LeftHandVisual : rig.RightHandVisual).position - (hook + down * _tyre.Length)).sqrMagnitude < 0.62f * 0.62f) got = true;
+                    if (XRInputs.Grip(Digits.Node(left)) > 0.55f && !rig.Tools.HandBusy(Digits.Node(left)) && ((left ? rig.LeftHandVisual : rig.RightHandVisual).position - (hook + down * _tyre.Length)).sqrMagnitude < 0.68f * 0.68f) got = true;
                 if (!got) return;
                 _riding = true;
                 Last = "TyreSwing seat";
