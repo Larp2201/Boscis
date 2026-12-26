@@ -5,7 +5,8 @@ using System.Numerics;
 
 namespace Boscis.Core
 {
-    public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun, Smg, Rifle, Crossbow, Knife, Bat, Katana, Silenced, Taser }
+    public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun, Smg, Rifle, Crossbow, Knife, Bat, Katana, Silenced, Taser,
+        Bow, Spear, Sword, BoltRifle, Shuriken }
 
     public sealed class Weapon
     {
@@ -21,6 +22,9 @@ namespace Boscis.Core
         public float Splash { get; }     // explosion radius, 0 = bullet
         public float Reach { get; }      // a blade or a bat: how far it sticks out of your fist, 0 = it shoots
         public bool Melee => Reach > 0f;
+        /// <summary>It flies: how fast it leaves, in metres per second (0 = it's there at once), and how much it falls.</summary>
+        public float Flies => Id == WeaponId.Bow ? 46f : Id == WeaponId.Shuriken ? 30f : 0f;
+        public float Falls => Id == WeaponId.Bow ? 8f : 4f;
         public bool Sharp => Melee && Id != WeaponId.Bat;
         public Weapon(WeaponId id, string name, int damage, float delay, float spread, float range, int pellets = 1, bool auto = false, float splash = 0f, float reach = 0f)
         { Id = id; Name = name; Model = id.ToString(); Damage = damage; Delay = delay; Spread = spread; Range = range; Pellets = pellets; Auto = auto; Splash = splash; Reach = reach; }
@@ -45,6 +49,11 @@ namespace Boscis.Core
             new Weapon(WeaponId.Katana, "Katana", 60, 0.5f, 0f, 2.6f, reach: 0.95f),
             new Weapon(WeaponId.Silenced, "Silenced Pistol", 34, 0.32f, 0.7f, 55f),
             new Weapon(WeaponId.Taser, "Taser", 1, 3.2f, 0f, 12f),
+            new Weapon(WeaponId.Bow, "Bow", 62, 0.55f, 0f, 80f),
+            new Weapon(WeaponId.Spear, "Spear", 55, 0.6f, 0f, 3.1f, reach: 1.42f),
+            new Weapon(WeaponId.Sword, "Sword", 45, 0.42f, 0f, 2.4f, reach: 0.68f),
+            new Weapon(WeaponId.BoltRifle, "Bolt Rifle", 72, 1.25f, 0.25f, 150f),
+            new Weapon(WeaponId.Shuriken, "Throwing Stars", 26, 0.32f, 1.2f, 40f),
         };
         public static Weapon Get(WeaponId id) => All.FirstOrDefault(w => w.Id == id);
 

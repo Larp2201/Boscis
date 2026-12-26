@@ -40,6 +40,7 @@ namespace Boscis.Core
             {
                 case GameMode.Sandbox: return 4;
                 case GameMode.PvP:
+                case GameMode.War:
                 case GameMode.Siege:
                 case GameMode.Agent: return 2;
                 case GameMode.HideAndSeek:       // you're a crate, or looking for one

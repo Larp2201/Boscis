@@ -47,6 +47,7 @@ namespace Boscis.Core
         public byte Anim;
         public byte Speed;            // metres per second * 20
         public byte More;             // a bot: what it's doing with its hands (the game's Gesture)
+        public byte Gun;              // a bot: the weapon in its hand (7 bits), and 128 = it's on a horse
         public Vector3 Pos;
         public Quaternion Rot;
     }
@@ -128,7 +129,7 @@ namespace Boscis.Core
         /// <summary>Things per packet, so an unreliable packet never needs splitting.</summary>
         public const int ThingsPerPacket = 34;
         /// <summary>Goes up whenever the messages change, so old and new versions don't mix.</summary>
-        public const byte Version = 12;
+        public const byte Version = 13;
 
         delegate void Writer(BinaryWriter w);
         static byte[] Pack(byte type, Writer f)
@@ -190,7 +191,7 @@ namespace Boscis.Core
             for (int i = start; i < start + count; i++)
             {
                 var t = list[i];
-                w.Write(t.Id); w.Write(t.Kind); w.Write(t.Variant); w.Write(t.Anim); w.Write(t.Speed); w.Write(t.More);
+                w.Write(t.Id); w.Write(t.Kind); w.Write(t.Variant); w.Write(t.Anim); w.Write(t.Speed); w.Write(t.More); w.Write(t.Gun);
                 Write(w, t.Pos); WriteRot(w, t.Rot);
             }
         });
@@ -206,7 +207,7 @@ namespace Boscis.Core
                 for (int i = 0; i < n; i++)
                     l.Add(new ThingState
                     {
-                        Id = r.ReadUInt16(), Kind = r.ReadByte(), Variant = r.ReadUInt16(), Anim = r.ReadByte(), Speed = r.ReadByte(), More = r.ReadByte(),
+                        Id = r.ReadUInt16(), Kind = r.ReadByte(), Variant = r.ReadUInt16(), Anim = r.ReadByte(), Speed = r.ReadByte(), More = r.ReadByte(), Gun = r.ReadByte(),
                         Pos = Read(r), Rot = ReadRot(r),
                     });
                 return l;

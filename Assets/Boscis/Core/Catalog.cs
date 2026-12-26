@@ -8,7 +8,8 @@ namespace Boscis.Core
     {
         BotIsMonster, BeTheMonster, Sandbox, PvP, PvE, DontSplash,
         RussianRoulette, ChessBattle, Infection, HideAndSeek, KingOfTheHill, Story, Blackout,
-        Race, Football, Skiing, Siege, Agent, Helper
+        Race, Football, Skiing, Siege, Agent, Helper,
+        War
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -47,6 +48,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.HideAndSeek, "Hide & Seek", "Hide, or turn into a crate. Don't move.", ModeGroup.Crazy),
             new ModeInfo(GameMode.KingOfTheHill, "King of the Hill", "Hold the glowing hill to score.", ModeGroup.Fights),
             new ModeInfo(GameMode.Siege, "Siege", "Attack or defend: two bombs, or a hostage.", ModeGroup.Fights),
+            new ModeInfo(GameMode.War, "War", "Fifteen against fifteen. Take the flags, pick your class.", ModeGroup.Fights),
             new ModeInfo(GameMode.Agent, "Agent", "Blend in with the monkeys. Take out your targets, quietly.", ModeGroup.Scary),
             new ModeInfo(GameMode.Helper, "Monster's Helper", "One of the monkeys works for the monster.", ModeGroup.Scary),
             new ModeInfo(GameMode.Race, "Race", "Go-karts. Three laps, green arrows, no brakes.", ModeGroup.Sport),
@@ -83,7 +85,7 @@ namespace Boscis.Core
         public bool Fits(GameMode mode)
         {
             if (mode == GameMode.Sandbox) return Id != "hub"; // you can build anywhere
-            if (mode == GameMode.Siege) return Id != "hub" && Id != "mountain" && Id != "chessboard"; // any map with doors, walls or something like it
+            if (mode == GameMode.Siege) return !War.Has(Id) && Id != "hub" && Id != "mountain" && Id != "chessboard"; // any map with doors, walls or something like it
             if (mode == GameMode.Agent) return Id == "town" || Fits(GameMode.BotIsMonster);
             if (mode == GameMode.Helper) return Fits(GameMode.BotIsMonster);
             if (_only.Length > 0) return Array.IndexOf(_only, mode) >= 0;
@@ -95,6 +97,7 @@ namespace Boscis.Core
                 case GameMode.DontSplash:
                 case GameMode.Race:
                 case GameMode.Football:
+                case GameMode.War:
                 case GameMode.Skiing: return false;
                 default: return true;
             }
@@ -109,6 +112,8 @@ namespace Boscis.Core
             GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.Infection, GameMode.PvP, GameMode.PvE,
             GameMode.HideAndSeek, GameMode.KingOfTheHill, GameMode.DontSplash, GameMode.Blackout,
         };
+
+        static readonly GameMode[] Battlefield = { GameMode.War, GameMode.PvP, GameMode.PvE, GameMode.KingOfTheHill };
 
         public static readonly IReadOnlyList<MapInfo> All = new[]
         {
@@ -131,6 +136,9 @@ namespace Boscis.Core
             new MapInfo("stadium", "Banana Stadium", true, GameMode.Football),
             new MapInfo("mountain", "Mount Nose", true, GameMode.Skiing),
             new MapInfo("raceway", "Raceway", true, GameMode.Race),
+            new MapInfo("war_japan", "Frozen Shrine", true, Battlefield),
+            new MapInfo("war_trench", "No Monkey's Land", true, Battlefield),
+            new MapInfo("war_ancient", "Legion Fields", true, Battlefield),
             new MapInfo("saloon", "Banana Saloon", true, GameMode.RussianRoulette, GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.Infection, GameMode.PvP, GameMode.PvE,
                 GameMode.HideAndSeek, GameMode.KingOfTheHill, GameMode.Blackout),
         };
