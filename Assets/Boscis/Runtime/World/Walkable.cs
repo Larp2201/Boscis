@@ -34,6 +34,14 @@ namespace Boscis
             all.Expand(0.2f);
             if (only.HasValue) all = only.Value;
 
+            var s = Settings(voxel);
+            _data = NavMeshBuilder.BuildNavMeshData(s, from, all, Vector3.zero, Quaternion.identity);
+            if (_data != null) _on = NavMesh.AddNavMeshData(_data);
+        }
+
+        /// <summary>For somebody of our size, looked at this closely.</summary>
+        public static NavMeshBuildSettings Settings(float voxel)
+        {
             var s = NavMesh.GetSettingsByID(0);
             s.agentRadius = Radius;
             s.agentHeight = Height;
@@ -41,8 +49,7 @@ namespace Boscis
             s.agentSlope = Slope;
             s.overrideVoxelSize = true;
             s.voxelSize = voxel;
-            _data = NavMeshBuilder.BuildNavMeshData(s, from, all, Vector3.zero, Quaternion.identity);
-            if (_data != null) _on = NavMesh.AddNavMeshData(_data);
+            return s;
         }
 
         public void Remove()

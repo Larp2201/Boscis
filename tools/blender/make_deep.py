@@ -70,7 +70,8 @@ def Sporeback():
         return mix(c, (.50, .42, .36), step(.55, .05, p.z) * .6)
     def hat(p, n): return mix((1, 1, 1), (.35, .62, .70), step(.1, .35, noise.noise(p * 17)) * .8)
     for o, n in ((stems, 340), (gills, 400), (teeth, 200)): thin(o, n)
-    for o in out: print(o.name, sum(len(p.vertices) - 2 for p in o.data.polygons)); thin(o, 260 if o.name.startswith("Claw_") else 4000)
+    few = {'Claw_Arm': 240, 'Sporeback_Body': 2300, 'Sporeback_Arm': 900, 'Sporeback_Leg': 640, 'Sporeback_Head': 1300, 'SporeCap_Body': 800, 'SporeCap_Arm': 200}
+    for o in out: thin(o, next((n for k, n in few.items() if o.name.startswith(k)), 4000))
     shade(out, {**{o.name: moss for o in out if o.name.startswith("Sporeback_")}, **{o.name: hat for o in out if o.name.startswith("SporeCap_")}}, ao=.7, dist=.28)
     export("Sporeback", out)
 
@@ -143,7 +144,15 @@ def Cinder():
 
 
 # ------------------------------------------------------------------ the Glow Jungle
-def _shroom(name, high, r, lean, seed, extra=0):
+def slim(objs, most):
+    """All of them together at most this many triangles."""
+    count = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
+    k = most / max(1, sum(count(o) for o in objs))
+    if k < 1:
+        for o in objs: thin(o, max(24, int(count(o) * k)))
+    return objs
+
+def _shroom(name, high, r, lean, seed, extra=0, most=1150):
     reset(); rng = random.Random(seed)
     t, u = cap((lean, 0, high), r, r * .52, (lean * .5, .06, 1), .86)
     stems = [tube([(0, 0, -.1), (lean * .25, .04, high * .35), (lean * .8, .02, high * .75), (lean, 0, high + r * .06)], [r * .20 + .05, r * .13 + .03, r * .11 + .02, r * .13 + .02], 12)]
@@ -161,12 +170,12 @@ def _shroom(name, high, r, lean, seed, extra=0):
     out = [join(tops, "SporeCap_Hat"), join(unders, "SporeGlow_Gills"), join(stems, "Pulp_Stem"), join(dots, "SporeGlow_Dots")]
     def hat(p, n): return mix((1, 1, 1), (.30, .55, .62), step(.1, .7, V((p.x - lean, p.y, 0)).length / r) * .7)
     def st(p, n): return mix((.55, .75, .60), (1, 1, .92), step(0, high * .5, p.z))
-    thin(out[2], 420 + 60 * extra); thin(out[3], 260)
+    thin(out[2], 420 + 60 * extra); thin(out[3], 260); slim(out, most)
     shade(out, {"SporeCap_Hat": hat, "Pulp_Stem": st}, ao=.5, dist=.5); export(name, out)
 
 def ShroomTall(): _shroom("ShroomTall", 3.0, 1.15, .35, 1, 3)
 def ShroomWide(): _shroom("ShroomWide", 1.25, 1.35, .1, 2, 4)
-def ShroomSmall(): _shroom("ShroomSmall", .55, .30, .05, 3, 5)
+def ShroomSmall(): _shroom("ShroomSmall", .55, .30, .05, 3, 5, 480)
 
 def HangVine():
     """Hangs from a roof (origin at the top): a bunch of vines with lights in them, 3 m."""
@@ -179,7 +188,7 @@ def HangVine():
             t = .2 + k * .17; z = -l * t; s = 1 if k % 2 else -1
             lf = ball((0, 0, 0), (.085, .045, .008), sub=1); lf.data.transform(Matrix.Translation(V((x * 1.1 + s * .06, y * 1.1, z))) @ Matrix.Rotation(rng.random() * 6, 4, "Z") @ Matrix.Rotation(.9, 4, "Y")); leaves.append(lf)
         lights.append(ball((x * 1.2, y * 1.3, -l - .03), (.04, .04, .055), sub=2))
-    out = [thin(join(vines, "Vine_Rope"), 420), join(leaves, "Moss_Leaves"), thin(join(lights, "SporeGlow_Buds"), 200)]; shade(out, ao=.3, dist=.2); export("HangVine", out)
+    out = [thin(join(vines, "Vine_Rope"), 420), join(leaves, "Moss_Leaves"), thin(join(lights, "SporeGlow_Buds"), 200)]; slim(out, 430); shade(out, ao=.3, dist=.2); export("HangVine", out)
 
 
 # ------------------------------------------------------------------ the Frozen Deep

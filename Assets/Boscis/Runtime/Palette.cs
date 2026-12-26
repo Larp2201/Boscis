@@ -204,6 +204,8 @@ namespace Boscis
             { "Shard", new Entry("#A6DBF7", smooth: 0.92f, glow: 0.10f) },
             { "ShardGlow", new Entry("#6FD0FF", smooth: 0.6f, glow: 1f) },
             { "Cinder", new Entry("#4A403E", texture: "rock", tile: 1.1f, smooth: 0.25f) },
+            { "LakeIce", new Entry("#BFE3F5D8", Kind.Clear, smooth: 0.95f) },
+            { "ClearIce", new Entry("#A9DCF570", Kind.Clear, smooth: 0.95f) },
             { "Lava", new Entry("#FF5A12", smooth: 0.2f, glow: 1.25f) },
             { "LavaCrust", new Entry("#3A2622", texture: "rock", tile: 1.4f, smooth: 0.15f, glow: 0.05f) },
             { "Basalt", new Entry("#4B4648", texture: "rock", tile: 1.6f, smooth: 0.2f) },

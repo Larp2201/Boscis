@@ -26,13 +26,19 @@ namespace Boscis
         public int Count => _stops.Count;
         public Vector3 Inside(int stop) => _stops[stop].At.position;
         public bool Busy => _from >= 0;
+        /// <summary>Is that floor there yet? The ride takes until it is.</summary>
+        public System.Func<int, bool> Ready;
+        /// <summary>Where it's going, or -1.</summary>
+        public int Heading => Busy ? _to : -1;
 
         /// <summary>Floors: a name, where the middle of the floor is, which way the door faces.</summary>
-        public static Lift Create(Transform parent, Transform geo, params KeyValuePair<string, Pose>[] floors)
+        public static Lift Create(Transform parent, Transform geo, params KeyValuePair<string, Pose>[] floors) => Create(parent, i => geo, floors);
+        /// <summary>The same, and every floor's cabin belongs to its own place.</summary>
+        public static Lift Create(Transform parent, System.Func<int, Transform> geo, KeyValuePair<string, Pose>[] floors)
         {
             var l = new GameObject("Lift").AddComponent<Lift>();
             l.transform.SetParent(parent, false);
-            foreach (var f in floors) l.Cabin(geo, f.Key, f.Value);
+            for (int i = 0; i < floors.Length; i++) l.Cabin(geo(i), floors[i].Key, floors[i].Value);
             for (int i = 0; i < l._stops.Count; i++) l.Buttons(i, floors);
             return l;
         }
@@ -117,6 +123,7 @@ namespace Boscis
             }
             if (!Busy) return;
             _t += Time.deltaTime;
+            if (!_moved && _t > Ride - 0.3f && Ready != null && !Ready(_to)) _t = Ride - 0.3f;
             var a = _stops[_from];
             var b = _stops[_to];
             if (_hum != null) { _hum.volume = 0.35f * Mathf.Clamp01(_t - 0.4f) * Mathf.Clamp01((Ride - _t) * 2f); _hum.pitch = _to > _from ? 0.6f + _t * 0.08f : 0.85f - _t * 0.08f; }

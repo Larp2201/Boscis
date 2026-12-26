@@ -18,8 +18,13 @@ namespace Boscis
         public void Init(HubMap map)
         {
             var rng = new System.Random();
-            foreach (var o in MineCave.Ore) OreRock.Spawn(transform, new Vector3(o.x, o.y, o.z), Mining.Roll(rng, o.w), o.w);
+            foreach (var o in MineCave.Ore) OreRock.Spawn(transform, new Vector3(o.x, o.y, o.z), Mining.Roll(rng, o.w), o.w, 0);
             MineCart.Spawn(transform, MineCave.Rail);
+            foreach (var z in CaveZone.All)
+            {
+                foreach (var o in z.Ore) OreRock.Spawn(transform, new Vector3(o.x, o.y, o.z), Mining.At(z.Depth, o.w), o.w, z.Depth);
+                MineCart.Spawn(transform, z.Rail);
+            }
             PickRack.Spawn(transform, map.RackSpot);
 
             var b = WorldBoard.Create(map.BoardSpots["minestats"], new Vector2(2.7f, 1.7f), "THE MINE", true, transform);
@@ -150,13 +155,13 @@ namespace Boscis
             Place();
         }
 
-        /// <summary>Gnash got you, and your ore.</summary>
-        public static void Lose()
+        /// <summary>It got you, and your ore.</summary>
+        public static void Lose(MonsterKind to)
         {
             int had = Kept.Count;
             Kept.Clear();
             if (Mine != null) Mine.Refresh();
-            Game.Instance.ShowHud("GNASH got you" + (had > 0 ? $"\nand ate your {had} pieces of ore" : ""), 3f);
+            Game.Instance.ShowHud(Monsters.Get(to).Name.ToUpperInvariant() + " got you" + (had > 0 ? $"\nand ate your {had} pieces of ore" : ""), 3f);
         }
 
         void OnDestroy()
@@ -241,6 +246,7 @@ namespace Boscis
     {
         public string Ore { get; private set; }
         int _hits;
+        int _cave;
         float _shake, _depth;
         Transform _model, _parent;
         Vector3 _home;
@@ -258,7 +264,8 @@ namespace Boscis
             return go;
         }
 
-        public static OreRock Spawn(Transform parent, Vector3 at, string ore, float depth)
+        /// <param name="cave">0 = the mine, 1 to 4 = the deep ones: each has its own ores.</param>
+        public static OreRock Spawn(Transform parent, Vector3 at, string ore, float depth, int cave)
         {
             var go = new GameObject("Ore_" + ore);
             go.transform.SetParent(parent, false);
@@ -268,12 +275,13 @@ namespace Boscis
             rock.Ore = ore;
             rock._home = at;
             rock._depth = depth;
+            rock._cave = cave;
             rock._parent = parent;
             var ov = new Dictionary<string, Material> { { "Glow", Palette.ModelMat(ore) }, { "Rock", Palette.ModelMat("CaveRock") } };
             var m = Make.Model("OreRock", go.transform, ov);
             if (m == null) m = Make.Shape(PrimitiveType.Sphere, go.transform, "Rock", Vector3.up * 0.35f, new Vector3(1.1f, 0.8f, 0.9f), "CaveRock");
             rock._model = m.transform;
-            float s = ore == "Crystal" ? 1.25f : ore == "Gold" ? 1.1f : 1f;
+            float s = cave == 0 ? ore == "Crystal" ? 1.25f : ore == "Gold" ? 1.1f : 1f : Mathf.Lerp(1.05f, 1.5f, depth);
             go.transform.localScale = Vector3.one * s;
             var shell = Shapes.Shell("OreRock", go.transform);
             if (shell != null) go.AddComponent<MeshCollider>().sharedMesh = shell; else go.AddComponent<SphereCollider>().radius = 0.5f;
@@ -292,19 +300,19 @@ namespace Boscis
 
             // Break: drop chunks, come back later.
             Sfx.Play(Sfx.RockBreak, transform.position, 0.9f);
-            int chunks = Ore == "Copper" ? 3 : 2;
+            int chunks = Ore == "Copper" || _cave > 0 && _depth < 0.4f ? 3 : 2;
             for (int i = 0; i < chunks; i++) OreChunk.Spawn(Ore, transform.position + Vector3.up * 0.7f + Random.insideUnitSphere * 0.25f);
-            if (OreSack.Mine == null) Game.Instance.ShowHud($"{Ore}! Put the chunks in the cart", 2.5f);
-            else Game.Instance.ShowHud($"{Ore}! " + (Game.Instance.Player.InVR ? "Grab the chunks and drop them in your bag" : "Right-click or F on the chunks"), 2.5f);
+            if (OreSack.Mine == null) Game.Instance.ShowHud($"{Mining.Name(Ore)}! Put the chunks in the cart", 2.5f);
+            else Game.Instance.ShowHud($"{Mining.Name(Ore)}! " + (Game.Instance.Player.InVR ? "Grab the chunks and drop them in your bag" : "Right-click or F on the chunks"), 2.5f);
             Game.Instance.Quest(QuestKind.MineOre);
-            Game.Instance.StartCoroutine(Respawn(_parent, _home, _depth));
+            Game.Instance.StartCoroutine(Respawn(_parent, _home, _depth, _cave));
             Destroy(gameObject);
         }
 
-        static IEnumerator Respawn(Transform parent, Vector3 home, float depth)
+        static IEnumerator Respawn(Transform parent, Vector3 home, float depth, int cave)
         {
             yield return new WaitForSeconds(25f);
-            if (parent != null) Spawn(parent, home, Mining.Roll(new System.Random(), depth), depth);
+            if (parent != null) Spawn(parent, home, cave == 0 ? Mining.Roll(new System.Random(), depth) : Mining.At(cave, Random.value * 0.55f + depth * 0.45f), depth, cave);
         }
 
         void Update()

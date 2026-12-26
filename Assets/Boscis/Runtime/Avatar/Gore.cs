@@ -443,7 +443,14 @@ namespace Boscis
             ps.Emit(45);
         }
 
-        static ParticleSystem _spores, _flames;
+        static ParticleSystem _spores, _flames, _flakes;
+
+        /// <summary>One flake of snow.</summary>
+        public static void Flake(Vector3 from, Vector3 way, float seconds)
+        {
+            if (_flakes == null) { _flakes = MakeSystem("ShardGlow", 0.004f, 0.2f, 1f, Chips(), false, 1f); Calm(_flakes, 0.4f, false); }
+            _flakes.Emit(new ParticleSystem.EmitParams { position = from, velocity = way, startSize = Random.Range(0.01f, 0.026f), startLifetime = seconds * Random.Range(0.6f, 1f) }, 1);
+        }
 
         /// <summary>One glowing dot that hangs in the air.</summary>
         public static void Spore(Vector3 from, Vector3 way, float seconds)

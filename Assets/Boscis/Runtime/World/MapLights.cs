@@ -89,6 +89,11 @@ namespace Boscis
         }
 
         /// <summary>How far to turn this map's daylight down until it's this dark (night maps are nearly there already).</summary>
+        static readonly Color CaveDark = new Color(0.012f, 0.011f, 0.016f);
+        /// <summary>Underground: what the dark looks like here, and how far you see.</summary>
+        public Color Dark { get; private set; } = CaveDark;
+        public float See { get; private set; } = 38f;
+
         float Until(float ambient) => Mathf.Min(1f, ambient / Mathf.Max(0.02f, _map.Brightness));
 
         public void Set(float day, float lamps, bool mist, bool haunted, bool now = false)
@@ -120,11 +125,21 @@ namespace Boscis
             // Monsters see fine in the dark.
             var g = Game.Instance;
             bool under = g != null && g.Player != null && _map.InCave(g.Player.HeadPosition);
-            if (under != Under) { Under = under; _glow = -1f; }
+            if (under != Under) { Under = under; _glow = -1f; Dark = CaveDark; See = 38f; }
+            // Every cave has its own dark.
+            var cave = under ? _map.CaveAt(g.Player.HeadPosition) : null;
+            Color dark = cave != null ? cave.Fog : CaveDark;
+            float see = cave != null ? cave.See : 38f;
+            if (under && (Mathf.Abs(See - see) > 0.05f || Mathf.Abs(Dark.r - dark.r) + Mathf.Abs(Dark.g - dark.g) + Mathf.Abs(Dark.b - dark.b) > 0.002f))
+            {
+                Dark = Color.Lerp(Dark, dark, dt * 1.6f);
+                See = Mathf.MoveTowards(See, see, dt * 8f);
+                _glow = -1f;
+            }
             bool eyes = g != null && g.Player != null && Mist && (g.Player.AsMonster.HasValue || _black && g.Player.Dead);
             bool black = _black && !eyes;
             if (black != Black) { Black = black; Shader.SetGlobalFloat(BlackId, black ? Pitch : 0f); _glow = -1f; }
-            Day = Mathf.MoveTowards(Day, Mathf.Max((under ? Mathf.Min(_day, Until(0.075f)) : _day) * (eyes ? 1f : k), eyes ? Until(_black ? 0.2f : 0.34f) : 0f), dt * (k < 1f ? 2.5f : 0.7f));
+            Day = Mathf.MoveTowards(Day, Mathf.Max((under ? Mathf.Min(_day, Until(cave != null ? cave.Day : 0.075f)) : _day) * (eyes ? 1f : k), eyes ? Until(_black ? 0.2f : 0.34f) : 0f), dt * (k < 1f ? 2.5f : 0.7f));
             float lamp = Mathf.MoveTowards(_shownLamp, _lamp * k, dt * (k < 1f ? 4f : 1.2f));
             Show(Day * Mathf.Lerp(1f, _flickNow, 0.35f), lamp, false);
         }

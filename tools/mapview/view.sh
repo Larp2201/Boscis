@@ -25,7 +25,7 @@ namespace Boscis { ''' + enum + ''' public abstract class GameMap : MonoBehaviou
 ''' + s[a:b] + '\n    public static Transform Loose => null; } }')
 P
 EXTRA=${MAPVIEW_EXTRA:-}
-FILE=$(grep -l "class $MAP " $W/*.cs | head -1)
+FILE=${MAPVIEW_FILE:-$(grep -l "class $MAP " $W/*.cs | head -1)}
 # Of the lab only the shopping centre: it stands round (230, 0, 0).
 [ "$MAP" = HubMap ] && FILE="tools/mapview/Hub.cs $W/CentreMap.cs"
 CORE=$(ls Assets/Boscis/Core/*.cs)

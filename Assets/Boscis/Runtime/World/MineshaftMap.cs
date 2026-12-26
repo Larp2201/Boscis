@@ -205,7 +205,7 @@ namespace Boscis
         protected override void AfterBuild()
         {
             var rng = new System.Random();
-            foreach (var o in Ore) OreRock.Spawn(Dynamic, V(o.x, o.y, o.z), Mining.Roll(rng, o.w), o.w);
+            foreach (var o in Ore) OreRock.Spawn(Dynamic, V(o.x, o.y, o.z), Mining.Roll(rng, o.w), o.w, 0);
             MineCart.Spawn(Dynamic, Track);
         }
     }

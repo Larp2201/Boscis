@@ -12,7 +12,8 @@ scene = bpy.context.scene
 entries = {}
 for m in re.finditer(r'\{ "(\w+)", new Entry\("#(\w+)"([^)]*)\)', open(ROOT + '/Assets/Boscis/Runtime/Palette.cs').read()):
     t = re.search(r'texture: "(\w+)"', m[3]); k = re.search(r'tile: ([\d.]+)', m[3])
-    entries[m[1]] = (m[2], t and t[1], float(k[1]) if k else 1.0, 'Unlit' in m[3], 'Clear' in m[3] or 'Water' in m[3])
+    w = re.search(r'glow: ([\d.]+)', m[3])
+    entries[m[1]] = (m[2], t and t[1], float(k[1]) if k else 1.0, 'Unlit' in m[3] or 'Baked' in m[3], 'Clear' in m[3] or 'Water' in m[3], float(w[1]) if w else 0.0)
 lin = lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
 hexc = lambda h: tuple(lin(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4))
 mats, images = {}, {}
@@ -20,7 +21,7 @@ mats, images = {}, {}
 def material(name, tint=None):
     key = (name, tint)
     if key in mats: return mats[key]
-    h, tex, tile, unlit, clear = entries.get(name, ('FF00FF', None, 1, False, False))
+    h, tex, tile, unlit, clear, glow = entries.get(name, ('FF00FF', None, 1, False, False, 0))
     c = tuple(lin(v) for v in tint) if tint else hexc(h)
     m = mats[key] = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -45,6 +46,7 @@ def material(name, tint=None):
         s = n.new('ShaderNodeMixShader'); s.inputs[0].default_value = .35; a = n.new('ShaderNodeBsdfTransparent'); d = n.new('ShaderNodeBsdfDiffuse'); l.new(last, d.inputs[0]); l.new(a.outputs[0], s.inputs[1]); l.new(d.outputs[0], s.inputs[2])
     else:
         s = n.new('ShaderNodeBsdfDiffuse'); l.new(last, s.inputs[0])
+        if glow > 0: e = n.new('ShaderNodeEmission'); e.inputs[1].default_value = glow; l.new(last, e.inputs[0]); w = n.new('ShaderNodeAddShader'); l.new(s.outputs[0], w.inputs[0]); l.new(e.outputs[0], w.inputs[1]); s = w
     if mood[15]:  # fog
         cam = n.new('ShaderNodeCameraData'); r = n.new('ShaderNodeMapRange'); r.inputs[1].default_value, r.inputs[2].default_value = mood[19], mood[20]; l.new(cam.outputs['View Distance'], r.inputs[0])
         e = n.new('ShaderNodeEmission'); e.inputs[0].default_value = (*[lin(v) for v in mood[16:19]], 1); x = n.new('ShaderNodeMixShader'); l.new(r.outputs[0], x.inputs[0]); l.new(s.outputs[0], x.inputs[1]); l.new(e.outputs[0], x.inputs[2]); s = x
@@ -55,7 +57,7 @@ def add(name, verts, faces, tones, mat):
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
     ca = me.color_attributes.new('Tone', 'BYTE_COLOR', 'POINT')
-    ca.data.foreach_set('color_srgb', [v for t in tones for v in (t, t, t, 1)])
+    ca.data.foreach_set('color_srgb', [v for t in tones for v in (*t, 1)])
     me.materials.append(mat)
     ob = bpy.data.objects.new(name, me); scene.collection.objects.link(ob)
     return ob
@@ -69,7 +71,7 @@ while i < len(f):
         key = (name, None if rest == '-' else tuple(map(float, rest.split())))
         v, t, c = piles.setdefault(key, ([], [], [])); base = len(v)
         for k in range(nv):
-            p = f[i + k].split(); v.append((float(p[0]), float(p[2]), float(p[1]))); c.append(int(p[3]) / 255 if col else 1.0)
+            p = f[i + k].split(); v.append((float(p[0]), float(p[2]), float(p[1]))); c.append(tuple(int(q) / 255 for q in p[3:6]) if col else (1.0, 1.0, 1.0))
         i += nv
         for k in range(nt):
             a, b, d = f[i + k].split(); t.append((base + int(a), base + int(b), base + int(d)))
@@ -139,7 +141,7 @@ for v in lights:
 
 scene.render.engine = 'CYCLES'; cy = scene.cycles; cy.samples = int(os.environ.get('SAMPLES', '20')); cy.use_denoising = True; cy.max_bounces = 2; cy.diffuse_bounces = 1; cy.transparent_max_bounces = 6
 scene.render.threads_mode = 'FIXED'; scene.render.threads = 4; scene.render.use_persistent_data = True
-scene.view_settings.view_transform = 'Standard'
+scene.view_settings.view_transform = 'Standard'; scene.view_settings.exposure = float(os.environ.get('EXPOSURE', '0'))
 scene.render.resolution_x, scene.render.resolution_y = W, H
 cd = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cd); scene.collection.objects.link(cam); scene.camera = cam
 cd.clip_end = 600; cd.clip_start = .05; cd.angle = math.radians(float(os.environ.get('FOV', '88')))

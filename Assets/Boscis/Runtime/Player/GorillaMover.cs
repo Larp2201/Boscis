@@ -124,6 +124,20 @@ namespace Boscis
             }
             Snap();
         }
+        /// <summary>What ice is made of: hands slide on it, and so do you.</summary>
+        public static PhysicsMaterial Ice => _ice != null ? _ice : _ice = new PhysicsMaterial("Ice") { dynamicFriction = 0f, staticFriction = 0f, bounciness = 0f, frictionCombine = PhysicsMaterialCombine.Minimum };
+        static PhysicsMaterial _ice;
+        bool _icy;
+
+        /// <summary>A hand on ice hardly pushes, and doesn't stop you either.</summary>
+        void Slip(ref Vector3 move)
+        {
+            Vector3 v = Body.linearVelocity;
+            if (!_icy) { Body.linearVelocity = Vector3.zero; return; }
+            Body.linearVelocity = new Vector3(v.x + move.x * 1.6f, Mathf.Max(0f, v.y), v.z + move.z * 1.6f);
+            move = new Vector3(move.x * 0.2f, move.y, move.z * 0.2f);
+        }
+
         /// <summary>Something else decides where you are (a car, a wall you're stuck to): leave your height alone.</summary>
         public bool Hanging { get; set; }
 
@@ -154,14 +168,16 @@ namespace Boscis
             if (!LeftGone && Cast(_lastLeft, handRadius, left - _lastLeft + gravityNudge, out end, true))
             {
                 leftMove = (_wasLeft ? _lastLeft : end) - left;
-                Body.linearVelocity = Vector3.zero;
+                Slip(ref leftMove);
+                if (_icy) _lastLeft = end;
                 leftHit = true;
             }
             Vector3 right = CurrentHand(RightTracked);
             if (!RightGone && Cast(_lastRight, handRadius, right - _lastRight + gravityNudge, out end, true))
             {
                 rightMove = (_wasRight ? _lastRight : end) - right;
-                Body.linearVelocity = Vector3.zero;
+                Slip(ref rightMove);
+                if (_icy) _lastRight = end;
                 rightHit = true;
             }
 
@@ -199,7 +215,7 @@ namespace Boscis
             if (leftHit || rightHit)
             {
                 Vector3 avg = ToUnity(_history.Average);
-                if (avg.magnitude > boostAbove)
+                if (avg.magnitude > boostAbove && !(_icy && avg.y < 1.2f))
                     Body.linearVelocity = ToUnity(LocomotionMath.ReleaseVelocity(ToNum(avg), jumpMultiplier, maxJumpSpeed, boostAbove));
             }
 
@@ -276,6 +292,7 @@ namespace Boscis
             {
                 Vector3 first = end;
                 if (hit.normal.sqrMagnitude > 0.5f) _normal = hit.normal;
+                _icy = _ice != null && hit.collider != null && hit.collider.sharedMaterial == _ice;
                 float slip = singleHand ? 0.001f : slide;
                 Vector3 along = Vector3.ProjectOnPlane(start + movement - first, hit.normal) * slip;
                 if (SphereCastStop(end, radius, along, precision * precision, out end, out hit)) return true;

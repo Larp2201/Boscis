@@ -35,7 +35,9 @@ namespace Boscis
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         void Room(float x, float y, float z, float rx, float rz, float high) { Plan.Room(V(x, y, z), rx, rz, high); Halls.Add(new Hall { At = V(x, y, z), X = rx, Z = rz, High = high }); }
-        void Way(params Vector3[] floor) => Plan.Tunnel(2.1f, 3.4f, floor);
+        /// <summary>The tunnels you can walk upright in.</summary>
+        public readonly List<Vector3[]> Ways = new List<Vector3[]>();
+        void Way(params Vector3[] floor) { Plan.Tunnel(2.1f, 3.4f, floor); Ways.Add(floor); }
         void Crawl(params Vector3[] floor) => Plan.Tunnel(1.4f, 2.2f, floor);
         void Lamp(float x, float y, float z) { Lanterns.Add(V(x, y, z)); }
 
@@ -226,7 +228,8 @@ namespace Boscis
                 }
             }
             // Along the walls: what glows, then ore, then teeth out of the floor. Never two on one spot, never in a doorway.
-            var taken = new List<Vector3> { Station };
+            var taken = Taken;
+            taken.Add(Station);
             foreach (var h in Halls)
             {
                 float around = (h.X + h.Z) * 3.14f;
@@ -247,14 +250,47 @@ namespace Boscis
                     }
                 }
             }
-            Color near = Depth == 1 ? new Color(0.6f, 0.85f, 0.35f) * 0.5f : Glow * 0.8f;
-            foreach (var l in Lit) Plan.Light(V(l.x, l.y + 1.1f * l.w, l.z), near, 5f + 2.4f * l.w);
-            foreach (var l in Lanterns) Plan.Light(l, Glow, 11f);
+            Color near = Depth == 1 ? new Color(0.6f, 0.85f, 0.35f) * 0.6f : Glow * (Depth == 2 ? 1.25f : 1f);
+            foreach (var l in Lit) Plan.Light(V(l.x, l.y + 1.1f * l.w, l.z), near, 6.5f + 3f * l.w);
+            foreach (var l in Lanterns) Plan.Light(l, Glow * 1.15f, 14f);
             return this;
         }
 
         /// <summary>Where ore grows, and how rare it is there (0 to 1).</summary>
         public readonly List<Vector4> Ore = new List<Vector4>();
+
+        /// <summary>Everything that stands somewhere already.</summary>
+        public readonly List<Vector3> Taken = new List<Vector3>();
+
+        /// <summary>A free spot on the floor of a hall, between so and so far out (0 = the middle, 1 = the wall). It's yours then.</summary>
+        public bool Spot(System.Random rng, Hall h, float from, float to, float wide, out Vector3 at)
+        {
+            for (int i = 0; i < 40; i++)
+            {
+                float a = (float)rng.NextDouble() * 6.283f, k = from + (float)rng.NextDouble() * (to - from);
+                at = V(h.At.x + Mathf.Cos(a) * h.X * k, h.At.y, h.At.z + Mathf.Sin(a) * h.Z * k);
+                if (!Free(at, wide, Taken) && !(to < 0.6f && Open(at, wide))) continue;
+                Taken.Add(at);
+                return true;
+            }
+            at = h.At;
+            return false;
+        }
+
+        bool Open(Vector3 at, float wide)
+        {
+            foreach (var t in Taken) if (new Vector2(t.x - at.x, t.z - at.z).magnitude < wide) return false;
+            foreach (var p in Pools) if (Mathf.Abs(p.y - at.y) < 3f && new Vector2(p.x - at.x, p.z - at.z).magnitude < p.w + 1.4f) return false;
+            return Plan.Distance(at + Vector3.up * 0.9f) < -0.55f;
+        }
+
+        /// <summary>How much of this spot is rock, whichever plan it's in: below zero is air.</summary>
+        public static float Rocky(Vector3 p)
+        {
+            float best = 99f;
+            foreach (var z in All) if (p.x > z.Min.x && p.x < z.Max.x && p.z > z.Min.z && p.z < z.Max.z) best = Mathf.Min(best, z.Plan.Distance(p));
+            return best;
+        }
 
         bool Free(Vector3 at, float wide, List<Vector3> taken)
         {

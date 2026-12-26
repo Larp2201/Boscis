@@ -387,7 +387,7 @@ namespace Boscis
                     else if (a.A == 3) EchoMark.Show(a.F);
                     else if (a.A == 4) Player.Boost(a.F, a.P.X);
                     else if (a.A == 5) Player.Stun(a.F);
-                    else if (a.A == 6) OreSack.Lose();
+                    else if (a.A == 6) OreSack.Lose(Monsters.Clamp(a.B));
                     else if (a.A == 8) EchoMark.Ping(a.S, a.F);
                     else if (a.A == 7) Player.Seized(a.B, a.F > 0f, Num.U(a.P));
                     else { Player.Buzz(0.8f, 0.12f); Player.Avatar.Flash(); if (View != null) View.Hurt(); }

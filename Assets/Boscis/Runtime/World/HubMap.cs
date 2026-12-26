@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Boscis
@@ -32,6 +33,7 @@ namespace Boscis
             Far = 140f;
             AdminRoom();
             MineTunnel();
+            FallY = -58f;
         }
 
         // ---------------------------------------------------------------- the big hall
@@ -512,10 +514,91 @@ namespace Boscis
 
         public override bool InCave(Vector3 at) => at.z < -24.6f;
         CaveMesh _cave;
-        public override bool InRock(Vector3 at) => at.z < -25f && _cave != null && (at.x < -28.6f || _cave.Distance(at) > 0.45f);
+        public override CaveZone CaveAt(Vector3 at) => CaveZone.At(at);
+        public override bool InRock(Vector3 at)
+        {
+            if (at.z >= -25f || _cave == null) return false;
+            float rock = at.z > -119f ? _cave.Distance(at) : 99f;
+            if (at.z < -114f) rock = Mathf.Min(rock, CaveZone.Rocky(at));
+            return at.x < -28.6f && at.z > -56f && at.z < -44f || rock > 0.45f;
+        }
+
+        /// <summary>The four caves under the mine, and the lift that goes to all of them.</summary>
+        public DeepCaves Under { get; private set; }
+
+        void Below()
+        {
+            Under = DeepCaves.Create(transform);
+            var stops = new List<KeyValuePair<string, Pose>> { new KeyValuePair<string, Pose>("MINE", Door(new Vector3(9.6f, 0, -41.4f), new Vector3(0, 0, -45.5f), 0f)) };
+            var names = new[] { "RUST", "JUNGLE", "ICE", "EMBER" };
+            var roots = new List<Transform>();
+            foreach (var z in CaveZone.All)
+            {
+                var root = new GameObject("Cave " + z.Name).transform;
+                root.SetParent(transform, false);
+                roots.Add(root);
+                stops.Add(new KeyValuePair<string, Pose>(names[z.Depth - 1], Door(z.Station, z.Faces, z.Depth == 1 || z.Depth == 4 ? 0.4f : 0f)));
+            }
+            var hall = new GameObject("LiftHall").transform;
+            hall.SetParent(transform, false);
+            var down = Lift.Create(Dynamic, i => i == 0 ? hall : roots[i - 1], stops.ToArray());
+            down.Ready = i => { if (!Under.Ready(i)) { Under.Hurry(i); return false; } return true; };
+            // Nobody in the mine tries to walk through it.
+            var block = new GameObject("Block").AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            block.transform.SetParent(hall, false);
+            block.transform.localPosition = stops[0].Value.position + Vector3.up * 1.3f;
+            block.transform.localRotation = stops[0].Value.rotation;
+            block.size = new Vector3(3.5f, 2.6f, 3.5f);
+            block.carving = true;
+            Stills.Merge(hall, Lights.Painted(), true);
+            foreach (var z in CaveZone.All)
+            {
+                var root = roots[z.Depth - 1];
+                Dress(z, root);
+                var lamps = new List<Stills.Lamp>();
+                z.Plan.Shine((at, color, range) => { Color c = color.linear * 1.25f; lamps.Add(new Stills.Lamp { At = at, Light = new Vector3(c.r, c.g, c.b), Range = range }); });
+                var cabin = stops[z.Depth].Value;
+                lamps.Add(new Stills.Lamp { At = cabin.position + Vector3.up * 2.3f, Light = new Vector3(1.4f, 1.25f, 1f), Range = 5f });
+                // Its big pieces go under the root as well.
+                var geo = new GameObject("Geo").transform;
+                geo.SetParent(root, false);
+                for (int i = root.childCount - 1; i >= 0; i--) if (root.GetChild(i) != geo) root.GetChild(i).SetParent(geo, true);
+                Stills.Merge(geo, lamps, true);
+                // Until it's dug there's nothing behind the gate.
+                var shut = new GameObject("Shut");
+                shut.transform.SetParent(transform, false);
+                shut.transform.localPosition = z.Gate + Vector3.up * 1.8f;
+                shut.transform.localRotation = Quaternion.Euler(0, z.GateYaw, 0);
+                shut.AddComponent<BoxCollider>().size = new Vector3(5.4f, 5f, 0.5f);
+                Make.Box(shut.transform, "Black", Vector3.zero, new Vector3(5f, 4.6f, 0.3f), "Darkness", 0f, false);
+                for (int i = 0; i < 4; i++) { var plank = Make.Box(shut.transform, "Plank", new Vector3(0, -1.2f + i * 0.75f, -0.22f), new Vector3(3.6f, 0.24f, 0.07f), "Plank", 0f, false); plank.transform.localRotation = Quaternion.Euler(0, 0, (i % 2 * 2 - 1) * (4f + i * 3f)); }
+                Under.Add(z, root, shut);
+            }
+            var fire = CaveZone.All[3];
+            var pool = CaveZone.Pools[2];
+            LavaPool.Create(Dynamic, new Vector3(pool.x, pool.y, pool.z), pool.w * 1.05f, () => Before(fire));
+        }
+
+        /// <summary>A lift stands here and its door looks over there.</summary>
+        static Pose Door(Vector3 at, Vector3 faces, float forward)
+        {
+            Vector3 d = faces - at;
+            d.y = 0f;
+            return new Pose(at + d.normalized * forward, Quaternion.LookRotation(-d));
+        }
+
+        /// <summary>In front of the lift of a cave, looking into it.</summary>
+        public static Pose Before(CaveZone z)
+        {
+            Vector3 d = z.Faces - z.Station;
+            d.y = 0f;
+            return new Pose(z.Station + d.normalized * 3.2f, Quaternion.LookRotation(d));
+        }
+
 
         protected override void AfterBuild()
         {
+            Below();
             Dynamic.gameObject.AddComponent<Mine>().Init(this);
             var toys = Toys.Create(Dynamic);
             toys.Marimba(Keys, 90f, Small8);

@@ -83,11 +83,12 @@ namespace Boscis
         static readonly Dictionary<int, int> Corners = new Dictionary<int, int>();
         static readonly Dictionary<long, int> Halves = new Dictionary<long, int>();
 
-        public static void Merge(Transform geo, List<Lamp> lamps)
+        /// <param name="more">It comes on top of the map that's there already.</param>
+        public static void Merge(Transform geo, List<Lamp> lamps, bool more = false)
         {
             _lamps = lamps;
             Kept.Clear();
-            Meshes = Triangles = 0;
+            if (!more) Meshes = Triangles = 0;
             float began = Time.realtimeSinceStartup;
             Physics.SyncTransforms();
             var pours = new Dictionary<string, Pour>();

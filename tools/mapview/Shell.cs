@@ -92,7 +92,7 @@ namespace Boscis
                     {
                         var m = mf.sharedMesh; tris += m.T.Count / 3;
                         w.WriteLine("mesh " + r.sharedMaterial.name + " " + (r.sharedMaterial.Tint ? C(r.sharedMaterial.color) : "-") + "|" + m.V.Count + " " + m.T.Count / 3 + " " + (m.C.Count == m.V.Count ? 1 : 0));
-                        for (int i = 0; i < m.V.Count; i++) w.WriteLine(F(o.transform.TransformPoint(m.V[i])) + (m.C.Count == m.V.Count ? " " + m.C[i].r : ""));
+                        for (int i = 0; i < m.V.Count; i++) w.WriteLine(F(o.transform.TransformPoint(m.V[i])) + (m.C.Count == m.V.Count ? " " + m.C[i].r + " " + m.C[i].g + " " + m.C[i].b : ""));
                         for (int i = 0; i < m.T.Count; i += 3) w.WriteLine(m.T[i] + " " + m.T[i + 1] + " " + m.T[i + 2]);
                     }
                     var l = o.GetComponent<Light>(); if (l != null) w.WriteLine("light " + F(o.transform.position) + " " + C(l.color) + " " + l.range.ToString(CultureInfo.InvariantCulture) + " " + l.intensity.ToString(CultureInfo.InvariantCulture));

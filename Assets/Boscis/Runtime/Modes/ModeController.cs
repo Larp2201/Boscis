@@ -976,13 +976,39 @@ namespace Boscis
             _ball.Body = go.GetComponent<Rigidbody>();
         }
 
-        void Caught(MonsterBot gnash, Actor who)
+        void Caught(MonsterBot by, Actor who)
         {
-            Scare(who, MonsterKind.Gnash);
+            Scare(who, by.Kind);
             Blood(who.Body, Vector3.up);
-            who.LoseOre();
-            who.Teleport(new Vector3(Random.Range(-1.2f, 1.2f), 0, -21.5f), 0f);
-            gnash.Rest(14f);
+            who.LoseOre(by.Kind);
+            var cave = CaveZone.At(who.Body);
+            if (cave == null) who.Teleport(new Vector3(Random.Range(-1.2f, 1.2f), 0, -21.5f), 0f);
+            else { var door = HubMap.Before(cave); who.Teleport(door.position, door.rotation.eulerAngles.y); }
+            by.Rest(14f);
+        }
+
+        readonly bool[] _awake = new bool[4];
+        float _caves;
+
+        /// <summary>What lives in the deep caves only comes out when somebody's there for the first time.</summary>
+        void Wake(float dt)
+        {
+            _caves -= dt;
+            if (_caves > 0f) return;
+            _caves = 0.7f;
+            var hub = Map as HubMap;
+            if (hub == null || hub.Under == null) return;
+            foreach (var z in CaveZone.All)
+            {
+                if (_awake[z.Depth - 1] || !hub.Under.Ready(z.Depth) || !Actors.Any(a => !a.IsBot && CaveZone.At(a.Body) == z)) continue;
+                _awake[z.Depth - 1] = true;
+                var cave = z;
+                var m = SpawnMonster(z.Lives, z.Nest, Caught, false);
+                m.Route = z.Walk;
+                m.Undying = true;
+                m.Pace = 0.8f;
+                m.Cares = a => !a.IsBot && CaveZone.At(a.Body) == cave && (a.Body - HubMap.Before(cave).position).sqrMagnitude > 16f;
+            }
         }
 
         protected override void OnLeave(Actor a) { _rules.Forget(a.Id.ToString()); if (G.Net.Public) Rules(); }
@@ -999,6 +1025,7 @@ namespace Boscis
         {
             if (World.Map != "hub") return;
             Ball(dt);
+            Wake(dt);
             if (!G.Net.Public)
             {
                 if (_wait < 0f) return;

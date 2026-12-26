@@ -117,6 +117,7 @@ namespace Boscis
                     Bats(8, spots, 2.4f, 2.5f); Rats(4);
                     break;
                 case "hub":
+                    Bats(5, CaveZone.All[0].Walk, 3f, 2.4f); Bats(4, CaveZone.All[3].Walk, 4f, 3f); Glows(16, CaveZone.All[1].Walk);
                     Bats(6, MineCave.Walk, 2.3f, 2.2f); Rats(3, MineCave.Walk);
                     break;
             }
@@ -141,6 +142,19 @@ namespace Boscis
                 foreach (var p in around) f.Spots.Add(p + Vector3.up * high);
                 f.Range = 2.2f; f.Speed = 1.1f; f.Beat = 11f; f.Near = 26f;
                 foreach (var o in f.All) o.Size = Random.Range(0.1f, 0.14f);
+                Scatter(f);
+            }
+        }
+
+        /// <summary>They shine by themselves.</summary>
+        void Glows(int n, IList<Vector3> around)
+        {
+            for (int k = 0; k < 2; k++)
+            {
+                var f = Add(Way.Flutter, Wings("#123A33", k == 0 ? "#7DFFD9" : "#C9FF6B", 1.4f), n / 2);
+                foreach (var p in around) f.Spots.Add(p + Vector3.up * 1.6f);
+                f.Range = 3f; f.Speed = 0.9f; f.Beat = 9f; f.Near = 34f;
+                foreach (var o in f.All) o.Size = Random.Range(0.13f, 0.2f);
                 Scatter(f);
             }
         }

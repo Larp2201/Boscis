@@ -106,7 +106,7 @@ namespace Boscis
         /// <summary>You're in this one's fist now (null: free again, and off you fly).</summary>
         public void Seize(Actor by, bool left, Vector3 push) => Command(new NetAct { Kind = ActKind.Buzz, A = 7, B = by != null ? by.Id : -1, F = left ? 1f : 0f, P = Num.N(push) });
         /// <summary>Your ore bag's empty: something took it.</summary>
-        public void LoseOre() => Command(new NetAct { Kind = ActKind.Buzz, A = 6 });
+        public void LoseOre(MonsterKind to) => Command(new NetAct { Kind = ActKind.Buzz, A = 6, B = (int)to });
         /// <summary>Ouch: a flash of red and a buzz in the hands.</summary>
         public void Ouch() => Command(new NetAct { Kind = ActKind.Buzz });
         public void Quest(QuestKind k, int n = 1) => Command(new NetAct { Kind = ActKind.QuestTick, A = (int)k, B = n });

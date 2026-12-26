@@ -166,7 +166,7 @@ namespace Boscis
             // The sun sinks (or comes up) and the shadows get long.
             Vector3 angles = SunAngles;
             if (dusk > 0f) angles.x = Mathf.Lerp(SunAngles.x, 7f, dusk);
-            if (cam != null) { cam.backgroundColor = sky; if (cam.GetComponentInParent<PlayerRig>() != null) cam.farClipPlane = Far; }
+            if (cam != null) { cam.backgroundColor = sky; if (cam.GetComponentInParent<PlayerRig>() != null) cam.farClipPlane = Lights != null && Lights.Under ? Mathf.Min(Far, Lights.See + 14f) : Far; }
             if (_sky == null)
             {
                 var shader = Resources.Load<Shader>("Shaders/Sky");
@@ -201,9 +201,9 @@ namespace Boscis
             bool under = Lights != null && Lights.Under;
             RenderSettings.fog = Fog || mist || under;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = black ? Color.black : under ? new Color(0.012f, 0.011f, 0.016f) : fog;
+            RenderSettings.fogColor = black ? Color.black : under ? Lights.Dark : fog;
             RenderSettings.fogStartDistance = black ? 0.8f : under ? 6f : mist ? Mathf.Min(FogStart, 4f) : FogStart;
-            RenderSettings.fogEndDistance = black ? Torches.Tiny + 0.5f : under ? 38f : mist ? Mathf.Min(FogEnd, 34f) : FogEnd;
+            RenderSettings.fogEndDistance = black ? Torches.Tiny + 0.5f : under ? Lights.See : mist ? Mathf.Min(FogEnd, 34f) : FogEnd;
             if (sun != null)
             {
                 sun.intensity = SunIntensity * day;
@@ -218,6 +218,8 @@ namespace Boscis
 
         /// <summary>Underground?</summary>
         public virtual bool InCave(Vector3 at) => false;
+        /// <summary>One of the four deep ones, or null.</summary>
+        public virtual CaveZone CaveAt(Vector3 at) => null;
         /// <summary>Inside solid rock: nobody belongs there (PlayerRig.OutOfRock).</summary>
         public virtual bool InRock(Vector3 at) => false;
         public float Brightness => Ambient.grayscale;

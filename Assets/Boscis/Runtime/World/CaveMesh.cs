@@ -68,6 +68,9 @@ namespace Boscis
             return c;
         }
 
+        /// <summary>The same light for things that aren't rock.</summary>
+        public void Shine(System.Action<Vector3, Color, float> lamp) { foreach (var l in _lights) lamp(l.At, l.Color, l.Range); }
+
         // ---------------------------------------------------------------- the shape
 
         /// <summary>Metres to the nearest rock: below zero is air.</summary>
@@ -390,20 +393,22 @@ namespace Boscis
             m.SetVertices(p.Points);
             m.SetNormals(p.Normals);
             m.SetUVs(0, p.Uvs);
-            m.SetColors(p.Colors);
+            var small = new List<Color32>(p.Colors.Count);
+            foreach (var c in p.Colors) small.Add(c);
+            m.SetColors(small);
             m.SetTriangles(p.Triangles, 0);
             m.RecalculateBounds();
             return m;
         }
 
         public static GameObject Show(Part p, Transform parent, string rock, string floor) => Show(p, Pour(p), parent, rock, floor);
-        public static GameObject Show(Part p, Mesh m, Transform parent, string rock, string floor)
+        public static GameObject Show(Part p, Mesh m, Transform parent, string rock, string floor, bool solid = true)
         {
             var go = new GameObject(m.name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = m;
             go.AddComponent<MeshRenderer>().sharedMaterial = Palette.Mat(p.Floor ? floor : rock);
-            go.AddComponent<MeshCollider>().sharedMesh = m;
+            if (solid) go.AddComponent<MeshCollider>().sharedMesh = m;
             go.AddComponent<MeshGone>().Mesh = m;
             return go;
         }
