@@ -396,12 +396,83 @@ await part('mine', async () => {
   await p.send('DevTorch', 0);
 });
 
+// The four deep caves (caves:0-3): down with the lift, look at everything, meet what lives there.
+await part('caves', async () => {
+  const p = await getPc();
+  await p.page.mouse.move(400, 225);
+  await p.send('DevSafe', 1);
+  const at = (a) => a.map((v) => v.toFixed(2)).join(',');
+  const zones = [
+    { name: 'RUST', depth: 1, beast: 'Gnash', station: [-3.9, -8, -145.2], nest: [-16, -12, -181], walk: [[-16, -12, -174, 180], [-10, -8, -140, 120], [-46, -8, -146, 200], [15, -8, -158, 0], [-52, -10, -184, 210], [14, -10, -195, 30], [-29, -8, -145, 270], [-2, -5, -113, 187]] },
+    { name: 'JUNGLE', depth: 2, beast: 'Sporeback', station: [75, -16, -184.5], nest: [124, -20, -246], walk: [[118, -20, -240, 130], [70, -16, -196, 220], [112, -16, -178, 200], [108, -18, -212, 160], [74, -19, -238, 60], [100, -20, -250, 40], [84, -16, -204, 280], [51, -16, -196, 60]] },
+    { name: 'ICE', depth: 3, beast: 'Shard', station: [-4.5, -26, -274.2], nest: [34, -28, -317], walk: [[30, -28, -312, 130], [12, -26, -275, 200], [-42, -26, -276, 250], [-55, -28, -304, 200], [-20, -28, -318, 60], [-10, -26, -272, 160], [8, -28, -330, 20], [18, -26, -293, 300]] },
+    { name: 'EMBER', depth: 4, beast: 'Cinder', station: [-34.5, -38, -376.4], nest: [12, -41, -419], walk: [[8, -41, -414, 130], [-8, -38, -376, 240], [20, -38, -376, 90], [-47, -38, -384, 100], [-70, -38, -386, 200], [-62, -41, -416, 200], [-30, -41, -430, 60], [-14, -38, -407, 320]] },
+  ];
+  for (const z of share('caves', 4)(zones)) {
+    // Down with the lift: into the cabin, look at the button, press.
+    await p.send('DevTeleport', '6.2,0,-42.8,67'); await p.rest(1200); await p.shot('cave-lift');
+    await p.send('DevTeleport', '9.4,0.05,-41.5,67'); await p.rest(900);
+    await p.send('DevFind', z.name); let r = await p.report();
+    if (check(`there is a button ${z.name}`, !!r.found)) {
+      const [x, y, q] = r.found, h = r.head;
+      await p.send('DevTeleport', `${h[0]},${h[1] - 0.6},${h[2]},${Math.atan2(x - h[0], q - h[2]) * 180 / Math.PI}`); await p.rest(700);
+      const k = (await p.report()).head;
+      await p.send('DevLook', Math.atan2(k[1] - y, Math.hypot(x - k[0], q - k[2])) * 180 / Math.PI); await p.rest(500);
+      await p.key('KeyE');
+    }
+    r = await p.until(`the lift goes to ${z.name}`, (x) => x.cave === z.depth, 240000);
+    check(`you are in ${z.name}, on its floor`, Math.abs(r.head[1] - z.station[1] - 0.8) < 1.2, `${r.head}`);
+    await p.send('DevLook', 0); await p.rest(4500); await p.shot('cave-' + z.name + '-door');
+    r = await p.until(`${z.beast} wakes up`, (x) => x.monsters.some((m) => m[0] === z.beast && Math.abs(m[1][1] - z.nest[1]) < 3), 20000);
+    check(`${z.beast} lives in ${z.name}`, r.monsters.some((m) => m[0] === z.beast && Math.abs(m[1][1] - z.nest[1]) < 3), JSON.stringify(r.monsters));
+    let n = 0;
+    for (const w of z.walk) {
+      await p.send('DevTeleport', w.join(',')); await p.rest(1600); await p.shot(`cave-${z.name}-${n++}`);
+      const h = (await p.report()).head;
+      check(`${z.name} is solid at ${w.slice(0, 3)}`, h[1] > w[1] - 1 && h[1] < w[1] + 2.6, `${h}`);
+      if (n === 3) { await p.send('DevTorch', 1); await p.rest(500); await p.shot(`cave-${z.name}-torch`); await p.send('DevTorch', 0); }
+    }
+    if (z.depth === 2) {
+      // On a mushroom: up you go.
+      await p.send('DevTeleport', '62.01,-13.2,-213.35,0'); let top = -99;
+      for (let i = 0; i < 14; i++) { await p.rest(120, 1); const h = (await p.report()).head; top = Math.max(top, h[1]); if (i === 6) await p.shot('cave-bounce'); }
+      check('a big mushroom throws you up', top > -11.6, `${top}`);
+    }
+    if (z.depth === 4) {
+      await p.send('DevTeleport', '-33,-37.6,-398,0');
+      r = await p.until('lava sends you back to the lift', (x) => Math.hypot(x.head[0] - z.station[0], x.head[2] - z.station[2]) < 5, 15000);
+      check('lava sends you back to the lift', Math.hypot(r.head[0] - z.station[0], r.head[2] - z.station[2]) < 5, `${r.head}`);
+    }
+    // Next to the beast.
+    const beast = (x) => (x.monsters.find((m) => m[0] === z.beast && Math.abs(m[1][1] - z.nest[1]) < 6) || [])[1];
+    for (let i = 0; i < 3; i++) {
+      const b = beast(await p.report()); if (!b) break;
+      const a = i * 2.1; await p.send('DevTorch', i > 0 ? 1 : 0);
+      await p.send('DevTeleport', at([b[0] + Math.sin(a) * 3.4, b[1] + 0.1, b[2] + Math.cos(a) * 3.4, a * 180 / Math.PI + 180])); await p.rest(450); await p.shot(`cave-${z.beast}-${i}`);
+    }
+    await p.send('DevTorch', 0);
+    await p.send('DevSafe', 0);
+    r = await p.report(); const frights = r.frights;
+    for (let i = 0; i < 40 && r.frights === frights; i++) {
+      const b = beast(await p.report()); if (!b) break;
+      if (i % 6 === 0) await p.send('DevTeleport', at([b[0], b[1] + 0.1, b[2] + 1.9, 180]));
+      await p.page.keyboard.down('KeyW'); await p.rest(500); await p.page.keyboard.up('KeyW');
+      r = await p.report();
+    }
+    await p.shot(`cave-${z.beast}-got-you`);
+    check(`${z.beast} gets you and throws you out at the lift`, r.frights > frights && Math.hypot(r.head[0] - z.station[0], r.head[2] - z.station[2]) < 6, `${r.head} frights ${r.frights}`);
+    await p.send('DevSafe', 1);
+    console.log(`      ${z.name}: fps ${r.fps}`);
+    await p.send('DevHub'); await p.rest(1500);
+  }
+});
+
 // Being every monster: how tall you are, what your arms look like. And a blackout.
 await part('monsters', async () => {
   const p = await getPc();
   await p.send('DevUnlock');
   const eyes = {};
-  for (const [name, n] of [['Brute', 0], ['Crawler', 1], ['Statue', 2], ['OreGolem', 5], ['BunBun', 7], ['Gnash', 9], ['Umbra', 10]]) {
+  for (const [name, n] of [['Brute', 0], ['Crawler', 1], ['Statue', 2], ['OreGolem', 5], ['BunBun', 7], ['Gnash', 9], ['Umbra', 10], ['Sporeback', 11], ['Shard', 12], ['Cinder', 13]]) {
     await p.send('DevMonster', n);
     await p.send('DevMode', 'BeTheMonster,parkinglot'); // flat: nobody starts upstairs, so eye heights can be compared
     let r = await p.until(`you're the ${name}`, (x) => x.mode >= 0 && x.look === n, 30000);
@@ -409,7 +480,7 @@ await part('monsters', async () => {
     r = await p.report();
     eyes[name] = r.head[1] - 0; await p.shot('as-' + name);
     check(`you're the ${name}`, r.look === n, `eyes at ${r.head[1]}`);
-    if (name === 'Brute' || name === 'Umbra') { await p.key('KeyQ'); await p.rest(900); await p.shot('perk-' + name); }
+    if (['Brute', 'Umbra', 'Sporeback', 'Shard', 'Cinder'].includes(name)) { await p.key('KeyQ'); await p.rest(900); await p.shot('perk-' + name); }
     await p.send('DevHub'); await p.until('back', (x) => x.map === 'hub' && x.mode < 0);
   }
   check('the Brute is tall and Bun-Bun is tiny', eyes.Brute > eyes.BunBun + 0.8, JSON.stringify(eyes));
@@ -959,7 +1030,7 @@ await part('vrplay', async () => {
   await p.page.context().close();
 });
 
-// A monster that stands still in the Sandbox. Take it apart with your hands. (vrbeasts:0 and :1 are one each)
+// A monster that stands still in the Sandbox. Take it apart with your hands. (vrbeasts:0 to :4 are one each)
 await part('vrbeasts', async () => {
   const [p, r0] = await putOnHeadset('vrb');
   if (!check('VR starts', r0.vr)) return;
@@ -980,7 +1051,7 @@ await part('vrbeasts', async () => {
     r = await p.report();
     return r;
   };
-  for (const [name, kind, z] of share('vrbeasts', 2)([['Brute', 0, 14.9], ['Gnash', 9, 14.85]])) {
+  for (const [name, kind, z] of share('vrbeasts', 5)([['Brute', 0, 14.9], ['Gnash', 9, 14.85], ['Sporeback', 11, 14.95], ['Shard', 12, 14.9], ['Cinder', 13, 14.9]])) {
     await p.page.evaluate(() => { hand('left', -0.3, 1.3, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.3, -0.2, [0, 0, 0, 1]); });
     await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBeast', `${kind},0,0,${z},180`); await p.rest(1800);
     let r = await p.report();

@@ -57,6 +57,7 @@ namespace Boscis.Core.Tests
             var bits = ((Limb[])Enum.GetValues(typeof(Limb))).Select(Limbs.Bit).ToList();
             Assert.AreEqual(bits.Count, bits.Distinct().Count());
             foreach (int b in bits) Assert.AreEqual(b, Limbs.LostOf(Limbs.Pack(MonsterKind.Umbra, b)));
+            foreach (MonsterKind k in Enum.GetValues(typeof(MonsterKind))) Assert.AreEqual(k, Limbs.KindOf(Limbs.Pack(k, 5)));
         }
 
         [Test]
