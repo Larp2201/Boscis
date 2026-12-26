@@ -7,7 +7,7 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>
-    /// A real keyboard: every key goes down under your finger. All keys are one mesh with one picture on it (tools/textures/make_keys.py
+    /// A real keyboard: every key goes down under your pointing finger. All keys are one mesh with one picture on it (tools/textures/make_keys.py
     /// draws that out of <see cref="Layout"/>), so a hundred keys cost as much as one.
     /// Its face is +Z, the far side +Y, and the right-hand side is -X, like the boards.
     /// </summary>
@@ -37,8 +37,8 @@ namespace Boscis
         readonly Key[] _under = new Key[2];
         readonly bool[] _was = { true, true };
         readonly float[] _wait = new float[2];
-        readonly Vector3[] _tip = new Vector3[6];
-        readonly int[] _seen = new int[6];
+        readonly Vector3[] _tip = new Vector3[2];
+        readonly int[] _seen = new int[2];
 
         public static Keyboard Create(Transform parent, Vector3 at, Quaternion turn, float scale)
         {
@@ -169,30 +169,27 @@ namespace Boscis
         void Fingers(int i, PlayerRig rig)
         {
             bool left = i == 0;
-            if (!rig.Dabs(left)) { _under[i] = null; _was[i] = true; return; }
+            if (!rig.Dabs(left) || !rig.Avatar.Has(FingerPart.Of(left, 0))) { _under[i] = null; _was[i] = true; return; }
             _wait[i] -= Time.deltaTime;
             Key deepest = null;
-            bool above = false;
-            for (int f = 0; f < 3; f++)
+            // Only the pointing finger types; the others are curled up while your hand is over the keys.
+            Vector3 p = transform.InverseTransformPoint(rig.Fingertip(left, 0));
+            if (Mathf.Abs(p.x) <= Wide * Unit * 0.5f && Mathf.Abs(p.y) <= Deep * Unit * 0.5f && p.z >= -0.24f && p.z <= 0.2f)
             {
-                Vector3 p = transform.InverseTransformPoint(rig.Fingertip(left, f));
-                if (Mathf.Abs(p.x) > Wide * Unit * 0.5f || Mathf.Abs(p.y) > Deep * Unit * 0.5f || p.z < -0.24f || p.z > 0.2f) continue;
-                above = true;
-                // Tapping: whatever is under that finger.
-                if (Digits.Tap(left, f)) { var k = Under(p); Press(k, Digits.Node(left)); _under[i] = k; _was[i] = true; _wait[i] = 0.3f; }
-                // Reaching: the finger that gets there first. The thumb hangs lower than the rest, so it only taps.
-                // Two at about the same time: you were pointing with the first.
-                int n = i * 3 + f;
-                Vector3 was = _tip[n];
-                bool known = _seen[n] == Time.frameCount - 1;
-                _tip[n] = p;
-                _seen[n] = Time.frameCount;
-                if (f > 1 || p.z >= High + 0.004f || deepest != null) continue;
-                // The key is the one it came down on, not where the finger is by now, below it.
-                if (known && was.z > High && was.z > p.z) p = Vector3.Lerp(was, p, (was.z - High) / (was.z - p.z));
-                deepest = Under(p);
+                rig.Pointing(left);
+                // Tapping with the trigger: whatever is under it.
+                if (Digits.Tap(left, 0)) { var k = Under(p); Press(k, Digits.Node(left)); _under[i] = k; _was[i] = true; _wait[i] = 0.3f; }
+                // Reaching: the key is the one it came down on, not where the finger is by now, below it.
+                Vector3 was = _tip[i];
+                bool known = _seen[i] == Time.frameCount - 1;
+                _tip[i] = p;
+                _seen[i] = Time.frameCount;
+                if (p.z < High + 0.004f)
+                {
+                    if (known && was.z > High && was.z > p.z) p = Vector3.Lerp(was, p, (was.z - High) / (was.z - p.z));
+                    deepest = Under(p);
+                }
             }
-            if (above) rig.Delicate(left);
             if (deepest == null) { if (_wait[i] <= 0f) { _under[i] = null; _was[i] = false; } return; }
             // One press each time a finger comes down; it can't slide over ten keys at once.
             if (!_was[i]) { _under[i] = deepest; Press(deepest, Digits.Node(left)); }

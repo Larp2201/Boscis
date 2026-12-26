@@ -744,6 +744,9 @@ namespace Boscis
         readonly int[] _fine = { -9, -9 };
         /// <summary>This hand is over something small (keys): its fingers only dip instead of closing, and it doesn't make a fist.</summary>
         public void Delicate(bool left) => _fine[left ? 0 : 1] = Time.frameCount;
+        readonly int[] _point = { -9, -9 };
+        /// <summary>The same with one finger: the first one points, the others are out of the way.</summary>
+        public void Pointing(bool left) { Delicate(left); _point[left ? 0 : 1] = Time.frameCount; }
         bool Fine(bool left) => Time.frameCount - _fine[left ? 0 : 1] < 4;
         /// <summary>This hand can press little things with its fingers.</summary>
         public bool Dabs(bool left) => InVR && !Dead && Avatar.Has(left ? BodyPart.LeftHand : BodyPart.RightHand) && Avatar.Has(left ? BodyPart.LeftArm : BodyPart.RightArm) && !Tools.HandBusy(left ? XRNode.LeftHand : XRNode.RightHand);
@@ -751,6 +754,7 @@ namespace Boscis
 
         /// <summary>Three fingers, three buttons: the trigger closes the first, the grip the second, A (or X) the thumb.</summary>
         Curl Fingers(XRNode node) => Tools.HandBusy(node) ? Tools.OnStick ? Curl.OnHandle : Curl.OnGun(XRInputs.Trigger(node))
+            : Time.frameCount - _point[node == XRNode.LeftHand ? 0 : 1] < 4 ? new Curl(Mathf.Lerp(0.02f, 0.4f, XRInputs.Trigger(node)), 0.92f, 0.75f)
             : Fine(node == XRNode.LeftHand) ? new Curl(Mathf.Lerp(0.02f, 0.4f, XRInputs.Trigger(node)), Mathf.Lerp(0.02f, 0.4f, XRInputs.Grip(node)), XRInputs.Primary(node) ? 0.45f : 0f)
             : new Curl(Mathf.Lerp(0.06f, 1f, XRInputs.Trigger(node)), Mathf.Lerp(0.08f, 1f, XRInputs.Grip(node)), XRInputs.Primary(node) ? 1f : 0.05f);
 

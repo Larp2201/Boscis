@@ -1011,7 +1011,11 @@ await part('vrplay', async () => {
     for (let i = 0; i < 3; i++) { await reach('right', r, at, down); await p.rest(400); const b = await p.report(); at = at.map((v, k) => v + want[k] + (k === 1 ? 0.06 : 0) - b.rightTip[k]); }
     await reach('right', r, at, down); await p.rest(400);
     await button('right', 'trigger', 1); await p.rest(500, 2); await p.shot('computer-tap'); await button('right', 'trigger', 0); await p.rest(400);
-    const t = (await p.report()).color; check('the trigger taps with your finger', t[2] === 5, `${mixed} -> ${t}`); }
+    const t = (await p.report()).color; check('the trigger taps with your finger', t[2] === 5, `${mixed} -> ${t}`);
+    // Only the pointing finger types: the grip and A, right over another key, do nothing.
+    await reach('right', r, [at[0] - 0.05, at[1], at[2]], down); await p.rest(400);
+    for (const b of ['squeeze', 'a-button']) { await button('right', b, 1); await p.rest(400, 2); await button('right', b, 0); await p.rest(300); }
+    const u = (await p.report()).color; check('the other fingers do not type', u.join() === t.join(), `${t} -> ${u}`); }
   await hang();
   // The toys: a finger on the drums and on the marimba, a fist in the punch bag.
   // A real hit goes on past the skin: your hand stops there by itself.
@@ -1487,8 +1491,8 @@ await part('vrpeople', async () => {
   await put('right', [0, 1, 2].map((c) => f[c] - off[c])); await p.shot('finger-near');
   await button('right', 'trigger', 1); await p.rest(500); await p.shot('finger-pinch');
   const h = (await p.report()).right;
-  for (let i = 1; i <= 5; i++) { r = await put('right', [h[0] + 0.02 * i, h[1] + 0.05 * i, h[2] - 0.05 * i]); if (i === 2) await p.shot('finger-pull'); if (r.fingers < 6) break; }
-  check('a finger comes off, and only that', r.fingers === 5 && r.botAlive, `${r.fingers} fingers left, gone: ${r.bot}`);
+  for (let i = 1; i <= 5; i++) { r = await put('right', [h[0] + 0.02 * i, h[1] + 0.05 * i, h[2] - 0.05 * i]); if (i === 2) await p.shot('finger-pull'); if (r.botFingers < 6) break; }
+  check('a finger comes off, and only that', r.botFingers === 5 && r.botAlive, `${r.botFingers} fingers left, gone: ${r.bot}`);
   await p.rest(700); r = await p.report(); await p.shot('finger-off');
   check("and it's between your fingers", r.holding, `holding ${r.holding}`);
   await p.page.context().close();
