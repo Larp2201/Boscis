@@ -96,12 +96,75 @@ namespace Boscis
                     if (u.Actor != null) u.Actor.Echo(4f); // only for people: the one in the cave just hunts
                     return true;
 
+                case MonsterKind.Sporeback:
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 23, P = Num.N(u.Body), F = 4.5f });
+                    m.StartCoroutine(Choke(m, u, u.Body));
+                    return true;
+
+                case MonsterKind.Shard:
+                {
+                    RaycastHit hit;
+                    Vector3 to = Physics.Raycast(u.Eye, aim, out hit, 16f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? hit.point - aim * 0.2f : u.Eye + aim * 16f;
+                    foreach (var a in Others(m, u, 16f).OrderBy(a => (a.Body - u.Body).sqrMagnitude))
+                        if (Vector3.Dot(aim, (a.Body - u.Eye).normalized) > 0.96f && Clear(u.Eye, a.Body)) { to = a.Feet + Vector3.up * 0.3f; break; }
+                    if (Physics.Raycast(to + Vector3.up * 0.2f, Vector3.down, out hit, 6f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) to = hit.point;
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 24, P = Num.N(u.Feet), Q = Num.N(to) });
+                    m.StartCoroutine(Spike(m, u, to, 0.25f + Vector3.Distance(u.Feet, to) / 18f));
+                    return true;
+                }
+
+                case MonsterKind.Cinder:
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 25, B = u.Id, P = Num.N(u.Eye + aim * 0.4f), Q = Num.N(aim), F = 1.4f });
+                    m.StartCoroutine(Burn(m, u, aim));
+                    return true;
+
                 case MonsterKind.Umbra:
                     Sound(20, u.Body);
                     G.Emit(new NetAct { Kind = ActKind.LightsOut, P = Num.N(u.Body), F = 60f, A = 7 });
                     return true;
             }
             return false;
+        }
+
+        /// <summary>The cloud stays a while: whoever is in it gets slow.</summary>
+        static System.Collections.IEnumerator Choke(ModeController m, User u, Vector3 at)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                foreach (var a in m.Actors.ToList())
+                    if (a != u.Actor && a.Alive && (a.Body - at).sqrMagnitude < 4.5f * 4.5f) { a.Boost(0.5f, 1.6f); if (i % 2 == 0) { a.Ouch(); m.Hit(u.Actor, a.Id, 6, a.Body, WeaponId.None); } }
+                yield return new WaitForSeconds(0.8f);
+            }
+        }
+
+        static System.Collections.IEnumerator Spike(ModeController m, User u, Vector3 at, float after)
+        {
+            yield return new WaitForSeconds(after);
+            foreach (var a in m.Actors.ToList())
+            {
+                Vector3 d = a.Feet - at;
+                if (a == u.Actor || !a.Alive || Mathf.Abs(d.y) > 1.8f || new Vector2(d.x, d.z).magnitude > 1.5f) continue;
+                a.Push(new Vector3(d.x, 0, d.z).normalized * 3f + Vector3.up * 6f);
+                a.Ouch();
+                m.Hit(u.Actor, a.Id, 30, a.Body, WeaponId.None);
+            }
+        }
+
+        static System.Collections.IEnumerator Burn(ModeController m, User u, Vector3 aim)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 eye = u.Actor != null ? u.Actor.Head : u.Bot != null ? u.Bot.transform.position + Vector3.up * 1.7f : u.Eye;
+                foreach (var a in m.Actors.ToList())
+                {
+                    Vector3 d = a.Body - eye;
+                    if (a == u.Actor || !a.Alive || d.magnitude > 5.5f || Vector3.Dot(aim, d.normalized) < 0.86f || !Clear(eye, a.Body)) continue;
+                    a.Push(new Vector3(aim.x, 0.15f, aim.z) * 2.2f);
+                    a.Ouch();
+                    m.Hit(u.Actor, a.Id, 11, a.Body, WeaponId.None);
+                }
+                yield return new WaitForSeconds(0.35f);
+            }
         }
 
         static System.Collections.IEnumerator Land(ModeController m, User u, Vector3 at, float after)

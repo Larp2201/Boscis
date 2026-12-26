@@ -647,6 +647,9 @@ namespace Boscis
                 case MonsterKind.Crawler: radius = 0.6f; height = 0.9f; reach = 0.5f; break;
                 case MonsterKind.OreGolem: radius = 0.8f; height = 2.3f; reach = 1.1f; break;
                 case MonsterKind.Hollow: radius = 0.45f; height = 3.0f; reach = 1.2f; break;
+                case MonsterKind.Sporeback: radius = 0.6f; height = 1.9f; reach = 1.0f; break;
+                case MonsterKind.Shard: radius = 0.45f; height = 2.4f; reach = 1.1f; break;
+                case MonsterKind.Cinder: radius = 0.7f; height = 2.4f; reach = 1.2f; break;
                 case MonsterKind.BunBun: radius = 0.22f; height = 0.45f; reach = 0.3f; break;
                 case MonsterKind.Mimic: radius = 0.25f; height = 1.1f; reach = 0.6f; break;
                 case MonsterKind.Swarm: radius = 0.5f; height = 1.5f; reach = 1.0f; break;
@@ -682,7 +685,7 @@ namespace Boscis
         {
             if (_growl > 0f) return;
             _growl = 7f;
-            Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = Kind == MonsterKind.Hollow ? 12 : Kind == MonsterKind.Swarm ? 11 : Kind == MonsterKind.Umbra ? 20 : Kind == MonsterKind.Gnash ? 18 : 3, P = Num.N(transform.position) });
+            Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = Kind == MonsterKind.Hollow ? 12 : Kind == MonsterKind.Swarm ? 11 : Kind == MonsterKind.Umbra ? 20 : Kind == MonsterKind.Gnash ? 18 : Kind == MonsterKind.Shard ? 31 : 3, P = Num.N(transform.position) });
         }
 
         /// <summary>
@@ -944,6 +947,9 @@ namespace Boscis
                 case MonsterKind.OreGolem: Trick(mode, me, aim, clear && dist > 5f && dist < 20f, 6f); break;
                 case MonsterKind.Swarm: Trick(mode, me, aim, clear && dist > 4f && dist < 14f, 10f); break;
                 case MonsterKind.Hollow: Trick(mode, me, aim, dist < 13f, 14f); break;
+                case MonsterKind.Sporeback: Trick(mode, me, aim, dist < 4.5f, 8f); break;
+                case MonsterKind.Shard: Trick(mode, me, aim, clear && dist > 3f && dist < 16f, 6f); break;
+                case MonsterKind.Cinder: Trick(mode, me, aim, clear && dist < 5.5f, 7f); break;
                 case MonsterKind.Umbra: Trick(mode, me, aim, dist < 18f, 16f); break;
                 default: _trick = 5f; break;
             }

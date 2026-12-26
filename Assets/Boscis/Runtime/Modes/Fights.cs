@@ -155,7 +155,7 @@ namespace Boscis
             if (!Playing) return;
             if (a.Is(PlayerFlags.Parry)) { m.Hurt(60, a); a.Hud("PARRY!", 0.8f); return; }
             a.Push((a.Body - m.transform.position).normalized * 5f + Vector3.up * 3f);
-            Hurt(null, a, m.Kind == MonsterKind.Hollow || m.Kind == MonsterKind.OreGolem ? 40 : m.Kind == MonsterKind.Swarm ? 14 : 25);
+            Hurt(null, a, m.Kind == MonsterKind.Hollow || m.Kind == MonsterKind.OreGolem || m.Kind == MonsterKind.Cinder ? 40 : m.Kind == MonsterKind.Swarm ? 14 : 25);
         }
 
         protected override void OnKill(Actor by, Actor target)

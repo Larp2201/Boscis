@@ -37,7 +37,7 @@ namespace Boscis
             j._side = Random.value < 0.5f ? -1f : 1f;
             j._hold = j._way == Way.Stare ? 0.75f : 0f;
             j._eye = Eye(kind);
-            j._near = kind == MonsterKind.BunBun ? 0.5f : kind == MonsterKind.Brute || kind == MonsterKind.OreGolem || kind == MonsterKind.Gnash ? 1.05f : 0.85f;
+            j._near = kind == MonsterKind.BunBun ? 0.5f : kind == MonsterKind.Brute || kind == MonsterKind.OreGolem || kind == MonsterKind.Gnash || kind == MonsterKind.Sporeback || kind == MonsterKind.Cinder ? 1.05f : 0.85f;
             // The dark: the inside of a black ball around your head.
             var dark = new GameObject("Dark");
             dark.transform.SetParent(go.transform, false);
@@ -62,6 +62,9 @@ namespace Boscis
             {
                 case MonsterKind.Brute: return 1.95f;
                 case MonsterKind.Hollow: return 2.65f;
+                case MonsterKind.Sporeback: return 1.5f;
+                case MonsterKind.Shard: return 2.1f;
+                case MonsterKind.Cinder: return 2.05f;
                 case MonsterKind.OreGolem: return 1.9f;
                 case MonsterKind.Crawler: return 0.7f;
                 case MonsterKind.Mimic: return 0.85f;

@@ -32,6 +32,9 @@ namespace Boscis
             { MonsterKind.BunBun, B(0.42f, 0.62f, "White", "White", "Pink", 0.62f, 0.6f) },
             { MonsterKind.Hollow, B(1.95f, 1.9f, "Hollow", "Hollow", "Claw", 1.0f, 2.0f) },
             { MonsterKind.Gnash, B(1.3f, 1.35f, "Gnash", "Gnash", "Claw", 1.25f, 1.7f) },
+            { MonsterKind.Sporeback, B(1.45f, 1.6f, "Sporeback", "Sporeback", "Claw", 2.3f, 2.4f) },
+            { MonsterKind.Shard, B(1.8f, 1.6f, "Shard", "Shard", "ShardGlow", 1.0f, 1.8f) },
+            { MonsterKind.Cinder, B(1.85f, 1.8f, "Cinder", "Cinder", "Lava", 2.4f, 2.6f) },
             { MonsterKind.Umbra, B(1.55f, 1.5f, "Shadow", "Shadow", "FogEye", 1.1f, 1.7f) },
         };
         public static MonsterBody Of(MonsterKind k) { MonsterBody b; return All.TryGetValue(k, out b) ? b : All[MonsterKind.Mimic]; }

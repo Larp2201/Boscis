@@ -19,8 +19,10 @@ namespace Boscis
             public string Texture;
             public float Tile;      // texture repeats every Tile metres
             public float Smooth;
-            public Entry(string hex, Kind kind = Kind.Lit, string texture = null, float tile = 1f, float smooth = 0.15f)
+            public float Glow;      // how much it shines by itself
+            public Entry(string hex, Kind kind = Kind.Lit, string texture = null, float tile = 1f, float smooth = 0.15f, float glow = 0f)
             {
+                Glow = glow;
                 ColorUtility.TryParseHtmlString(hex, out Color);
                 Kind = kind;
                 Texture = texture;
@@ -183,6 +185,37 @@ namespace Boscis
             { "Crystal", new Entry("#6FE7FF", Kind.Unlit) },
             { "Darkness", new Entry("#000000", Kind.Unlit) },
 
+            // The four caves under the mine
+            { "RustWall", new Entry("#B98E74", Kind.Baked, texture: "caverock", tile: 2.6f) },
+            { "RustGround", new Entry("#A9694A", Kind.Baked, texture: "dirt", tile: 2f) },
+            { "MossWall", new Entry("#7FA08A", Kind.Baked, texture: "caverock", tile: 2.6f) },
+            { "MossGround", new Entry("#6F9A55", Kind.Baked, texture: "grass", tile: 1.8f) },
+            { "IceWall", new Entry("#B9DBF2", Kind.Baked, texture: "caverock", tile: 3.4f) },
+            { "IceGround", new Entry("#E4F1FB", Kind.Baked, texture: "moondust", tile: 5f) },
+            { "EmberWall", new Entry("#9A827A", Kind.Baked, texture: "caverock", tile: 3f) },
+            { "EmberGround", new Entry("#8A6E64", Kind.Baked, texture: "rock", tile: 2.4f) },
+            { "RustPaint", new Entry("#C98A1E", texture: "rust", tile: 1.6f, smooth: 0.25f) },
+            { "RustMetal", new Entry("#8B7D72", texture: "rust", tile: 1.2f, smooth: 0.35f) },
+            { "MineLight", new Entry("#FFD79A", Kind.Unlit) },
+            { "Moss", new Entry("#4E8A3A", smooth: 0.05f) },
+            { "SporeCap", new Entry("#1FA3A8", smooth: 0.55f, glow: 0.35f) },
+            { "SporeGlow", new Entry("#7CFFD0", smooth: 0.3f, glow: 0.95f) },
+            { "Sporeback", new Entry("#7C8F5C", texture: "hide", tile: 0.8f, smooth: 0.2f) },
+            { "Shard", new Entry("#A6DBF7", smooth: 0.92f, glow: 0.10f) },
+            { "ShardGlow", new Entry("#6FD0FF", smooth: 0.6f, glow: 1f) },
+            { "Cinder", new Entry("#4A403E", texture: "rock", tile: 1.1f, smooth: 0.25f) },
+            { "Lava", new Entry("#FF5A12", smooth: 0.2f, glow: 1.25f) },
+            { "LavaCrust", new Entry("#3A2622", texture: "rock", tile: 1.4f, smooth: 0.15f, glow: 0.05f) },
+            { "Basalt", new Entry("#4B4648", texture: "rock", tile: 1.6f, smooth: 0.2f) },
+            { "Tin", new Entry("#C9D3CE", texture: "scratches", tile: 0.5f, smooth: 0.7f) },
+            { "Jade", new Entry("#3FB07A", smooth: 0.8f, glow: 0.18f) },
+            { "Emerald", new Entry("#12D06A", smooth: 0.95f, glow: 0.4f) },
+            { "Silver", new Entry("#E8EEF4", texture: "scratches", tile: 0.5f, smooth: 0.9f) },
+            { "Sapphire", new Entry("#2A62FF", smooth: 0.95f, glow: 0.45f) },
+            { "Obsidian", new Entry("#17131F", smooth: 0.97f) },
+            { "Ruby", new Entry("#FF1F3D", smooth: 0.95f, glow: 0.45f) },
+            { "StarOre", new Entry("#FFE9A0", smooth: 0.8f, glow: 1.1f) },
+
             // UI
             { "Board", new Entry("#1D2430", smooth: 0.3f) },
             { "Button", new Entry("#3B7DD8", smooth: 0.4f) },
@@ -275,6 +308,7 @@ namespace Boscis
             bool clear = e.Kind == Kind.Clear || e.Kind == Kind.Water;
             m.SetFloat("_Baked", e.Kind == Kind.Baked ? 1f : 0f);
             m.SetFloat("_Smoothness", e.Smooth);
+            if (e.Glow > 0f) m.SetFloat("_Emission", e.Glow);
             m.SetFloat("_Rim", clear ? 0f : 0.35f);
             m.SetFloat("_Water", e.Kind == Kind.Water ? 1f : 0f);
             m.SetFloat("_SrcBlend", clear ? 5f : 1f);   // SrcAlpha / One

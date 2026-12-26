@@ -356,7 +356,7 @@ namespace Boscis
                 }
                 case ActKind.Punch: if (who.Alive) Mode.Punch(who, a.A, Mathf.Clamp(a.F, 0f, 9f), (int)a.Q.X - 1); return;
                 case ActKind.Explode: if (who.Alive) Mode.Explode(who, Num.U(a.P), Weapons.Get((WeaponId)a.A), Mathf.Clamp(a.F, 0f, 3f)); return;
-                case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && (m.Kind == MonsterKind.OreGolem || m.Kind == MonsterKind.Gnash)) m.Wake(Num.U(a.P)); return;
+                case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && (m.Kind == MonsterKind.OreGolem || m.Kind == MonsterKind.Gnash || m.Kind >= MonsterKind.Sporeback && m.Kind <= MonsterKind.Cinder)) m.Wake(Num.U(a.P)); return;
                 case ActKind.Laser: Mode.Laser(who, a.A, Num.U(a.P)); return;
                 case ActKind.Getaway: Mode.Wheels(who, a.A == 1); return;
                 case ActKind.Slam: Mode.Slam(who, Num.U(a.P), a.A == 1); return;

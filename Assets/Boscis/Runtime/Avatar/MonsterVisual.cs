@@ -435,6 +435,8 @@ namespace Boscis
                 case MonsterKind.Gnash: return new Vector3(78f, -0.04f, -1.15f);
                 case MonsterKind.Hollow: return new Vector3(82f, -0.05f, -1.9f);
                 case MonsterKind.OreGolem: return new Vector3(72f, 0.19f, -1.3f);
+                case MonsterKind.Sporeback: return new Vector3(76f, 0.15f, -1.0f);
+                case MonsterKind.Cinder: return new Vector3(76f, 0.15f, -1.3f);
                 default: return new Vector3(78f, 0.1f, -1.3f);
             }
         }
@@ -487,7 +489,7 @@ namespace Boscis
         float _step, _paced, _faced, _bank, _drive, _hunt, _jerkIn, _jerk, _jerkZ;
 
         /// <summary>How heavily it treads: 0 floats, 1 makes the cups rattle.</summary>
-        static float Weight(MonsterKind k) => k == MonsterKind.OreGolem ? 1f : k == MonsterKind.Brute ? 0.85f : k == MonsterKind.Gnash ? 0.45f : k == MonsterKind.Wilt ? 0.35f : 0.2f;
+        static float Weight(MonsterKind k) => k == MonsterKind.OreGolem || k == MonsterKind.Cinder ? 1f : k == MonsterKind.Brute || k == MonsterKind.Sporeback ? 0.85f : k == MonsterKind.Gnash ? 0.45f : k == MonsterKind.Wilt ? 0.35f : 0.2f;
 
         public void Animate(float speed, bool chasing)
         {

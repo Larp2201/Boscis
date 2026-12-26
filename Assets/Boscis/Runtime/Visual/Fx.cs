@@ -42,6 +42,9 @@ namespace Boscis
                     else if (a.A == 18) Lift.Move(a.B, (int)a.F);
                     else if (a.A == 22) { var jeep = Car.Of(NetThing.Get(a.B)); if (jeep != null) jeep.DoorsAre((int)a.F & 3); }
                     else if (a.A == 21) Rope.Take(a.B, p, a.F > 0f);
+                    else if (a.A == 23) Spores.Show(p, Mathf.Clamp(a.F, 1f, 8f));
+                    else if (a.A == 24) IceSpikes.Show(p, q);
+                    else if (a.A == 25) FireBreath.Show(a.B, p, q, Mathf.Clamp(a.F, 0.2f, 4f));
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }
                     break;
@@ -178,7 +181,7 @@ namespace Boscis
 
         public static void Quake(Vector3 at, float reach) => Shake(at, reach * 5f);
 
-        static void Shake(Vector3 at, float reach)
+        internal static void Shake(Vector3 at, float reach)
         {
             var r = Game.Instance.Player;
             float d = Vector3.Distance(r.HeadPosition, at);
@@ -290,6 +293,103 @@ namespace Boscis
             if (_t >= 1f) { Destroy(gameObject); return; }
             float r = Mathf.Sqrt(_t) * _reach * 2f;
             transform.localScale = new Vector3(r, 0.09f * (1f - _t), r);
+        }
+    }
+
+    /// <summary>What the Sporeback shakes out of its back.</summary>
+    public class Spores : MonoBehaviour
+    {
+        float _left = 3f, _next, _reach;
+        public static void Show(Vector3 at, float reach)
+        {
+            var go = new GameObject("Spores");
+            go.transform.SetParent(GameMap.Loose, false);
+            go.transform.position = at;
+            go.AddComponent<Spores>()._reach = reach;
+            Sfx.Play(Sfx.Hiss, at, 0.6f);
+            for (int i = 0; i < 60; i++) Gore.Spore(at + Random.insideUnitSphere * 0.5f, Random.onUnitSphere * reach * Random.Range(0.4f, 1.1f), 3.2f);
+        }
+        void Update()
+        {
+            _left -= Time.deltaTime;
+            if (_left <= 0f) { Destroy(gameObject); return; }
+            _next -= Time.deltaTime;
+            if (_next > 0f) return;
+            _next = 0.05f;
+            Gore.Spore(transform.position + Random.insideUnitSphere * _reach * 0.8f, Random.insideUnitSphere * 0.3f + Vector3.up * 0.1f, 1.5f);
+        }
+    }
+
+    /// <summary>A row of ice runs along the ground and ends in a big one.</summary>
+    public class IceSpikes : MonoBehaviour
+    {
+        float _t;
+        readonly List<KeyValuePair<Transform, float>> _rows = new List<KeyValuePair<Transform, float>>();
+        public static void Show(Vector3 from, Vector3 to)
+        {
+            var go = new GameObject("IceSpikes");
+            go.transform.SetParent(GameMap.Loose, false);
+            var it = go.AddComponent<IceSpikes>();
+            float far = Vector3.Distance(from, to);
+            int n = Mathf.Clamp(Mathf.RoundToInt(far / 1.1f), 1, 14);
+            for (int i = 1; i <= n; i++)
+            {
+                Vector3 at = Vector3.Lerp(from, to, i / (float)n);
+                RaycastHit hit;
+                if (i < n) { if (!Physics.Raycast(at + Vector3.up * 1.2f, Vector3.down, out hit, 4f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) continue; at = hit.point; }
+                var ice = Make.Model("IceCluster", go.transform);
+                if (ice == null) continue;
+                ice.transform.position = at;
+                ice.transform.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+                ice.transform.localScale = Vector3.zero;
+                ice.name = i == n ? "Big" : "Small";
+                it._rows.Add(new KeyValuePair<Transform, float>(ice.transform, 0.25f + far * i / n / 18f));
+            }
+            Layers.SetRecursive(go, Layers.Actor);
+            Sfx.Play(Sfx.Ice, from);
+        }
+        void Update()
+        {
+            float was = _t;
+            _t += Time.deltaTime;
+            bool any = false;
+            foreach (var r in _rows)
+            {
+                float k = _t - r.Value;
+                if (k < 0f) { any = true; continue; }
+                if (was < r.Value) { Gore.Dust(r.Key.position, Vector3.up, 5); if (r.Key.name == "Big") { Sfx.Play(Sfx.Ice, r.Key.position); Fx.Shake(r.Key.position, 3f); } }
+                float size = k < 0.12f ? k / 0.12f : k > 1.6f ? Mathf.Clamp01(1f - (k - 1.6f) / 0.5f) : 1f;
+                r.Key.localScale = Vector3.one * size * (r.Key.name == "Big" ? 1.15f : 0.5f);
+                any |= k < 2.1f;
+            }
+            if (!any) Destroy(gameObject);
+        }
+    }
+
+    /// <summary>Fire out of a mouth, for as long as the breath lasts. It follows whoever breathes it.</summary>
+    public class FireBreath : MonoBehaviour
+    {
+        float _left;
+        int _who;
+        Vector3 _way;
+        public static void Show(int who, Vector3 at, Vector3 way, float seconds)
+        {
+            var go = new GameObject("FireBreath");
+            go.transform.SetParent(GameMap.Loose, false);
+            go.transform.position = at;
+            var f = go.AddComponent<FireBreath>();
+            f._left = seconds;
+            f._who = who;
+            f._way = way.sqrMagnitude > 0.01f ? way.normalized : Vector3.forward;
+            Sfx.Play(Sfx.Hiss, at);
+        }
+        void Update()
+        {
+            _left -= Time.deltaTime;
+            if (_left <= 0f) { Destroy(gameObject); return; }
+            var t = NetThing.Get(_who);
+            if (t != null) transform.position = t.transform.position + Vector3.up * 1.75f + _way * 0.45f;
+            for (int i = 0; i < 4; i++) Gore.Flame(transform.position, (_way + Random.insideUnitSphere * 0.24f) * Random.Range(5f, 9f), Random.Range(0.35f, 0.7f), Random.Range(0.12f, 0.3f));
         }
     }
 

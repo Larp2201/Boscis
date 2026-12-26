@@ -443,6 +443,36 @@ namespace Boscis
             ps.Emit(45);
         }
 
+        static ParticleSystem _spores, _flames;
+
+        /// <summary>One glowing dot that hangs in the air.</summary>
+        public static void Spore(Vector3 from, Vector3 way, float seconds)
+        {
+            if (_spores == null) { _spores = MakeSystem("SporeGlow", -0.01f, 0.2f, 1f, Chips(), false, 1.4f); Calm(_spores, 2.2f, false); }
+            _spores.Emit(new ParticleSystem.EmitParams { position = from, velocity = way, startSize = Random.Range(0.02f, 0.055f), startLifetime = seconds * Random.Range(0.6f, 1f) }, 1);
+        }
+
+        /// <summary>One lick of fire: it grows and goes out.</summary>
+        public static void Flame(Vector3 from, Vector3 way, float seconds, float size)
+        {
+            if (_flames == null) { _flames = MakeSystem("Blast", -0.12f, 1f, 2f, Chips(), false, 2f); Calm(_flames, 0.8f, true); }
+            _flames.Emit(new ParticleSystem.EmitParams { position = from, velocity = way, startSize = size, startLifetime = seconds }, 1);
+        }
+
+        /// <summary>The air slows it down, and it shrinks (or grows first) instead of just going away.</summary>
+        static void Calm(ParticleSystem ps, float drag, bool grow)
+        {
+            var col = ps.collision;
+            col.enabled = false;
+            var limit = ps.limitVelocityOverLifetime;
+            limit.enabled = true;
+            limit.limit = 40f;
+            limit.drag = drag;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, grow ? new AnimationCurve(new Keyframe(0f, 0.3f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f)) : new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.15f, 1f), new Keyframe(0.7f, 0.9f), new Keyframe(1f, 0f)));
+        }
+
         static ParticleSystem Blood() => _blood != null ? _blood : (_blood = MakeSystem("BloodFresh", 1.4f, 2.5f, 5f, Drops(), true));
         static ParticleSystem Dust() => _dust != null ? _dust : (_dust = MakeSystem("Dust", 0.05f, 0.6f, 1.5f, Chips(), false));
 

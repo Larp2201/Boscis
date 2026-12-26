@@ -107,6 +107,22 @@ namespace Boscis
                 c.Out = (arm ? V(0.75f * x, -0.62f, 0.2f) : V(0.35f * x, -0.9f, 0.2f)).normalized;
             }
 
+            k = MonsterKind.Sporeback;
+            Head(k, V(0, 1.40f, 0.22f), V(0, 1.5f, 0.6f), V(0, 1.392f, 0.223f), V(0, 0.35f, 0.94f), 0.3f, 0.168f, V(0, 1.411f, 0.273f), V(0, 0.35f, 0.94f), 0.173f, 0.149f, "Sporeback_Body", "Sporeback_Head");
+            Pair(k, Limb.ArmL, "Sporeback_Arm", V(-0.46f, 1.40f, -0.02f), V(-0.8f, 0.1f, 0.25f), V(-0.55f, 1.32f, -0.039f), V(-0.65f, -0.75f, -0.1f), 0.154f, 0.156f);
+            Pair(k, Limb.LegL, "Sporeback_Leg", V(-0.24f, 0.84f, -0.06f), V(-0.27f, 0.03f, 0.1f), V(-0.275f, 0.683f, 0.026f), V(-0.2f, -0.93f, 0.3f), 0.156f, 0.157f);
+
+            // Ice and burnt stone: these snap where they're thin.
+            k = MonsterKind.Shard;
+            Head(k, V(0, 1.86f, 0), V(0, 2.4f, 0.2f), V(-0.02f, 1.83f, -0.04f), V(0, 0.95f, 0.3f), 0.097f, 0.12f, V(0, 1.864f, 0.06f), V(0, 0.9f, 0.4f), 0.099f, 0.12f, null);
+            Pair(k, Limb.ArmL, null, V(-0.38f, 1.72f, -0.02f), V(-0.6f, 0.3f, 0.2f), V(-0.448f, 1.632f, -0.062f), V(-0.35f, -0.93f, -0.1f), 0.076f, 0.084f);
+            Pair(k, Limb.LegL, null, V(-0.13f, 1.06f, -0.05f), V(-0.17f, 0.0f, 0.08f), V(-0.168f, 0.927f, 0.064f), V(-0.1f, -0.93f, 0.35f), 0.069f, 0.079f);
+
+            k = MonsterKind.Cinder;
+            Head(k, V(0, 1.94f, 0.10f), V(0, 2.2f, 0.5f), V(0, 1.896f, 0.136f), V(0, 0.8f, 0.6f), 0.24f, 0.2f, V(0, 1.98f, 0.169f), V(0, 0.35f, 0.94f), 0.187f, 0.2f, null);
+            Pair(k, Limb.ArmL, null, V(-0.56f, 1.80f, -0.02f), V(-0.95f, 0.12f, 0.2f), V(-0.668f, 1.655f, -0.034f), V(-0.55f, -0.83f, -0.05f), 0.132f, 0.137f);
+            Pair(k, Limb.LegL, null, V(-0.22f, 0.92f, -0.03f), V(-0.28f, 0.0f, 0.1f), V(-0.278f, 0.747f, 0.048f), V(-0.2f, -0.93f, 0.3f), 0.145f, 0.147f);
+
             k = MonsterKind.Wilt;
             Head(k, V(0, 1.95f, 0.2f), V(0, 2.3f, 0.5f), V(0, 1.978f, 0.225f), V(0, 0.35f, 0.94f), 0.073f, 0.079f, V(0, 1.965f, 0.225f), V(0, 0.35f, 0.94f), 0.105f, 0.105f, "Vine_Body", "Flesh_Maw");
             Pair(k, Limb.ArmL, "Vine_Arm", V(-0.05f, 1.45f, -0.05f), V(-0.58f, 0.66f, 0.82f), V(-0.103f, 1.476f, -0.039f), V(-0.91f, 0.368f, 0.19f), 0.057f, 0.058f);
@@ -135,12 +151,15 @@ namespace Boscis
                 case MonsterKind.Gnash: at = V(0, 1.1f, -0.115f); size = 0.085f; return;
                 case MonsterKind.Hollow: at = V(0, 1.62f, -0.06f); size = 0.07f; return;
                 case MonsterKind.OreGolem: at = V(0, 1.22f, 0.36f); size = 0.17f; return;
+                case MonsterKind.Sporeback: at = V(0, 1.05f, 0.40f); size = 0.17f; return;
+                case MonsterKind.Shard: at = V(0, 1.3f, 0.05f); size = 0.07f; return;
+                case MonsterKind.Cinder: at = V(0, 1.2f, 0.28f); size = 0.15f; return;
                 case MonsterKind.Crawler: at = V(0, 0.52f, -0.05f); outward = V(0, -1f, 0.1f).normalized; size = 0.1f; return;
                 default: at = V(0, 1.2f, 0.1f); size = 0.07f; return;
             }
         }
 
-        public static Inside Of(MonsterKind k) => !Save.Gore && !Limbs.Stony(k) ? Inside.Stuffing : k == MonsterKind.Wilt ? Inside.Plant : k == MonsterKind.OreGolem ? Inside.Crystal : k == MonsterKind.Statue ? Inside.Stone : Inside.Flesh;
+        public static Inside Of(MonsterKind k) => !Save.Gore && !Limbs.Stony(k) ? Inside.Stuffing : k == MonsterKind.Wilt || k == MonsterKind.Sporeback ? Inside.Plant : k == MonsterKind.OreGolem || k == MonsterKind.Shard ? Inside.Crystal : k == MonsterKind.Statue || k == MonsterKind.Cinder ? Inside.Stone : Inside.Flesh;
 
         /// <summary>What it's covered in.</summary>
         public static Material Skin(MonsterKind k)
@@ -149,6 +168,9 @@ namespace Boscis
             {
                 case MonsterKind.OreGolem: return Palette.ModelMat("Rock");
                 case MonsterKind.Wilt: return Palette.ModelMat("Vine");
+                case MonsterKind.Sporeback: return Palette.ModelMat("Sporeback");
+                case MonsterKind.Shard: return Palette.ModelMat("Shard");
+                case MonsterKind.Cinder: return Palette.ModelMat("Cinder");
                 case MonsterKind.BunBun: return Palette.ModelMat("White");
                 case MonsterKind.Umbra: return Palette.ModelMat("Shadow");
                 case MonsterKind.Swarm: return Palette.ModelMat("Crawler");

@@ -43,6 +43,8 @@ namespace Boscis
                     t.Expires = Time.time + 2.5f;
                     return;
                 case MonsterKind.OreGolem:
+                case MonsterKind.Shard:
+                case MonsterKind.Cinder:
                 case MonsterKind.Statue:
                     // Stone falls apart.
                     Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 8, P = Num.N(t.Centre) });

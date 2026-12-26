@@ -32,7 +32,7 @@ THINGS = {
 # Nothing solid lower than this (metres), or it rests on its belly with its wheels in the air: the pieces close the wheel arches.
 CLEAR = {'Supercar': 0.14}
 # Monsters come apart, so every limb has its own pieces. The two that are one solid lump break across: limb, from, to (height).
-MONSTERS = ('Brute', 'Crawler', 'Wilt', 'OreGolem', 'Hollow', 'Gnash')
+MONSTERS = ('Brute', 'Crawler', 'Wilt', 'OreGolem', 'Hollow', 'Gnash', 'Sporeback', 'Shard', 'Cinder')
 LUMPS = {'Statue': (('Head', 1.87, 9), ('Body', 1.0, 1.87), ('LegL', -9, 1.0)), 'BunBun': (('Head', 0.235, 9), ('Body', -9, 0.235))}
 SOFT = ('Leaf', 'Jungle')
 
