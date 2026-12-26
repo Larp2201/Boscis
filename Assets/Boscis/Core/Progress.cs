@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Boscis.Core
 {
-    public enum Slot { Hat, Face, Pickaxe, Bag, Ability, Monster, Jacket, Gun }
+    public enum Slot { Hat, Face, Pickaxe, Bag, Ability, Monster, Jacket, Gun, Finisher }
 
     public sealed class ShopItem
     {
@@ -96,7 +96,8 @@ namespace Boscis.Core
             Beast(MonsterKind.Wilt, 320, 3), Beast(MonsterKind.Swarm, 400, 3), Beast(MonsterKind.Statue, 550, 4),
             Beast(MonsterKind.Gnash, 850, 6), Beast(MonsterKind.Sporeback, 1000, 7), Beast(MonsterKind.Shard, 1200, 8), Beast(MonsterKind.Cinder, 1500, 9),
             Beast(MonsterKind.Umbra, 0, 1).Hidden(),
-        };
+        }.Concat(Finishers.All.Select(f => new ShopItem("Finish" + (int)f.Id, f.Name, f.Price, Slot.Finisher, f.Level, tip: f.Tip, index: (int)f.Id))).ToArray();
+        public static ShopItem For(Finisher f) => All.FirstOrDefault(i => i.Slot == Slot.Finisher && i.Index == (int)f);
 
         static ShopItem Gun(WeaponId w, int price, int level, string tip) => new ShopItem("Gun" + w, Weapons.Get(w).Name, price, Slot.Gun, level, tip: tip, index: (int)w);
         public static ShopItem For(WeaponId w) => All.FirstOrDefault(i => i.Slot == Slot.Gun && i.Index == (int)w);
@@ -160,6 +161,7 @@ namespace Boscis.Core
         public int Format;                       // which version of the game last looked at this save
         public string Pickaxe = "PickWood";
         public string Bag = "BagSmall";
+        public int Finisher;                     // the film your last hit starts (Core.Finisher), 0 = none
         public int Ability;                      // which PvP ability you use
         public int Monster;                      // which monster you play in Be the Monster
         public bool Shadows = true;
@@ -337,6 +339,7 @@ namespace Boscis.Core
                 case Slot.Pickaxe: return Data.Pickaxe == i.Id;
                 case Slot.Bag: return Data.Bag == i.Id;
                 case Slot.Ability: return Data.Ability == i.Index;
+                case Slot.Finisher: return Data.Finisher == i.Index;
                 default: return Data.Monster == i.Index;
             }
         }
@@ -359,6 +362,7 @@ namespace Boscis.Core
                 case Slot.Pickaxe: Data.Pickaxe = id; break;
                 case Slot.Bag: Data.Bag = id; break;
                 case Slot.Ability: Data.Ability = item.Index; break;
+                case Slot.Finisher: Data.Finisher = Data.Finisher == item.Index ? 0 : item.Index; break;
                 default: Data.Monster = item.Index; break;
             }
             Changed?.Invoke();

@@ -68,7 +68,16 @@ namespace Boscis
                 m.Box("NeonBlue", s * 5.4f - 0.02f, Up - 0.2f, MallZ0, s * 5.4f + 0.02f, Up - 0.14f, MallZ1, false, Mason.Side.None);
                 Rail(m, new Vector3(s * 5.4f, Up, MallZ0), new Vector3(s * 5.4f, Up, MallZ1));
                 // Shut, for now: the shops upstairs.
-                m.Box("MallWall", s < 0 ? -MallX - 0.3f : MallX, Up, MallZ0 - 0.3f, s < 0 ? -MallX : MallX + 0.3f, MallH, MallZ1 + Deep + 0.3f);
+                float from = MallZ0 - 0.3f;
+                for (int i = 0; i < 3; i++)
+                {
+                    if (!IsOpen(s, i)) continue;
+                    float mid = -9f + i * 9.3f;
+                    m.Box("MallWall", s < 0 ? -MallX - 0.3f : MallX, Up, from, s < 0 ? -MallX : MallX + 0.3f, MallH, mid - Wide * 0.5f - 0.1f);
+                    m.Box("MallWall", s < 0 ? -MallX - 0.3f : MallX, Up + 3.8f, mid - Wide * 0.5f - 0.1f, s < 0 ? -MallX : MallX + 0.3f, MallH, mid + Wide * 0.5f + 0.1f);
+                    from = mid + Wide * 0.5f + 0.1f;
+                }
+                m.Box("MallWall", s < 0 ? -MallX - 0.3f : MallX, Up, from, s < 0 ? -MallX : MallX + 0.3f, MallH, MallZ1 + Deep + 0.3f);
                 Wing(m, s);
                 Steps(m, s);
                 // Before the first shop and after the last one.
@@ -108,6 +117,8 @@ namespace Boscis
             Unit("POWER UP", 1, 1, "Wallpaper", "NeonGreen", new Color(0.5f, 1f, 0.5f), "abilityshop", 8);
             Unit("PET MONSTERS", 1, 2, "Brick", "NeonPink", new Color(1f, 0.5f, 0.8f), "monstershop", 8);
             Unit("DIG DEEP", 0, 0, "Slate", "NeonOrange", new Color(1f, 0.65f, 0.25f), "pickaxes", 6);
+
+            Unit("THE LAST WORD", -1, 1, "Black", "NeonRed", new Color(1f, 0.25f, 0.2f), "finishers", 8, Up);
 
             // The information desk, right in front of you when the doors open: your coins and your level.
             Box("Desk", M(-5.4f, 0, -9.9f), M(-2.4f, 0.75f, -9.0f), "HullDark");
@@ -261,6 +272,12 @@ namespace Boscis
                         foreach (float y in new[] { 0.02f, 1.44f }) Deco("CageLid", at(x, top + y, 0.58f), new Vector3(1.0f, 0.04f, 0.8f), "OldGold", yaw);
                     }
                     break;
+                case "finishers":
+                    // Their best work.
+                    put("Shark", -3.4f, top, 0.6f, 180f, 0.62f); put("Piano", -2.2f, top + 0.02f, 0.62f, 172f, 0.62f);
+                    put("Chipper", 2.3f, top, 0.6f, 160f, 0.4f); block(3.6f, 0.62f, 0.34f, 0.5f); put("MaskSkull", 3.6f, top + 0.5f, 0.62f, 180f, 1.4f);
+                    Prop("Brazier", at(-3.9f, 0, 1.7f), yaw);
+                    break;
                 case "pickaxes":
                     put("OreRock", -3.7f, top, 0.6f, 40f, 0.62f); put("OreRock", 3.7f, top, 0.6f, 160f, 0.55f);
                     for (int i = 0; i < 4; i++) { float x = i < 2 ? -2.9f + i * 0.9f : 2.0f + (i - 2) * 0.9f; block(x, 0.62f, 0.3f, 0.5f); put(i % 2 == 0 ? "HatMiner" : "OreBag", x, top + 0.5f, 0.62f, 160f, 1.2f); }
@@ -297,6 +314,9 @@ namespace Boscis
             }
         }
 
+        /// <summary>Which shops upstairs have their shutters up.</summary>
+        static bool IsOpen(int side, int place) => side < 0 && place == 1;
+
         static readonly string[] Shut = { "COMING SOON", "NOSE & CO", "TAIL SPIN", "KNUCKLES", "GRIP TAPE", "PEEL" };
 
         /// <summary>Three shops with their shutters down, on the gallery.</summary>
@@ -304,6 +324,7 @@ namespace Boscis
         {
             for (int i = 0; i < 3; i++)
             {
+                if (IsOpen(s, i)) continue;
                 float z = -9f + i * 9.3f, x = s * MallX;
                 System.Func<float, float, float, Vector3> at = (along, y, o) => new Vector3(x - s * o, y, z + along);
                 System.Action<string, float, float, float, float, float> slab = (mat, a0, a1, y0, y1, o) =>
@@ -319,10 +340,10 @@ namespace Boscis
         }
 
         /// <summary>One shop. Side -1 = west, 1 = east, 0 = at the end. Its own front is towards -Z, seen from inside the unit.</summary>
-        void Unit(string name, int side, int place, string wall, string neon, Color letters, string spot, int cells)
+        void Unit(string name, int side, int place, string wall, string neon, Color letters, string spot, int cells, float level = 0f)
         {
             float z = -9f + place * 9.3f, yaw = side < 0 ? -90f : side > 0 ? 90f : 0f;
-            Vector3 front = side == 0 ? new Vector3(0, 0, MallZ1) : new Vector3(side * MallX, 0, z);
+            Vector3 front = side == 0 ? new Vector3(0, level, MallZ1) : new Vector3(side * MallX, level, z);
             var q = Quaternion.Euler(0, yaw, 0);
             var m = new Mason(Geo, "Unit " + name, Mall, 0f) { Grime = 0.5f, At = front, Turn = q };
             const float w = Wide * 0.5f, h = 3.8f, t = 0.15f;

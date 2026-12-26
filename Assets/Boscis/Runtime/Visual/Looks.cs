@@ -23,6 +23,7 @@ namespace Boscis
                 case Slot.Gun: go = ToolBelt.BuildTool(ToolKind.Weapon, (WeaponId)i.Index, null); s = 0.74f; break;
                 case Slot.Pickaxe: go = ToolBelt.BuildTool(ToolKind.Pickaxe, WeaponId.None, i); s = 0.62f; break;
                 case Slot.Bag: go = Make.Model("OreBag", null); s = i.Index > 10 ? 0.5f : 0.36f; break;
+                case Slot.Finisher: go = Film.Icon((Finisher)i.Index); s = 0.62f; break;
                 case Slot.Monster: go = MonsterVisual.Create(null, (MonsterKind)i.Index, i.Index).gameObject; break;
                 default: go = Ability((Ability)i.Index); break;
             }

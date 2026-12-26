@@ -384,12 +384,13 @@ namespace Boscis
         {
             var p = Game.Instance.Player;
             var d = Save.Data;
+            var at = p.Shown;
             return new PlayerState
             {
                 Id = (byte)MyId, World = Game.Instance.World.Serial,
-                Head = Num.N(p.HeadPosition), HeadRot = Num.N(p.Camera.transform.rotation),
-                Left = Num.N(p.LeftHandVisual.position), LeftRot = Num.N(p.LeftHandVisual.rotation),
-                Right = Num.N(p.RightHandVisual.position), RightRot = Num.N(p.RightHandVisual.rotation),
+                Head = Num.N(at.Head), HeadRot = Num.N(at.HeadRot),
+                Left = Num.N(at.Left), LeftRot = Num.N(at.LeftRot),
+                Right = Num.N(at.Right), RightRot = Num.N(at.RightRot),
                 Flags = (byte)LocalActor.FlagsOf(p), Doing = (byte)p.Doing,
                 Fingers = (byte)(Curl.Bits(p.LeftCurl, p.RightCurl) | (p.Tools.Left && p.Tools.Current != ToolKind.Hands ? (byte)Fingers.ToolInLeft : (byte)0)),
                 Weapon = p.Tools.Current == ToolKind.Weapon ? (byte)p.Tools.Shooting : p.Tools.Current == ToolKind.Hands ? (byte)0 : (byte)(100 + (int)p.Tools.Current),

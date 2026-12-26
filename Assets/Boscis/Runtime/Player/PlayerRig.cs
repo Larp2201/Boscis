@@ -1079,7 +1079,7 @@ namespace Boscis
         int _captor = -1;
         bool _captorLeft;
         /// <summary>A monster has you. You can look around and flail, and that's it.</summary>
-        public bool Captive => _captor >= 0 || _perched;
+        public bool Captive => _captor >= 0 || _perched || Watching;
 
         /// <summary>The host: this one has got you, in that hand. Or, with -1, it let you go: <paramref name="push"/>.</summary>
         public void Seized(int by, bool left, Vector3 push)
@@ -1147,8 +1147,70 @@ namespace Boscis
             else Push(way);
         }
 
+        // ---------------------------------------------------------------- watching a film (Visual/Film.cs)
+
+        /// <summary>Where your head and hands are.</summary>
+        public struct Whole { public Vector3 Head, Left, Right; public Quaternion HeadRot, LeftRot, RightRot; }
+
+        /// <summary>You sit somewhere else for a moment, and look at something. For everybody else you stand where you stood: <see cref="Shown"/>.</summary>
+        public bool Watching { get; private set; }
+        Whole _asSeen;
+        Vector3 _backAt, _shotHead;
+        Quaternion _backTurn;
+        float _shotYaw;
+
+        /// <summary>What everybody else sees of you.</summary>
+        public Whole Shown => Watching ? _asSeen : new Whole
+        {
+            Head = HeadPosition, HeadRot = Camera.transform.rotation, Left = LeftHandVisual.position, LeftRot = LeftHandVisual.rotation,
+            Right = RightHandVisual.position, RightRot = RightHandVisual.rotation,
+        };
+
+        public void Watch(bool on)
+        {
+            if (on == Watching) return;
+            if (on)
+            {
+                if (Car != null) Car.AskOut();
+                LeaveCar(false);
+                Seized(-1, false, Vector3.zero);
+                LeftGrab.Drop();
+                RightGrab.Drop();
+                _asSeen = Shown;
+                _backAt = transform.position;
+                _backTurn = transform.rotation;
+                Watching = true;
+                Solid(false);
+                Photo = true;
+                return;
+            }
+            Watching = false;
+            transform.SetPositionAndRotation(_backAt, _backTurn);
+            _pitch = 0f;
+            Body.position = _backAt;
+            Physics.SyncTransforms();
+            PlaceBody();
+            Photo = false;
+            Solid(true);
+        }
+
+        /// <summary>Your eyes are here now. Within one shot you can lean and look around; a <paramref name="cut"/> puts you straight in front of it again.</summary>
+        public void Seat(Vector3 eyes, Vector3 way, bool cut)
+        {
+            if (!Watching) return;
+            if (cut)
+            {
+                _shotHead = _head.localPosition;
+                _shotYaw = Quaternion.LookRotation(new Vector3(way.x, 0, way.z)).eulerAngles.y - (InVR ? _head.localEulerAngles.y : 0f);
+            }
+            if (!InVR) _pitch = Mathf.Asin(Mathf.Clamp(way.normalized.y, -1f, 1f)) * Mathf.Rad2Deg;
+            var turn = Quaternion.Euler(0, _shotYaw, 0);
+            transform.SetPositionAndRotation(eyes - turn * (_shotHead * Size), turn);
+        }
+
         void FollowFist()
         {
+            if (Watching) return; // the film does it
             if (_perched)
             {
                 if (Dead) Unperch(Vector3.zero);
@@ -1233,6 +1295,7 @@ namespace Boscis
         /// <summary>Move so you stand (or sit on your belly, in VR) at <paramref name="feet"/>, looking along <paramref name="yaw"/>.</summary>
         public void Teleport(Vector3 feet, float yaw, bool keepHolding = false)
         {
+            Film.Stop();
             if (Car != null) Car.AskOut();
             LeaveCar(false);
             Seized(-1, false, Vector3.zero);
@@ -1269,6 +1332,7 @@ namespace Boscis
         public void SetDead(bool dead)
         {
             if (Dead == dead) return;
+            Film.Stop();
             Dead = dead;
             LeftGrab.Drop();
             RightGrab.Drop();

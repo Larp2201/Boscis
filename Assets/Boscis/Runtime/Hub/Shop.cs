@@ -36,6 +36,8 @@ namespace Boscis
             s.Add(map, "pickaxes2", "ORE BAGS", ShopCatalog.Of(Slot.Bag));
             s.Add(map, "abilityshop", "ABILITIES", ShopCatalog.Of(Slot.Ability));
             s.Add(map, "monstershop", "MONSTERS", ShopCatalog.Of(Slot.Monster));
+            s.Add(map, "finishers", "FINISHERS", ShopCatalog.Of(Slot.Finisher).Take(8));
+            s.Add(map, "finishers2", "THE EXPENSIVE ONES", ShopCatalog.Of(Slot.Finisher).Skip(8));
             int n = 0;
             var hub = map as HubMap;
             if (hub != null)
@@ -83,10 +85,10 @@ namespace Boscis
                 {
                     var item = s.Items[i];
                     float x = X(i, s.Items.Count);
-                    bool owned = p.Owns(item.Id), used = p.Using(item), wear = item.Slot == Slot.Hat || item.Slot == Slot.Face || item.Slot == Slot.Jacket, gun = item.Slot == Slot.Gun, bundle = item.Bundle != null && !owned;
+                    bool owned = p.Owns(item.Id), used = p.Using(item), wear = item.Slot == Slot.Hat || item.Slot == Slot.Face || item.Slot == Slot.Jacket, gun = item.Slot == Slot.Gun, film = item.Slot == Slot.Finisher, bundle = item.Bundle != null && !owned;
                     bool level = p.Level >= item.Level, vip = !item.VipOnly || p.Data.Vip;
                     s.Board.ContentLabel(item.Name, new Vector2(x, -0.34f), 0.06f, Color.white);
-                    string label = bundle ? "IN THE BUNDLE" : owned ? used ? wear ? "TAKE OFF" : gun ? "PUT AWAY" : "USING" : wear ? "WEAR" : gun ? "TAKE IT" : "USE" : !vip ? "VIP ONLY" : !level ? "LEVEL " + item.Level : item.Price + " COINS";
+                    string label = bundle ? "IN THE BUNDLE" : owned ? used ? wear ? "TAKE OFF" : film ? "TURN OFF" : gun ? "PUT AWAY" : "USING" : wear ? "WEAR" : gun ? "TAKE IT" : "USE" : !vip ? "VIP ONLY" : !level ? "LEVEL " + item.Level : item.Price + " COINS";
                     s.Board.AddButton(label, new Vector2(x, -0.6f), new Vector2(Cell - 0.12f, 0.27f), () => Press(item))
                         .SetStyle(bundle ? "ButtonOff" : owned ? used ? "ButtonOn" : "Button" : vip && level && p.Data.Bananas >= item.Price ? "Yellow" : "ButtonOff");
                     if (!string.IsNullOrEmpty(item.Tip)) s.Board.ContentLabel(SidePanel.Wrap(item.Tip, 17), new Vector2(x, -0.97f), 0.05f, Soft);
@@ -113,7 +115,8 @@ namespace Boscis
             if (p.Owns(item.Id))
             {
                 p.ToggleEquip(item.Id);
-                if (item.Slot == Slot.Ability || item.Slot == Slot.Monster) G.SendPicks();
+                if (item.Slot == Slot.Ability || item.Slot == Slot.Monster || item.Slot == Slot.Finisher) G.SendPicks();
+                if (item.Slot == Slot.Finisher && p.Using(item)) G.ShowHud(item.Name + "\nyour next last hit in PvP", 2.5f);
                 if (item.Slot == Slot.Pickaxe) G.Player.Tools.Repaint();
                 if (item.Slot == Slot.Gun) { G.Player.Tools.LabGuns(); if (p.Using(item)) G.ShowHud(item.Name + " is on you now, as long as you're in the lab", 2.5f); }
                 return;
@@ -123,7 +126,7 @@ namespace Boscis
                 case BuyResult.Bought:
                     Sfx.Play(Sfx.Coin, transform.position);
                     p.ToggleEquip(item.Id);
-                    if (item.Slot == Slot.Ability || item.Slot == Slot.Monster) G.SendPicks();
+                    if (item.Slot == Slot.Ability || item.Slot == Slot.Monster || item.Slot == Slot.Finisher) G.SendPicks();
                     if (item.Slot == Slot.Pickaxe) G.Player.Tools.Repaint();
                     if (item.Slot == Slot.Gun) G.Player.Tools.LabGuns();
                     G.ShowHud("Bought: " + item.Name + "!", 2f);
@@ -140,7 +143,7 @@ namespace Boscis
             if (_wait > 0f || G == null || G.Player == null) return;
             _wait = 0.2f;
             var d = Save.Data;
-            string now = d.Bananas + "|" + d.Xp + "|" + d.Owned.Count + d.Hat + d.Face + d.Jacket + string.Join(",", d.Guns.Select(g => g.ToString()).ToArray()) + d.Pickaxe + d.Bag + d.Ability + "," + d.Monster + d.Vip;
+            string now = d.Bananas + "|" + d.Xp + "|" + d.Owned.Count + d.Hat + d.Face + d.Jacket + string.Join(",", d.Guns.Select(g => g.ToString()).ToArray()) + d.Pickaxe + d.Bag + d.Ability + "," + d.Monster + "," + d.Finisher + d.Vip;
             if (now != _shown) { _shown = now; Refresh(); }
             // Only draw what's close enough to look at.
             foreach (var s in _shelves)

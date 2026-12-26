@@ -101,6 +101,7 @@ namespace Boscis
             Monsters.RemoveAll(m => m == null || m.Dead);
             float dt = Time.deltaTime;
             Fists();
+            Films();
             if (Info.Phase != RoundPhase.None) Info.Time = Mathf.Max(0f, Info.Time - dt);
             if (Info.Phase == RoundPhase.Countdown)
             {
@@ -263,7 +264,7 @@ namespace Boscis
                 return;
             }
             var target = G.FindActor(targetId);
-            if (target == null) return;
+            if (target == null || target.InFilm) return;
             if (!target.Alive)
             {
                 // A dead bot lies there like any other body: it bleeds, it gets holes, and it moves when it's hit.
@@ -298,11 +299,11 @@ namespace Boscis
                 var w = Weapons.Get(with);
                 damage = Mathf.Max(damage, target.Hp);
                 by.Hud("HEADSHOT", 0.9f);
-                G.Emit(new NetAct { Kind = ActKind.Fx, A = 12, B = target.Id, F = w != null && (w.Pellets > 1 || w.Damage >= 45) ? 1f : 0f, P = Num.N(target.Head), Q = Num.N(way) });
+                if (Filmable(by, target, by.Finisher) == Finisher.None) G.Emit(new NetAct { Kind = ActKind.Fx, A = 12, B = target.Id, F = w != null && (w.Pellets > 1 || w.Damage >= 45) ? 1f : 0f, P = Num.N(target.Head), Q = Num.N(way) });
             }
             bool was = target.Alive;
             Hurt(by, target, damage);
-            if (was && Weapons.Get(with) != null && Weapons.Get(with).Sharp && target.Avatar != null && !Perks.IsMonster(target)) Cut(target, with, at, way);
+            if (was && !target.InFilm && Weapons.Get(with) != null && Weapons.Get(with).Sharp && target.Avatar != null && !Perks.IsMonster(target)) Cut(target, with, at, way);
             var bot = target as BotActor;
             if (bot != null && by != null && !by.IsBot) bot.Bot.Provoke(by, with != WeaponId.None);
         }
@@ -312,7 +313,7 @@ namespace Boscis
         {
             if (by == null || !by.Alive) return;
             if (beast != null) { beast.Stun(2.5f); return; }
-            if (target == null || !target.Alive || !CanZap(by, target) || Time.time < target.StunAt) return;
+            if (target == null || !target.Alive || target.InFilm || !CanZap(by, target) || Time.time < target.StunAt) return;
             Perks.StunActor(target, 3.5f);
             var bot = target as BotActor;
             if (bot != null) bot.Bot.Say(Line.Ouch, true);
@@ -422,19 +423,65 @@ namespace Boscis
 
         protected void Hurt(Actor by, Actor target, int damage)
         {
-            if (!target.Alive || (Mods.Invincible && target is LocalActor)) return;
+            if (!target.Alive || target.InFilm || (Mods.Invincible && target is LocalActor)) return;
             target.Hp -= damage;
             target.HurtAt = Time.time;
             if (by != null) target.LastHitBy = by;
             target.Ouch();
             if (target.IsBot && target.Avatar != null) target.Avatar.Flash();
             Dirty();
-            if (target.Hp <= 0) Kill(by, target);
+            if (target.Hp <= 0 && !StartFilm(by, target)) Kill(by, target);
+        }
+
+        // ---------------------------------------------------------------- finishers
+
+        /// <summary>Do kills get a film here? (Whoever bought one, and sometimes a bot.)</summary>
+        protected virtual bool Finishes => false;
+        sealed class Showing { public Actor By, Target; public float Until; }
+        readonly List<Showing> _films = new List<Showing>();
+
+        /// <summary>Which film it's going to be when this one kills that one with <paramref name="f"/>; None if there isn't one.</summary>
+        Finisher Filmable(Actor by, Actor target, Finisher f)
+        {
+            if (!Finishes || !Playing || by == null || by == target || !by.Alive || !target.Alive || by.Avatar == null || target.Avatar == null) return Finisher.None;
+            if (Perks.IsMonster(by) || Perks.IsMonster(target) || by.IsBot && target.IsBot) return Finisher.None;
+            return Finishers.Allowed(f, Time.time, by.FilmRest, by.InFilm, target.InFilm) ? f : Finisher.None;
+        }
+
+        /// <summary>That was the last hit: both of them stop where they are, and what happens next is a film.</summary>
+        bool StartFilm(Actor by, Actor target)
+        {
+            var f = by == null ? Finisher.None : by.IsBot ? Random.value < Finishers.BotChance ? Finishers.All[Random.Range(0, Finishers.All.Count)].Id : Finisher.None : by.Finisher;
+            f = Filmable(by, target, f);
+            if (f == Finisher.None) return false;
+            float long_ = Finishers.Get(f).Seconds;
+            target.Hp = 1;
+            by.InFilm = target.InFilm = true;
+            by.FilmRest = Time.time + long_ + Finishers.Rest;
+            by.Freeze(true);
+            target.Freeze(true);
+            _films.Add(new Showing { By = by, Target = target, Until = Time.time + long_ + 0.25f });
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 27, B = (int)f, S = by.Id + "," + target.Id });
+            return true;
+        }
+
+        void Films()
+        {
+            for (int i = _films.Count - 1; i >= 0; i--)
+            {
+                var s = _films[i];
+                if (Time.time < s.Until && !s.By.Gone && !s.Target.Gone) continue;
+                _films.RemoveAt(i);
+                foreach (var a in new[] { s.By, s.Target }) { a.InFilm = false; if (!a.Gone) a.Freeze(false); }
+                if (s.Target.Gone || !s.Target.Alive) continue;
+                if (s.By.Gone || !Playing) { s.Target.Hp = Mathf.Max(s.Target.Hp, 30); Dirty(); continue; }
+                Kill(s.By, s.Target);
+            }
         }
 
         protected void Kill(Actor by, Actor target)
         {
-            if (!target.Alive) return;
+            if (!target.Alive || target.InFilm) return;
             target.Hp = 0;
             G.Emit(new NetAct { Kind = ActKind.Kill, A = target.Id, B = by != null ? by.Id : -1, P = Num.N(target.Body) });
             target.LastHitBy = by;
@@ -453,7 +500,7 @@ namespace Boscis
             bool strong = by.Is(PlayerFlags.Strength);
             if (monster != null) { monster.Hurt(Mathf.RoundToInt(power * (strong ? 14f : 4f)), by, limb, (monster.transform.position - by.Body).normalized * (strong ? 6f : 2f)); return; }
             var target = G.FindActor(targetId);
-            if (target == null || !target.Alive || target == by || !CanShove(by, target)) return;
+            if (target == null || !target.Alive || target.InFilm || target == by || !CanShove(by, target)) return;
             if ((target.Body - by.Body).sqrMagnitude > 9f) return;
             Vector3 dir = target.Body - by.Body;
             dir.y = 0;
@@ -561,7 +608,7 @@ namespace Boscis
             var dead = NetThing.Get(targetId);
             if (dead != null && dead.Kind == NetThing.Corpse) { RipBody(by, dead, part, at); return; }
             var target = G.FindActor(targetId);
-            if (target == null || !by.Alive || !target.Alive && !target.IsBot || target.Avatar == null || !target.Avatar.Has(part)) return;
+            if (target == null || target.InFilm || by.InFilm || !by.Alive || !target.Alive && !target.IsBot || target.Avatar == null || !target.Avatar.Has(part)) return;
             bool beast = Hunts(by);
             if ((by.Body - target.Body).sqrMagnitude > 16f || !CanRip(by, target)) return;
             if (part == BodyPart.Half && Random.value < 0.5f && by.IsBot && target.Avatar.Has(BodyPart.Side)) part = BodyPart.Side;
@@ -600,7 +647,7 @@ namespace Boscis
         /// <summary>This many pieces fly off somebody.</summary>
         void Apart(Actor who, Vector3 fling, int pieces)
         {
-            if (who.Avatar == null || Perks.IsMonster(who)) return;
+            if (who.Avatar == null || who.InFilm || Perks.IsMonster(who)) return;
             var parts = new List<BodyPart> { BodyPart.LeftArm, BodyPart.RightArm, BodyPart.Head, BodyPart.Half, BodyPart.Nose };
             for (; pieces > 0 && parts.Count > 0; pieces--)
             {
@@ -629,7 +676,7 @@ namespace Boscis
         /// <summary>A monster closes its fist around somebody. They can't get away any more; what happens next is up to its other hand.</summary>
         public virtual void Seize(Actor by, Actor target, bool left, Vector3 at)
         {
-            if (target == null || target == by || !(Hunts(by) || target.IsBot && !by.IsBot && (World.Mode < 0 || Breakable)) || !target.Alive || target.Unseen || Perks.IsMonster(target) || Info.Phase == RoundPhase.Countdown || Info.Phase == RoundPhase.Over) return;
+            if (target == null || target.InFilm || target == by || !(Hunts(by) || target.IsBot && !by.IsBot && (World.Mode < 0 || Breakable)) || !target.Alive || target.Unseen || Perks.IsMonster(target) || Info.Phase == RoundPhase.Countdown || Info.Phase == RoundPhase.Over) return;
             if (Time.time < by.StunAt - 2.5f || (at - target.Body).sqrMagnitude > 9f || (at - by.Body).sqrMagnitude > 12f) return;
             var bot = target as BotActor;
             if (bot != null)

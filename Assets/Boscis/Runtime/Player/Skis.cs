@@ -100,6 +100,7 @@ namespace Boscis
             Edges.Blink();
         }
 
+        float _hopFor;
         void Still() { _skiV = Vector3.zero; SkiSpeed = 0f; _lostSnow = 0f; Airborne = 0f; _onSnow = true; }
 
         void BackOnRun()
@@ -133,6 +134,9 @@ namespace Boscis
             if (InVR && XRInputs.Grip(XRNode.LeftHand) > 0.6f && XRInputs.Grip(XRNode.RightHand) > 0.6f) brake = 1f;
             bool hop = InVR ? _leap.Pressed(XRInputs.Primary(XRNode.RightHand)) : Controls.JumpHeld && !_hopDown;
             _hopDown = Controls.JumpHeld;
+            // Going fast you're a hand off the snow half of the time: a jump pressed just then waits until you touch it.
+            _hopFor = hop ? 0.35f : _hopFor - dt;
+            hop = _hopFor > 0f;
 
             Vector3 head = HeadPosition, way = Quaternion.Euler(0, _skiYaw, 0) * Vector3.forward, n = Vector3.up;
             float stand = (InVR ? Belly : Eye) + Hover;
@@ -173,7 +177,7 @@ namespace Boscis
                 if (go < 0.1f && speed < 0.6f && pull.magnitude < 1.6f) flat = Vector3.zero; else flat *= Mathf.Max(0f, speed - slow * dt) / Mathf.Max(0.01f, speed);
                 // Up or down onto the snow, softly.
                 v = flat + n * Mathf.Clamp(-high * 11f, -3f, 7f);
-                if (hop) { v += Vector3.up * 5.4f; _onSnow = false; Sfx.Play(Sfx.Step, HeadPosition, 0.5f); }
+                if (hop) { v += Vector3.up * 5.4f; _onSnow = false; _hopFor = 0f; Sfx.Play(Sfx.Step, HeadPosition, 0.5f); }
                 if (speed > 6f && (brake > 0.3f || across.magnitude > 3f || Random.value < speed * 0.012f)) Gore.Dust(hit.point + Vector3.up * 0.05f - way * 0.4f, Vector3.up - way * 0.6f, across.magnitude > 3f ? 3 : 1);
                 if (speed > 4f && Time.time > _whoosh) { _whoosh = Time.time + 0.09f; Buzz(Mathf.Clamp01(speed * 0.004f + across.magnitude * 0.03f), 0.03f); }
             }

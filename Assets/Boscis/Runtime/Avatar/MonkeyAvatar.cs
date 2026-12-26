@@ -31,6 +31,8 @@ namespace Boscis
         /// <summary>Eyes, brows, mouth: how it feels.</summary>
         public Face Looks { get; private set; }
         public bool Own => _own;
+        /// <summary>The colour of its fur.</summary>
+        public Color Hue => _furColor;
         public MonsterVisual Monster { get; private set; }
         public MonsterKind? AsMonster { get; private set; }
 

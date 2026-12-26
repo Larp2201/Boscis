@@ -45,6 +45,11 @@ namespace Boscis
         /// <summary>The PvP ability and the monster they picked in the hub.</summary>
         public virtual Ability Skill { get; set; }
         public virtual MonsterKind Monster { get; set; }
+        /// <summary>The finisher they bought and picked.</summary>
+        public virtual Finisher Finisher { get; set; }
+        /// <summary>In a film: nobody can touch them, and they can't touch anybody. And when their next one may start.</summary>
+        public bool InFilm;
+        public float FilmRest;
 
         public abstract bool IsBot { get; }
         public virtual bool Gone => false;
@@ -118,7 +123,7 @@ namespace Boscis
         /// <summary>Back to an ordinary monkey for the next mode.</summary>
         public void Reset()
         {
-            Team = 0; Flags &= ActorFlags.Bot | ActorFlags.Dead; Score = 0; Look = 0; Timer = PerkAt = StunAt = Pain = 0; MaxHp = Hp = 100; LastHitBy = null; Seizer = null;
+            Team = 0; Flags &= ActorFlags.Bot | ActorFlags.Dead; Score = 0; Look = 0; Timer = PerkAt = StunAt = Pain = FilmRest = 0; InFilm = false; MaxHp = Hp = 100; LastHitBy = null; Seizer = null;
             if (!Alive) Revive();
             Give(WeaponId.None);
             Freeze(false);
@@ -138,13 +143,14 @@ namespace Boscis
         public override string Name { get { return Save.Data.Name; } set { } }
         public override Ability Skill { get { return (Ability)Save.Data.Ability; } set { } }
         public override MonsterKind Monster { get { return (MonsterKind)Save.Data.Monster; } set { } }
+        public override Finisher Finisher { get { return Finishers.Clamp(Save.Data.Finisher); } set { } }
         public override bool IsBot => false;
-        public override Vector3 Head => _rig.HeadPosition;
-        public override Quaternion HeadRot => _rig.Camera.transform.rotation;
-        public override Vector3 LeftHand => _rig.LeftHandVisual.position;
-        public override Vector3 RightHand => _rig.RightHandVisual.position;
-        public override Quaternion LeftRot => _rig.LeftHandVisual.rotation;
-        public override Quaternion RightRot => _rig.RightHandVisual.rotation;
+        public override Vector3 Head => _rig.Shown.Head;
+        public override Quaternion HeadRot => _rig.Shown.HeadRot;
+        public override Vector3 LeftHand => _rig.Shown.Left;
+        public override Vector3 RightHand => _rig.Shown.Right;
+        public override Quaternion LeftRot => _rig.Shown.LeftRot;
+        public override Quaternion RightRot => _rig.Shown.RightRot;
         public override PlayerFlags State => FlagsOf(_rig);
         public override Doing Does => _rig.Doing;
         public override MonkeyAvatar Avatar => _rig.Avatar;

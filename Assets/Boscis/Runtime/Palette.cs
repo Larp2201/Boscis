@@ -52,6 +52,7 @@ namespace Boscis
             { "Crawler", new Entry("#18161E", texture: "hide", tile: 0.35f, smooth: 0.55f) },
             { "Statue", new Entry("#D9D6CE", texture: "stone", tile: 1.2f, smooth: 0.4f) },
             { "MonsterEye", new Entry("#FF2B12", Kind.Unlit) },
+            { "Shark", new Entry("#FFFFFF", smooth: 0.6f) },
             { "Teeth", new Entry("#E8E2C8", smooth: 0.5f) },
             { "Tooth", new Entry("#E8E2C8", smooth: 0.5f) },
 

@@ -47,6 +47,7 @@ namespace Boscis
         public bool CanShootFrozen => Playing == GameMode.ChessBattle && Round.Phase == RoundPhase.Playing;
 
         Light _sun;
+        public Light Sun => _sun;
         TextMesh _hud, _objective;
         float _hudTimer, _hubHold, _leaveAsk;
         byte _serial;
@@ -219,7 +220,7 @@ namespace Boscis
             Debug.Log($"[Boscis] world {info.Map} mode {info.Mode}");
         }
 
-        public void ApplyMood() { Palette.Cook(Save.Cheese); if (Map != null) Map.ApplyMood(Player.Camera, _sun); }
+        public void ApplyMood() { if (Film.On) return; Palette.Cook(Save.Cheese); if (Map != null) Map.ApplyMood(Player.Camera, _sun); }
 
         /// <summary>The host's round state, on every machine.</summary>
         public void HearRound(RoundInfo r)
@@ -337,6 +338,7 @@ namespace Boscis
                 case ActKind.UseAbility: // not using it, just saying which one (and which monster) they picked
                     who.Skill = Abilities.Clamp(a.A);
                     who.Monster = Monsters.Clamp(a.B);
+                    who.Finisher = Finishers.Clamp((int)a.F);
                     return;
                 case ActKind.StartGame:
                     if (who == Me) { if (a.A == (int)GameMode.Story) StartStory(a.B); else Travel((GameMode)a.A, a.S); }
@@ -446,7 +448,7 @@ namespace Boscis
                 ShowHud($"Daily quest done: {q.Text}!\nPick up {q.Reward} coins and {Levels.QuestXp} XP at the quest board", 4f);
         }
 
-        public void SendPicks() => Do(new NetAct { Kind = ActKind.UseAbility, A = Save.Data.Ability, B = Save.Data.Monster });
+        public void SendPicks() => Do(new NetAct { Kind = ActKind.UseAbility, A = Save.Data.Ability, B = Save.Data.Monster, F = Save.Data.Finisher });
 
         // ------------------------------------------------------------ HUD
 
@@ -639,6 +641,25 @@ namespace Boscis
         public void DevTorch(string on) { if (Player.Torch.On != (on == "1")) Player.Torch.Toggle(); }
         public void DevMonster(string kind) { Save.Data.Monster = (int)Floats(kind)[0]; SendPicks(); }
         public void DevAbility(string a) { Save.Data.Ability = (int)Floats(a)[0]; SendPicks(); Player.DevUse(); }
+        /// <summary>Which finisher (0 = whatever you picked): you do it to the nearest bot, right now. 'me 3': it does it to you.</summary>
+        public void DevFilm(string which)
+        {
+            bool me = which.StartsWith("me");
+            int n = (int)Floats(which.Replace("me", "").Trim())[0];
+            var bot = Mode == null ? null : Mode.Actors.OfType<BotActor>().OrderBy(b => (b.Body - Player.HeadPosition).sqrMagnitude).FirstOrDefault();
+            if (bot == null) { Debug.Log("[Boscis] no bot for a film"); return; }
+            var f = n == 0 ? (Finisher)Save.Data.Finisher : (Finisher)n;
+            Emit(new NetAct { Kind = ActKind.Fx, A = 27, B = (int)f, S = me ? bot.Id + "," + MyId : MyId + "," + bot.Id });
+        }
+        /// <summary>Hurts the nearest bot until it's nearly gone, then once more, the way a bullet does.</summary>
+        public void DevFinish(string which)
+        {
+            Save.Data.Finisher = (int)Floats(which)[0];
+            SendPicks();
+            Request(new NetAct { Kind = ActKind.UseAbility, From = MyId, A = Save.Data.Ability, B = Save.Data.Monster, F = Save.Data.Finisher });
+            var bot = Mode == null ? null : Mode.Actors.OfType<BotActor>().Where(b => b.Alive).OrderBy(b => (b.Body - Player.HeadPosition).sqrMagnitude).FirstOrDefault();
+            if (bot != null) Mode.Hit(Me, bot.Id, 500, bot.Body, WeaponId.Pistol);
+        }
         public void DevUnlock(string _) { Save.Profile.UnlockAll(); }
         public void DevMods(string on) { Save.Data.ModMenu = on == "1"; Save.Profile.Touch(); }
         /// <summary>'x,y,z,how big': breaks something there.</summary>

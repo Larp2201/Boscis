@@ -10,6 +10,7 @@ namespace Boscis
     public class PvPMode : ModeController
     {
         protected override int Needs => 2;
+        protected override bool Finishes => true;
         public const int Goal = 10;
         protected override float Length => 300f;
         protected override bool Combat => true;
@@ -43,7 +44,7 @@ namespace Boscis
                 Actor foe = null;
                 foreach (var a in Actors)
                 {
-                    if (!a.Alive || a == b.Actor) continue;
+                    if (!a.Alive || a.InFilm || a == b.Actor) continue;
                     float d = (a.Body - b.transform.position).magnitude + 9f * Bots.Count(o => o != b && o.Foe == a) - (a == b.Foe ? 5f : 0f) - (a == b.Actor.LastHitBy ? 6f : 0f);
                     if (d < best) { best = d; foe = a; }
                 }
