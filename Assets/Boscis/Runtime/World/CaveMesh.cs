@@ -43,6 +43,31 @@ namespace Boscis
 
         public CaveMesh Light(Vector3 at, Color color, float range) { _lights.Add(new Lantern { At = at, Color = color, Range = range }); return this; }
 
+        /// <summary>Only what matters between these corners: looking up one spot goes through everything there is, so the less the better.</summary>
+        public CaveMesh Near(Vector3 min, Vector3 max)
+        {
+            var c = new CaveMesh { Dark = Dark, SmoothFromZ = SmoothFromZ };
+            foreach (var h in _holes)
+            {
+                Vector3 lo = h.A + h.B - h.R, hi = h.A + h.B + h.R;
+                if (!h.Room)
+                {
+                    lo = hi = h.Way[0];
+                    foreach (var w in h.Way) { lo = new Vector3(Mathf.Min(lo.x, w.x), Mathf.Min(lo.y, w.y), Mathf.Min(lo.z, w.z)); hi = new Vector3(Mathf.Max(hi.x, w.x), Mathf.Max(hi.y, w.y), Mathf.Max(hi.z, w.z)); }
+                    lo -= new Vector3(h.R.x, 0, h.R.x);
+                    hi += new Vector3(h.R.x, h.R.y + h.R.z, h.R.x);
+                }
+                const float m = 3.5f;
+                if (lo.x - m > max.x || hi.x + m < min.x || lo.y - m > max.y || hi.y + m < min.y || lo.z - m > max.z || hi.z + m < min.z) continue;
+                c._holes.Add(h);
+            }
+            for (int i = 0; i < _pillars.Count; i++)
+                if (_pillars[i].x > min.x - 6f && _pillars[i].x < max.x + 6f && _pillars[i].z > min.z - 6f && _pillars[i].z < max.z + 6f) { c._pillars.Add(_pillars[i]); c._waists.Add(_waists[i]); }
+            foreach (var l in _lights)
+                if (l.At.x + l.Range > min.x && l.At.x - l.Range < max.x && l.At.y + l.Range > min.y && l.At.y - l.Range < max.y && l.At.z + l.Range > min.z && l.At.z - l.Range < max.z) c._lights.Add(l);
+            return c;
+        }
+
         // ---------------------------------------------------------------- the shape
 
         /// <summary>Metres to the nearest rock: below zero is air.</summary>
@@ -192,13 +217,43 @@ namespace Boscis
         /// <summary>Everything between these corners, in pieces about <paramref name="chunk"/> cells wide.</summary>
         public List<Part> Dig(Vector3 min, Vector3 max, float cell, int chunk = 16)
         {
-            int nx = Mathf.CeilToInt((max.x - min.x) / cell), ny = Mathf.CeilToInt((max.y - min.y) / cell), nz = Mathf.CeilToInt((max.z - min.z) / cell);
+            var list = new List<Part>();
+            int nx = Mathf.CeilToInt((max.x - min.x) / cell), nz = Mathf.CeilToInt((max.z - min.z) / cell);
+            for (int z = 0; z < nz; z += chunk)
+                for (int x = 0; x < nx; x += chunk) DigPiece(min, max, cell, x, z, chunk, list);
+            if (_spikes.Count > 0) list.Add(Spikes());
+            return list;
+        }
+
+        /// <summary>One piece of that, from this cell on. Pieces next to each other fit: they share the row of cells between them. Can be done on another thread.</summary>
+        public void DigPiece(Vector3 min, Vector3 max, float cell, int fromX, int fromZ, int chunk, List<Part> into)
+        {
+            int allX = Mathf.CeilToInt((max.x - min.x) / cell), ny = Mathf.CeilToInt((max.y - min.y) / cell), allZ = Mathf.CeilToInt((max.z - min.z) / cell);
+            int x0 = fromX > 0 ? fromX - 1 : 0, z0 = fromZ > 0 ? fromZ - 1 : 0;
+            int nx = (fromX + chunk < allX ? fromX + chunk : allX) - x0, nz = (fromZ + chunk < allZ ? fromZ + chunk : allZ) - z0;
+            Vector3 low = min + new Vector3(x0, 0, z0) * cell;
+            Near(low, low + new Vector3(nx, ny, nz) * cell).DigBox(low, nx, ny, nz, cell, x0 > 0, z0 > 0, into);
+        }
+
+        void DigBox(Vector3 min, int nx, int ny, int nz, float cell, bool moreX, bool moreZ, List<Part> into)
+        {
+            if (_holes.Count == 0) return;
             int sx = nx + 1, sy = ny + 1;
             var v = new float[(nx + 1) * (ny + 1) * (nz + 1)];
-            for (int z = 0; z <= nz; z++)
-                for (int y = 0; y <= ny; y++)
-                    for (int x = 0; x <= nx; x++)
-                        v[x + sx * (y + sy * z)] = Distance(min + new Vector3(x, y, z) * cell);
+            // Far from any rock face there's nothing to work out: one look at the middle of a block says so.
+            const int block = 4;
+            float half = block * 0.5f, safe = half * cell * 1.7321f + 2.1f;
+            for (int bz = 0; bz <= nz; bz += block)
+                for (int by = 0; by <= ny; by += block)
+                    for (int bx = 0; bx <= nx; bx += block)
+                    {
+                        float mid = Distance(min + new Vector3(bx + half, by + half, bz + half) * cell);
+                        bool all = mid > safe || mid < -safe;
+                        for (int z = bz; z < bz + block && z <= nz; z++)
+                            for (int y = by; y < by + block && y <= ny; y++)
+                                for (int x = bx; x < bx + block && x <= nx; x++)
+                                    v[x + sx * (y + sy * z)] = all ? mid : Distance(min + new Vector3(x, y, z) * cell);
+                    }
 
             // One point in every cell the surface goes through, at the middle of where it crosses the cell's edges.
             var at = new int[nx * ny * nz];
@@ -240,7 +295,7 @@ namespace Boscis
                         colors.Add(Lit(p, -up));
                     }
 
-            var parts = new Dictionary<int, Part>();
+            Part rockPart = null, floorPart = null;
             var quad = new int[4];
             for (int z = 0; z < nz; z++)
                 for (int y = 0; y < ny; y++)
@@ -249,7 +304,7 @@ namespace Boscis
                         {
                             // The edge from this corner along an axis: if it goes through the surface, the four cells around it make a quad.
                             int ux = axis == 0 ? 1 : 0, uy = axis == 1 ? 1 : 0, uz = axis == 2 ? 1 : 0;
-                            if (axis != 0 && x == 0 || axis != 1 && y == 0 || axis != 2 && z == 0) continue;
+                            if ((axis != 0 || moreX) && x == 0 || axis != 1 && y == 0 || (axis != 2 || moreZ) && z == 0) continue;
                             float a = v[x + sx * (y + sy * z)], b = v[x + ux + sx * (y + uy + sy * (z + uz))];
                             if (a < 0f == b < 0f) continue;
                             for (int i = 0; i < 4; i++)
@@ -265,9 +320,8 @@ namespace Boscis
                             if (flip) face = -face;
                             face = face.normalized;
                             bool floor = face.y > 0.55f && OnFloor((p0 + p2) * 0.5f);
-                            int key = (x / chunk + 64 * (z / chunk)) * 2 + (floor ? 1 : 0);
-                            Part part;
-                            if (!parts.TryGetValue(key, out part)) parts[key] = part = new Part { Floor = floor };
+                            Part part = floor ? floorPart : rockPart;
+                            if (part == null) { part = new Part { Floor = floor }; if (floor) floorPart = part; else rockPart = part; into.Add(part); }
                             int first = part.Points.Count;
                             float ax = Mathf.Abs(face.x), ay = Mathf.Abs(face.y), az = Mathf.Abs(face.z);
                             for (int i = 0; i < 4; i++)
@@ -281,12 +335,9 @@ namespace Boscis
                             if (flip) { part.Triangles.Add(first); part.Triangles.Add(first + 2); part.Triangles.Add(first + 1); part.Triangles.Add(first); part.Triangles.Add(first + 3); part.Triangles.Add(first + 2); }
                             else { part.Triangles.Add(first); part.Triangles.Add(first + 1); part.Triangles.Add(first + 2); part.Triangles.Add(first); part.Triangles.Add(first + 2); part.Triangles.Add(first + 3); }
                         }
-            var list = new List<Part>(parts.Values);
-            if (_spikes.Count > 0) list.Add(Spikes());
-            return list;
         }
 
-        Part Spikes()
+        public Part Spikes()
         {
             var part = new Part();
             const int sides = 7, rings = 4;
@@ -330,22 +381,31 @@ namespace Boscis
         /// <summary>Digs it and puts it in the world, solid and all.</summary>
         public void Build(Transform parent, Vector3 min, Vector3 max, float cell, string rock, string floor)
         {
-            foreach (var p in Dig(min, max, cell))
-            {
-                var go = new GameObject(p.Floor ? "CaveFloor" : "CaveRock");
-                go.transform.SetParent(parent, false);
-                var m = new Mesh { name = go.name };
-                m.SetVertices(p.Points);
-                m.SetNormals(p.Normals);
-                m.SetUVs(0, p.Uvs);
-                m.SetColors(p.Colors);
-                m.SetTriangles(p.Triangles, 0);
-                m.RecalculateBounds();
-                go.AddComponent<MeshFilter>().sharedMesh = m;
-                go.AddComponent<MeshRenderer>().sharedMaterial = Palette.Mat(p.Floor ? floor : rock);
-                go.AddComponent<MeshCollider>().sharedMesh = m;
-                go.AddComponent<MeshGone>().Mesh = m;
-            }
+            foreach (var p in Dig(min, max, cell)) Show(p, parent, rock, floor);
+        }
+
+        public static Mesh Pour(Part p)
+        {
+            var m = new Mesh { name = p.Floor ? "CaveFloor" : "CaveRock" };
+            m.SetVertices(p.Points);
+            m.SetNormals(p.Normals);
+            m.SetUVs(0, p.Uvs);
+            m.SetColors(p.Colors);
+            m.SetTriangles(p.Triangles, 0);
+            m.RecalculateBounds();
+            return m;
+        }
+
+        public static GameObject Show(Part p, Transform parent, string rock, string floor) => Show(p, Pour(p), parent, rock, floor);
+        public static GameObject Show(Part p, Mesh m, Transform parent, string rock, string floor)
+        {
+            var go = new GameObject(m.name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            go.AddComponent<MeshRenderer>().sharedMaterial = Palette.Mat(p.Floor ? floor : rock);
+            go.AddComponent<MeshCollider>().sharedMesh = m;
+            go.AddComponent<MeshGone>().Mesh = m;
+            return go;
         }
     }
 

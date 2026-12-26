@@ -71,6 +71,7 @@ namespace Boscis
             // Down to the Nest, from both sides.
             c.Tunnel(2.2f, 3.4f, V(-8.6f, 0, -53f), V(-14.6f, -0.8f, -60f), V(-20f, -2.4f, -68f), V(-21.4f, -3f, -73f));
             c.Tunnel(2.1f, 3.2f, V(-9.5f, 0, -99.9f), V(-16.6f, -1.6f, -95f), V(-20.6f, -3f, -86f));
+            CaveZone.Links(c); // and further down (DeepCave.cs)
             c.Pillar(5.2f, -44.6f, 1.1f).Pillar(-3.8f, -42.4f, 0.8f).Pillar(-1.6f, -51.4f, 0.7f).Pillar(18.4f, -73.6f, 0.7f).Pillar(-6.4f, -101.6f, 0.7f).Pillar(-18f, -78f, 0.8f, -3f).Pillar(-25.4f, -83.4f, 0.6f, -3f);
 
             var rng = new System.Random(12);

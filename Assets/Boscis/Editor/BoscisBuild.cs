@@ -87,7 +87,7 @@ namespace Boscis.EditorTools
             PlayerSettings.companyName = "Larpfx";
             PlayerSettings.productName = "Boscis";
             string run = BuildNumber();
-            PlayerSettings.bundleVersion = "0.5." + run;
+            PlayerSettings.bundleVersion = "0.6." + run;
             // No Unity logo: the game shows its own head while it loads (Loading.cs).
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.showUnityLogo = false;

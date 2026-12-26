@@ -17,6 +17,9 @@ namespace Boscis
             public Transform Joint;
             public readonly List<MeshFilter> Meshes = new List<MeshFilter>();
             public GameObject Box, Wound;
+            /// <summary>Knee and ankle, or elbow and wrist. Null: it doesn't bend.</summary>
+            public Joints Bones;
+            public float Lift;
             /// <summary>From the joint to its far end when it stands still.</summary>
             public Vector3 Rest;
             // Nothing holds it up any more: it swings.
@@ -118,6 +121,7 @@ namespace Boscis
                 p.Joint.localPosition = p.Cut.Joint;
                 foreach (var f in p.Meshes) f.transform.SetParent(p.Joint, true);
                 p.Rest = p.Cut.Tip - p.Cut.Joint;
+                p.Bones = Joints.Make(Kind, l, _model, p.Joint, p.Cut.Joint, p.Meshes);
             }
         }
 
@@ -363,6 +367,7 @@ namespace Boscis
                 p.Joint.localRotation = Quaternion.Slerp(p.Joint.localRotation, bend, p.Give);
                 p.Joint.localPosition = p.Cut.Joint + bend * p.Grip.normalized * Mathf.Clamp(d.magnitude - p.Grip.magnitude, 0f, Slide) * p.Give;
                 if (p.Give <= 0f) p.Joint.localPosition = p.Cut.Joint;
+                if (p.Bones != null) p.Bones.Ease(0f, 0f, p.Give);
             }
         }
 
@@ -402,6 +407,7 @@ namespace Boscis
                     p.Still = 0f;
                 }
                 if (p.Give > 0f) p.Still = 0f;
+                if (p.Bones != null) p.Bones.Ease(16f + (int)p.Limb * 4f, 10f, 1f - Mathf.Exp(-5f * dt));
                 // Lying still costs nothing until the body moves again.
                 Vector3 off = p.Tip - joint;
                 if (p.Still > 0.8f && Mathf.Abs(off.magnitude - length) < 0.02f) { p.Joint.rotation = Quaternion.FromToRotation(straight, off.normalized) * _model.rotation; continue; }
@@ -478,7 +484,7 @@ namespace Boscis
             Sfx.Play(Sfx.Voice(Kind), transform.position + Vector3.up * 1.2f, chasing ? 1f : 0.45f);
         }
         bool _roared;
-        float _paced, _faced, _bank, _drive, _hunt, _jerkIn, _jerk, _jerkZ;
+        float _step, _paced, _faced, _bank, _drive, _hunt, _jerkIn, _jerk, _jerkZ;
 
         /// <summary>How heavily it treads: 0 floats, 1 makes the cups rattle.</summary>
         static float Weight(MonsterKind k) => k == MonsterKind.OreGolem ? 1f : k == MonsterKind.Brute ? 0.85f : k == MonsterKind.Gnash ? 0.45f : k == MonsterKind.Wilt ? 0.35f : 0.2f;
@@ -489,7 +495,11 @@ namespace Boscis
             if (Loud) Speak(chasing, dt);
             var info = Monsters.Get(Kind);
             float amp = Mathf.Clamp01(speed / Mathf.Max(0.5f, info.Speed));
-            _phase += dt * (1.5f + speed * (Kind == MonsterKind.Crawler ? 3.2f : 2.1f));
+            // A step is as long as its legs allow, and it takes as many as it needs: feet on the ground don't slide.
+            var walker = _by[(int)Limb.LegL] != null && _by[(int)Limb.LegL].Bones != null ? _by[(int)Limb.LegL].Bones : null;
+            float size = walker != null ? Mathf.Abs(transform.lossyScale.y) : 1f;
+            _step = walker == null ? 0f : Mathf.Min(walker.Length * (Kind == MonsterKind.Crawler ? 0.24f : 0.52f), 0.1f + speed / size * 0.17f);
+            _phase += dt * (walker != null && speed > 0.15f ? Mathf.PI * speed / size / (2f * _step) : 1.5f + speed * 2.1f);
             if (_stun > 0f)
             {
                 // Hit by a laser: stuck, shaking.
@@ -574,14 +584,18 @@ namespace Boscis
                     {
                         var l = (Limb)((int)Limb.LegL + row * 2 + side);
                         if (!Has(l)) { if (side == 0) left++; else right++; continue; }
-                        float t = _phase * 2f + ((row % 2 == 0) == (side == 0) ? 0f : Mathf.PI);
-                        Turn(l, 0, Mathf.Sin(t) * 20f * amp, (side == 0 ? -1 : 1) * Mathf.Max(0, Mathf.Cos(t)) * 20f * amp);
                     }
                 _lean = Mathf.Lerp(_lean, (left - right) * 7f, dt * 4f);
                 _sag = Mathf.Lerp(_sag, Mathf.Max(left + right - 1, 0) * 0.075f + Mathf.Abs(left - right) * 0.02f, dt * 4f);
                 Turn(Limb.Head, nod * 0.6f, gaze * 0.7f + _jerk, _jerkZ);
                 _model.localRotation = Quaternion.Euler(_drive * 0.5f, Mathf.Sin(_phase * 2f) * 5f * amp, _lean + _bank);
-                _model.localPosition = Vector3.up * (bob - _sag);
+                _model.localPosition = Vector3.up * (bob * 0.5f - _sag);
+                for (int row = 0; row < 3; row++)
+                    for (int side = 0; side < 2; side++)
+                    {
+                        var l = (Limb)((int)Limb.LegL + row * 2 + side);
+                        if (Has(l)) Tread(l, _phase + ((row % 2 == 0) == (side == 0) ? 0f : Mathf.PI), amp, 0.24f, 0f);
+                    }
                 return;
             }
 
@@ -592,9 +606,6 @@ namespace Boscis
             if (legs && legL != legR) bob = Mathf.Abs(Mathf.Sin(_phase * 1.3f)) * 0.15f * amp;
             // The model leans and rolls with every step; the legs turn back by as much, so they still come down where the ground is.
             float walk = (1f - _down) * amp, hunch = (Mathf.Lerp(4f, 11f - heavy * 3f, _hunt) * amp + _drive) * (1f - _down), roll = (legL == legR ? Mathf.Cos(_phase) * Mathf.Lerp(2.5f, 5.5f, heavy) * walk : 0f) + _bank * (1f - _down), twist = Mathf.Sin(_phase) * Mathf.Lerp(9f, 5f, heavy) * walk;
-            float stride = Mathf.Lerp(34f, 25f, heavy);
-            Turn(Limb.LegL, Stride(_phase) * stride * amp - hunch, -twist, -roll * 0.6f);
-            Turn(Limb.LegR, Stride(_phase + Mathf.PI) * stride * amp - hunch, -twist, -roll * 0.6f);
             for (int side = 0; side < 2; side++)
             {
                 var l = side == 0 ? Limb.ArmL : Limb.ArmR;
@@ -605,6 +616,9 @@ namespace Boscis
                 // Hunting, it claws at the air: one arm, then the other.
                 float claw = Mathf.Max(0f, Mathf.Sin(_phase * 0.8f + side * Mathf.PI)); claw = claw * claw * claw * _hunt * (Kind == MonsterKind.Wilt ? 12f : 34f);
                 float x = s * 24f * Mathf.Max(amp, 0.06f) * (1f - 0.55f * _hunt) + reach - claw - hunch * 0.7f, spread = (side == 0 ? -1f : 1f) * (breath * 1.6f + claw * 0.35f) - roll * 0.5f;
+                var arm = _by[(int)l];
+                // The elbow gives when the arm swings forward and folds before it strikes; the wrist trails behind.
+                if (arm != null && arm.Bones != null && !arm.Loose) arm.Bones.Flex(Mathf.Lerp(4f + Mathf.Max(0f, -s) * 26f * amp + (0.5f + 0.5f * breath) * 4f + _hunt * (16f - claw * 0.55f), 8f + Mathf.Max(0f, s) * 50f, _down), Mathf.Sin(_phase + (side == 0 ? Mathf.PI : 0) - 1.1f) * 14f * Mathf.Max(amp, 0.12f) - claw * 0.6f);
                 Turn(l, Mathf.Lerp(x, -146f + s * 17f * Mathf.Max(amp, 0.1f), _down), 0, Mathf.Lerp(sway + spread, (side == 0 ? 1f : -1f) * 8f, _down));
             }
             // Its head stays level and on you while the body rolls underneath.
@@ -616,6 +630,55 @@ namespace Boscis
             float fall = _down * _down * (3f - 2f * _down);
             _model.localRotation = Quaternion.Euler(belly.x * fall + hunch, twist, _lean * (1f - _down) + roll);
             _model.localPosition = new Vector3(0, bob * (1f - _down) + belly.y * fall, belly.z * fall + Mathf.Sin(_phase * 2f) * 0.05f * amp * _down);
+            // Last of all the legs: wherever the body went, the feet go where the ground is.
+            for (int side = 0; side < 2; side++)
+            {
+                var l = side == 0 ? Limb.LegL : Limb.LegR;
+                if (Has(l)) Tread(l, _phase + (side == 0 ? 0f : Mathf.PI), amp, Mathf.Lerp(0.2f, 0.13f, heavy), 1f);
+            }
+        }
+
+        /// <summary>
+        /// One leg's part of the walk. For half a round the foot is on the ground and goes back exactly as fast as the body goes forward;
+        /// for the other half it swings through the air: heel up first, then the toes.
+        /// </summary>
+        void Tread(Limb l, float phase, float amp, float high, float heel)
+        {
+            var p = _by[(int)l];
+            if (p == null || p.Joint == null) return;
+            if (p.Bones == null) { Turn(l, Stride(phase) * 30f * amp, 0, 0); return; }
+            if (_down > 0.02f)
+            {
+                // On its belly the legs that are left (none, usually) just drag along.
+                p.Joint.localRotation = Quaternion.identity;
+                return;
+            }
+            float u = Mathf.Repeat(phase / (Mathf.PI * 2f), 1f), along, up = 0f, pitch;
+            if (u < 0.5f) { along = 1f - u * 4f; pitch = u > 0.36f ? (u - 0.36f) / 0.14f * 24f : 0f; if (u < 0.06f) pitch = -10f * (1f - u / 0.06f); }
+            else
+            {
+                float t = (u - 0.5f) * 2f, e = t * t * (3f - 2f * t);
+                along = -1f + 2f * e;
+                up = Mathf.Sin(t * Mathf.PI);
+                pitch = Mathf.Lerp(24f, -10f, e) + up * 14f;
+            }
+            Vector3 ankle = p.Bones.Ankle, toe = p.Bones.Tip - ankle;
+            var stand = transform.rotation;
+            pitch *= amp * heel;
+            // Tipped forward it stands on its toes: the ankle goes up by as much.
+            float rise = Mathf.Max(0f, Mathf.Sin(pitch * Mathf.Deg2Rad)) * toe.z;
+            Vector3 at = new Vector3(ankle.x, ankle.y + (up * high * p.Bones.Length + rise) * amp, ankle.z + along * _step * Mathf.Clamp01(amp * 3f));
+            float ground = 0f;
+            if (Loud && up < 0.75f)
+            {
+                // Stairs and bumps: the foot finds them.
+                RaycastHit hit;
+                Vector3 over = transform.TransformPoint(new Vector3(at.x, 0.45f, at.z));
+                if (Physics.Raycast(over, Vector3.down, out hit, 0.8f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) ground = Mathf.Clamp((hit.point.y - transform.position.y) / Mathf.Max(0.1f, transform.lossyScale.y), -0.3f, 0.4f);
+            }
+            p.Lift = Mathf.Lerp(p.Lift, ground, 1f - Mathf.Exp(-18f * Time.deltaTime));
+            at.y += p.Lift;
+            p.Bones.Reach(transform.TransformPoint(at), stand, pitch);
         }
 
         /// <summary>A leg going round: slowly back while it carries the weight, quickly forward through the air.</summary>

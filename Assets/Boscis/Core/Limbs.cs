@@ -52,20 +52,20 @@ namespace Boscis.Core
         }
 
         /// <summary>Rock, not flesh: no blood, and nothing inside.</summary>
-        public static bool Stony(MonsterKind kind) => kind == MonsterKind.OreGolem || kind == MonsterKind.Statue;
+        public static bool Stony(MonsterKind kind) => kind == MonsterKind.OreGolem || kind == MonsterKind.Statue || kind == MonsterKind.Shard || kind == MonsterKind.Cinder;
 
         public static int Bit(Limb l) => l == Limb.Body ? 1 << 9 : 1 << ((int)l - 1);
-        public static ushort Pack(MonsterKind kind, int lost) => (ushort)((int)kind & 15 | (lost & 1023) << 4);
-        public static MonsterKind KindOf(ushort variant) => (MonsterKind)(variant & 15);
-        public static int LostOf(ushort variant) => variant >> 4 & 1023;
+        public static ushort Pack(MonsterKind kind, int lost) => (ushort)((int)kind & 31 | (lost & 1023) << 5);
+        public static MonsterKind KindOf(ushort variant) => (MonsterKind)(variant & 31);
+        public static int LostOf(ushort variant) => variant >> 5 & 1023;
 
         // A loose piece of a monster: the lowest three bits are 7 (the others are pieces of monkey), then the kind, then the limb.
-        public static ushort Piece(MonsterKind kind, Limb l) => (ushort)(7 | ((int)kind & 15) << 3 | (int)l << 7);
+        public static ushort Piece(MonsterKind kind, Limb l) => (ushort)(7 | ((int)kind & 31) << 3 | (int)l << 8);
         /// <summary>The top bit marks half a monkey: that's a 7 as well, but not a monster's.</summary>
         public const int HalfMonkey = 1 << 15;
         public static bool IsPiece(ushort part) => (part & 7) == 7 && (part & HalfMonkey) == 0;
-        public static MonsterKind PieceKind(ushort part) => (MonsterKind)(part >> 3 & 15);
-        public static Limb PieceLimb(ushort part) => (Limb)(part >> 7 & 15);
+        public static MonsterKind PieceKind(ushort part) => (MonsterKind)(part >> 3 & 31);
+        public static Limb PieceLimb(ushort part) => (Limb)(part >> 8 & 15);
 
         /// <summary>It can't live without this one.</summary>
         public static bool Deadly(MonsterKind kind, Limb l) => l == Limb.Head || l == Limb.Body || kind == MonsterKind.Statue;
@@ -93,6 +93,9 @@ namespace Boscis.Core
                     return legs == 0 ? 0f : legs == 1 ? 0.08f : 0.16f + legs * 0.14f;
                 }
                 case MonsterKind.Mimic: return arms == 2 ? 1f : arms == 1 ? 0.5f : 0f;
+                case MonsterKind.Sporeback:
+                case MonsterKind.Shard:
+                case MonsterKind.Cinder:
                 case MonsterKind.Brute:
                 case MonsterKind.OreGolem:
                 case MonsterKind.Hollow:

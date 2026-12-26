@@ -94,7 +94,8 @@ namespace Boscis.Core
             new ShopItem("AbilityIron", "Iron Boscis", 0, Slot.Ability, tip: "Suit up for 30 seconds: fly, and shoot lasers that stun monsters", index: (int)Ability.IronBoscis).Hidden(),
             Beast(MonsterKind.Brute, 0, 1), Beast(MonsterKind.Crawler, 120, 1), Beast(MonsterKind.Mimic, 200, 2), Beast(MonsterKind.BunBun, 250, 2),
             Beast(MonsterKind.Wilt, 320, 3), Beast(MonsterKind.Swarm, 400, 3), Beast(MonsterKind.Statue, 550, 4),
-            Beast(MonsterKind.Gnash, 850, 6), Beast(MonsterKind.Umbra, 0, 1).Hidden(),
+            Beast(MonsterKind.Gnash, 850, 6), Beast(MonsterKind.Sporeback, 1000, 7), Beast(MonsterKind.Shard, 1200, 8), Beast(MonsterKind.Cinder, 1500, 9),
+            Beast(MonsterKind.Umbra, 0, 1).Hidden(),
         };
 
         static ShopItem Gun(WeaponId w, int price, int level, string tip) => new ShopItem("Gun" + w, Weapons.Get(w).Name, price, Slot.Gun, level, tip: tip, index: (int)w);
@@ -511,25 +512,35 @@ namespace Boscis.Core
     /// <summary>Mining: what each ore is worth and how hard the rocks are.</summary>
     public static class Mining
     {
-        public static readonly string[] Ores = { "Copper", "Iron", "Gold", "Crystal" };
+        struct Kind { public string Name; public int Value, Hard; }
+        static Kind K(string name, int value, int hard) => new Kind { Name = name, Value = value, Hard = hard };
+
+        // The mine itself, and the four caves below it: the deeper, the better.
+        static readonly Kind[][] Layers =
+        {
+            new[] { K("Copper", 4, 3), K("Iron", 8, 5), K("Gold", 18, 7), K("Crystal", 40, 10) },
+            new[] { K("Copper", 4, 3), K("Tin", 7, 4), K("Iron", 8, 5) },
+            new[] { K("Gold", 18, 7), K("Jade", 26, 8), K("Emerald", 55, 11) },
+            new[] { K("Silver", 30, 8), K("Crystal", 40, 10), K("Sapphire", 75, 13) },
+            new[] { K("Obsidian", 60, 12), K("Ruby", 110, 15), K("StarOre", 250, 20) },
+        };
+        static readonly Dictionary<string, Kind> All = Layers.SelectMany(l => l).GroupBy(k => k.Name).ToDictionary(g => g.Key, g => g.First());
+
+        public static readonly string[] Ores = Layers.SelectMany(l => l).Select(k => k.Name).Distinct().ToArray();
+        /// <summary>How many layers there are, the mine itself included.</summary>
+        public static int Depths => Layers.Length;
+        /// <summary>What grows in one layer (0 = the mine, 4 = the Ember Core).</summary>
+        public static IEnumerable<string> In(int depth) => Layers[depth].Select(k => k.Name);
+        public static string Name(string ore) => ore == "StarOre" ? "Star ore" : ore;
 
         /// <summary>Coins for one piece.</summary>
-        public static int Value(string ore)
-        {
-            switch (ore)
-            {
-                case "Copper": return 4;
-                case "Iron": return 8;
-                case "Gold": return 18;
-                case "Crystal": return 40;
-                default: return 0;
-            }
-        }
+        public static int Value(string ore) { Kind k; return All.TryGetValue(ore, out k) ? k.Value : 0; }
 
         /// <summary>Hits to break a rock: a better pickaxe needs fewer, and never less than one.</summary>
         public static int HitsToBreak(string ore, int power)
         {
-            int hard = ore == "Crystal" ? 10 : ore == "Gold" ? 7 : ore == "Iron" ? 5 : 3;
+            Kind k;
+            int hard = All.TryGetValue(ore, out k) ? k.Hard : 3;
             return Math.Max(1, (hard + Math.Max(1, power) - 1) / Math.Max(1, power));
         }
 
@@ -541,6 +552,13 @@ namespace Boscis.Core
             if (r < 0.2) return "Gold";
             if (r < 0.5) return "Iron";
             return "Copper";
+        }
+
+        /// <summary>What a rock in one of the caves holds. <paramref name="luck"/>: 0 to 1, the higher the rarer.</summary>
+        public static string At(int depth, float luck)
+        {
+            var l = Layers[Math.Max(0, Math.Min(Layers.Length - 1, depth))];
+            return luck > 0.86f ? l[l.Length - 1].Name : luck > 0.5f ? l[1].Name : l[0].Name;
         }
     }
 

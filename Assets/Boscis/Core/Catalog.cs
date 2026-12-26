@@ -165,7 +165,7 @@ namespace Boscis.Core
         }
     }
 
-    public enum MonsterKind { Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra }
+    public enum MonsterKind { Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra, Sporeback, Shard, Cinder }
 
     public sealed class MonsterInfo
     {
@@ -199,6 +199,9 @@ namespace Boscis.Core
             new MonsterInfo(MonsterKind.Hollow, "The Hollow", 5.0f, 1.9f, 300, "It came out of the bunny.", "Scream", "Everybody near you slows down and their lights go out", 12f),
             new MonsterInfo(MonsterKind.Gnash, "Gnash", 4.4f, 1.3f, 280, "It lives in the mine and it's always hungry. Don't stop running.", "Echo", "You hear where everybody is, right through walls", 7f),
             new MonsterInfo(MonsterKind.Umbra, "Umbra", 3.4f, 1.6f, 400, "Black fog full of hands. Light hardly works in it.", "Darkness", "You leave a trail of dark that never ends. Swallow the light around you", 10f),
+            new MonsterInfo(MonsterKind.Sporeback, "Sporeback", 3.4f, 1.6f, 360, "A walking garden. Everything on its back is alive.", "Spores", "A cloud of spores: whoever breathes it in gets slow and sees funny", 8f),
+            new MonsterInfo(MonsterKind.Shard, "Shard", 4.9f, 1.4f, 240, "Thin ice with a bad temper. You hear it before you see it.", "Ice spikes", "Spikes shoot out of the ground where you're looking", 6f),
+            new MonsterInfo(MonsterKind.Cinder, "Cinder", 3.0f, 1.8f, 560, "It sleeps in fire. Don't let it breathe on you.", "Fire breath", "Breathe fire at whoever is in front of you", 7f),
         };
         public static MonsterInfo Get(MonsterKind k) => All.First(m => m.Kind == k);
         /// <summary>Monsters you can pick in Be the Monster (The Hollow only comes out of Bun-Bun, and the Ore Golem never leaves the mineshaft).</summary>
@@ -206,6 +209,7 @@ namespace Boscis.Core
         {
             MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Statue, MonsterKind.Mimic,
             MonsterKind.Wilt, MonsterKind.Swarm, MonsterKind.BunBun, MonsterKind.Gnash, MonsterKind.Umbra,
+            MonsterKind.Sporeback, MonsterKind.Shard, MonsterKind.Cinder,
         };
         public static MonsterKind Clamp(int kind) => kind >= 0 && kind < All.Count ? (MonsterKind)kind : MonsterKind.Brute;
 
