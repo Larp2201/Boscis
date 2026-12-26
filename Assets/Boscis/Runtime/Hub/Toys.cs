@@ -93,7 +93,7 @@ namespace Boscis
 
         public void Tyre(Vector3 hook, float yaw)
         {
-            _swings.Add(new Swinger { Hang = Hang("TyreSwing", hook, yaw), Length = 2.05f, Radius = 0.4f, Drag = 0.22f, Mass = 1.2f, Yaw = yaw, Hit = (p, speed) => Sfx.Play(Sfx.Creak, hook, 0.35f) });
+            _swings.Add(_tyre = new Swinger { Hang = Hang("TyreSwing", hook, yaw), Length = 2.05f, Radius = 0.4f, Drag = 0.22f, Mass = 1.2f, Yaw = yaw, Hit = (p, speed) => Sfx.Play(Sfx.Creak, hook, 0.35f) });
         }
 
         Transform _radio;
@@ -179,6 +179,7 @@ namespace Boscis
             if (!here) return;
             Look(Mathf.Max(Time.deltaTime, 1e-4f));
             foreach (var p in _pads) Play(p, dt);
+            if (_tyre != null) Ride(dt);
             foreach (var s in _swings) Swing(s, dt);
             if (_radio != null) Listen(dt);
             if (_robo != null) Clean(me, dt);
@@ -247,7 +248,7 @@ namespace Boscis
                 if ((p.At - pad.On.position).sqrMagnitude > 2.2f) continue;
                 // A finger of yours comes down on it, or taps while it's over it. The flat hand only counts on a drum.
                 bool tapped = p.Tap && Over(pad, p.Tip, 0.17f);
-                if (!tapped && !(p.Mine && p.Finger == 2) && !Struck(pad, p.WasTip, p.Tip, p.Mine ? 0.02f : 0.04f) && !(p.Finger == 0 && (!p.Mine || pad.Half.y <= 0f) && Struck(pad, p.Was, p.At, 0.04f))) continue;
+                if (!tapped && !(p.Mine && p.Finger == 2) && !Struck(pad, p.WasTip, p.Tip, p.Mine ? Skin : 0.04f) && !(p.Finger == 0 && (!p.Mine || pad.Half.y <= 0f) && Struck(pad, p.Was, p.At, 0.04f))) continue;
                 var on = pad;
                 // A bot hits about the same spot every time. It means well: give it a tune.
                 if (p.Bot && pad.Half.y > 0f) { on = _pads[Random.Range(0, 8)]; if (on.Rest > 0f || on.Half.y <= 0f) on = pad; }
@@ -263,7 +264,10 @@ namespace Boscis
             }
         }
 
-        /// <summary>From above to on it, in this frame. A hand stops two centimetres over whatever it lies on.</summary>
+        /// <summary>Your hand stops a few centimetres over whatever it lies on: with less than this, a flat slap never got down to the drum.</summary>
+        const float Skin = 0.052f;
+
+        /// <summary>From above to on it, in this frame.</summary>
         static bool Struck(Pad pad, Vector3 was, Vector3 now, float lift)
         {
             float top = pad.On.TransformPoint(pad.At).y + lift;
@@ -287,7 +291,7 @@ namespace Boscis
             Vector3 hook = s.Hang.position, down = s.Hang.rotation * Vector3.down;
             foreach (var p in _paws)
             {
-                if (p.Finger > 0) continue;
+                if (p.Finger > 0 || _riding && s == _tyre && p.Id == G.MyId) continue;
                 Vector3 d = p.At - hook;
                 float along = Vector3.Dot(d, down);
                 if (along < s.Length - 0.62f || along > s.Length + 0.62f) continue;
@@ -317,6 +321,51 @@ namespace Boscis
             Vector3 way = new Vector3(Mathf.Sin(s.Lean.x), 0, Mathf.Sin(s.Lean.y));
             way.y = -Mathf.Sqrt(Mathf.Max(0.05f, 1f - way.x * way.x - way.z * way.z));
             s.Hang.rotation = Quaternion.FromToRotation(Vector3.down, way) * Quaternion.Euler(0, s.Yaw, 0);
+        }
+
+        // ---------------------------------------------------------------- sitting in the tyre
+
+        Swinger _tyre;
+        bool _riding;
+        float _out;
+        const float Seat = 1.78f;            // where your eyes are, down the rope
+
+        /// <summary>Grab the tyre with your body right next to it and you're in. Lean back and forth (or push the stick) to go higher; B or A lets go.</summary>
+        void Ride(float dt)
+        {
+            var rig = G.Player;
+            _out -= dt;
+            Vector3 hook = _tyre.Hang.position, down = _tyre.Hang.rotation * Vector3.down;
+            if (!_riding)
+            {
+                if (_out > 0f || !rig.InVR || rig.Dead || rig.Driving || rig.Captive || rig.AsMonster.HasValue) return;
+                Vector3 near = rig.HeadPosition - (hook + down * Seat);
+                if (near.y < -0.6f || near.y > 0.75f || new Vector2(near.x, near.z).sqrMagnitude > 0.85f * 0.85f) return;
+                bool got = false;
+                foreach (bool left in new[] { true, false })
+                    if (XRInputs.Grip(Digits.Node(left)) > 0.55f && !rig.Tools.HandBusy(Digits.Node(left)) && ((left ? rig.LeftHandVisual : rig.RightHandVisual).position - (hook + down * _tyre.Length)).sqrMagnitude < 0.62f * 0.62f) got = true;
+                if (!got) return;
+                _riding = true;
+                Last = "TyreSwing seat";
+                rig.Perch(hook + down * Seat);
+                G.ShowHud("Lean, or push the left stick, to swing\nB: jump off", 4f);
+                Sfx.Play(Sfx.Creak, hook, 0.5f);
+                return;
+            }
+            Vector2 lean;
+            bool off = XRInputs.Secondary(UnityEngine.XR.XRNode.RightHand) || XRInputs.Primary(UnityEngine.XR.XRNode.RightHand);
+            if (!rig.Perched(hook + down * Seat, out lean) || off)
+            {
+                _riding = false;
+                _out = 0.9f;
+                // You go the way the tyre was going.
+                Vector3 v = new Vector3(_tyre.Speed.x * Mathf.Cos(_tyre.Lean.x), Mathf.Abs(_tyre.Speed.x * Mathf.Sin(_tyre.Lean.x)) + Mathf.Abs(_tyre.Speed.y * Mathf.Sin(_tyre.Lean.y)), _tyre.Speed.y * Mathf.Cos(_tyre.Lean.y)) * Seat;
+                rig.Unperch(v * 1.25f + Vector3.up * 1.6f);
+                return;
+            }
+            // Leaning along with it makes it go higher, like on any swing; against it slows it down.
+            _tyre.Speed += lean * (3.4f * dt);
+            if (Mathf.Abs(_tyre.Speed.x) + Mathf.Abs(_tyre.Speed.y) > 1.2f && _tyre.Rest <= 0f && _tyre.Lean.sqrMagnitude < 0.004f) { _tyre.Rest = 0.6f; Sfx.Play(Sfx.Creak, hook, 0.25f); }
         }
 
         // ---------------------------------------------------------------- the radio

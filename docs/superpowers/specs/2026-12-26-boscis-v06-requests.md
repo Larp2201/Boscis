@@ -30,7 +30,8 @@ While building: do double what's on the list (surprises are welcome), send lots 
 - [ ] Football: move the Gorilla Tag way there too (boots stay).
 - [ ] A lot more in skiing.
 - [ ] Sandbox: buildings feel empty when they break. 5 kinds of rooms inside them that you can go into.
-- [ ] Duke Street: a tenement next to Red Tiffin that you can go into, with flats; one flat (2/2) furnished, its second to last room made from pictures Larp sends.
+- [ ] Duke Street: a tenement next to Red Tiffin that you can go into, with flats; one flat (2/2) furnished. Its second to last room is a gamer's bedroom: dark slatted wall behind a standing desk (curved screen, rainbow keyboard, black mat, white mouse, warm cylinder lamp, small plant, PC with lights that change colour on a cube shelf), grey mesh office chair, black curtains over the window, tall wooden wardrobe, black bed, two or three framed black and white prints, rack of dumbbells, mountain bike by the wall, TV on the slats, light wooden floor, white walls, round ceiling light, shirts on a hook.
+- [ ] Vape as a joke weapon: 0 damage, hold it to your mouth and you blow out smoke. In the shop it's called `"Weapon" (not weapon)`. No brand.
 
 ## The list Larp said go to
 - Caves: Rust Tunnels (copper, iron, tin; Gnash), Glow Jungle (gold, jade, emerald; Sporeback), Frozen Deep (silver, crystal, sapphire; Shard), Ember Core (obsidian, ruby, star ore; Cinder). Today's cave stays as the way in.

@@ -4,11 +4,11 @@ using Boscis.Core;
 
 namespace Boscis
 {
-    /// <summary>What there is to say. The recordings are in Resources/Sfx/say_(name).</summary>
+    /// <summary>What a monkey can mean. No words: real monkey noises, in Resources/Sfx/say_(name).</summary>
     public enum Line : byte { Beg, Ouch, Rage, Gun, Held, Flee, Hello, Chat, Nice, Wary, Shop, Road, Scream }
 
     /// <summary>
-    /// Bots that talk. The host decides who says what (<see cref="ActKind.Say"/>), every machine plays it where that bot is, moves its
+    /// Bots make themselves heard. The host decides who says what (<see cref="ActKind.Say"/>), every machine plays it where that bot is, moves its
     /// mouth, and gives every bot its own voice: a bit deeper or less deep than the next one's.
     /// </summary>
     public static class Speech

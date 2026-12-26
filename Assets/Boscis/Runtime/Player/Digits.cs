@@ -119,7 +119,7 @@ namespace Boscis
                     _wait[i] -= Time.deltaTime;
                     if (n >= 0 && Digits.Tap(left, f)) { Play(n, 0.85f, p, left); _on[i] = n; _wait[i] = 0.3f; continue; }
                     // The thumb hangs lower than the rest: it only plays when you tap with it.
-                    bool down = n >= 0 && f < 2 && p.y < Top + (_on[i] >= 0 ? 0.034f : 0.024f);
+                    bool down = n >= 0 && f < 2 && p.y < Top + (_on[i] >= 0 ? 0.058f : 0.044f);
                     if (!down) { if (_wait[i] <= 0f) _on[i] = -1; continue; }
                     if (_on[i] == n) continue;
                     if (_wait[i] <= 0f) { Play(n, 1f, p, left); _wait[i] = 0.05f; }

@@ -476,8 +476,9 @@ namespace Boscis
             float lean = Mathf.Clamp(Mathf.Atan(along * round / 9.81f) * Mathf.Rad2Deg, -42f, 42f) * (Kind == RideKind.Board ? 0.25f : 0.8f);
             if (!driver) lean = Kind == RideKind.Bike ? 7f : 0f; // on its stand
             // A wheelie needs the back wheel on the ground and a bit of speed or gas.
-            bool can = Kind == RideKind.Bike && driver && _lift > 0.05f && (rear || _pitch > 5f) && (along > 1.5f || _gas > 0.3f);
-            _pitch = Mathf.MoveTowards(_pitch, can ? 16f + 40f * _lift : 0f, dt * (can ? 95f : 130f));
+            bool can = Kind == RideKind.Bike && driver && _lift > 0.04f && (rear || _pitch > 5f) && (along > 0.8f || _gas > 0.15f);
+            // The front goes as high as the bars are lifted, and stays there; push them down and it drops.
+            _pitch = Mathf.MoveTowards(_pitch, can ? 8f + 44f * _lift : 0f, dt * (can ? 110f : _lift < -0.1f ? 260f : 130f));
             var want = Quaternion.LookRotation(fwd, up) * Quaternion.Euler(-_pitch, 0, -lean);
             // Turn towards that, the short way round, without touching which way it's heading.
             Vector3 fix = Vector3.Cross(transform.up, want * Vector3.up) + transform.right * Vector3.Dot(Vector3.Cross(transform.forward, want * Vector3.forward), transform.right) * 0.5f;
@@ -577,6 +578,24 @@ namespace Boscis
                 float off = Vector3.SignedAngle(Vector3.ProjectOnPlane(transform.forward, Vector3.up), home, Vector3.up);
                 bank = Mathf.Lerp(bank, Mathf.Clamp(off / 25f, -1f, 1f), Mathf.Clamp01(away / 14f));
             }
+            // A co-pilot: heading into the ground or a wall it pulls up and turns away in time. Push the stick all the way and it lets you.
+            RaycastHit ahead;
+            if (_ground == 0 && s > 6f && driver && pull > -0.85f && Physics.SphereCast(transform.position, 1.1f, v.normalized, out ahead, v.magnitude * 1.7f, Layers.WorldMask, QueryTriggerInteraction.Ignore) && ahead.rigidbody == null && ahead.collider.name != "Barrier")
+            {
+                float soon = 1f - Mathf.Clamp01(ahead.distance / (v.magnitude * 1.7f));
+                bool landing = ahead.normal.y > 0.7f && _power < 0.45f && v.y > -4f;
+                if (!landing)
+                {
+                    pull = Mathf.Max(pull, Mathf.Lerp(0.25f, 1f, soon));
+                    if (ahead.normal.y < 0.6f)
+                    {
+                        float side = Vector3.Dot(ahead.normal, Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized);
+                        bank = Mathf.Clamp(bank + (side >= 0f ? 1f : -1f) * Mathf.Lerp(0.5f, 1.6f, soon), -1f, 1f);
+                    }
+                }
+            }
+            // Full power on the runway: it takes off by itself.
+            if (_ground > 0 && driver && _power > 0.6f && s > 10f) pull = Mathf.Max(pull, 0.35f);
             if (transform.position.y > G.Map.Middle.y + G.Map.High) pull = Mathf.Min(pull, -0.35f);
             float wantRoll = bank * 58f, wantNose = pull * 48f - (carry < 0.6f && _ground == 0 ? 28f * (1f - carry) : 0f);
             if (_ground > 0 && s < 9f) { wantNose = Mathf.Min(wantNose, 0f); return; }

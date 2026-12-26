@@ -6,9 +6,9 @@ but these people deserve it.
 ## Textures (`tools/textures/make_textures.py`)
 - [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com). Which picture is which: the list at the top of the script.
 
-## Voices and music
-- The monkeys' lines were spoken by a computer with [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT licence), in deep voices made up by [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0): nobody's real voice. Text: `tools/sounds/voices.txt`.
-- The screams when somebody loses an arm: ["Male Grunt/Yelling sounds" by HaelDB](https://opengameart.org/content/male-gruntyelling-sounds) (CC0), cut and lowered by `tools/sounds/pack_voices.py`.
+## Monkeys and music
+- The monkeys make real noises: gibbons, chimpanzees, baboons, lemurs, a vervet monkey, siamangs and howler monkeys from [freesound](https://freesound.org), all CC0.
+  The numbers of the recordings (freesound.org/s/number) are in `tools/sounds/pack_monkeys.py`.
 - The music is made for this game by `tools/sounds/make_music.py`; it's nobody else's song.
 
 ## Sounds (`tools/sounds/make_sounds.py`)

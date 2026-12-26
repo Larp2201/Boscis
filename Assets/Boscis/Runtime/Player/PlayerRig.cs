@@ -527,7 +527,11 @@ namespace Boscis
                 if (Mods.Fly && !Dead && !Tools.MenuOpen && !WristMenu.IsOpen)
                 {
                     float pull = Mathf.Max(Tools.HandBusy(XRNode.RightHand) ? 0f : XRInputs.Trigger(XRNode.RightHand), Tools.HandBusy(XRNode.LeftHand) ? 0f : XRInputs.Trigger(XRNode.LeftHand));
-                    if (pull > 0.1f) go = _head.forward * pull * Save.Data.FlySpeed;
+                    Vector2 up = XRInputs.Stick(XRNode.RightHand);
+                    go = _head.rotation * new Vector3(st.x, 0, st.y) * Save.Data.FlySpeed * 0.7f;
+                    if (pull > 0.1f) go += _head.forward * pull * Save.Data.FlySpeed;
+                    if (Mathf.Abs(up.y) > 0.3f) go += Vector3.up * up.y * Save.Data.FlySpeed * 0.6f;
+                    // Let go of everything and you hang still in the air.
                 }
                 Body.linearVelocity = Frozen ? Vector3.zero : Vector3.MoveTowards(Body.linearVelocity, go, Mathf.Max(20f, Save.Data.FlySpeed * 4f) * Time.fixedDeltaTime);
             }
@@ -814,7 +818,7 @@ namespace Boscis
             if (!InVR) return "W A S D drives\nF or Space: get out";
             switch (car.Kind)
             {
-                case RideKind.Bike: return "Hold the handlebars to steer (or use the left stick)\nRight trigger: go   Left trigger: brake\nPull the bars up, or hold A: WHEELIE   B: get off";
+                case RideKind.Bike: return "Hold the handlebars to steer (or use the left stick)\nRight trigger: go   Left trigger: brake\nLift the bars: WHEELIE. Push them down: front wheel down   B: get off";
                 case RideKind.Board: return "Lean to steer. Right trigger: push   Left trigger: brake\nA: jump. In the air, left stick: tricks\nLand on a rail to grind   B: get off";
                 case RideKind.Plane: return "Right trigger: more power   Left trigger: less\nGrab the stick: pull back to go up, sideways to turn\n" + (car.Spec.Bombs ? "A: drop a bomb   " : "") + "B in the air: parachute";
                 default: return "Hold the wheel to steer (or use the left stick)\nRight trigger: gas   Left trigger: brake\nB: get out";
@@ -926,7 +930,7 @@ namespace Boscis
                 steer = _wheel / Car.Lock;
                 gas = Mathf.Max(Tools.HandBusy(XRNode.RightHand) ? 0f : XRInputs.Trigger(XRNode.RightHand), st.y);
                 brake = Mathf.Max(Tools.HandBusy(XRNode.LeftHand) ? 0f : XRInputs.Trigger(XRNode.LeftHand), -st.y);
-                if (Car.Kind == RideKind.Bike) { lift = a ? 1f : Mathf.Max(_liftL, _liftR); _wheelie = lift; }
+                if (Car.Kind == RideKind.Bike) { lift = a ? 0.8f : hands > 0 ? (_liftL + _liftR) / hands : 0f; _wheelie = lift; }
                 if (gas < 0.12f) gas = 0f;
                 if (brake < 0.12f) brake = 0f;
             }
@@ -1008,7 +1012,10 @@ namespace Boscis
             // Pulling the handlebars up: measured from you, because the bike comes up with them.
             float high = transform.InverseTransformPoint(TrueHand(left)).y;
             if (!grip.HasValue) { if (left) _lowL = high; else _lowR = high; }
-            float up = Mathf.Clamp01((high - (left ? _lowL : _lowR) - 0.05f) / 0.14f);
+            // Up is up and down is down, as far as you move them. Pushed below where you took hold of them, that's the new bottom:
+            // the next wheelie starts from there.
+            float low = left ? _lowL : _lowR, moved = high - low, up = moved > 0f ? Mathf.Clamp01((moved - 0.03f) / 0.13f) : -Mathf.Clamp01((-moved - 0.02f) / 0.05f);
+            if (moved < -0.07f) { if (left) _lowL = high + 0.07f; else _lowR = high + 0.07f; }
             if (left) _liftL = up; else _liftR = up;
             // Seen from the car, or the wheel would turn when the car does.
             Vector3 n = Car.transform.InverseTransformDirection(Car.WheelNormal);
@@ -1072,11 +1079,12 @@ namespace Boscis
         int _captor = -1;
         bool _captorLeft;
         /// <summary>A monster has you. You can look around and flail, and that's it.</summary>
-        public bool Captive => _captor >= 0;
+        public bool Captive => _captor >= 0 || _perched;
 
         /// <summary>The host: this one has got you, in that hand. Or, with -1, it let you go: <paramref name="push"/>.</summary>
         public void Seized(int by, bool left, Vector3 push)
         {
+            if (_perched) Unperch(Vector3.zero);
             if (by < 0)
             {
                 if (_captor < 0) return;
@@ -1097,8 +1105,56 @@ namespace Boscis
             Buzz(1f, 0.6f);
         }
 
+        // ---------------------------------------------------------------- sitting in something that hangs
+
+        bool _perched;
+        Vector3 _perchHead, _perchAt;
+
+        /// <summary>You sit here now (your eyes are here). Whoever you sit in moves you: <see cref="Perched"/>.</summary>
+        public void Perch(Vector3 eyes)
+        {
+            LeaveCar(false);
+            LeftGrab.Drop();
+            RightGrab.Drop();
+            _perched = true;
+            _perchHead = _head.localPosition;
+            _perchAt = eyes;
+            Solid(false);
+            Buzz(0.5f, 0.1f);
+        }
+
+        /// <summary>Every frame: your seat is here. False = you're not sitting any more. <paramref name="lean"/>: which way you lean, -1 to 1, in the world.</summary>
+        public bool Perched(Vector3 eyes, out Vector2 lean)
+        {
+            lean = Vector2.zero;
+            if (!_perched || Dead || !InVR) return false;
+            _perchAt = eyes;
+            Vector3 off = transform.rotation * (_head.localPosition - _perchHead) * Size;
+            lean = new Vector2(off.x, off.z) / 0.16f;
+            Vector2 st = XRInputs.Stick(XRNode.LeftHand);
+            if (st.magnitude > 0.25f) { Vector3 way = Quaternion.Euler(0, _head.eulerAngles.y, 0) * new Vector3(st.x, 0, st.y); lean += new Vector2(way.x, way.z); }
+            lean = Vector2.ClampMagnitude(lean, 1f);
+            return true;
+        }
+
+        public void Unperch(Vector3 way)
+        {
+            if (!_perched) return;
+            _perched = false;
+            Solid(true);
+            Vector3 back;
+            if (!Dead && Physics.CheckSphere(HeadPosition, 0.1f, Layers.WorldMask, QueryTriggerInteraction.Ignore) && LastStood(out back)) Teleport(back, _head.eulerAngles.y);
+            else Push(way);
+        }
+
         void FollowFist()
         {
+            if (_perched)
+            {
+                if (Dead) Unperch(Vector3.zero);
+                else transform.position = _perchAt - transform.rotation * (_perchHead * Size);
+                return;
+            }
             var av = Game.Instance.AvatarOf(_captor);
             if (av == null || Dead) { Seized(-1, false, Vector3.zero); return; }
             Vector3 to = (_captorLeft ? av.LeftHand : av.RightHand).position + Grabber.ChestToEyes;

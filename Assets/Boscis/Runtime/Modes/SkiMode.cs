@@ -62,12 +62,12 @@ namespace Boscis
             _forever = !_votes.Player(Rng) && (_votes.Count(false) > 0 || Rng.Next(2) == 0);
             Info.Extra = _forever ? 1 : 0;
             Info.Goal = _forever ? "How far can you get?" : "Gates and big air are points. B: back to the top";
-            for (int i = 0; i < _all.Count; i++) Start(_all[i], i);
+            for (int i = 0; i < _all.Count; i++) AtTheTop(_all[i], i);
             foreach (var a in People) { a.Freeze(true); a.Hud((_forever ? "THE RUN THAT NEVER ENDS" : "MOUNT NOSE") + "\nTrigger: go   Turn your skis to steer\nToes together: brake   A: jump", 5f); }
             Dirty();
         }
 
-        void Start(Skier s, int i)
+        void AtTheTop(Skier s, int i)
         {
             Vector3 at;
             float side = (i % 6 - 2.5f) * 2f;
@@ -97,7 +97,7 @@ namespace Boscis
         {
             var s = new Skier { Who = a };
             _all.Add(s);
-            if (_decided) Start(s, _all.Count);
+            if (_decided) AtTheTop(s, _all.Count);
         }
         protected override void OnLeave(Actor a) { _all.RemoveAll(x => x.Who == a); _votes.Forget(a.Id.ToString()); }
 
@@ -222,7 +222,7 @@ namespace Boscis
         System.Collections.IEnumerator Up(Skier s)
         {
             yield return new WaitForSeconds(s.Wait);
-            if (!s.Who.Gone && Playing) Start(s, Rng.Next(6));
+            if (!s.Who.Gone && Playing) AtTheTop(s, Rng.Next(6));
         }
 
         readonly Dictionary<int, List<Endless.Thing>> _things = new Dictionary<int, List<Endless.Thing>>();

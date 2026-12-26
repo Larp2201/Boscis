@@ -783,6 +783,14 @@ await part('vrrides', async () => {
       await button('right', 'a-button', 0);
       r = await ride(90, (x) => !x.ride || Math.abs(x.ride.nose) < 6);
       check(`${item} comes down again and you're still on it`, r.ride && Math.abs(r.ride.nose) < 6 && r.ride.up > 0.9, JSON.stringify(r.ride));
+      // The bars: lift them and the front comes up, push them down and it drops.
+      { const onBar = async (up) => { const c = await p.report(); if (!c.wheelAt) return; const d = c.wheelAt.map((v, k) => v - c.head[k]), y = c.carYaw * Math.PI / 180;
+          await p.page.evaluate(([x, h, z]) => hand('right', x, h, z, [0, 0, 0, 1]), [d[0] * Math.cos(y) - d[2] * Math.sin(y), d[1] + 1.5 + up, -(d[0] * Math.sin(y) + d[2] * Math.cos(y))]); };
+        await onBar(0); await p.rest(300, 3); await button('right', 'squeeze', 1); await p.rest(400, 4);
+        await onBar(0.2); r = await ride(90, (x) => !x.ride || x.ride.nose > 25); await p.shot('bars-' + item);
+        check(`${item}: lift the bars, wheelie`, r.ride && r.ride.nose > 25, JSON.stringify(r.ride));
+        await onBar(-0.3); r = await ride(60, (x) => !x.ride || Math.abs(x.ride.nose) < 6);
+        check(`${item}: push them down, it stops`, r.ride && Math.abs(r.ride.nose) < 6, JSON.stringify(r.ride)); await button('right', 'squeeze', 0); }
     }
     if (item === 'Skateboard') {
       await button('right', 'a-button', 1); r = await ride(12, (x) => x.ride && x.ride.air); await button('right', 'a-button', 0);
@@ -941,6 +949,13 @@ await part('vrplay', async () => {
   { const r = await p.report(); await reach('right', r, [-13.2, 0.95, 12.95]); await p.rest(500, 2); await reach('right', r, [-13.2, 0.95, 13.4]); await p.rest(600, 2); toy = await p.report(); }
   check('the punch bag feels your fist', toy.toy === 'PunchBag', `${toy.toy} hand ${toy.right}`);
   await p.shot('toy-bag');
+  // The tyre: grab it with your body next to it and you sit in it; the stick swings you, B throws you off.
+  await hang(); await p.send('DevTeleport', '8.36,0,6.42,0'); await p.rest(1500);
+  { let r = await p.report(); await reach('right', r, [8.36, 1.07, 7.0]); await p.rest(500, 2); await button('right', 'squeeze', 1); await p.rest(900, 3); r = await p.report(); const sat = r.head;
+    check('you can sit in the tyre', r.toy === 'TyreSwing seat' && sat[1] > 1.1, `${r.toy} ${sat}`); await button('right', 'squeeze', 0); await p.shot('tyre-seat');
+    let far = 0; for (let i = 0; i < 14; i++) { await p.page.evaluate((y) => xr.controllers.left.updateAxes('thumbstick', 0, y), i % 2 ? 1 : -1); await p.rest(700, 6); const h = (await p.report()).head; far = Math.max(far, Math.hypot(h[0] - sat[0], h[2] - sat[2])); if (i === 9) await p.shot('tyre-swinging'); }
+    await p.page.evaluate(() => xr.controllers.left.updateAxes('thumbstick', 0, 0)); check('it swings with you in it', far > 0.25, far.toFixed(2));
+    await button('right', 'b-button', 1); await p.rest(300, 3); await button('right', 'b-button', 0); await p.rest(1500, 8); r = await p.report(); check('and you can jump off', r.head[1] < 1.15, String(r.head)); }
   await p.page.context().close();
 });
 

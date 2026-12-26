@@ -258,7 +258,7 @@ namespace Boscis
             Option(4, "Mimic copies my voice", d.MimicVoice, () => d.MimicVoice = !d.MimicVoice);
             Option(5, "Rip my own limbs", d.SelfRip, () => d.SelfRip = !d.SelfRip);
             Option(6, "Music", d.Music, () => d.Music = !d.Music);
-            Option(7, "Bots talk", d.BotVoices, () => d.BotVoices = !d.BotVoices);
+            Option(7, "Monkey noises", d.BotVoices, () => d.BotVoices = !d.BotVoices);
             Option(8, "Dark edges when fast", d.Comfort, () => d.Comfort = !d.Comfort);
             Option(9, "Show frames per second", d.ShowFps, () => d.ShowFps = !d.ShowFps);
             string[] looks = { "AUTO", "FAST", "PRETTY" };
@@ -316,7 +316,7 @@ namespace Boscis
             _menu.AddButton("+", new Vector2(-0.38f, -0.32f), new Vector2(0.26f, 0.24f), () => Fly(2));
             _menu.AddButton("UNLOCK ALL", new Vector2(0.32f, -0.32f), new Vector2(0.86f, 0.27f), UnlockAll).SetStyle("Yellow");
             _menu.AddButton("ALL OFF", new Vector2(1.24f, -0.32f), new Vector2(0.8f, 0.27f), () => { Mods.Reset(); d.LongArms = false; Save.Profile.Touch(); Fill(); }).SetStyle("ButtonRed");
-            _menu.ContentLabel(G.Player.InVR ? "Fly: hold a trigger and you go where you look.\nPlatforms: squeeze a grip in the air and hold on." : "Fly: WASD, up with Space, down with Ctrl.\nPlatforms: hold Space in the air and you stand on one.", new Vector2(0, -0.72f), 0.07f, Soft);
+            _menu.ContentLabel(G.Player.InVR ? "Fly: left stick moves you, right stick goes up and down,\na trigger flies where you look.\nPlatforms: squeeze a grip in the air and hold on." : "Fly: WASD, up with Space, down with Ctrl.\nPlatforms: hold Space in the air and you stand on one.", new Vector2(0, -0.72f), 0.07f, Soft);
         }
 
         void Fly(int by) { Save.Data.FlySpeed = Mathf.Clamp(Save.Data.FlySpeed + by, 2, 30); Save.Profile.Touch(); Fill(); }
