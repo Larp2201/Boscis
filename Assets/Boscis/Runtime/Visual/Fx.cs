@@ -55,9 +55,9 @@ namespace Boscis
                     var thing = NetThing.Get(a.A);
                     if (LimbPart.Is((BodyPart)a.B)) { if (thing != null && thing.Look != null) Tear(thing, LimbPart.LimbOf((BodyPart)a.B)); break; }
                     var av = g.AvatarOf(a.A);
-                    var part = (BodyPart)Mathf.Clamp(a.B, 0, 7);
+                    var part = (BodyPart)Mathf.Clamp(a.B, 0, FingerPart.End - 1);
                     bool body = thing != null && thing.Kind == NetThing.Corpse;
-                    if (body) thing.Missing |= (byte)(1 << (int)part);
+                    if (body && !FingerPart.Is(part)) thing.Missing |= (byte)(1 << (int)part);
                     if (av != null) av.LosePart(part, body ? 99999f : MonkeyAvatar.GrowsBack);
                     if (a.A == g.MyId) g.Player.Buzz(1f, 0.3f);
                     break;

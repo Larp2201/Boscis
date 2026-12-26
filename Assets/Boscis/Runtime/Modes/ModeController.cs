@@ -743,7 +743,9 @@ namespace Boscis
                 case BodyPart.Side: Shed(Props.Piece.Side, colour, where + turn * Vector3.right * 0.06f, turn, fling + turn * Vector3.right * 2f); break;
                 case BodyPart.LeftHand:
                 case BodyPart.RightHand: Shed(Props.Piece.Hand, colour, hand, Random.rotation, fling); break;
-                default: Shed(handless ? Props.Piece.Stump : Props.Piece.Arm, colour, hand, Random.rotation, fling); break;
+                case BodyPart.LeftArm:
+                case BodyPart.RightArm: Shed(handless ? Props.Piece.Stump : Props.Piece.Arm, colour, hand, Random.rotation, fling); break;
+                default: Shed(Props.FingerVariant(colour), hand, Random.rotation, fling); break;
             }
         }
 
@@ -779,7 +781,7 @@ namespace Boscis
             Vector3 where = av.PartPosition(part);
             var turn = av.Body.rotation;
             G.Emit(new NetAct { Kind = ActKind.Ripped, A = t.Id, B = (int)part });
-            t.Missing |= (byte)(1 << (int)part);
+            if (!FingerPart.Is(part)) t.Missing |= (byte)(1 << (int)part);
             t.Hurry();
             Off(part, handless, av.Fur.GetColor("_BaseColor"), at, where, turn, (by.Body - at).normalized * 1.5f + Vector3.up * 1.5f);
         }

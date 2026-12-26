@@ -165,6 +165,34 @@ namespace Boscis
             var go = new GameObject("RippedPart");
             var paint = new Dictionary<string, Material> { { "Fur", Palette.Tinted("Fur", PartColor(variant)) } };
             var kind = (Piece)(variant & 7);
+            if (IsFinger(variant))
+            {
+                // The first one of a hand, with the hand taken away.
+                var rig = HandRig.Build(Make.Model("Hand", go.transform, paint));
+                if (rig != null)
+                {
+                    rig.Set(new Curl(0.25f, 0.3f, 0.2f), true);
+                    Vector3 a = rig.Knuckle(0), b = rig.Tip(0);
+                    var one = Make.Find(go.transform, "Limb_Index1");
+                    var turned = new GameObject("Finger").transform;
+                    turned.SetParent(go.transform, false);
+                    turned.SetPositionAndRotation((a + b) * 0.5f, Quaternion.LookRotation(b - a, Vector3.up));
+                    var model = go.transform.GetChild(0);
+                    one.SetParent(turned, true);
+                    Object.DestroyImmediate(model.gameObject);
+                    turned.localPosition = Vector3.zero;
+                    turned.localRotation = Quaternion.identity;
+                    Torn(go, new Vector3(0, 0, -(b - a).magnitude * 0.5f), Vector3.back, new Vector2(0.015f, 0.015f), paint["Fur"], "Stump", FingerPart.Of(true, 0));
+                }
+                var tube = go.AddComponent<CapsuleCollider>();
+                tube.direction = 2;
+                tube.radius = 0.016f;
+                tube.height = 0.1f;
+                Layers.SetRecursive(go, Layers.World);
+                Grabbable.Physical(go, 0.12f);
+                go.transform.SetPositionAndRotation(at, turn);
+                return go;
+            }
             switch (kind)
             {
                 case Piece.Nose:
@@ -304,6 +332,9 @@ namespace Boscis
             int r = Mathf.RoundToInt(Mathf.Clamp01(fur.r) * 15), g = Mathf.RoundToInt(Mathf.Clamp01(fur.g) * 15), b = Mathf.RoundToInt(Mathf.Clamp01(fur.b) * 15);
             return (ushort)((int)p | r << 3 | g << 7 | b << 11 | (p == Piece.Side ? Limbs.HalfMonkey : 0));
         }
+        /// <summary>A finger: a hand with the highest bit on.</summary>
+        public static ushort FingerVariant(Color fur) => (ushort)(PartVariant(Piece.Hand, fur) | Limbs.HalfMonkey);
+        public static bool IsFinger(ushort v) => (v & 7) == (int)Piece.Hand && (v & Limbs.HalfMonkey) != 0;
         public static Color PartColor(ushort v) => new Color((v >> 3 & 15) / 15f, (v >> 7 & 15) / 15f, (v >> 11 & 15) / 15f);
     }
 }

@@ -118,7 +118,7 @@ namespace Boscis
             Unit("PET MONSTERS", 1, 2, "Brick", "NeonPink", new Color(1f, 0.5f, 0.8f), "monstershop", 8);
             Unit("DIG DEEP", 0, 0, "Slate", "NeonOrange", new Color(1f, 0.65f, 0.25f), "pickaxes", 6);
 
-            Unit("THE LAST WORD", -1, 1, "Black", "NeonRed", new Color(1f, 0.25f, 0.2f), "finishers", 8, Up);
+            Unit("THE LAST WORD", -1, 1, "Banner", "NeonRed", new Color(1f, 0.25f, 0.2f), "finishers", 8, Up);
 
             // The information desk, right in front of you when the doors open: your coins and your level.
             Box("Desk", M(-5.4f, 0, -9.9f), M(-2.4f, 0.75f, -9.0f), "HullDark");

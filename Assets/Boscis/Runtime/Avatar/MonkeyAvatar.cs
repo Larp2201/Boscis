@@ -65,7 +65,7 @@ namespace Boscis
         Color? _tint;
         float _flash;
         /// <summary>Seconds until each part has grown back; 0 = it's there.</summary>
-        readonly float[] _gone = new float[8];
+        readonly float[] _gone = new float[FingerPart.End];
         BodySlicer _slicer;
         GameObject _noseSpot, _headSpot, _halfSpot, _hitBody;
         bool _own, _dead, _lying;
@@ -333,6 +333,7 @@ namespace Boscis
         public bool Has(BodyPart p)
         {
             if (_gone[(int)p] > 0f) return false;
+            if (FingerPart.Is(p)) return Has(FingerPart.LeftOf(p) ? BodyPart.LeftHand : BodyPart.RightHand);
             bool split = _gone[(int)BodyPart.Side] > 0f; // only the left half is still here
             switch (p)
             {
@@ -347,8 +348,25 @@ namespace Boscis
             }
         }
 
+        /// <summary>The finger that ends closest to here, if there's one close enough.</summary>
+        public BodyPart? FingerAt(bool left, Vector3 at, float reach)
+        {
+            var rig = (left ? _left : _right).Fingers;
+            BodyPart? best = null;
+            if (rig == null || Shoes != Footwear.None || HideMonkey) return null;
+            for (int i = 0; i < 3; i++)
+            {
+                if (!Has(FingerPart.Of(left, i))) continue;
+                Vector3 a = rig.Knuckle(i), d = rig.Tip(i) - a;
+                float t = Mathf.Clamp(Vector3.Dot(at - a, d) / Mathf.Max(1e-6f, d.sqrMagnitude), 0.3f, 1f), away = (a + d * t - at).magnitude;
+                if (away < reach) { reach = away; best = FingerPart.Of(left, i); }
+            }
+            return best;
+        }
+
         public Vector3 PartPosition(BodyPart p)
         {
+            if (FingerPart.Is(p)) return (FingerPart.LeftOf(p) ? _left : _right).Fingers.Tip(FingerPart.Index(p));
             switch (p)
             {
                 case BodyPart.Nose: return Body.TransformPoint(new Vector3(0, -0.06f, 0.15f));
@@ -415,8 +433,21 @@ namespace Boscis
                     blood = 40;
                     break;
                 case BodyPart.Head: at = Body.TransformPoint(new Vector3(0.003f, BodySlicer.Neck, -0.015f)); dir = Body.up; wide = new Vector2(0.15f, 0.11f); blood = 80; lumps = 2; break;
-                default: dir = -Body.up; wide = new Vector2(0.144f, 0.152f); blood = 110; lumps = 4; end = "Waist"; break;
+                case BodyPart.Half: dir = -Body.up; wide = new Vector2(0.144f, 0.152f); blood = 110; lumps = 4; end = "Waist"; break;
+                default:
+                {
+                    var rig = (FingerPart.LeftOf(p) ? _left : _right).Fingers;
+                    on = FingerPart.LeftOf(p) ? LeftHand : RightHand;
+                    at = rig.Knuckle(FingerPart.Index(p));
+                    dir = (rig.Tip(FingerPart.Index(p)) - at).normalized;
+                    at += dir * 0.006f;
+                    wide = new Vector2(0.015f, 0.015f);
+                    blood = 16;
+                    break;
+                }
             }
+            // Whatever was missing from it goes with it.
+            if (!FingerPart.Is(p)) foreach (var w in GetComponentsInChildren<WoundTag>(true)) if (FingerPart.Is(w.Part) && (p == BodyPart.LeftArm || p == BodyPart.LeftHand) == FingerPart.LeftOf(w.Part) && p != BodyPart.Nose && p != BodyPart.Head && p != BodyPart.Half) Destroy(w.gameObject);
             Gore.Wound(on, at, dir, wide, p, p == BodyPart.Nose ? Palette.ModelMat("Nose") : Fur, end);
             if (!quiet)
             {
@@ -426,7 +457,7 @@ namespace Boscis
                 Taffy.Pull(on, at, (wide.x + wide.y) * 0.5f, Inside.Flesh);
             }
             _gone[(int)p] = growBack;
-            if (_shot != null) _shot.Lost(p);
+            if (_shot != null && !FingerPart.Is(p)) _shot.Lost(p);
             Refresh();
         }
 
@@ -487,6 +518,7 @@ namespace Boscis
                 a.Lower.gameObject.SetActive(arm);
                 a.Hand.gameObject.SetActive(arm || _own);
                 if (a.Fingers != null) foreach (var r in a.Fingers.Renderers) if (r != null) r.enabled = hand && Shoes == Footwear.None;
+                if (a.Fingers != null) a.Fingers.Keep((_gone[(int)FingerPart.Of(a.Left, 0)] <= 0f ? 1 : 0) | (_gone[(int)FingerPart.Of(a.Left, 1)] <= 0f ? 2 : 0) | (_gone[(int)FingerPart.Of(a.Left, 2)] <= 0f ? 4 : 0), hand && Shoes == Footwear.None);
                 var shoe = _shoes[a.Left ? 0 : 1];
                 if (shoe != null) shoe.SetActive(hand);
                 if (a.ArmSpot != null) a.ArmSpot.SetActive(arm);
@@ -717,6 +749,8 @@ namespace Boscis
         }
 
         BodyPart _strained;
+        BodyPart? _finger;
+        float _fingerAt;
         float _strain, _strainAt = -9f, _wideNow;
         Vector3 _strainWay, _noseAt, _noseSize;
         Quaternion _noseTurn;
@@ -726,6 +760,16 @@ namespace Boscis
         public void Strain(BodyPart p, Vector3 way, float much)
         {
             if (!Has(p) || HideMonkey) return;
+            if (FingerPart.Is(p))
+            {
+                // A finger gets longer, and the whole hand comes along a bit.
+                var h = FingerPart.LeftOf(p) ? _left : _right;
+                h.Pull = Vector3.ClampMagnitude(way * 0.5f, 0.2f);
+                h.PullAt = _fingerAt = Time.time;
+                _finger = p;
+                h.Fingers.Pulled(FingerPart.Index(p), Mathf.Clamp01(much));
+                return;
+            }
             if (p == BodyPart.LeftArm || p == BodyPart.LeftHand || p == BodyPart.RightArm || p == BodyPart.RightHand)
             {
                 var a = p == BodyPart.LeftArm || p == BodyPart.LeftHand ? _left : _right;
@@ -746,9 +790,17 @@ namespace Boscis
         void Calm()
         {
             _strain = 0f;
+            LetFinger();
             if (_left != null) { _left.Pull = _left.Spring = Vector3.zero; _left.PullAt = -9f; }
             if (_right != null) { _right.Pull = _right.Spring = Vector3.zero; _right.PullAt = -9f; }
             Stretch();
+        }
+
+        void LetFinger()
+        {
+            if (!_finger.HasValue) return;
+            (FingerPart.LeftOf(_finger.Value) ? _left : _right).Fingers.Pulled(FingerPart.Index(_finger.Value), 0f);
+            _finger = null;
         }
 
         bool _stretched;
@@ -790,6 +842,7 @@ namespace Boscis
         {
             if (_flash > 0f) { _flash -= Time.deltaTime; ApplyFur(); }
             Stretch();
+            if (_finger.HasValue && Time.time - _fingerAt > 0.12f) LetFinger();
             if (Time.frameCount % 16 == (GetInstanceID() & 15) && Game.Instance != null && Game.Instance.Player != null)
             {
                 float reach = Pace.Level > 1 ? 9f : 15f;
@@ -806,6 +859,11 @@ namespace Boscis
                 _gone[i] = 0f;
                 grew = true;
                 // A new arm comes with a new hand, a new head with a new nose.
+                for (int k = 0; k < 6; k++)
+                {
+                    bool l = k < 3;
+                    if (i == (int)(l ? BodyPart.LeftArm : BodyPart.RightArm) || i == (int)(l ? BodyPart.LeftHand : BodyPart.RightHand) || !l && i == (int)BodyPart.Side) _gone[(int)FingerPart.Of(l, k % 3)] = 0f;
+                }
                 if (i == (int)BodyPart.LeftArm) _gone[(int)BodyPart.LeftHand] = 0f;
                 if (i == (int)BodyPart.RightArm) _gone[(int)BodyPart.RightHand] = 0f;
                 if (i == (int)BodyPart.Head) _gone[(int)BodyPart.Nose] = 0f;
@@ -817,6 +875,17 @@ namespace Boscis
         }
 
         void OnDestroy() { if (Fur != null) Destroy(Fur); }
+    }
+
+    /// <summary>Three fingers a hand (first, second, thumb): numbers between the big parts of a monkey and the limbs of a monster.</summary>
+    public static class FingerPart
+    {
+        const int First = 8;
+        public const int End = First + 6;
+        public static BodyPart Of(bool left, int finger) => (BodyPart)(First + (left ? 0 : 3) + finger);
+        public static bool Is(BodyPart p) => (int)p >= First && (int)p < End;
+        public static bool LeftOf(BodyPart p) => (int)p < First + 3;
+        public static int Index(BodyPart p) => ((int)p - First) % 3;
     }
 
     /// <summary>A monster's limbs travel the same way as the parts of a monkey, with higher numbers.</summary>

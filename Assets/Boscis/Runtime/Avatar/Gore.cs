@@ -147,7 +147,7 @@ namespace Boscis
             Vector3 ls = root.lossyScale;
             root.localScale = Vector3.Scale(root.localScale, new Vector3(1f / Mathf.Max(ls.x, 1e-4f), 1f / Mathf.Max(ls.y, 1e-4f), 1f / Mathf.Max(ls.z, 1e-4f)));
             Torn(root, model, Vector3.zero, Quaternion.identity, wide, Inside.Flesh, skin != null ? skin : Palette.ModelMat("Fur"), part != BodyPart.Nose);
-            Nerves(root, (wide.x + wide.y) * 0.5f, 3 + (int)part);
+            Nerves(root, (wide.x + wide.y) * (FingerPart.Is(part) ? 0.9f : 0.5f), 3 + (int)part);
             root.gameObject.AddComponent<Dripper>();
         }
 

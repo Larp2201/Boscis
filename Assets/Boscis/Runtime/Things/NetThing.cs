@@ -472,6 +472,28 @@ namespace Boscis
         float _heldAt;
         readonly Queue<Vector3> _vels = new Queue<Vector3>();
         static readonly Collider[] Hits = new Collider[32];
+        bool _pinched, _pinching;
+
+        /// <summary>Between your finger and thumb: somebody's finger?</summary>
+        bool Pinch()
+        {
+            Vector3 at = (_rig.Fingertip(Left, 0) + _rig.Fingertip(Left, 2)) * 0.5f;
+            int n = Physics.OverlapSphereNonAlloc(at, 0.1f, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide), me = Game.Instance.MyId;
+            for (int i = 0; i < n; i++)
+            {
+                var r = Hits[i].GetComponent<RipSpot>();
+                if (r == null || r.TargetId == me || r.Part != BodyPart.LeftHand && r.Part != BodyPart.RightHand) continue;
+                var av = Game.Instance.AvatarOf(r.TargetId);
+                var f = av != null ? av.FingerAt(r.Part == BodyPart.LeftHand, at, 0.055f) : null;
+                if (!f.HasValue) continue;
+                Tie(r.TargetId, f, r.transform, at);
+                return true;
+            }
+            if (!Save.Data.SelfRip) return false;
+            var own = _rig.Avatar.FingerAt(!Left, at, 0.05f);
+            if (own.HasValue) Tie(me, own, Other.transform, at);
+            return own.HasValue;
+        }
 
         /// <summary>Holding on to somebody, pulling.</summary>
         sealed class Tug
@@ -535,7 +557,13 @@ namespace Boscis
                 if (!_rig.InVR && !Left && Controls.RipSelf) RipSelf();
                 if (_rig.InVR)
                 {
-                    bool gripping = XRInputs.Grip(Node) > 0.6f;
+                    // The trigger is your first finger: with that one and your thumb you pinch, and what you pinch is a single finger of somebody.
+                    float squeeze = XRInputs.Trigger(Node);
+                    if (squeeze > 0.6f && !_pinched && !_wasGripping && !Holding && _tug == null && !handless && !_rig.Tools.HandBusy(Node) && !_rig.Tools.MenuOpen && !_rig.Frozen) _pinching = Pinch();
+                    _pinched = squeeze > 0.6f || _pinched && squeeze > 0.35f;
+                    _pinching &= _pinched;
+                    if (_pinching) _wasGripping = true;
+                    bool gripping = XRInputs.Grip(Node) > 0.6f || _pinching;
                     if (gripping && !_wasGripping && !handless && !_rig.Tools.GripPressed(Left)) TryGrabNear();
                     if (!gripping && _wasGripping)
                     {
@@ -629,7 +657,7 @@ namespace Boscis
         void Rip(int id, BodyPart part, Vector3 at)
         {
             Game.Instance.Do(new NetAct { Kind = ActKind.Rip, A = id, B = (int)part, F = Left ? 1 : 0, P = Num.N(at) });
-            bool mine = id == Game.Instance.MyId && (part == (Left ? BodyPart.LeftArm : BodyPart.RightArm) || part == (Left ? BodyPart.LeftHand : BodyPart.RightHand));
+            bool mine = id == Game.Instance.MyId && (part == (Left ? BodyPart.LeftArm : BodyPart.RightArm) || part == (Left ? BodyPart.LeftHand : BodyPart.RightHand) || FingerPart.Is(part) && FingerPart.LeftOf(part) == Left);
             if (!mine && !Holding && !_rig.Tools.HandBusy(Node)) Expect(NetThing.Part);
             XRInputs.Buzz(Node, 1f, 0.25f);
         }
@@ -638,6 +666,7 @@ namespace Boscis
         static float Need(BodyPart p)
         {
             if (LimbPart.Is(p)) { var l = LimbPart.LimbOf(p); return l == Limb.Body ? 0.26f : l == Limb.Head ? 0.24f : 0.2f; }
+            if (FingerPart.Is(p)) return 0.11f;
             switch (p)
             {
                 case BodyPart.Nose: return 0.13f;

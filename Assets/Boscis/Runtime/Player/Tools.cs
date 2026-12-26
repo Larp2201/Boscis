@@ -487,7 +487,8 @@ namespace Boscis
                 _spinSpeed = Mathf.MoveTowards(_spinSpeed, held ? 1500f : 0f, Time.deltaTime * 2500f);
                 _spin.Rotate(0, 0, _spinSpeed * Time.deltaTime, Space.Self);
             }
-            if (_wait > 0f || !(w.Auto ? held : pressed) || _rig.Frozen && !Game.Instance.CanShootFrozen) return;
+            if (_wait > 0f || !(w.Auto ? held : pressed) || _rig.Frozen && !Game.Instance.CanShootFrozen || _rig.Watching) return;
+            if (_rig.InVR && !w.Melee && !_rig.Avatar.Has(FingerPart.Of(Left, 0))) { _wait = 0.4f; Sfx.Play(Sfx.Click, transform.position, 0.6f); Game.Instance.ShowHud("No trigger finger!", 1.2f); return; }
             _wait = w.Delay;
             Kick = Mathf.Min(1f, Kick + (w.Auto ? 0.3f : 1f));
             XRInputs.Buzz(Node, w.Auto ? 0.35f : 0.8f, 0.05f);

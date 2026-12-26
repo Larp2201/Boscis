@@ -114,6 +114,19 @@ namespace Boscis
         /// <summary>The very end of a finger, on the soft side: 0 = first, 1 = second, 2 = thumb.</summary>
         public Vector3 Tip(int finger) { var f = _fingers[finger]; return f != null ? f.Two.TransformPoint(f.Tip) : Vector3.zero; }
 
+        /// <summary>Where a finger starts.</summary>
+        public Vector3 Knuckle(int finger) { var f = _fingers[finger]; return f != null ? f.One.position : Vector3.zero; }
+
+        /// <summary>Only these are still on (bits: 1 first, 2 second, 4 thumb).</summary>
+        public void Keep(int fingers, bool hand)
+        {
+            for (int i = 0; i < 3; i++)
+                if (_fingers[i] != null) foreach (var r in _fingers[i].One.GetComponentsInChildren<Renderer>(true)) r.enabled = hand && (fingers & 1 << i) != 0;
+        }
+
+        /// <summary>Somebody's pulling on one: longer, 0 = not at all.</summary>
+        public void Pulled(int finger, float much) { var f = _fingers[finger]; if (f != null) f.One.localScale = Vector3.one * (1f + much * 0.8f); }
+
         /// <summary>Far away nobody can tell fingers apart: eight fewer things to draw per hand.</summary>
         public void Far(bool far)
         {

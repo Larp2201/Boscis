@@ -87,7 +87,7 @@ namespace Boscis
                     switch ((Props.Piece)(p.Variant & 7))
                     {
                         case Props.Piece.Nose: return "Nose";
-                        case Props.Piece.Hand: return "Hand";
+                        case Props.Piece.Hand: return Props.IsFinger((ushort)p.Variant) ? "Finger" : "Hand";
                         case Props.Piece.Head: return "Head";
                         default: return "Arm";
                     }

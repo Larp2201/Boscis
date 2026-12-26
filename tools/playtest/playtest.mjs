@@ -1476,10 +1476,24 @@ await part('vrpeople', async () => {
     check("what's left of them stays in your fist", m.botHeld >= 0 && m.botSeen > 3 && m.bot.includes('Head'), `held by ${m.botHeld}, ${m.botSeen} pieces to see, gone: ${m.bot}`);
     await button('left', 'squeeze', 0); await button('right', 'squeeze', 0); await p.rest(1500); await p.shot('monster-after');
   }
+
+  // With your own finger and thumb: one finger off somebody's hand.
+  await rest(); await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox for fingers', (x) => x.mode >= 0 && x.map === 'town' && x.look !== 0); await p.send('DevSkip'); await p.rest(1200);
+  await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBot', '0.1,0,14.75,180'); await p.rest(1500);
+  await p.send('DevPart', '8'); // the first finger of its left hand
+  let f = (await p.report()).found, r = await put('right', f);
+  const off = [0, 1, 2].map((c) => r.pinch[c] - r.right[c]);
+  await p.send('DevPart', '8'); f = (await p.report()).found;
+  await put('right', [0, 1, 2].map((c) => f[c] - off[c])); await p.shot('finger-near');
+  await button('right', 'trigger', 1); await p.rest(500); await p.shot('finger-pinch');
+  const h = (await p.report()).right;
+  for (let i = 1; i <= 5; i++) { r = await put('right', [h[0] + 0.02 * i, h[1] + 0.05 * i, h[2] - 0.05 * i]); if (i === 2) await p.shot('finger-pull'); if (r.fingers < 6) break; }
+  check('a finger comes off, and only that', r.fingers === 5 && r.botAlive, `${r.fingers} fingers left, gone: ${r.bot}`);
+  await p.rest(700); r = await p.report(); await p.shot('finger-off');
+  check("and it's between your fingers", r.holding, `holding ${r.holding}`);
   await p.page.context().close();
 });
 
-// Guns: a bullet leaves a hole you can look through, and the sniper has a scope that shows what it will hit.
 // The finishers: twelve films you're in yourself. Slowed down, so there's time to take pictures of all the shots.
 await part('vrfilm', async () => {
   const [p, r0] = await putOnHeadset('vrf');
@@ -1512,6 +1526,7 @@ await part('vrfilm', async () => {
   await p.page.context().close();
 });
 
+// Guns: a bullet leaves a hole you can look through, and the sniper has a scope that shows what it will hit.
 await part('vrguns', async () => {
   const [p, r0] = await putOnHeadset('vrg');
   if (!check('VR starts', r0.vr)) return;
