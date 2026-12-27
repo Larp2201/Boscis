@@ -2414,11 +2414,11 @@ await part('vrtalent', async () => {
 });
 
 // ---------------------------------------------------------------- THE WAY OUT: through the levels of the Backrooms, one after the other
-const WAYS = ['backrooms', 'backrooms_zone', 'backrooms_pipes', 'backrooms_power', 'backrooms_office', 'backrooms_hotel', 'backrooms_dark', 'backrooms_ocean', 'backrooms_suburbs', 'backrooms_wheat', 'backrooms_pool', 'backrooms_party', 'backrooms_run'];
+const WAYS = ['backrooms', 'backrooms_zone', 'backrooms_pipes', 'backrooms_power', 'backrooms_office', 'backrooms_hotel', 'backrooms_dark', 'backrooms_ocean', 'backrooms_suburbs', 'backrooms_wheat', 'backrooms_dream', 'backrooms_garage', 'backrooms_pool', 'backrooms_party', 'backrooms_run'];
 await part('vrway', async () => { for (const half of share('vrway', 2)([0, 1])) {
   const [p, r0] = await putOnHeadset(`vrwy${half}`);
   if (!check('VR starts', r0.vr)) return;
-  const { rest } = handsOf(p), from = half ? 7 : 0, to = half ? 12 : 6;
+  const { rest } = handsOf(p), from = half ? 7 : 0, to = half ? 14 : 6;
   if (half) await p.send('DevWay', from); else await p.send('DevMode', 'Backrooms,backrooms');
   for (let n = from; n <= to; n++) {
     let r = await p.until(`level ${n}`, (x) => x.map === WAYS[n] && x.mode >= 0 && x.way.startsWith(`way ${n} `), 120000);
@@ -2431,7 +2431,12 @@ await part('vrway', async () => { for (const half of share('vrway', 2)([0, 1])) 
       await p.send('DevWay', 'drink'); r = await p.until('you have a bottle', (x) => /drinks [1-9]/.test(x.way), 20000); check('almond water', /drinks [1-9]/.test(r.way), r.way);
     }
     if (/open 0/.test(r.way)) { await p.send('DevWay', 'all'); r = await p.until('the door opens', (x) => /open [12]/.test(x.way), 15000); check('the door opens', /open [12]/.test(r.way), r.way); }
-    if (n === 12) break;
+    if (n === 10) {
+      check('a cellar with stairs, and nobody there by day', /monsters 0 day/.test(r.way), r.way);
+      await p.send('DevWay', 'dusk'); r = await p.until('it gets dark', (x) => /night/.test(x.way), 15000); check('at night somebody comes', /monsters 1 night/.test(r.way), r.way); await p.rest(3000); await p.shot('way-dream-night');
+      await p.send('DevWay', 'dusk'); r = await p.until('it gets light', (x) => /day/.test(x.way), 15000); check('and by day they are gone', /monsters 0 day/.test(r.way), r.way);
+    }
+    if (n === 14) break;
     await p.send('DevWay', 'out');
     r = await p.until('and out', (x) => x.wayOut > n, 60000); check('it remembers how far you got', r.wayOut === n + 1, r.wayOut);
   }

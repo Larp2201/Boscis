@@ -3,7 +3,7 @@ Run: python3 tools/blender/make_levels.py [Name ...]   Front = -Y (Unity's +Z)."
 import os, sys, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
-from make_props import cyl, lathe, crisp, _cut
+from make_props import cyl, lathe, crisp, loft, _cut
 from make_town import mesh
 from make_island import b, at, beam, bar, out, dome
 T = math.tau
@@ -197,7 +197,145 @@ def Wheat():
         for i, q in enumerate(m.loops): col.data[i].color_srgb = (*[min(1, k) for k in C[q.vertex_index]], 1)
         m.normals_split_custom_set([(0, 0, 1)] * len(m.loops)); o = bpy.data.objects.new("Straw_" + name, m); bpy.context.collection.objects.link(o); export(name, [o])
 
-ALL = [AlmondWater, KeyCard, RoomKey, BigFuse, CarBattery, GasCan, Invitation, TornPage, WayDoor, PalletRack, Transformer, Breaker, Partition, SuburbHouse, Scarecrow, Wheat]
+# ---------------------------------------------------------------- Dream Core: little white houses on very green hills
+
+def _dream(name, cellar):
+    """A small white house you can walk into, 6.5 x 8, gable to the front, a hole for a door (1.1 x 2.15) at y -4, one room, floor at .25.
+    With a cellar: stairs down along one wall (x 1.3..2.7), a brick room under all of it, its floor at -2.85."""
+    reset(); W, D, H, F = 3.25, 4.0, 3.15, .25; up = 2.5; t = .14
+    holes = {"f": [(-.55, .55, F, F + 2.15), (-2.35, -1.35, 1.25, 2.35), (1.35, 2.35, 1.25, 2.35)], "s": [(-.6, .6, 1.25, 2.35)]}
+    def wall(axis, at, a0, a1, side):
+        """Boards outside, plaster inside, with holes in it."""
+        hs = holes[side]; o = []; pl = []; n = 15
+        def put(lst, u0, u1, z0, z1, off, th, tilt=0):
+            if u1 - u0 < .03 or z1 - z0 < .02: return
+            c, sz = ((u0 + u1) / 2, at + off, (z0 + z1) / 2), (u1 - u0, th, z1 - z0)
+            if axis == "y": c, sz = (at + off, (u0 + u1) / 2, (z0 + z1) / 2), (th, u1 - u0, z1 - z0)
+            lst.append(b(c, sz, ((tilt, 0, 0) if axis == "x" else (0, -tilt, 0))))
+        s = 1 if at > 0 else -1
+        for i in range(n):
+            z0, z1 = .12 + (H - .12) * i / n, .12 + (H - .12) * (i + 1) / n; m = (z0 + z1) / 2; seg = [(a0, a1)]
+            for h0, h1, hz0, hz1 in hs:
+                if hz0 - .02 < m < hz1 + .02: seg = [q for g in seg for q in ((g[0], min(g[1], h0)), (max(g[0], h1), g[1])) if q[1] - q[0] > .03]
+            for g in seg: put(o, g[0], g[1], z0, z1, s * .01, .03, 7 * -s)
+        cuts = sorted({a0, a1} | {h[i] for h in hs for i in (0, 1)})
+        for u0, u1 in zip(cuts, cuts[1:]):
+            zs = [(0, H)]
+            for h0, h1, hz0, hz1 in hs:
+                if h0 <= u0 and u1 <= h1: zs = [q for g in zs for q in ((g[0], min(g[1], hz0)), (max(g[0], hz1), g[1])) if q[1] - q[0] > .02]
+            for z0, z1 in zs: put(pl, u0, u1, z0, z1, -s * .075, t - .01)
+        return o, pl
+    out_, in_ = [], []
+    for a in (wall("x", -D, -W, W, "f"), wall("x", D, -W, W, "s"), wall("y", -W, -D, D, "s"), wall("y", W, -D, D, "s")): out_ += a[0]; in_ += a[1]
+    # Gables: boards that get shorter, and something behind them.
+    for s in (-1, 1):
+        for i in range(12):
+            z0, z1 = H + up * i / 12, H + up * (i + 1) / 12; w = W * (1 - (i + .75) / 12)
+            if w > .05: out_.append(b((0, s * (D + .01), (z0 + z1) / 2), (2 * w, .03, z1 - z0), (7 * s, 0, 0)))
+        out_.append(mesh("g", [(-W, s * (D - .06), H), (W, s * (D - .06), H), (0, s * (D - .06), H + up)], [(0, 1, 2), (2, 1, 0)]))
+    corners = [b((x * (W + .02), y * (D + .02), H / 2 + .05), (.15, .15, H - .1)) for x in (1, -1) for y in (1, -1)]
+    roof = []; L = math.hypot(W + .35, up * (W + .35) / W); a = math.degrees(math.atan2(up, W)); trim = corners
+    for s in (-1, 1):
+        roof.append(b((s * (W + .35) / 2, 0, H + up - up * (W + .35) / W / 2 + .06), (L, 2 * D + .8, .11), (0, s * a, 0)))
+        trim += [b((s * (W + .35) / 2, y * (D + .41), H + up - up * (W + .35) / W / 2 + .01), (L, .05, .20), (0, s * a, 0)) for y in (1, -1)]
+    roof.append(b((0, 0, H + up + .11), (.26, 2 * D + .82, .07), bevel=.02))
+    glass = []
+    def window(axis, at, u, w, z0, z1):
+        s = 1 if at > 0 else -1; o = []
+        def q(du, dz, su, sz, off=.02, th=.09):
+            c = (u + du, at + s * off, (z0 + z1) / 2 + dz); d = (su, th, sz)
+            if axis == "y": c = (at + s * off, u + du, (z0 + z1) / 2 + dz); d = (th, su, sz)
+            return b(c, d)
+        h = z1 - z0; o += [q(e * (w / 2 + .05), 0, .11, h + .2) for e in (1, -1)] + [q(0, e * (h / 2 + .05), w + .3, .11, .03, .12) for e in (1, -1)] + [q(0, 0, .04, h, 0, .05), q(0, .12, w, .04, 0, .05)]
+        glass.append(q(0, 0, w, h, -.03, .015)); return o
+    trim += window("x", -D, -1.85, 1, 1.25, 2.35) + window("x", -D, 1.85, 1, 1.25, 2.35) + window("x", D, 0, 1.2, 1.25, 2.35) + window("y", W, 0, 1.2, 1.25, 2.35) + window("y", -W, 0, 1.2, 1.25, 2.35)
+    trim += [b((s * .62, -D - .03, 1.33), (.13, .11, 2.3)) for s in (1, -1)] + [b((0, -D - .03, 2.50), (1.44, .13, .15), bevel=.01)]
+    trim += [ring((0, -D - .04, H + .95), .30, .05, (90, 0, 0), 20, 6)]; glass.append(cyl((0, -D - .015, H + .95), (0, -D - .05, H + .95), .29, seg=20))
+    foot = [b((0, -D - .42, .06), (1.5, .75, .13), bevel=.015)]; e = .10
+    # x of the stairwell, and y where it starts and ends
+    x0, x1, y0, y1 = 1.55, 2.95, -1.6, 2.6
+    fl = [(-W + .1, W - .1, -D + .1, D - .1)] if not cellar else [(-W + .1, x0, -D + .1, D - .1), (x0, W - .1, -D + .1, y0), (x0, W - .1, y1, D - .1), (x1, W - .1, y0, y1)]
+    plank = []; under = []
+    for a0, a1, b0, b1 in fl:
+        n = max(1, round((a1 - a0) / .30)); w = (a1 - a0) / n
+        plank += [b((a0 + (i + .5) * w, (b0 + b1) / 2, F - .02), (w - .012, b1 - b0, .04)) for i in range(n)]; under.append(b(((a0 + a1) / 2, (b0 + b1) / 2, F - .12), (a1 - a0, b1 - b0, .16)))
+    if not cellar: foot.append(b((0, 0, -.45), (2 * W + .08, 2 * D + .08, 1.05)))
+    plank.append(b((0, -D, F - .02), (1.1, .3, .04)))
+    skirt = [b((0, y * (D - .15), F + .06), (2 * W - .3, .025, .12)) for y in (1,)] + [b((x * (W - .15), 0, F + .06), (.025, 2 * D - .3, .12)) for x in ((-1,) if cellar else (1, -1))]
+    ceil = [b((0, 0, H - .02), (2 * W - .1, 2 * D - .1, .05))]; cord = [cyl((0, 0, H - .04), (0, 0, H - .55), .008, seg=6)]; shade = [lathe([(.05, H - .54), (.20, H - .72), (.19, H - .72), (.04, H - .55)], 16)]; bulb = [ball((0, 0, H - .70), (.05, .05, .06), sub=2)]
+    parts = {"DreamWall_Boards": out_, "DreamPlaster_Inside": in_ + ceil, "DreamRoof_Shingles": roof, "PaintWhite_Trim": trim + skirt, "Glass_Panes": glass, "Plank_Floor": plank, "Wood_Under": under, "Concrete_Foot": foot, "Black_Cord": cord, "Red_Shade": shade, "LampLight_Bulb": bulb}
+    if cellar:
+        B = -2.85; k = 15; r = (F - B) / k; g = (y1 - y0) / k; X, Y = W - .3, D - .3
+        steps = [b(((x0 + x1) / 2, y0 + (i + .5) * g, F - (i + 1) * r - .03), (x1 - x0, g + .03, .06)) for i in range(k - 1)]; risers = [b(((x0 + x1) / 2, y0 + (i + .02) * g, F - (i + .5) * r - .04), (x1 - x0 - .06, .03, r)) for i in range(k)]
+        cheek = [bar((x0 + .04, y0, F - .18), (x0 + .04, y1, B + .02), .07, .30)]
+        rail = [b((x0 - .02, y, F + .50), (.05, .05, 1.0)) for y in (y0 + .03, (y0 + y1) / 2, y1 - .03)] + [b((x0 - .02, (y0 + y1) / 2, F + 1.0), (.08, y1 - y0, .06), bevel=.012), b((x0 - .02, (y0 + y1) / 2, F + .55), (.03, y1 - y0, .05))] + [b(((x0 + x1) / 2, y1, z), (x1 - x0, .05, h)) for z, h in ((F + 1.0, .06), (F + .55, .05))]
+        brick = [b((0, s * (Y + .15), (B + .06) / 2), (2 * X + .6, .3, -B + .06)) for s in (1, -1)] + [b((s * (X + .15), 0, (B + .06) / 2), (.3, 2 * Y, -B + .06)) for s in (1, -1)]
+        floor = [b((0, 0, B - .1), (2 * X + .6, 2 * Y + .6, .2))]; joist = [b(((-X + x0) / 2, y, -.02), (x0 + X, .08, .16)) for y in (-3, -2, -1, 0, 1, 2, 3)]
+        parts["Wood_Under"] = under + steps + risers + cheek + joist; parts["PaintWhite_Trim"] = trim + skirt + rail; parts["Brick_Cellar"] = brick; parts["Concrete_Foot"] = foot + floor
+    out(name, parts, ao=.16, dist=.8)
+def DreamHouse(): _dream("DreamHouse", False)
+def DreamCellar(): _dream("DreamCellar", True)
+
+def HornPole():
+    """A brown wooden post, 6.6 m, with four grey loudspeakers looking everywhere, a box half way up and its cable."""
+    reset(); post = [cyl((0, 0, -.4), (0, 0, 6.6), .15, .125, 12)]; horns = []; dark = []; arms = []
+    for i in range(4):
+        z = 6.15 if i % 2 else 5.65; h = [lathe([(.055, 0), (.075, .10), (.10, .24), (.16, .40), (.26, .54), (.40, .64), (.415, .65), (.40, .66), (.25, .55), (.15, .41), (.09, .25), (.05, .12)], 22)]; m = [cyl((0, 0, .10), (0, 0, .42), .045, .03, 10)]; n = [cyl((0, 0, -.24), (0, 0, .02), .12, .10, 16), cyl((0, 0, -.26), (0, 0, -.23), .10, seg=16)]
+        for o in h + m + n: o.data.transform(Matrix.Rotation(math.radians(90 * i + 45), 4, "Z") @ Matrix.Translation((0, -.52, z)) @ Matrix.Rotation(math.radians(84), 4, "X"))
+        horns += h; dark += m; arms += n; a = math.radians(90 * i + 45 - 90); d = V((math.cos(a), math.sin(a), 0)); arms += [bar(d * .10 + V((0, 0, z - .22)), d * .55 + V((0, 0, z - .22)), .045), bar(d * .50 + V((0, 0, z - .22)), d * .50 + V((0, 0, z)), .035)]
+    bx = [box((0, -.20, 1.75), (.30, .14, .42), bevel=.012)]; cable = [tube([(.05, -.17, 1.95), (.07, -.16, 3.4), (.03, -.15, 4.8), (.05, -.14, 5.7)], [.013] * 4, 6)]; band = [cyl((0, 0, z), (0, 0, z + .05), .155, seg=12) for z in (5.40, 5.90, 1.60)]
+    out("HornPole", {"Wood_Post": post, "PipeSteel_Horns": horns, "Black_Throats": dark + cable, "Zinc_Arms": arms + band + bx}, ao=.4, dist=.5)
+
+def OldWaterTower():
+    """A wooden tank with a pointed hat on four thin legs, 17 m: it stands on the horizon."""
+    reset(); legs = []; br = []; P = lambda s, t, z: (s * (3.0 - z * .10), t * (3.0 - z * .10), z)
+    for s in (1, -1):
+        for t in (1, -1): legs.append(bar(P(s, t, -.6), P(s, t, 10), .24))
+    for z0, z1 in ((.4, 3.6), (3.6, 6.8), (6.8, 9.8)):
+        for a, c in (((1, 1), (1, -1)), ((1, -1), (-1, -1)), ((-1, -1), (-1, 1)), ((-1, 1), (1, 1))): br += [bar(P(*a, z0), P(*c, z1), .07), bar(P(*c, z0), P(*a, z1), .07), bar(P(*a, z1), P(*c, z1), .14)]
+    deck = [cyl((0, 0, 10), (0, 0, 10.18), 3.1, seg=20)]; tank = [lathe([(0, 10.18), (2.55, 10.18), (2.62, 12), (2.52, 14.2), (0, 14.2)], 28)]; hoops = [ring((0, 0, z), r, .05, (0, 0, 0), 28, 6) for z, r in ((10.7, 2.60), (11.7, 2.64), (12.7, 2.62), (13.7, 2.57))]
+    hat = [lathe([(2.85, 14.1), (2.9, 14.16), (1.5, 15.4), (.12, 16.6), (0, 16.7)], 28)]; pipe = [cyl((0, 0, -.5), (0, 0, 10.1), .22, seg=12)]; rail = [ring((0, 0, 11.0), 3.0, .03, (0, 0, 0), 24, 5)] + [cyl((3 * math.cos(i / 12 * T), 3 * math.sin(i / 12 * T), 10.1), (3 * math.cos(i / 12 * T), 3 * math.sin(i / 12 * T), 11.0), .03, seg=5) for i in range(12)]
+    out("OldWaterTower", {"Wood_Legs": legs + deck, "Bark_Tank": tank, "RustMetal_Iron": br + hoops + pipe + rail, "DreamRoof_Hat": hat}, ao=.4, dist=1.5)
+
+# ---------------------------------------------------------------- the car park
+
+def ParkColumn():
+    """A concrete column, .6 square, 3.1 high, corners knocked about, yellow and black at the bottom."""
+    reset(); c = [box((0, 0, 1.55), (.60, .60, 3.1), bevel=.025)]; st = []; bl = []
+    for i in range(5): (st if i % 2 == 0 else bl).append(box((0, 0, .15 + i * .22), (.612, .612, .22), bevel=.026))
+    head = [box((0, 0, 3.02), (.95, .95, .16), bevel=.02)]; guard = [b((x * .30, y * .30, .60), (.07, .07, 1.1), bevel=.01) for x in (1, -1) for y in (1, -1)]
+    out("ParkColumn", {"Concrete_Column": c + head, "LineYellow_Bands": st, "Black_Bands": bl + guard}, ao=.45, dist=.5)
+
+def ParkBarrier():
+    """The arm across the way out: a box on the left and 3.4 m of red and white, shut. The arm (PaintWhite_Arm) turns at x -1.7."""
+    reset(); bx = [box((-1.9, 0, .52), (.36, .30, 1.04), bevel=.02)]; top = [box((-1.9, 0, 1.06), (.38, .32, .05), bevel=.015)]; base = [b((-1.9, 0, .03), (.5, .44, .06), bevel=.01), b((1.75, 0, .42), (.07, .07, .84)), b((1.75, 0, .86), (.10, .14, .06))]
+    arm = [b((0, -.02, .93), (3.5, .045, .10), bevel=.008)]; red = [b((-1.35 + i * .7, -.02, .93), (.35, .049, .104), bevel=.008) for i in range(5)]; lamp = [cyl((-1.9, 0, 1.08), (-1.9, 0, 1.16), .05, seg=14)]; plate = [b((-1.9, -.155, .62), (.22, .01, .30))]
+    out("ParkBarrier", {"Yellow_Box": bx, "Zinc_Top": top + base, "PaintWhite_Arm": arm, "Red_Stripes": red, "NeonRed_Lamp": lamp, "Black_Plate": plate}, ao=.4, dist=.4)
+
+def PayMachine():
+    """Where you pay before you drive out: a tall blue box with a screen, a slot, buttons and a canopy. Front -Y."""
+    reset(); body = [box((0, 0, .88), (.66, .46, 1.60), bevel=.03)]; foot = [b((0, 0, .04), (.72, .50, .08), bevel=.01)]; hood = [b((0, -.10, 1.80), (.80, .74, .06), (-5, 0, 0), .012), b((0, .18, 1.72), (.66, .10, .16))]
+    face = [b((0, -.235, 1.05), (.56, .02, 1.0), bevel=.01)]; scr = [b((-.06, -.25, 1.36), (.30, .012, .20), bevel=.004)]; dark = [b((.18, -.25, 1.36), (.09, .014, .03)), b((-.06, -.25, .72), (.24, .02, .12), bevel=.008), b((.18, -.25, 1.12), (.12, .014, .02))] + [text("PAY HERE", (0, -.247, 1.50), .07, deep=.002)]
+    btn = [b((-.16 + i * .065, -.252, 1.14 - j * .06), (.045, .014, .04), bevel=.004) for i in range(4) for j in range(3)]; ok = [cyl((.18, -.245, .98), (.18, -.265, .98), .028, seg=14)]; lamp = [b((0, -.40, 1.765), (.5, .06, .015))]
+    out("PayMachine", {"PaintBlue_Body": body, "Zinc_Hood": hood + foot + btn, "White_Face": face, "NightGlow_Screen": scr, "Black_Slots": dark, "NeonGreen_Ok": ok, "Light_Lamp": lamp}, ao=.4, dist=.35)
+
+def ParkMirror():
+    """A round mirror on the wall for the corner. Back at y 0."""
+    reset(); m = [lathe([(0, .10), (.12, .094), (.22, .075), (.31, .035)], 28)]; r = [ring((0, 0, .03), .32, .028, (0, 0, 0), 28, 8)]
+    for o in m + r: o.data.transform(Matrix.Translation((0, -.30, 0)) @ Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Rotation(math.radians(-14), 4, "X"))
+    arm = [bar((0, 0, .02), (0, -.30, 0), .035), b((0, -.01, .02), (.14, .02, .20), bevel=.004)]
+    out("ParkMirror", {"Chrome_Mirror": m, "NeonOrange_Rim": r, "Zinc_Arm": arm}, ao=.2, dist=.2)
+
+def StripLight():
+    """Two tubes under a white tray, 1.5 m along X; hangs from z 0. The tubes: Light_Tubes."""
+    reset(); tray = [b((0, 0, -.05), (1.5, .20, .05), bevel=.008), b((0, 0, -.02), (1.3, .07, .04))]; ends = [b((s * .72, 0, -.09), (.04, .18, .06), bevel=.006) for s in (1, -1)]; tb = [cyl((-.70, y, -.095), (.70, y, -.095), .017, seg=10) for y in (.05, -.05)]
+    out("StripLight", {"PaintWhite_Tray": tray + ends, "Light_Tubes": tb}, ao=.2, dist=.2)
+
+def WheelStop():
+    reset(); c = [loft([[(x, -.09, 0), (x, .09, 0), (x, .06, .11), (x, -.06, .11)] for x in (-.85, .85)])]; y = [b((x, 0, .056), (.16, .15, .116)) for x in (-.6, .6)]
+    out("WheelStop", {"Concrete_Stop": c, "LineYellow_Marks": y}, ao=.3, dist=.2)
+
+ALL = [AlmondWater, KeyCard, RoomKey, BigFuse, CarBattery, GasCan, Invitation, TornPage, WayDoor, PalletRack, Transformer, Breaker, Partition, SuburbHouse, Scarecrow, Wheat, DreamHouse, DreamCellar, HornPole, OldWaterTower, ParkColumn, ParkBarrier, PayMachine, ParkMirror, StripLight, WheelStop]
 if __name__ == "__main__":
     want = sys.argv[1:]
     for f in ALL:

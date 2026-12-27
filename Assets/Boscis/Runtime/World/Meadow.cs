@@ -51,7 +51,7 @@ namespace Boscis
                 if (prefab == null) return;
                 foreach (var f in prefab.GetComponentsInChildren<MeshFilter>())
                 {
-                    var mat = new Material(Palette.Mat(crop ? "WheatStalk" : f.name.StartsWith("GrassBlade") ? "GrassBlade" : "White")) { enableInstancing = true };
+                    var mat = new Material(Palette.Mat(crop ? "WheatStalk" : f.name.StartsWith("GrassBlade") ? _map.Lush ? "DreamBlade" : "GrassBlade" : "White")) { enableInstancing = true };
                     mat.SetFloat("_Tri", 0f);
                     mat.SetTexture("_BaseMap", null);
                     mat.SetFloat("_Gain", 1f);

@@ -32,6 +32,9 @@ namespace Boscis.Core
             Map = map; Level = level; Name = name; Task = task; Item = item; Need = need; Goal = goal; Calm = calm; Hunters = hunters;
         }
         public WayStop NoDoor() { Hidden = true; return this; }
+        /// <summary>Day and night: at night something looks for you, and only houses are safe.</summary>
+        public bool Nights { get; private set; }
+        public WayStop Dreams() { Nights = true; return this; }
         public WayStop Flickers() { Cuts = true; return this; }
         /// <summary>Is the way out open from the start?</summary>
         public bool Open => Task != WayTask.Collect && Task != WayTask.Levers;
@@ -44,7 +47,7 @@ namespace Boscis.Core
     public static class WayOut
     {
         // The numbers StoryItem.Model knows.
-        public const byte Fuse = 5, Bottle = 4, Card = 9, HotelKey = 10, Invite = 11;
+        public const byte Battery = 3, Fuse = 5, Bottle = 4, Card = 9, HotelKey = 10, Invite = 11;
 
         public static readonly IReadOnlyList<WayStop> Stops = new[]
         {
@@ -58,6 +61,8 @@ namespace Boscis.Core
             new WayStop("backrooms_ocean", "LEVEL 7", "Thalassophobia", WayTask.Swim, 0, 0, "Get to the lighthouse. Don't stay in the water", 8f),
             new WayStop("backrooms_suburbs", "LEVEL 9", "The Suburbs", WayTask.Reach, 0, 0, "One house has its door open", 25f, MonsterKind.Wendigo, MonsterKind.Hollow),
             new WayStop("backrooms_wheat", "LEVEL 10", "The Field of Wheat", WayTask.Reach, 0, 0, "Get to the barn. Mind the scarecrows", 14f, MonsterKind.Stitches),
+            new WayStop("backrooms_dream", "LEVEL 94", "Dream Core", WayTask.Reach, 0, 0, "One of the houses has a cellar. Be indoors when it gets dark", 0f, MonsterKind.Clown).Dreams(),
+            new WayStop("backrooms_garage", "LEVEL 98", "The Car Park", WayTask.Collect, Battery, 2, "Find two car batteries, then the door upstairs", 18f, MonsterKind.Lurch, MonsterKind.Cinder).Flickers(),
             new WayStop("backrooms_pool", "LEVEL 37", "The Poolrooms", WayTask.Reach, 0, 0, "Find the door. It hears you splashing", 30f, MonsterKind.Wyrm),
             new WayStop("backrooms_party", "LEVEL FUN", "The Party", WayTask.Collect, Invite, 3, "Find your invitations, then the door", 15f, MonsterKind.Partygoer, MonsterKind.Partygoer),
             new WayStop("backrooms_run", "THE LAST ONE", "Run", WayTask.Run, 0, 0, "The door's at the end. RUN", 0f, MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Hollow, MonsterKind.Bacteria, MonsterKind.Gnash, MonsterKind.Partygoer),
@@ -72,6 +77,32 @@ namespace Boscis.Core
 
         /// <summary>What a level is worth in bananas: the further you are, the more.</summary>
         public static int Pay(int level) => Last(level) ? 300 : 25 + 5 * Clamp(level);
+    }
+
+    /// <summary>Dream Core: how long the days and the nights are. The days get shorter.</summary>
+    public sealed class DreamClock
+    {
+        public const float Morning = 65f, Warn = 9f, NightLong = 38f;
+        public bool Night { get; private set; }
+        /// <summary>The loudspeakers have started: a few seconds left.</summary>
+        public bool Dusk => !Night && Left <= Warn;
+        public float Left { get; private set; } = Morning;
+        public int Nights { get; private set; }
+
+        /// <summary>True when it just changed from day to night or back.</summary>
+        public bool Tick(float dt)
+        {
+            Left -= dt;
+            if (Left > 0f) return false;
+            Turn();
+            return true;
+        }
+        public void Turn()
+        {
+            Night = !Night;
+            if (Night) Nights++;
+            Left = Night ? NightLong : Math.Max(35f, Morning - 8f * Nights);
+        }
     }
 
     /// <summary>

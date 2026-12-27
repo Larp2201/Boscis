@@ -25,7 +25,9 @@ namespace Boscis
         bool[] _pulled = new bool[0];
         int _got, _need;
         float _clock, _cut = 45f, _stir = 20f, _told;
-        bool _going, _called;
+        bool _going, _called, _warned;
+        readonly DreamClock _day = new DreamClock();
+        float _visit, _knock;
         Vector3 _exit;
 
         // The sea.
@@ -57,7 +59,7 @@ namespace Boscis
             _deep = Map.MonsterSpawns.Count > 0 ? Map.MonsterSpawns[0] : Vector3.zero;
 
             if (_stop.Task == WayTask.Run) for (int i = 0; i < _stop.Hunters.Length; i++) Hunter(i, Map.MonsterSpawns[i % Map.MonsterSpawns.Count], true);
-            else if (_stop.Hunters.Length > 0) Hunter(0, Far(), false);
+            else if (_stop.Hunters.Length > 0 && !_stop.Nights) Hunter(0, Far(), false);
             Goal();
             Marks();
         }
@@ -84,7 +86,7 @@ namespace Boscis
 
         void Caught(MonsterBot m, Actor a)
         {
-            if (!Playing || _going || !a.Alive || m.Stunned) return;
+            if (!Playing || _going || !a.Alive || m.Stunned || _stop.Nights && DreamMap.Inside(a.Body)) return;
             if (Saved(a)) { m.Stun(6f); return; }
             Scare(a, m.Kind);
             Maul(m, a);
@@ -115,6 +117,7 @@ namespace Boscis
         {
             Info.Options.Clear();
             for (int i = 0; i < _pulled.Length; i++) Info.Options.Add("way-lever " + i + " " + (_pulled[i] ? 1 : 0));
+            if (_stop.Nights) Info.Options.Add("way-night " + (_day.Night ? 2 : _day.Dusk ? 1 : 0));
             if (_stop.Task == WayTask.Swim) Info.Options.Add("way-deep " + Num.S(_deep.x) + " " + Num.S(_deep.y) + " " + Num.S(_deep.z));
             Dirty();
         }
@@ -237,6 +240,7 @@ namespace Boscis
         void Hunt(float dt)
         {
             if (_stop.Task == WayTask.Run) { Horde(); return; }
+            if (_stop.Nights) { Dream(dt); return; }
             if (_clock > _stop.Calm && Monsters.Count > 0 && Monsters[0].Frozen)
             {
                 Monsters[0].Frozen = false;
@@ -256,6 +260,58 @@ namespace Boscis
             if (_cut > 0f) return;
             _cut = Random.Range(38f, 65f);
             G.Emit(new NetAct { Kind = ActKind.LightsOut, A = Random.Range(5, 9), F = 500f, P = Num.N(Map.Spawn.position) });
+        }
+
+        // ---------------------------------------------------------------- Dream Core
+
+        /// <summary>By day there's nobody. The loudspeakers say when it's time to go in; then somebody walks from house to house.</summary>
+        void Dream(float dt)
+        {
+            bool turned = _day.Tick(dt);
+            if (_day.Dusk && !_warned)
+            {
+                _warned = true;
+                foreach (var h in DreamMap.Horns) G.Emit(new NetAct { Kind = ActKind.Sound, A = 33, P = Num.N(h) });
+                All("It's getting dark. Get in a house", 3.5f);
+                Marks();
+            }
+            if (turned) Turned();
+            if (!_day.Night) return;
+            _visit -= dt;
+            _knock -= dt;
+            foreach (var m in Monsters)
+            {
+                if (m == null || m.Dead) continue;
+                if (_knock <= 0f)
+                    foreach (var p in People)
+                    {
+                        // You're in there, and it's at the door.
+                        int h = p.Alive ? DreamMap.HomeOf(p.Body) : -1;
+                        if (h < 0 || (DreamMap.Doorstep(h) - m.transform.position).sqrMagnitude > 25f) continue;
+                        _knock = Random.Range(3.5f, 6f);
+                        G.Emit(new NetAct { Kind = ActKind.Sound, A = 17, P = Num.N(DreamMap.Doorstep(h) + Vector3.up) });
+                        break;
+                    }
+                if (_visit > 0f || m.Prey != null) continue;
+                _visit = Random.Range(7f, 11f);
+                var near = Nearest(m.transform.position, a => !a.IsBot);
+                Vector3 from = near != null && Rng.Next(3) != 0 ? near.Body : m.transform.position;
+                int to = Enumerable.Range(0, DreamMap.Homes.Count).OrderBy(i => (DreamMap.Homes[i].position - from).sqrMagnitude).Skip(Rng.Next(3)).First();
+                m.Investigate(DreamMap.Doorstep(to));
+            }
+        }
+
+        void Turned()
+        {
+            _warned = false;
+            Marks();
+            if (!_day.Night) { foreach (var m in Monsters.ToArray()) Remove(m); All("It's gone", 2f); return; }
+            _visit = 4f; _knock = 6f;
+            var it = Hunter(0, Far(), false);
+            it.Frozen = false;
+            it.Sight = 24f;
+            it.Cares = a => !DreamMap.Inside(a.Body);
+            G.Emit(new NetAct { Kind = ActKind.Sound, A = 25, P = Num.N(it.transform.position + Vector3.up) });
         }
 
         /// <summary>The last hallway: all of them behind you, and never far.</summary>
@@ -365,9 +421,10 @@ namespace Boscis
             else if (what == "all") { _got = _need; for (int i = 0; i < _pulled.Length; i++) _pulled[i] = true; Opens(); Goal(); Marks(); }
             else if (what == "item" && _items.Count > 0 && _items[0] != null) Put(People.First(), _items[0].transform.position);
             else if (what == "drink" && _drinks.Count > 0 && _drinks[0] != null) Put(People.First(), _drinks[0].transform.position);
+            else if (what == "dusk" && _stop.Nights) { _day.Turn(); Turned(); }
             else if (what == "calm") foreach (var m in Monsters) m.Frozen = true;
         }
-        public string DevState => $"way {World.Level} got {_got}/{_need} open {Info.Extra} drinks {_has.Values.Sum()} monsters {Monsters.Count}";
+        public string DevState => $"way {World.Level} got {_got}/{_need} open {Info.Extra} drinks {_has.Values.Sum()} monsters {Monsters.Count}" + (_stop.Nights ? _day.Night ? " night" : " day" : "");
     }
 
     /// <summary>What everybody sees of it: the door and what's behind it, the switches, and something big in the water.</summary>
@@ -380,7 +437,7 @@ namespace Boscis
         Transform _leaf, _far, _deep;
         Light _glow;
         float _open;
-        int _state;
+        int _state, _hour;
         Vector3 _to, _way = Vector3.forward;
         readonly List<Transform> _handles = new List<Transform>();
         readonly List<Renderer> _lamps = new List<Renderer>();
@@ -454,6 +511,7 @@ namespace Boscis
                 var p = o.Split(' ');
                 int i;
                 if (p[0] == "way-lever" && p.Length == 3 && int.TryParse(p[1], out i) && i >= 0 && i < _on.Count) _on[i] = p[2] == "1";
+                if (p[0] == "way-night" && p.Length == 2 && int.TryParse(p[1], out i) && i != _hour) { _hour = i; Game.Instance.Map.Lights.Set(i == 2 ? 0.085f : i == 1 ? 0.42f : 1f, i == 0 ? 0.8f : 1.2f, i == 2, i == 2); }
                 float x, y, z;
                 if (p[0] == "way-deep" && p.Length == 4 && Num.Read(p[1], out x) && Num.Read(p[2], out y) && Num.Read(p[3], out z)) _to = new Vector3(x, y, z);
             }

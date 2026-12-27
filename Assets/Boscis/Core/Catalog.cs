@@ -180,6 +180,8 @@ namespace Boscis.Core
             new MapInfo("backrooms_ocean", "The Dark Sea", true, GameMode.Backrooms),
             new MapInfo("backrooms_suburbs", "The Suburbs", true),
             new MapInfo("backrooms_wheat", "Field of Wheat", true),
+            new MapInfo("backrooms_dream", "Dream Core", true),
+            new MapInfo("backrooms_garage", "The Car Park", true),
             new MapInfo("backrooms_run", "You Cheated", true, GameMode.Cheated),
             new MapInfo("mineshaft", "Mineshaft", true),
             new MapInfo("mall", "Abandoned Mall", true),
@@ -374,6 +376,8 @@ namespace Boscis.Core
                 case "backrooms_office": return MonsterKind.Mimic;
                 case "backrooms_hotel": return MonsterKind.Longneck;
                 case "backrooms_suburbs": return MonsterKind.Wendigo;
+                case "backrooms_dream": return MonsterKind.Clown;
+                case "backrooms_garage": return MonsterKind.Lurch;
                 case "backrooms_wheat": return MonsterKind.Stitches;
                 case "mineshaft": return MonsterKind.OreGolem;
                 case "treehouse": return MonsterKind.Wilt;

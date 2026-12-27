@@ -23,6 +23,8 @@ namespace Boscis
         /// <summary>Backrooms mode: big switches on the walls you have to pull (PowerMap).</summary>
         public readonly List<Pose> Levers = new List<Pose>();
         /// <summary>What grows here instead of grass (Meadow.cs): the name of the model, or nothing.</summary>
+        /// <summary>Its grass is greener than anywhere else.</summary>
+        public bool Lush { get; protected set; }
         public string Crop { get; protected set; }
         public readonly Dictionary<string, Pose> BoardSpots = new Dictionary<string, Pose>();
         public bool AllowPickaxe { get; protected set; }
@@ -515,7 +517,7 @@ namespace Boscis
         }
 
         /// <summary>Hills: a smooth piece of ground, in tiles so only what you look at is drawn.</summary>
-        protected void Land(System.Func<float, float, float> high, float x0, float x1, float z0, float z1, float step, string mat, System.Func<float, float, float> tone = null)
+        protected void Land(System.Func<float, float, float> high, float x0, float x1, float z0, float z1, float step, string mat, System.Func<float, float, float> tone = null, System.Func<float, float, bool> hole = null)
         {
             const int N = 40;
             int nx = Mathf.CeilToInt((x1 - x0) / step), nz = Mathf.CeilToInt((z1 - z0) / step);
@@ -540,6 +542,7 @@ namespace Boscis
                         for (int i = 0; i < w; i++)
                         {
                             int a = k * (w + 1) + i, b = a + 1, e = a + w + 1, f = e + 1;
+                            if (hole != null && hole(x0 + (bx + i + 0.5f) * step, z0 + (bz + k + 0.5f) * step)) continue;
                             if ((i + k) % 2 == 0) t.AddRange(new[] { a, e, f, a, f, b }); else t.AddRange(new[] { a, e, b, b, e, f });
                         }
                     var m = new Mesh { name = "Land" };
@@ -811,6 +814,8 @@ namespace Boscis
                 case "backrooms_dark": map = go.AddComponent<LightsOutMap>(); break;
                 case "backrooms_ocean": map = go.AddComponent<DarkSeaMap>(); break;
                 case "backrooms_suburbs": map = go.AddComponent<SuburbsMap>(); break;
+                case "backrooms_dream": map = go.AddComponent<DreamMap>(); break;
+                case "backrooms_garage": map = go.AddComponent<GarageMap>(); break;
                 case "backrooms_wheat": map = go.AddComponent<WheatMap>(); break;
                 case "town": map = go.AddComponent<TownMap>(); break;
                 case "mineshaft": map = go.AddComponent<MineshaftMap>(); break;
