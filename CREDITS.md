@@ -24,12 +24,13 @@ Every sound is cut, mixed and evened out by the script; which recording goes whe
 
 ## Models from BlenderKit
 
-From [BlenderKit](https://www.blenderkit.com), all CC0, made lighter by `tools/blender/make_kit.py` (the ids are in there) and dressed in one picture, `Textures/KitA.jpg`:
+From [BlenderKit](https://www.blenderkit.com), all CC0, made lighter by `tools/blender/make_kit.py` (the ids are in there) and dressed in two pictures, `Textures/KitA.jpg` and `KitB.jpg`:
 
-- Poly Haven: School Desk 01, School Chair 01, Wheelchair 01, Sofa 02, Arm Chair 01, Television 02, Barrel 03, Medical Box, Steel Frame Shelves 01, Potted Plant 04, Wooden Bookshelf Worn, Vintage Crutches 01, Vintage Day Bed
+- Poly Haven: School Desk 01, School Chair 01, Wheelchair 01, Sofa 02, Arm Chair 01, Television 02, Barrel 03, Medical Box, Steel Frame Shelves 01, Potted Plant 04, Wooden Bookshelf Worn, Vintage Crutches 01, Vintage Day Bed, Wooden Picnic Table, Painted Wooden Bench, Electric Stove, Vintage Grandfather Clock 01, Wooden Military Crate, Ceiling Fan, Chandelier 02, Boombox, Old Tyre, Garden Gnome, Vintage Microwave, Strawberry Chocolate Cake, Plunger, Television 01, Hanging Industrial Lamp, Wall Clock
 - Vavrinec Foltan: Old Hospital Bed
 - Free poly: File cabinets
 - The Doctor By Design: Winged Office Chair
 - Omar Acosta: Traffic Cone
 - PBRPX: Fire Extinguisher
 - ALEX SAMUSENKO: Urban Trash Bin
+- LensError Error: EUR-Pallet

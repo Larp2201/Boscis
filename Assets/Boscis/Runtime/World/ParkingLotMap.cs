@@ -304,8 +304,8 @@ namespace Boscis
                 foreach (int s in new[] { -1, 1 }) Prop("DinerSeat", V(x + s * 1.24f, 0.06f, z), s * -90f);
             }
             // Kitchen: whatever is in the pot, don't look.
-            Box("Stove", V(48.6f, 0, -5f), V(49.8f, 0.95f, -1f), "Metal"); Round("Pot", V(49.2f, 1.2f, -3.6f), 0.42f, 0.5f, "Gunmetal"); Round("Soup", V(49.2f, 1.44f, -3.6f), 0.38f, 0.03f, "Blood", false);
-            Make.Shape(PrimitiveType.Sphere, Geo, "InTheSoup", V(49.1f, 1.46f, -3.5f), Vector3.one * 0.13f, "EyeWhite"); Make.Shape(PrimitiveType.Sphere, Geo, "InTheSoup", V(49.04f, 1.49f, -3.5f), Vector3.one * 0.06f, "Eye");
+            for (int i = 0; i < 4; i++) Prop("KitStove", V(49.3f, 0.06f, -4.6f + i * 1.04f), 270f); Small(Prop("KitMicrowave", V(45.6f, 0.95f, 3.5f), 90f, false)); Prop("KitPallet", V(47.4f, 0.06f, 5.6f), 10f); Round("Pot", V(49.2f, 1.13f, -3.6f), 0.42f, 0.5f, "Gunmetal"); Round("Soup", V(49.2f, 1.37f, -3.6f), 0.38f, 0.03f, "Blood", false);
+            Make.Shape(PrimitiveType.Sphere, Geo, "InTheSoup", V(49.1f, 1.39f, -3.5f), Vector3.one * 0.13f, "EyeWhite"); Make.Shape(PrimitiveType.Sphere, Geo, "InTheSoup", V(49.04f, 1.42f, -3.5f), Vector3.one * 0.06f, "Eye");
             Box("Freezer", V(48.2f, 0, 1.4f), V(49.8f, 2.4f, 4f), "PaintWhite"); Box("Bench", V(45f, 0, -1f), V(46.2f, 0.95f, 4f), "Metal");
             for (int i = 0; i < 4; i++) Small(Deco("Meat", V(45.6f, 1.02f, -0.4f + i), V(0.5f, 0.12f, 0.34f), i % 2 == 0 ? "Flesh" : "Marrow", i * 25f));
             for (int i = 0; i < 6; i++) Small(Deco("Blood", V(46.8f + i * 0.1f, 0.075f, 4.4f + i * 0.5f), V(0.4f, 0.012f, 0.6f), "Blood", 10f));

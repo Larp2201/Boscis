@@ -216,13 +216,13 @@ namespace Boscis
             MonsterSpawns.Add(take(free.Count / 3));
             for (int k = 0; k < 10; k++) ItemSpots.Add(take(rng.Next(free.Count)) + Vector3.up * 0.05f);
             // Things somebody left. The dummies always look your way when you come in.
-            string[] left = { "Mannequin", "OldTv", "Couch", "Mannequin", "Bookcase", "OldTv", "ClothesRack", "Mannequin", "Vending", "Couch", "Mannequin", "OldTv", "Bookcase", "Mannequin", "Couch", "OldTv" };
+            string[] left = { "Mannequin", "KitTelly", "KitSofa", "Mannequin", "KitBookshelf", "KitSmallTelly", "ClothesRack", "Mannequin", "Vending", "KitWingChair", "Mannequin", "KitTelly", "KitTallClock", "Mannequin", "KitWheelchair", "KitSmallTelly" };
             for (int k = 0; k < left.Length && free.Count > 6; k++)
             {
                 var p = take(k * 17 + 5) + V(k % 2 == 0 ? 1.1f : -1.1f, 0, k % 3 == 0 ? 1.2f : -1.2f);
-                bool cloth = left[k] == "Mannequin" || left[k] == "Couch";
+                bool cloth = left[k] == "Mannequin";
                 NoNav(Prop(left[k], p, Mathf.Atan2(Spawn.position.x - p.x, Spawn.position.z - p.z) * Mathf.Rad2Deg + (k % 4) * 9f, true, null, cloth ? "Paint" : null, cloth ? new Color(0.36f, 0.3f, 0.14f) : (Color?)null));
-                if (left[k] == "OldTv") Lamp(p + V(0, 0.5f, 0), new Color(0.6f, 0.8f, 1f), 4f, 1.2f);
+                if (left[k].EndsWith("Telly")) Lamp(p + V(0, 0.5f, 0), new Color(0.6f, 0.8f, 1f), 4f, 1.2f);
             }
         }
 
@@ -234,7 +234,6 @@ namespace Boscis
             Deco("NotThere", V((x0 + x1) * 0.5f, H * 0.5f, z1), V(x1 - x0 + 0.1f, H, 0.12f), "Wallpaper");
             Prop("Stool", V((x0 + x1) * 0.5f, 0, z0 + 0.7f), 0f);
             Prop("Banana", V((x0 + x1) * 0.5f, 0.52f, z0 + 0.7f), 40f, false);
-            Sign("you can stay here", V((x0 + x1) * 0.5f, 1.5f, z0 + 0.02f), 0f, 0.11f, new Color(0.25f, 0.18f, 0.08f));
             Lamp(V((x0 + x1) * 0.5f, 2.2f, z0 + 1.2f), new Color(1f, 0.8f, 0.4f), 4f, 0.8f);
         }
 
@@ -641,7 +640,7 @@ namespace Boscis
                     Lamp(c + V(0, 1.2f, 0), new Color(1f, 0.36f, 0.12f), 9f, 2.6f);
                     break;
                 case 1: // somebody sat here
-                    NoNav(Prop("Stool", c + V(0.4f, 0, 0), 30f)); NoNav(Prop("OldTv", c + (wide ? V(hx - 0.7f, 0, 0.4f) : V(0.4f, 0, hz - 0.7f)), wide ? -90f : 180f));
+                    NoNav(Prop("Stool", c + V(0.4f, 0, 0), 30f)); NoNav(Prop("KitTelly", c + (wide ? V(hx - 0.7f, 0, 0.4f) : V(0.4f, 0, hz - 0.7f)), wide ? -90f : 180f));
                     Lamp(c + (wide ? V(hx - 1.2f, 0.7f, 0.4f) : V(0.4f, 0.7f, hz - 1.2f)), new Color(0.6f, 0.8f, 1f), 6f, 1.9f);
                     break;
                 case 2: // tanks
@@ -656,11 +655,11 @@ namespace Boscis
                     break;
                 case 3: // water on the floor, one green light
                     Box("Water", c + V(-hx, 0.02f, -hz), c + V(hx, 0.05f, hz), "Water", false, false);
-                    NoNav(BoxAt("Crate", c + V(hx * 0.5f, 0.3f, -hz * 0.5f), V(0.6f, 0.6f, 0.6f), 20f, "Desk", false));
+                    NoNav(Prop("KitCrate", c + V(hx * 0.5f, 0, -hz * 0.5f), 20f));
                     Deco("Exit", c + V(0, H - 0.2f, 0), V(0.5f, 0.16f, 0.1f), "ButtonOn"); Lamp(c + V(0, 1.8f, 0), new Color(0.4f, 1f, 0.55f), 8f, 1.5f);
                     break;
                 case 4: // shelves
-                    for (int n = 0; n < 2; n++) NoNav(Prop("Bookcase", c + (wide ? V((n * 2 - 1) * 1.6f, 0, hz - 0.35f) : V(hx - 0.35f, 0, (n * 2 - 1) * 1.6f)), wide ? 180f : -90f));
+                    for (int n = 0; n < 2; n++) NoNav(Prop("KitShelf", c + (wide ? V((n * 2 - 1) * 1.6f, 0, hz - 0.35f) : V(hx - 0.35f, 0, (n * 2 - 1) * 1.6f)), wide ? 180f : -90f));
                     NoNav(Prop("Mannequin", c + V(-hx * 0.55f, 0, -hz * 0.5f), 40f)); Bulb(c, true);
                     break;
                 case 5: // where the big ones come up through the floor
@@ -669,7 +668,7 @@ namespace Boscis
                     Bulb(c, true);
                     break;
                 default: // a bed
-                    NoNav(Prop("BedSingle", c + V(hx - 0.7f, 0, hz - 0.05f), 180f)); NoNav(BoxAt("Crate", c + V(-hx + 0.5f, 0.25f, hz - 0.5f), V(0.5f, 0.5f, 0.5f), 8f, "Desk", false));
+                    NoNav(Prop("BedSingle", c + V(hx - 0.7f, 0, hz - 0.05f), 180f)); NoNav(Prop("KitCrate", c + V(-hx + 0.8f, 0, hz - 0.5f), 4f));
                     Lamp(c + V(0, 1.7f, 0), hot, 7f, 1.1f); Deco("Bulb", c + V(0, H - 0.3f, 0), V(0.1f, 0.12f, 0.1f), "BulbHot"); Deco("Wire", c + V(0, H - 0.12f, 0), V(0.02f, 0.24f, 0.02f), "Black");
                     break;
             }
@@ -717,7 +716,6 @@ namespace Boscis
                     if ((i * 2 + j) % 3 != 1) Smile(c + V(-wall, 1.6f + 0.4f * (float)rng.NextDouble(), (float)rng.NextDouble() * 3f - 5.4f), 90f, 0.5f + (float)rng.NextDouble() * 0.5f);
                 }
             Sign("HAPPY BIRTHDAY", Mid(2, 0) + V(0, 2.9f, -R * 0.5f + 0.18f), 0f, 0.5f, new Color(0.85f, 0.15f, 0.2f));
-            Sign("everybody you know is here", Mid(2, 4) + V(0, 2.6f, R * 0.5f - 0.18f), 180f, 0.24f, new Color(0.25f, 0.12f, 0.1f));
             Spawn = new Pose(Mid(0, 0) + V(0, 0, -4f), Quaternion.identity);
             Exit = new Pose(Mid(4, 4), Quaternion.identity);
             for (int k = 0; k < 12; k++) RunnerSpawns.Add(Mid(k * 3 % N, k * 2 % 5) + V(k % 2 == 0 ? -5.7f : 5.7f, 0, k % 3 == 0 ? -5.7f : 5.7f));
@@ -803,7 +801,7 @@ namespace Boscis
             {
                 case 'T':
                     for (int k = 0; k < 4; k++) Table(c + V((k % 2 * 2 - 1) * 2.7f, 0, (k / 2 * 2 - 1) * 2.6f), seed % 2 == 0, Bright[(seed + k) % 5], rng);
-                    Cake(c + V(2.7f, 1.08f, 2.6f), 0.24f, 2);
+                    Prop("KitCake", c + V(2.7f, 1.08f, 2.6f), 30f, false);
                     break;
                 case 'B':
                     // A ball pit: a low wall, and more balls than anybody could count.
@@ -904,8 +902,6 @@ namespace Boscis
                 }
             }
             var rng = new Rng(666);
-            string[] scrawl = { "YOU CHEATED", "WE SAW", "YOU CHEATED", "RUN", "THEY KNOW", "YOU CHEATED", "NO EXIT", "DON'T LOOK BACK" };
-            int word = 0;
             for (int k = 0; k * 8f < Round_ - 4f; k++)
             {
                 float m = k * 8f + 4f;
@@ -925,21 +921,16 @@ namespace Boscis
                     Deco("Frame", d + V(0, 2.24f, 0), V(1.2f, 0.1f, 0.1f), "Black", yaw + 90f);
                     Deco("Knob", d + way * 0.36f + side * -s * 0.05f + V(0, 1.0f, 0), V(0.07f, 0.07f, 0.07f), "Metal", yaw);
                 }
-                if (k % 5 == 2)
-                {
-                    int s = k % 2 == 0 ? 1 : -1;
-                    Sign(scrawl[word++ % scrawl.Length], p + side * s * (Wide - 0.18f) + V(0, 1.75f, 0) - way * 1.9f * s, Mathf.Atan2(-side.x * s, -side.z * s) * Mathf.Rad2Deg, 0.42f, new Color(0.03f, 0, 0));
-                }
                 if (m < 22f || k % 3 != 1) continue;
                 // Things in the way. There's always room on one side, and all of them can be jumped.
                 float off = (rng.Next(2) * 2 - 1) * 1.25f;
                 Vector3 q = p + side * off + way * 2.4f;
                 switch (rng.Next(5))
                 {
-                    case 0: NoNav(Prop("Bookcase", q, yaw + 90f)); break;
-                    case 1: NoNav(BoxAt("Crash", q + V(0, 0.45f, 0), V(1.8f, 0.9f, 0.7f), yaw + 12f, "RedDoor", false)); break;
-                    case 2: NoNav(Prop("Couch", q, yaw + 160f)); break;
-                    case 3: foreach (int s in new[] { 0, 1 }) NoNav(BoxAt("Crash", q + way * s * 0.8f + V(0, 0.3f + s * 0.1f, 0), V(0.8f, 0.6f + s * 0.2f, 0.7f), yaw + s * 30f, "HullDark", false)); break;
+                    case 0: NoNav(Prop("KitBookshelf", q, yaw + 90f)); break;
+                    case 1: NoNav(Prop("KitWheelchair", q, yaw + 160f)); break;
+                    case 2: NoNav(Prop("KitSofa", q, yaw + 160f)); break;
+                    case 3: foreach (int s in new[] { 0, 1 }) NoNav(Prop("KitCrate", q + way * s * 0.8f, yaw + 90f + s * 30f)); break;
                     default: NoNav(Prop("Vending", q, yaw + (off > 0 ? -90f : 90f))); break;
                 }
             }

@@ -52,7 +52,8 @@ namespace Boscis
             m.Box("Wood", -7.9f, 0, -9.5f, -6.9f, 0.05f, -2.5f); m.Box("Leather", -6.3f, 0, -9f, -5.8f, 1f, -3f); m.Box("Wood", -6.4f, 1f, -9.1f, -5.7f, 1.08f, -2.9f, true, Mason.Side.None);
             for (int r = 0; r < 3; r++) { m.Box("Wood", -7.95f, 1.1f + r * 0.5f, -9f, -7.65f, 1.15f + r * 0.5f, -3f, true, Mason.Side.None); for (int i = 0; i < 18; i++) m.Round(new[] { "Amber", "Green", "Leather", "White", "Red" }[(i * 3 + r) % 5], V(-7.8f, 1.15f + r * 0.5f, -8.8f + i * 0.33f), 0.045f, 0.02f, 0.3f, 6); }
             m.Done();
-            Sign("THE BASEMENT", V(0, 3.35f, S + 0.16f), 0f, 0.6f, new Color(1f, 0.25f, 0.2f)); Sign("NO EXIT", V(-6.2f, 2.6f, S + 0.16f), 0f, 0.24f, new Color(0.4f, 1f, 0.5f));
+            foreach (float x in new[] { -2f, 3f }) NoNav(Prop("KitFan", V(x, H, -3.4f), x * 9f, false)); Prop("KitBench", V(6.9f, 0, -8f), 270f);
+            Sign("THE BASEMENT", V(0, 3.35f, S + 0.16f), 0f, 0.6f, new Color(1f, 0.25f, 0.2f));
             for (int i = 0; i < 6; i++)
             {
                 Vector3 t = V(-3.2f + i % 3 * 3.7f, 0, -1.2f - i / 3 * 4.3f);

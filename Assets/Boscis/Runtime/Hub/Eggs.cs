@@ -189,7 +189,7 @@ namespace Boscis
             Found("duck", "The duck had enough");
         }
 
-        static readonly string[] Words = { "Please don't.", "I said don't.", "Why would you?", "It isn't even connected to anything.", "Fine. Have a duck.", "That was the light.", "Everybody is watching you.", "Stop it.", "There's nothing left to press.", "LAST WARNING", "...", "OK. You win." };
+        static readonly string[] Words = { "Please don't.", "I said don't.", "Why would you?", "It isn't even connected to anything.", "Fine. Have a duck.", "That was the light.", "Really?", "Stop it.", "There's nothing left to press.", "LAST WARNING", "...", "OK. You win." };
         void Press(PlayerRig me)
         {
             int n = _presses++ % Words.Length;
@@ -378,7 +378,7 @@ namespace Boscis
             if (_moonAt < 1f) return;
             Sfx.Note(Sfx.Whisper, head + _moonWay * 2f, 1f, 0.6f);
             _moonAt = 0.98f; _stare = -6f;
-            Found("moon", "It was watching you too");
+            Found("moon", "That's close enough");
         }
 
         // Between three and four in the morning there's a door in the lab that isn't there at any other time.
@@ -397,8 +397,7 @@ namespace Boscis
             _rest = 4f;
             Sfx.Play(Sfx.Knock, _door.position + Vector3.up, 1f);
             _map.Lights.Flicker(3.5f);
-            G.ShowHud("Something knocks back", 2.5f);
-            Found("three", "You should be asleep");
+            Found("three", "Three in the morning");
         }
         /// <summary>For the playtest: it's three in the morning.</summary>
         public static bool Night3;

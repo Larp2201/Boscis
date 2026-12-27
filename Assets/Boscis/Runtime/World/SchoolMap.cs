@@ -28,8 +28,8 @@ namespace Boscis
             Classroom(3.5f, 17f, S, -13.5f, 0f, true, 0, "HISTORY");
             Classroom(3.5f, 17f, -13.5f, -3f, 0f, false, 1, "MATHS");
             Classroom(3.5f, 17f, 4f, 14f, 0f, true, 2, "MONKEY\nSTUDIES");
-            Classroom(3.5f, 17f, 14f, N, 0f, false, 3, "HE STANDS\nIN THE CORNER");
-            Classroom(3.5f, 17f, -13.5f, -3f, F, false, 4, "I MUST NOT TALK\nI MUST NOT TALK\nI MUST NOT TALK");
+            Classroom(3.5f, 17f, 14f, N, 0f, false, 3, "ART");
+            Classroom(3.5f, 17f, -13.5f, -3f, F, false, 4, "ENGLISH");
             Classroom(3.5f, 17f, 4f, 14f, F, true, 5, "GEOGRAPHY");
             Lab();
             Library();
@@ -375,8 +375,6 @@ namespace Boscis
             string[] col = { "Red", "Blue", "Green", "Orange", "Purple", "Yellow" };
             for (int i = 0; i < 6; i++) Poster(V(3.33f, 3.1f, -22f + i * 8.4f), -90f, col[i], 0.7f, 0.95f);
             for (int i = 0; i < 5; i++) { Poster(V(6.5f + i * 3.1f, 1.9f, -2.83f), 0f, col[(i + 2) % 6]); Poster(V(6.5f + i * 3.1f, F + 1.9f, 3.83f), 180f, col[(i + 4) % 6]); }
-            Poster(V(-8f, 1.9f, -2.83f), 0f, "Black", 1.2f, 1.6f);
-            Sign("MISSING", V(-8f, 2.5f, -2.80f), 0f, 0.18f, new Color(0.8f, 0.1f, 0.1f));
             foreach (var c in new[] { V(0, 3.75f, -3f), V(0, F + 3.6f, N - 0.2f) }) Clock(c, 180f);
             foreach (float z in new[] { -4.2f, 5.2f }) Prop("Sink", V(-3.12f, 0, z), 90, true);
             Prop("Bench", V(-9.5f, 0, 3.4f), 180, true);
@@ -384,7 +382,6 @@ namespace Boscis
             Prop("Vending", V(-23.4f, 0, 3.45f), 180, true);
             Prop("Gurney", V(1.6f, F, 12.4f), 14f, true);
             Trail(V(1.3f, F, 13.6f), V(3f, F, 20.6f));
-            Sign("RUN", V(-3.32f, 2.9f, 6f), 90f, 0.9f, new Color(0.5f, 0.03f, 0.03f));
             Sign("LIBRARY", V(-3.3f, 3.3f, -13f), 90f, 0.3f, new Color(0.2f, 0.25f, 0.4f));
             Sign("CANTEEN", V(-13f, 3.4f, 3.8f), 180f, 0.34f, new Color(0.2f, 0.25f, 0.4f));
             Sign("GYM", V(0, 3.65f, N - 0.18f), 180f, 0.42f, new Color(0.2f, 0.25f, 0.4f));
@@ -523,8 +520,7 @@ namespace Boscis
             Box("Servery", V(-29f, 0, 5.6f), V(-27.6f, 1.0f, 19.5f), "Metal");
             Box("ServeryGlass", V(-27.75f, 1.0f, 5.8f), V(-27.7f, 1.55f, 19.3f), "Glass", false);
             for (int i = 0; i < 6; i++) Small(Deco("Pan", V(-28.3f, 1.02f, 7f + i * 2.2f), V(0.8f, 0.06f, 1.5f), i % 3 == 0 ? "Flesh" : i % 3 == 1 ? "Green" : "Yellow"));
-            Box("Fridge", V(-29.8f, 0, 20.4f), V(-28.4f, 2.2f, 22f), "PaintWhite");
-            Deco("FridgeHandle", V(-28.35f, 1.2f, 20.7f), V(0.05f, 0.7f, 0.05f), "Metal");
+            Prop("Fridge", V(-29.4f, 0, 21.2f), 90f); Prop("KitStove", V(-29.3f, 0, 22.9f), 90f);
             Trail(V(-27f, 0, 21.2f), V(-19f, 0, 13.5f));
             for (int i = 0; i < 4; i++) Deco("LightPanel", V(-23f + i * 5.4f, Top - 0.05f, 14f), V(0.5f, 0.06f, 2.4f), "Light");
             Lamp(V(-16f, 6f, 14f), new Color(0.95f, 0.98f, 1f), 17f, 0.95f);
@@ -708,7 +704,6 @@ namespace Boscis
             Prop("Piano", V(-9f, 1f, 50.4f), 160, true);
             Prop("Crate", V(11.6f, 1f, 51f), 15, true);
             Prop("Crate", V(10.9f, 1f, 50.6f), 48, true);
-            Sign("WELCOME BACK", V(0, 7.6f, 46.3f), 180f, 1.2f, new Color(0.55f, 0.05f, 0.05f));
             // Things to climb.
             for (int i = 0; i < 6; i++) NoNav(Box("Rafter", V(-20f, 9.5f, 29f + i * 3.4f), V(20f, 9.8f, 29.3f + i * 3.4f), "Metal"));
             for (int i = 0; i < 4; i++) Box("Rope", V(-6.05f + i * 4f, 1.2f, 32.35f), V(-5.95f + i * 4f, 9.6f, 32.45f), "Rope", false);

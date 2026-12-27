@@ -118,9 +118,10 @@ namespace Boscis
             for (int i = 0; i < 6; i++) { float x = 26f + i * 2.4f; m.Box(i % 2 == 0 ? "Blue" : "White", x, 0, 36f, x + 0.12f, 2.6f, 38.4f); m.Box(i % 2 == 0 ? "Blue" : "White", x, 0, 38.4f, x + 2.4f, 2.6f, 38.55f); m.Box("Red", x, 2.6f, 35.6f, x + 2.4f, 2.75f, 38.7f); } m.Box("Blue", 40.4f, 0, 36f, 40.52f, 2.6f, 38.4f);
             m.Box("Wood", -40f, 0, 33f, -30f, 1.1f, 33.8f); m.Box("White", -40f, 0, 37.6f, -30f, 3f, 37.8f); foreach (float x in new[] { -40f, -30f }) m.Beam("Yellow", V(x, 0, 33.2f), V(x, 3f, 33.2f), 0.2f); m.Box("Yellow", -40.6f, 3f, 32.4f, -29.4f, 3.2f, 38f);
             m.Done();
-            Sign("ICE CREAM\n& CHEWY FISH", V(-35f, 2.4f, 33.15f), 180f, 0.5f, new Color(0.9f, 0.15f, 0.2f)); Sign("SPLASH BANANA", V(0, Top + 1.9f, 9.2f), 180f, 1.4f, new Color(1f, 0.85f, 0.15f)); Sign("NO RUNNING\nNO LEGS ANYWAY", V(-20.9f, 1.6f, -18.2f), 90f, 0.3f, Color.black);
+            Sign("ICE CREAM\n& CHEWY FISH", V(-35f, 2.4f, 33.15f), 180f, 0.5f, new Color(0.9f, 0.15f, 0.2f)); Sign("SPLASH BANANA", V(0, Top + 1.9f, 9.2f), 180f, 1.4f, new Color(1f, 0.85f, 0.15f)); Sign("NO RUNNING", V(-20.9f, 1.6f, -18.2f), 90f, 0.3f, Color.black);
             for (int i = 0; i < 20; i++) { Vector3 p = i < 7 ? V(-45f + i * 14f, 0, -39f) : i < 14 ? V(-46f + (i - 7) * 15f, 0, 39.6f) : V(i % 2 == 0 ? -46f : 46f, 0, -10f + (i - 14) * 6f); if (Mathf.Abs(p.x) > 3f) Prop("Palm", p, i * 57f); }
             Prop("BeachBall", V(-26f, 0.02f, 4f), 0f); Prop("Fountain", V(30f, 0.02f, 12f), 0f); Prop("Vending", V(-28.6f, 0.02f, 37f), 180f); for (int i = 0; i < 4; i++) Prop("Bench", V(-8f + i * 5.4f, 0.05f, 27f), 180f);
+            foreach (float x in new[] { -40f, -34f }) Prop("KitPicnic", V(x, 0.02f, 29.4f), 84f + x); Prop("KitBin", V(-29.4f, 0.02f, 32.2f), 0f); Small(Prop("KitBoombox", V(-32f, 1.1f, 33.4f), 172f, false));
         }
     }
 
@@ -154,7 +155,7 @@ namespace Boscis
             foreach (int s in new[] { -1, 1 }) { m.Round("RoyalRed", V(s * 7f, 0, 0), 1.5f, 1.4f, 6f, 14); m.Round("OldGold", V(s * 7f, 6f, 0), 1.7f, 1.7f, 0.3f, 14); m.Round("White", V(s * 7f, 6.3f, 0), 1.8f, 0.05f, 2.6f, 14); }
             m.Box("RoyalRed", -6f, 4.4f, -0.3f, 6f, 6.2f, 0.3f, true, Mason.Side.None);
             for (int i = 0; i < 24; i++) foreach (float y in new[] { 4.3f, 6.3f }) m.Box(i % 2 == 0 ? "NeonOrange" : "NeonPink", -5.8f + i * 0.5f, y - 0.08f, -0.4f, -5.65f + i * 0.5f, y + 0.08f, -0.25f, false);
-            m.Done(); Sign("PEEL LAND", V(0, 5.3f, -41.34f), 180f, 1.5f, new Color(1f, 0.85f, 0.25f)); Sign("NO WAY OUT", V(0, 5.3f, -40.66f), 0f, 1.2f, new Color(1f, 0.85f, 0.25f)); Lamp(V(0, 4f, -38f), new Color(1f, 0.6f, 0.4f), 16f, 1.8f);
+            m.Done(); Sign("PEEL LAND", V(0, 5.3f, -41.34f), 180f, 1.5f, new Color(1f, 0.85f, 0.25f)); Lamp(V(0, 4f, -38f), new Color(1f, 0.6f, 0.4f), 16f, 1.8f);
         }
 
         void Wheel(Vector3 at)
@@ -203,7 +204,7 @@ namespace Boscis
             m.Box("Purple", -10f, 0, 7.8f, -8.4f, 4f, 8f); m.Box("Purple", -6.4f, 0, 7.8f, 6.4f, 4f, 8f); m.Box("Purple", 8.4f, 0, 7.8f, 10f, 4f, 8f); foreach (float x in new[] { -8.4f, 6.4f }) m.Box("Purple", x, 2.4f, 7.8f, x + 2f, 4f, 8f);
             float[,] z = { { -6f, -5f, 8f }, { -2.4f, -8f, 5f }, { 1.6f, -5f, 8f }, { 5.6f, -8f, 5f } }; for (int i = 0; i < 4; i++) m.Box(w, z[i, 0] - 0.1f, 0, z[i, 1], z[i, 0] + 0.1f, 4f, z[i, 2]);
             m.Box(w, -10.3f, 4f, -8.3f, 10.3f, 4.3f, 8.3f); m.Gable("Slate", "Purple", -4f, 4f, 2f, 8.4f, 4.3f, 3.4f, 0.4f); foreach (int s in new[] { -1, 1 }) { m.Round("Purple", V(s * 8f, 4.3f, 6f), 1.6f, 1.5f, 3f, 8); m.Round("Slate", V(s * 8f, 7.3f, 6f), 2f, 0.05f, 3f, 8); m.Round("NeonGreen", V(s * 1.6f, 5f, 8.42f), 0.5f, 0.5f, 0.3f, 10, false); }
-            m.Done(); Sign("GHOST TRAIN\n(NO TRAIN)", V(28f, 3.1f, -22.88f), 0f, 0.8f, new Color(0.5f, 1f, 0.5f));
+            m.Done(); Sign("GHOST TRAIN", V(28f, 3.1f, -22.88f), 0f, 0.8f, new Color(0.5f, 1f, 0.5f));
             Prop("Skeleton", V(20f, 0.06f, -37.6f), 30f); Prop("Statue", V(27.6f, 0.06f, -24.6f), 200f); Prop("GibbetCage", V(31.6f, 0.06f, -37.4f), 10f); Prop("Mannequin", V(36.6f, 0.06f, -36.4f), 330f); Prop("Skeleton", V(23.4f, 0.06f, -25f), 180f);
             Lamp(V(22.4f, 2f, -36f), new Color(0.4f, 1f, 0.4f), 7f, 1.5f); Lamp(V(29.6f, 2f, -30f), new Color(1f, 0.2f, 0.2f), 8f, 1.6f); Lamp(V(28f, 3f, -20f), new Color(0.5f, 1f, 0.5f), 12f, 1.4f);
         }
@@ -225,7 +226,9 @@ namespace Boscis
 Prop("Booth", V(x, 0, z), yaw); Sign(n[i], V(x, 2.62f, z) + Quaternion.Euler(0, yaw, 0) * V(0, 0, 1.94f), yaw, 0.34f, Color.white); if (i % 2 == 0) Lamp(V(0, 3f, z), new Color(1f, 0.75f, 0.45f), 13f, 1.7f);
             }
             Prop("PunchStand", V(-14f, 0.03f, 6f), 180f); Prop("WhackBox", V(-17f, 0.03f, 6f), 180f); Prop("ClawBox", V(-20f, 0.03f, 6f), 180f); Prop("HoopCage", V(-23f, 0.03f, 6f), 180f); Lamp(V(-18f, 3f, 3f), new Color(0.6f, 0.9f, 1f), 13f, 1.6f); Prop("Fountain", V(0, 0.03f, 0), 0f); Lamp(V(0, 3f, -3f), new Color(1f, 0.8f, 0.9f), 13f, 1.6f);
-            for (int i = 0; i < 10; i++) Prop("LampPost", V(i % 2 == 0 ? -5.6f : 5.6f, 0, -38f + i * 6.4f), i % 2 == 0 ? 90f : 270f); for (int i = 0; i < 6; i++) Prop("Bench", V(-34f + i * 4f, 0.03f, -7f), 0f); for (int i = 0; i < 14; i++) Prop("Tree", V(i % 2 == 0 ? -46f : 46f, 0, -42f + i * 6f), i * 50f);
+            for (int i = 0; i < 10; i++) Prop("LampPost", V(i % 2 == 0 ? -5.6f : 5.6f, 0, -38f + i * 6.4f), i % 2 == 0 ? 90f : 270f); for (int i = 0; i < 6; i++) Prop("Bench", V(-34f + i * 4f, 0.03f, -7f), 0f);
+            foreach (var p in new[] { V(14f, 0.03f, -8f), V(18.4f, 0.03f, -6.4f), V(14.6f, 0.03f, -3.4f) }) Prop("KitPicnic", p, p.x * 40f); foreach (var p in new[] { V(-4.4f, 0.03f, -12f), V(4.4f, 0.03f, -3f), V(12f, 0.03f, -5.6f) }) Prop("KitBin", p, 0f); Small(Prop("KitGnome", V(6.4f, 0.03f, -37f), 200f)); for (int i = 0; i < 3; i++) Prop("KitTyre", V(-19f, 0.03f + i * 0.18f, -17.4f), i * 50f);
+            for (int i = 0; i < 14; i++) Prop("Tree", V(i % 2 == 0 ? -46f : 46f, 0, -42f + i * 6f), i * 50f);
         }
     }
 
@@ -260,8 +263,9 @@ Prop("Booth", V(x, 0, z), yaw); Sign(n[i], V(x, 2.62f, z) + Quaternion.Euler(0, 
                 Lamp(at(0, 3.7f, 24f), i == 1 ? new Color(0.8f, 1f, 0.75f) : i == 2 ? new Color(1f, 0.8f, 0.6f) : new Color(0.85f, 0.93f, 1f), 12f, 1.6f); Lamp(at(0, 2.9f, 13f), new Color(0.75f, 0.88f, 1f), 9f, 1.1f);
                 Sign(name[i], at(0, 3.9f, 7.55f), yaw + 180f, 0.4f, Color.black);
                 RunnerSpawns.Add(at(1f, 0.1f, 22f)); RunnerSpawns.Add(at(-1f, 0.1f, 5f)); ItemSpots.Add(at(-2.4f, 0.1f, 25f)); if (i > 0) HillSpots.Add(at(0, 0.1f, 24f));
-                for (int k = 0; k < 5; k++) switch (arm) { case 0: Prop(k % 2 == 0 ? "Crate" : "Barrel", at(k < 3 ? -3.4f : 3.4f, 0.05f, 21f + k % 3 * 1.4f), k * 40f); break; case 1: Prop("PlanterBench", at(k % 2 == 0 ? -3.3f : 3.3f, 0.05f, 21.4f + k / 2 * 2.6f), yaw + 90f); Prop(k % 2 == 0 ? "Fern" : "HousePlant", at(k % 2 == 0 ? -3.3f : 3.3f, 0.5f, 21.4f + k / 2 * 2.6f), k * 70f); if (k < 3) Prop("Tree", at(-1.6f + k * 1.6f, 0.05f, 27.2f), k * 50f).transform.localScale = Vector3.one * 0.55f; break; case 2: if (k < 4) Prop("MoonBunk", at(k % 2 == 0 ? -3.5f : 3.5f, 0.05f, 21.4f + k / 2 * 3f), yaw); break; case 3: if (k < 4) Prop(k == 0 ? "Microscope" : k == 1 ? "LabBench" : k == 2 ? "MoonDesk" : "LabIsland", at(k % 2 == 0 ? -2.6f : 2.6f, 0.05f, 21.8f + k / 2 * 3.4f), yaw); break; }
+                for (int k = 0; k < 5; k++) switch (arm) { case 0: Prop(k % 2 == 0 ? "KitCrate" : "KitBarrel", at(k < 3 ? -3.4f : 3.4f, 0.05f, 21f + k % 3 * 1.4f), k * 40f); break; case 1: Prop("PlanterBench", at(k % 2 == 0 ? -3.3f : 3.3f, 0.05f, 21.4f + k / 2 * 2.6f), yaw + 90f); Prop(k % 2 == 0 ? "Fern" : "HousePlant", at(k % 2 == 0 ? -3.3f : 3.3f, 0.5f, 21.4f + k / 2 * 2.6f), k * 70f); if (k < 3) Prop("Tree", at(-1.6f + k * 1.6f, 0.05f, 27.2f), k * 50f).transform.localScale = Vector3.one * 0.55f; break; case 2: if (k < 4) Prop("MoonBunk", at(k % 2 == 0 ? -3.5f : 3.5f, 0.05f, 21.4f + k / 2 * 3f), yaw); break; case 3: if (k < 4) Prop(k == 0 ? "Microscope" : k == 1 ? "LabBench" : k == 2 ? "MoonDesk" : "LabIsland", at(k % 2 == 0 ? -2.6f : 2.6f, 0.05f, 21.8f + k / 2 * 3.4f), yaw); break; }
             }
+            Small(Prop("KitMedBox", V(-2.6f, 0.05f, 21.2f), 20f)); Small(Prop("KitExtinguisher", V(2.7f, 0.05f, 19.9f), 0f)); Small(Prop("KitExtinguisher", V(-2.7f, 0.05f, -19.9f), 180f));
             Prop("SpaceSuit", V(5.4f, 0.02f, 2.4f), 250f); Prop("Rover", V(0, 0.06f, 32f), 160f); Prop("MoonRocket", V(-30f, -4f, 34f), 40f).transform.localRotation = Quaternion.Euler(28f, 40f, 14f);
             NoNav(Make.Shape(PrimitiveType.Sphere, Geo, "Earth", V(-90, -120, 150), Vector3.one * 190f, "Blue")); for (int i = 0; i < 9; i++) { var d = Quaternion.Euler(-60f + i * 9f, i * 47f + 100f, 0) * V(0, 0, 1); NoNav(Make.Shape(PrimitiveType.Sphere, Geo, "Land", V(-90, -120, 150) + d * 74f, Vector3.one * (40f + i % 3 * 10f), "Green")); }
             Stars = 1f;

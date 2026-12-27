@@ -185,7 +185,7 @@ namespace Boscis
             for (int i = 0; i < 11; i++) { var p = c + Quaternion.Euler(0, i * 33f, 0) * V(0, 0.6f, 3.8f); m.Box(bag[i % 6], p.x - 0.35f, p.y, p.z - 0.22f, p.x + 0.35f, p.y + 0.5f + i % 3 * 0.12f, p.z + 0.22f); }
             m.Done();
             Sign("BANANA INTERNATIONAL", V(0, 8.4f, -21.9f), 180f, 2.2f, new Color(1f, 0.82f, 0.15f)); Box("NameBoard", V(-15f, 7.5f, -21.8f), V(15f, 9.4f, -21.6f), "Blue");
-            Sign("CHECK-IN", V(-24.5f, 3.2f, -15.78f), 0f, 0.6f, Color.black); Sign("BAGGAGE\n(probably)", V(27f, 5.4f, -9f), 180f, 0.6f, Color.white);
+            Sign("CHECK-IN", V(-24.5f, 3.2f, -15.78f), 0f, 0.6f, Color.black); Sign("BAGGAGE", V(27f, 5.4f, -9f), 180f, 0.6f, Color.white);
             Box("Board", V(-5f, 3.4f, -0.5f), V(5f, 6.4f, -0.3f), "Black");
             Sign("DEPARTURES\nPARIS          GATE 1   ON TIME\nGLASGOW     GATE 2   RAINING\nTHE MOON    GATE 9   DELAYED\nNOWHERE     GATE 0   BOARDING", V(0, 4.95f, -0.52f), 180f, 0.42f, new Color(1f, 0.8f, 0.2f));
             for (int i = 0; i < 6; i++) foreach (int s in new[] { -1, 1 }) Prop("Bench", V(s * (9f + i % 3 * 2.6f) - (s > 0 ? 0f : 0f), 0.06f, -3f - i / 3 * 2.6f), 0f);
@@ -263,7 +263,7 @@ namespace Boscis
             Prop("Brazier", V(-28f, 0.05f, -4f), 0f); Lamp(V(-28f, 1.6f, -4f), new Color(1f, 0.5f, 0.2f), 13f, 2.2f); Prop("Skeleton", V(-30.6f, 0.05f, -5f), 60f);
             Lamp(V(6f, 6f, -6f), new Color(0.7f, 0.85f, 1f), 14f, 1.1f); Lamp(V(40f, 17.4f, -4f), new Color(1f, 0.25f, 0.15f), 10f, 1.4f); Lamp(V(4f, 2.4f, 38f), new Color(1f, 0.3f, 0.2f), 8f, 1f);
             Box("NameBoard", V(-3f, 2f, -24.1f), V(15f, 4.4f, -23.9f), "Rust"); foreach (float x in new[] { -2f, 14f }) Box("Post", V(x - 0.15f, 0, -24.1f), V(x + 0.15f, 2f, -23.9f), "Rust");
-            Sign("DEAD AIRFIELD\nNO FLIGHTS TODAY", V(6f, 3.2f, -23.88f), 0f, 0.8f, new Color(0.92f, 0.85f, 0.7f));
+            Sign("AIRFIELD", V(6f, 3.2f, -23.88f), 0f, 0.8f, new Color(0.92f, 0.85f, 0.7f));
             Spawn = new Pose(V(12f, 0.1f, 20f), Quaternion.Euler(0, 200f, 0));
             for (int i = 0; i < 8; i++) RunnerSpawns.Add(V(-6f + i * 4f, 0.1f, 14f));
             RunnerSpawns.Add(V(-60f, 0.1f, 10f)); RunnerSpawns.Add(V(60f, 0.1f, 20f)); RunnerSpawns.Add(V(-20f, 0.1f, 57f)); RunnerSpawns.Add(V(50f, 0.1f, 57f));

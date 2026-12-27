@@ -41,6 +41,7 @@ namespace Boscis
             NoNav(Prop("DrapeBack", V(0, High, 10.2f), 180f)); foreach (int e in new[] { -1, 1 }) { NoNav(Prop("DrapeSide", V(e * 6.2f, High, 7.4f), 180f + e * 62f, false)); Box("Wing", V(e * 7f - 1f, High, 10.1f), V(e * 7f + 1f, H, 10.3f), "Soot", false); }
             // The microphone, and the magician's table
             Prop("MicStand", Mark + V(0, 0, -0.55f), 180f, false).transform.localScale = V(0.66f, 0.6f, 0.66f);
+            NoNav(Prop("KitChandelier", V(0, H, -7f), 20f, false)).transform.localScale = Vector3.one * 3.4f; Lamp(V(0, H - 3f, -7f), new Color(1f, 0.82f, 0.55f), 12f, 1.1f);
             NoNav(Prop("MagicTable", Table, 160f, false)).transform.localScale = Vector3.one * TableSize;
             Prop("Piano", V(-4.3f, High, 7.9f), 150f); Prop("SpeakerStack", V(-7.35f, High, 3.5f), 170f); Prop("SpeakerStack", V(7.35f, High, 3.5f), 190f); Prop("DrumKit", V(4.2f, High, 8.2f), 200f, false); Prop("Crate", V(7.2f, High, 11.6f), 12f); Prop("Barrel", V(-7.2f, High, 11.7f), 0f);
             var m = new Mason(Geo, "Trim", Vector3.zero, 0f) { Grime = 0.15f };

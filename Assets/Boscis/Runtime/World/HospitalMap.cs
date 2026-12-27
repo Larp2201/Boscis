@@ -123,7 +123,7 @@ namespace Boscis
             m.Box("Zinc", 9f, 0, 7.4f, 11f, 0.95f, 8.3f); m.Box("Blood", 9.2f, 0.96f, 7.5f, 10.4f, 0.965f, 8.1f, false); m.Round("White", V(10f, 2.5f, 7.9f), 0.9f, 0.5f, 0.3f, 16); m.Beam("Metal", V(10f, 2.8f, 7.9f), V(10f, H, 7.9f), 0.1f); m.Round("Light", V(10f, 2.47f, 7.9f), 0.75f, 0.75f, 0.03f, 16, false);
             m.Done();
             Sign("ST. NOSE", V(0, 7.92f, -Z - 0.08f), 180f, 1.5f, new Color(0.75f, 0.12f, 0.1f));
-            Sign("MORGUE", V(30f, 2.75f, 2.26f), 180f, 0.34f, new Color(0.7f, 0.1f, 0.08f)); Sign("THEATRE", V(10f, 2.75f, 2.26f), 180f, 0.34f, new Color(0.2f, 0.3f, 0.3f)); Sign("DO NOT WAKE THEM", V(-20f, 2.85f, 13.72f), 180f, 0.55f, new Color(0.5f, 0.04f, 0.04f));
+            Sign("MORGUE", V(30f, 2.75f, 2.26f), 180f, 0.34f, new Color(0.7f, 0.1f, 0.08f)); Sign("THEATRE", V(10f, 2.75f, 2.26f), 180f, 0.34f, new Color(0.2f, 0.3f, 0.3f)); 
             Lamp(V(0, 2.8f, -8f), new Color(1f, 0.9f, 0.7f), 12f, 1.4f); Lamp(V(10f, 2.3f, 7.9f), new Color(0.9f, 1f, 1f), 7f, 1.6f); Lamp(V(30f, 2.6f, 9f), new Color(0.45f, 0.7f, 1f), 9f, 1.1f); Lamp(V(-20f, 2.6f, 8f), new Color(1f, 0.25f, 0.15f), 9f, 1.2f);
             for (int i = 0; i < 6; i++) Prop("Bench", V(-4.2f + i % 2 * 8.4f, 0.06f, -11.5f + i / 2 * 2f), i % 2 == 0 ? 90f : 270f);
             Ward(-30f, -8f, 0, -1); Ward(-20f, -8f, 0, -1); Ward(-20f, 8f, 0, 1); Ward(-10f, 8f, 0, 1); Ward(20f, -8f, 0, -1);
@@ -141,7 +141,7 @@ namespace Boscis
             // The nursery: little beds and toys that shouldn't be there any more
             for (int i = 0; i < 5; i++) { var m = new Mason(Geo, "Cot", V(-33f + i * 1.7f, y + 0.06f, -11.6f), 0f) { Grime = 0.3f }; m.Box("White", -0.5f, 0.45f, -0.8f, 0.5f, 0.55f, 0.8f); for (int k = 0; k < 7; k++) foreach (int s in new[] { -1, 1 }) m.Beam("White", V(s * 0.5f, 0, -0.8f + k * 0.266f), V(s * 0.5f, 1f, -0.8f + k * 0.266f), 0.05f); foreach (int s in new[] { -1, 1 }) m.Beam("White", V(s * 0.5f, 1f, -0.8f), V(s * 0.5f, 1f, 0.8f), 0.06f); m.Done(false); }
             Prop("RubberChicken", V(-30f, y + 0.08f, -7f), 30f); Prop("MonkeyFigure", V(-28f, y + 0.08f, -6.4f), 200f); Prop("Bongos", V(-32f, y + 0.08f, -5.4f), 0f);
-            Sign("NURSERY", V(-30f, y + 2.75f, -2.26f), 0f, 0.34f, new Color(0.9f, 0.5f, 0.6f)); Sign("DIRECTOR", V(20f, y + 2.75f, -2.26f), 0f, 0.34f, new Color(0.2f, 0.3f, 0.3f)); Sign("IT LEARNED TO KNOCK", V(0, y + 1.9f, 13.72f), 180f, 0.6f, new Color(0.5f, 0.04f, 0.04f));
+            Sign("NURSERY", V(-30f, y + 2.75f, -2.26f), 0f, 0.34f, new Color(0.9f, 0.5f, 0.6f)); Sign("DIRECTOR", V(20f, y + 2.75f, -2.26f), 0f, 0.34f, new Color(0.2f, 0.3f, 0.3f)); 
             Prop("OldDesk", V(20f, y + 0.06f, -10f), 0f); Prop("OfficeChair", V(20f, y + 0.06f, -11.6f), 10f); Prop("Bookcase", V(16f, y + 0.06f, -13.2f), 0f); Prop("TrophyCase", V(23.6f, y + 0.06f, -13.2f), 0f);
             Prop("KitArmchair", V(-2.6f, y + 0.06f, 8f), 10f); Prop("KitDayBed", V(-0.2f, y + 0.06f, 7.4f), 0f); Prop("KitWheelchair", V(-4.4f, y + 0.06f, 9.2f), 40f); Prop("KitWheelchair", V(13f, y + 0.06f, 0.9f), 250f); Small(Prop("KitCrutches", V(4.4f, y + 0.06f, 13.3f), 190f, false)); Small(Prop("KitExtinguisher", V(-1.6f, y + 0.06f, 2.1f), 180f)); Prop("OldTv", V(-2f, y + 0.06f, 12.8f), 180f); Prop("Gurney", V(9f, y + 0.06f, 1.2f), 100f); Prop("Gurney", V(-22f, y + 0.06f, -1f), 86f); Prop("LockersOpen", V(6f, y + 0.06f, 13.2f), 180f); Prop("Lockers", V(8f, y + 0.06f, 13.2f), 180f);
             Lamp(V(-30f, y + 2.6f, -8f), new Color(1f, 0.6f, 0.75f), 9f, 1.1f); Lamp(V(20f, y + 2.6f, -8f), new Color(1f, 0.8f, 0.5f), 9f, 1.2f); Lamp(V(0, y + 2.4f, 9f), new Color(0.6f, 0.75f, 1f), 9f, 1.1f);
@@ -207,10 +207,10 @@ namespace Boscis
                     Cabin(a + 3f, b, "Red", "RoyalRed", false);
                     foreach (int s in new[] { -1, 1 }) m.Beam("OldGold", V(s * 1.9f, Deck + 1f, a), V(s * 1.9f, Deck + 1f, a + 3f), 0.08f);
                     m.Beam("OldGold", V(-1.9f, Deck + 1f, a + 0.05f), V(1.9f, Deck + 1f, a + 0.05f), 0.08f); for (int k = 0; k < 9; k++) m.Beam("OldGold", V(-1.9f + k * 0.475f, Deck, a + 0.05f), V(-1.9f + k * 0.475f, Deck + 1f, a + 0.05f), 0.05f);
-                    Prop("Armchair", V(0.9f, Deck, z + 3f), 200f); Prop("Piano", V(-1.3f, Deck, z + 4f), 90f); Lamp(V(0, Deck + 2.3f, z + 2f), new Color(1f, 0.75f, 0.45f), 8f, 1.4f);
+                    Prop("KitArmchair", V(0.9f, Deck, z + 3f), 200f); Prop("KitTallClock", V(1.35f, Deck, z + 0.6f), 270f, false).transform.localScale = Vector3.one * 0.85f; NoNav(Prop("KitChandelier", V(0, Deck + 2.8f, z + 2f), 0f, false)).transform.localScale = Vector3.one * 0.7f; Prop("Piano", V(-1.3f, Deck, z + 4f), 90f); Lamp(V(0, Deck + 2.3f, z + 2f), new Color(1f, 0.75f, 0.45f), 8f, 1.4f);
                     break;
                 case 1: // Crates and barrels on a flat car
-                    for (int k = 0; k < 12; k++) { float s = 0.7f + k % 3 * 0.25f; Prop(k % 4 == 3 ? "Barrel" : "Crate", V(k % 2 == 0 ? -1.35f : 1.35f, Deck, a + 1.3f + k * 0.92f), k * 33f).transform.localScale = Vector3.one * (k % 4 == 3 ? 1f : 0.8f + s); }
+                    for (int k = 0; k < 12; k++) { float s = 0.7f + k % 3 * 0.25f; Prop(k % 4 == 3 ? "KitBarrel" : "Crate", V(k % 2 == 0 ? -1.35f : 1.35f, Deck, a + 1.3f + k * 0.92f), k * 33f).transform.localScale = Vector3.one * (k % 4 == 3 ? 1f : 0.8f + s); }
                     break;
                 case 2: Cabin(a, b, "Green", "Wood", false); for (int k = 0; k < 7; k++) foreach (int s in new[] { -1, 1 }) Prop("CinemaSeat", V(s * 1.35f, Deck, a + 1.9f + k * 1.5f), k % 2 == 0 ? 0f : 180f); Lamp(V(0, Deck + 2.3f, z), new Color(1f, 0.8f, 0.5f), 9f, 1.3f); break;
                 case 3: // A tank: along it, or over it

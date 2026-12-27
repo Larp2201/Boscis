@@ -205,7 +205,6 @@ namespace Boscis
             Prop("Barrel", p + new Vector3(-2.9f, 0, 0.2f), 0);
             // Something dragged one of them off.
             for (int i = 0; i < 9; i++) Deco("Blood", p + new Vector3(-0.6f - i * 0.42f, 0.03f, -0.8f - i * 0.36f), new Vector3(0.34f - i * 0.018f, 0.012f, 0.24f), "GnashMouth", 40f + i * 13f);
-            Sign("GO BACK", new Vector3(2.2f, 1.3f, -63.6f), 0f, 0.3f, new Color(0.7f, 0.1f, 0.08f));
         }
 
         /// <summary>Where it lives: bones, everywhere.</summary>
