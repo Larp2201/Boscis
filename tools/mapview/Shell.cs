@@ -9,6 +9,7 @@ using UnityEngine;
 namespace Boscis
 {
     public class Turning : UnityEngine.MonoBehaviour { }
+    public class Rolling : UnityEngine.MonoBehaviour { public float Speed, Half; }
     public static class Make
     {
         public static readonly List<KeyValuePair<Transform, string>> Models = new List<KeyValuePair<Transform, string>>();
