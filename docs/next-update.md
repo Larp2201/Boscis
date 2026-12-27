@@ -77,5 +77,5 @@ Scrapped by Larp (27 Dec): the ray tracing setting and the talent show.
 23. (scrapped by Larp: YouTube on the flame stick)
 24. The third island is locked until you've beaten the story.
 25. Small interactions around the open world.
-26. A PC in every house you live in, with a desktop and a mouse you move. Programs with an icon and a name under it: `colour.exe` (paint brush: pick your colour), `mission-replay.exe` (play finished missions again), `cs2.exe` (says the file is corrupted, never opens). Wallpaper and the cs2 icon: Larp is sending NEW pictures, don't use the first two.
+26. A PC in every house you live in, with a desktop and a mouse you move. Programs with an icon and a name under it: `colour.exe` (paint brush: pick your colour), `mission-replay.exe` (play finished missions again), `cs2.exe` (says the file is corrupted, never opens). Wallpaper and the cs2 icon: drawn by Larp, `tools/textures/desktop/wallpaper.png` and `cs2.png`.
 27. Anything else that fits, small.
