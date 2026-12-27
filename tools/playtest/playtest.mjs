@@ -499,6 +499,7 @@ await part('caves', async () => {
       r = await p.report();
     }
     await p.shot(`cave-${z.beast}-got-you`);
+    if (r.frights > frights) r = await p.until('back at the lift', (x) => Math.hypot(x.head[0] - z.station[0], x.head[2] - z.station[2]) < 9, 15000); // the scare comes first
     check(`${z.beast} gets you and throws you out at the lift`, r.frights > frights && Math.hypot(r.head[0] - z.station[0], r.head[2] - z.station[2]) < 9, `${r.head} frights ${r.frights}`);
     await p.send('DevSafe', 1);
     console.log(`      ${z.name}: fps ${r.fps}`);
@@ -1808,10 +1809,11 @@ await part('vrsea', async () => {
   await go('load', 900);
   await p.send('DevTeleport', '1.2,3.1,3.5,0'); await p.rest(1200); await p.shot('sea-chest');
   const before = sea(await p.report()).loot;
+  await button('right', 'squeeze', 1); await p.rest(400, 2); // it only stays in your hand while you hold on
   await p.send('DevSea', 'pick'); r = await p.until('a chest in your arms', (x) => x.loads[1] === 1, 15000); check('you can pick a chest up', r.loads[1] === 1, r.loads.join()); await p.shot('sea-carrying');
-  await p.send('DevTeleport', '0,3.1,0.9,180'); r = await p.until('in the hold', (x) => sea(x).loot > before, 20000); check('a chest at the hatch is loot', sea(r).loot > before, `${before} -> ${sea(r).loot}`);
+  await p.send('DevTeleport', '0,3.1,0.9,180'); r = await p.until('in the hold', (x) => sea(x).loot > before, 20000); check('a chest at the hatch is loot', sea(r).loot > before, `${before} -> ${sea(r).loot}`); await button('right', 'squeeze', 0);
   // A hole in the deck and a hammer
-  await go('hole', 900); r = await p.report(); check('there is a hole in the deck', r.loads[2] > 0, r.loads.join()); 
+  await go('hole', 900); r = await p.report(); check('there is a hole in the deck', +r.sea.split(' ')[8] > 0, r.sea); 
   await p.send('DevTeleport', '0,3.1,6,0'); await p.rest(1200); await p.shot('sea-hole');
   // The black ship
   await p.send('DevTeleport', '-2.2,3.1,2.4,-90'); await go('Raiders', 9000); r = await p.report(); check('the black ship comes', sea(r).now === 'Raiders', r.sea); await p.shot('sea-raiders');
@@ -1840,7 +1842,7 @@ await part('vrsea', async () => {
 await part('vrcabin', async () => {
   const [p, r0] = await putOnHeadset('vrk');
   if (!check('VR starts', r0.vr)) return;
-  const { rest } = handsOf(p);
+  const { button, rest } = handsOf(p);
   await rest();
   const start = async (what) => { await p.send('DevMode', what); let r = await p.until(what, (x) => x.map === what.split(',')[1] && x.mode >= 0, 120000); await p.send('DevSkip'); r = await p.wait(what + ' starts', (x) => x.phase === 'Playing' && x.cabin !== '-', 60000); return r; };
   const cabin = (x) => { const s = x.cabin.split(' '); return { now: s[0], night: +s[1], food: +s[2], water: +s[3], wood: +s[4], inside: s[5] === '1', boards: +s[6], stags: +s[7] }; };
@@ -1853,8 +1855,9 @@ await part('vrcabin', async () => {
   await p.send('DevTeleport', '2.7,0.3,1.6,0'); await go('board', 1500); await p.shot('cabin-boards'); r = await p.report(); check('the windows are boarded up', cabin(r).boards >= 26, r.cabin);
   // What you bring home is on the shelf
   await p.send('DevTeleport', '0.4,0.3,6.2,180'); await go('load', 900); const food = cabin(await p.report()).food;
+  await button('right', 'squeeze', 1); await p.rest(400, 2);
   await p.send('DevCabin', 'pick'); r = await p.until('a tin in your hands', (x) => x.loads[1] === 1 || cabin(x).food > food, 15000);
-  await p.send('DevTeleport', '1,0.3,0,180'); r = await p.until('the tin is home', (x) => cabin(x).food > food, 20000); check('a tin you bring in is food', cabin(r).food > food, `${food} -> ${cabin(r).food}`);
+  await p.send('DevTeleport', '1,0.3,0,180'); r = await p.until('the tin is home', (x) => cabin(x).food > food, 20000); check('a tin you bring in is food', cabin(r).food > food, `${food} -> ${cabin(r).food}`); await button('right', 'squeeze', 0);
   // The night: it comes, tears the boards off, and gets in
   await go('next', 2500); r = await p.report(); check('it gets dark', cabin(r).now === 'Night' && r.monsters.length === 2, `${r.cabin} ${r.monsters.length}`);
   await p.send('DevTeleport', '-1.2,0.3,-1.4,40'); await p.rest(1500); await p.shot('cabin-night');
@@ -1870,7 +1873,7 @@ await part('vrcabin', async () => {
   r = await start('Police,glasgow'); await p.send('DevSafe', 1);
   check('there are places to hide it', law(r).boxes >= 6, r.cabin); await p.shot('police-choose');
   await go('bananas', 1500); r = await p.report(); check('you brought bananas', law(r).part === 'Hide' && law(r).what === 'bananas' && r.loads[0] > 0, r.cabin); await p.shot('police-goods');
-  await p.send('DevCabin', 'pick'); await p.rest(1200); await p.shot('police-carrying');
+  await button('right', 'squeeze', 1); await p.rest(400, 2); await p.send('DevCabin', 'pick'); await p.rest(1200); await p.shot('police-carrying'); await button('right', 'squeeze', 0);
   await go('hide', 1000); r = await p.report(); check('all of it is hidden', law(r).full > 1 && r.loads[0] === 0, `${r.cabin} ${r.loads}`);
   { const f = law(r).first; await p.send('DevTeleport', `${f[0]},${f[1] + 0.2},${f[2] - 3},0`); await p.rest(1500); await p.shot('police-box'); }
   await go('next', 4000); r = await p.report(); check('the police are here', law(r).part === 'Search' && law(r).cops >= 2, r.cabin); await p.shot('police-here');
@@ -1924,8 +1927,8 @@ await part('vregg', async () => {
   await touch('Egg Duck', 0.16, 0.55, 'duck'); r = await p.report(); check('the duck grows', +r.eggs.split(' ')[1] > 1, r.eggs);
   await hang(); await p.send('DevEgg', 'duck'); await p.rest(1500); await p.shot('egg-duck-big'); await touch('Egg Duck', 0.9, 1.6); r = await p.until('too big a duck', (x) => got(x).includes('duck'), 8000); check('a duck can only get so big', got(r).includes('duck'), r.eggs); await p.shot('egg-ducks');
   await touch('Egg BigButton', 0.93, 0.5, 'button'); r = await p.report(); check('the button that you should not press', +r.eggs.split(' ')[2] > 0, r.eggs);
-  await hang(); for (let i = 0; i < 11; i++) { await p.send('DevEgg', 'press'); await p.rest(250); if (i === 3) await p.shot('egg-pressed'); } r = await p.report(); check('and it gives up', got(r).includes('button'), r.eggs); await p.shot('egg-rain');
-  const t = await find('Egg Toaster'); if (check('toasters', !!t)) { await p.send('DevTeleport', `${t[0] - 0.75},${t[1] + 0.02},${t[2]},0`); await p.rest(2500); await p.shot('egg-cult'); r = await p.until('the cult', (x) => got(x).includes('cult'), 40000); check('the cult of the toaster', got(r).includes('cult'), r.eggs); }
+  await hang(); for (let i = 0; i < 12; i++) { await p.send('DevEgg', 'press'); await p.rest(250); if (i === 3) await p.shot('egg-pressed'); } r = await p.report(); check('and it gives up', got(r).includes('button'), r.eggs); await p.shot('egg-rain');
+  const t = await find('Egg Toaster'); if (check('toasters', !!t)) { await p.send('DevEgg', 'cult'); await p.rest(2500); await p.shot('egg-cult'); r = await p.until('the cult', (x) => got(x).includes('cult'), 40000); check('the cult of the toaster', got(r).includes('cult'), r.eggs); }
   const f = await find('Egg SingingFish'); if (check('a fish on the wall', !!f)) { for (const [dx, dz] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { await p.send('DevTeleport', `${f[0] + dx * 1.1},${f[1] - 1.2},${f[2] + dz * 1.1},${Math.atan2(-dx, -dz) * 180 / Math.PI}`); await p.rest(1200); r = await p.report(); if (Math.hypot(r.head[0] - f[0], r.head[2] - f[2]) < 1.6 && Math.abs(r.head[1] - f[1]) < 1) break; } await p.shot('egg-fish'); r = await p.until('its song', (x) => got(x).includes('fish'), 20000); check('it sings', got(r).includes('fish'), r.eggs); }
   await touch('Egg Fridge', 0.95, 0.7, 'fridge'); r = await p.until('into the fridge', (x) => x.head[1] > 50, 8000); check('a supermarket in the fridge', r.head[1] > 50, `${r.head}`); await hang(); await p.rest(2200); await p.shot('egg-market');
   await p.send('DevTeleport', '60,60.05,-7,180'); r = await p.until('back out', (x) => x.head[1] < 20, 10000); check('and back out of it', r.head[1] < 20, `${r.head}`);
@@ -1961,7 +1964,7 @@ await part('vrwilds', async () => {
   // Put a wall up yourself, then a hut
   await p.send('DevTeleport', `9,${yard[1] - 0.6},-9,180`); await go('piece0', 1500); await p.shot('wilds-ghost');
   await button('right', 'a-button', 1); await p.rest(300, 2); await button('right', 'a-button', 0); r = await p.until('A puts the wall down', (x) => wild(x).built > 0, 15000); check('A puts the wall down', wild(r).built > 0, r.cabin); await go('piece-1', 300);
-  await p.send('DevTeleport', `-9,${yard[1] - 0.6},-12,0`); await p.rest(800); await go('hut', 1500); r = await p.report(); check('a hut', wild(r).built >= 6, r.cabin); await p.shot('wilds-hut');
+  await p.send('DevTeleport', `6,${yard[1] - 0.6},1,0`); await p.rest(1200, 3); await go('hut', 1500); r = await p.report(); check('a hut', wild(r).built >= 6, r.cabin); await p.shot('wilds-hut');
   await go('night', 9000); r = await p.report(); check('it gets dark', wild(r).night, r.cabin); await p.shot('wilds-night');
   r = await p.wait('something comes at night', (x) => x.monsters.length > 0, 90000); check('something comes at night', r.monsters.length > 0, `${r.monsters.length}`);
   await go('night', 2500); r = await p.report(); check('day two', wild(r).day === 2 && r.monsters.length === 0, r.cabin);

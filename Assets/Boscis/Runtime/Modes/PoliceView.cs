@@ -155,13 +155,29 @@ namespace Boscis
             if (_siren < 0f && _drive < 1f) { _siren = 0.42f; Sfx.Note(Sfx.Horn, _car.position, 0.5f, red ? 1.5f : 1.9f); }
         }
 
+        /// <summary>Which way there's room for a board, as near to straight on as it gets: it used to end up inside a bin.</summary>
+        static Vector3 Clear(Vector3 head, Vector3 f, out float room)
+        {
+            room = 1.5f;
+            foreach (int turn in new[] { 0, 35, -35, 70, -70, 110, -110, 180 })
+            {
+                Vector3 way = Quaternion.Euler(0, turn, 0) * f;
+                if (!Physics.SphereCast(head, 0.45f, way, out _hit, 1.5f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) return way;
+            }
+            room = 0.9f;
+            return f;
+        }
+        static RaycastHit _hit;
+
         void Choose(PlayerRig me)
         {
             bool open = _part == 0;
             if (open && _choose == null)
             {
                 Vector3 f = me.Camera.transform.forward; f.y = 0; f = f.sqrMagnitude < 0.01f ? Vector3.forward : f.normalized;
-                _choose = WorldBoard.Create(new Pose(me.HeadPosition + f * 1.5f + Vector3.up * 0.05f, Quaternion.LookRotation(f)), new Vector2(1.5f, 1.0f), "WHAT HAVE YOU GOT?", false, transform);
+                float room;
+                f = Clear(me.HeadPosition, f, out room);
+                _choose = WorldBoard.Create(new Pose(me.HeadPosition + f * room + Vector3.up * 0.05f, Quaternion.LookRotation(-f)), new Vector2(1.5f, 1.0f), "WHAT HAVE YOU GOT?", false, transform);
                 _choose.AddButton("GLOWING BANANAS", new Vector2(0, 0.12f), new Vector2(1.25f, 0.24f), () => { _rest = 0f; Do(PoliceMode.Pick, 0); });
                 _choose.AddButton("A BODY", new Vector2(0, -0.20f), new Vector2(1.25f, 0.24f), () => { _rest = 0f; Do(PoliceMode.Pick, 1); });
             }

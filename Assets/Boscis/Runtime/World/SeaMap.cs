@@ -75,6 +75,7 @@ namespace Boscis
             foreach (float z in new[] { -4.6f, 3.4f, 9f }) Prop("ShipCannon", V(4f, 3f, z), 90f, false);
             NoNav(Box("FoeDeck", V(-4.9f, 2.6f, -14f), V(4.9f, 3f, 13f), "Deck")).GetComponent<Renderer>().enabled = false;
             Prop("ShipWheel", V(0, 6.25f, -8.2f), 0, false); NoNav(Box("FoeAft", V(-5f, 3f, -14f), V(5f, 6.25f, -7f), "ShipHull"));
+            _foe.gameObject.SetActive(false); // it's built where our own ship lies: out of the way while they work out where you can walk
 
             Geo = ship;
             Spawn = new Pose(V(0, 3.02f, 1.8f), Quaternion.identity);
@@ -145,6 +146,7 @@ namespace Boscis
         protected override void AfterBuild()
         {
             Now = this;
+            _foe.gameObject.SetActive(true);
             var lamps = Lights.Painted();
             foreach (var h in _isle) Pour(h, lamps);
             Pour(_land, lamps);

@@ -236,7 +236,7 @@ namespace Boscis
             if (_fence != null) { _fence.Shut(); _fence = null; }
             if (!near) return;
             Vector3 p = at.position + at.rotation * new Vector3(1.05f, 1.35f, 0.15f);
-            _fence = WorldBoard.Create(new Pose(p, at.rotation * Quaternion.Euler(0, 20f, 0)), new Vector2(1.7f, 1f), "NO NAMES", false, transform);
+            _fence = WorldBoard.Create(new Pose(p, at.rotation * Quaternion.Euler(0, -20f, 0)), new Vector2(1.7f, 1f), "NO NAMES", false, transform);
             _fence.transform.localScale = Vector3.one * 0.62f;
             _fence.ContentLabel(has ? "Closer. Give me the bag. $" + (int)bag.y : "Bring me gold, or bananas that glow", new Vector2(0, 0.1f), 0.075f, Color.white);
             int worth = Underworld.Worth(gun);

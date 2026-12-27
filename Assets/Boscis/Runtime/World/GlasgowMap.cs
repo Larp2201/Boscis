@@ -31,7 +31,7 @@ namespace Boscis
             Clouds = 0.95f;
             Fog = true; FogColor = new Color(0.79f, 0.83f, 0.87f); FogStart = 50f; FogEnd = 165f;
             Far = 172f;
-            RoamDetail = 0.25f;
+            RoamDetail = 0.18f;
 
             Ground();
             Lines();

@@ -16,7 +16,7 @@ namespace Boscis
         public static PirateView Now { get; private set; }
         /// <summary>For the automatic playtest.</summary>
         public static int Shots;
-        public string Report => Now == null ? "-" : $"{_now} {Mathf.RoundToInt(_hull)} {Mathf.RoundToInt(_food)} {_loot} {_isle} {(_sink >= 0f ? 1 : 0)} {_live} {_helm}";
+        public string Report => Now == null ? "-" : $"{_now} {Mathf.RoundToInt(_hull)} {Mathf.RoundToInt(_food)} {_loot} {_isle} {(_sink >= 0f ? 1 : 0)} {_live} {_helm} {LoadsView.Knocks}";
 
         sealed class Arm { public Transform Root; public int Hp; public float Up, Slam = -1f; public Vector3 At, Aim; }
         sealed class Drift { public Transform Root; public float X, Z; public bool Seen; }
@@ -446,7 +446,7 @@ namespace Boscis
             if (open && _shop == null)
             {
                 Vector3 at = SeaMap.On(V(31.6f, 0, -2.4f)) + Vector3.up * 1.25f;
-                _shop = WorldBoard.Create(new Pose(at, Quaternion.Euler(0, 65f, 0)), new Vector2(1.7f, 1.25f), "PORT PROBOSCIS", false, transform);
+                _shop = WorldBoard.Create(new Pose(at, Quaternion.Euler(0, -65f, 0)), new Vector2(1.7f, 1.25f), "PORT PROBOSCIS", false, transform);
                 _shop.AddButton("REPAIR THE SHIP   60", new Vector2(0, 0.22f), new Vector2(1.45f, 0.24f), () => Do(PirateMode.Buy, 0));
                 _shop.AddButton("BARREL OF FOOD   40", new Vector2(0, -0.06f), new Vector2(1.45f, 0.24f), () => Do(PirateMode.Buy, 1));
                 _shop.AddButton("GO HOME WITH IT ALL", new Vector2(0, -0.38f), new Vector2(1.45f, 0.28f), () => Do(PirateMode.Home)).SetStyle("Yellow");

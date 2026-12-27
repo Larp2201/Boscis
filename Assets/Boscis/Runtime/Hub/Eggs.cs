@@ -136,7 +136,7 @@ namespace Boscis
             bool left;
             if (_gnome != null) Gnome(me, head, look, dt);
             if (_duck != null && (head - _duck.position).sqrMagnitude < 144f) Duck(me, dt);
-            if (_button != null && _rest <= 0f && Touch(me, _button.position + Vector3.up * 0.93f, 0.19f, out left)) { _rest = 0.8f; if (me.InVR) XRInputs.Buzz(Digits.Node(left), 1f, 0.12f); Press(me); }
+            if (_button != null && _rest <= 0f && Touch(me, _button.position + Vector3.up * 0.96f, 0.28f, out left)) { _rest = 0.8f; if (me.InVR) XRInputs.Buzz(Digits.Node(left), 1f, 0.12f); Press(me); }
             if (_knob != null) _knob.localPosition = Vector3.MoveTowards(_knob.localPosition, new Vector3(0, 0.90f, 0), dt * 0.12f);
             if (_toasters.Count > 0) Cult(me, head, dt);
             if (_fish != null) Fish(head, dt);
@@ -174,7 +174,7 @@ namespace Boscis
             float want = 1.2f * _size;
             _duck.localScale = Vector3.one * Mathf.Lerp(_duck.localScale.x, want * (1f + _nod * 0.12f), 1f - Mathf.Exp(-9f * dt));
             _nod = Mathf.MoveTowards(_nod, 0f, dt * 3f);
-            if (_rest > 0f || !Touch(me, _duck.position + Vector3.up * 0.14f * want, 0.22f * want, out left)) return;
+            if (_rest > 0f || !Touch(me, _duck.position + Vector3.up * 0.14f * want, Mathf.Max(0.32f, 0.22f * want), out left)) return;
             _rest = 0.4f;
             _nod = 1f;
             Sfx.Note(Sfx.Squeak, _duck.position, 0.9f, Mathf.Clamp(1.5f / _size, 0.25f, 1.5f));
@@ -285,6 +285,7 @@ namespace Boscis
                 Found("fridge", "There's a shop in the fridge");
                 return;
             }
+            head = me.HeadPosition; // the toilet may have moved you just now
             if (head.y < HubMap.InMarket.position.y - 2f || head.y > HubMap.InMarket.position.y + 6f) { _trial = -1f; return; }
             foreach (var door in new[] { _back, _out })
             {
@@ -453,6 +454,7 @@ namespace Boscis
             if (what == "three") Night3 = !Night3;
             else if (what == "press" && Now._button != null) Now.Press(G.Player);
             else if (what == "duck") Now._size = 11f;
+            else if (what == "cult" && Now._toasters.Count > 0) { Vector3 mid = Vector3.zero; foreach (var t in Now._toasters) mid += t.position / Now._toasters.Count; G.Player.Teleport(mid + Vector3.up * 0.05f, 0f); }
             else if (what == "moon") { Now._moonAt = 0.93f; Now._stare = 3f; }
         }
         public static Vector3? Where(string what)

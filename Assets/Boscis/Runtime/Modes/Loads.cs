@@ -129,13 +129,13 @@ namespace Boscis
         readonly Dictionary<int, Board> _boards = new Dictionary<int, Board>();
         static Game G => Game.Instance;
         /// <summary>For the automatic playtest: how many there are, and which one you have.</summary>
-        public static int Count, Mine, Bangs, Boards;
+        public static int Count, Mine, Bangs, Boards, Knocks;
         bool _hand, _asked;
         float _since, _rest;
         readonly Vector3[] _was = new Vector3[2];
         readonly bool[] _squeezed = new bool[2];
 
-        void Awake() { Count = Mine = Bangs = Boards = 0; }
+        void Awake() { Count = Mine = Bangs = Boards = Knocks = 0; }
         void OnDestroy() { foreach (var i in _items.Values) if (i.Root != null) Destroy(i.Root.gameObject); Mine = Count = 0; }
 
         static bool F(string s, out float f) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out f);
@@ -167,6 +167,7 @@ namespace Boscis
             foreach (int k in _items.Where(i => !i.Value.Seen).Select(i => i.Key).ToList()) { Destroy(_items[k].Root.gameObject); _items.Remove(k); }
             foreach (int k in _boards.Where(i => !i.Value.Seen).Select(i => i.Key).ToList()) { Destroy(_boards[k].Root.gameObject); _boards.Remove(k); }
             Count = _items.Count;
+            Knocks = _boards.Count;
             Boards = _boards.Values.Sum(b => Mathf.Max(0, b.Done));
         }
 

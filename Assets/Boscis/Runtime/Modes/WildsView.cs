@@ -41,7 +41,7 @@ namespace Boscis
         void Start()
         {
             if (Map == null) return;
-            _board = WorldBoard.Create(new Pose(Map.Bench + new Vector3(0, 1.95f, 0.45f), Quaternion.identity), new Vector2(2.5f, 1.55f), "WHAT YOU CAN MAKE", false, transform);
+            _board = WorldBoard.Create(new Pose(Map.Bench + new Vector3(0, 1.95f, 0.45f), Quaternion.Euler(0, 180f, 0)), new Vector2(2.5f, 1.55f), "WHAT YOU CAN MAKE", false, transform);
             Board();
         }
 
