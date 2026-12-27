@@ -376,6 +376,14 @@ namespace Boscis.EditorTools
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 return;
             }
+            if (assetPath.StartsWith("Assets/Boscis/Resources/Icons"))
+            {
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = true;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                return;
+            }
             if (!assetPath.StartsWith("Assets/Boscis/Resources/Textures")) return;
             importer.wrapMode = TextureWrapMode.Repeat;
             importer.filterMode = FilterMode.Trilinear;

@@ -1691,6 +1691,79 @@ await part('vrparty', async () => {
   await p.send('DevHub');
 });
 
+// The Open World: shops, a robbery, the police, a bag full of loot, the fence, the bank and the flight.
+await part('vrisle', async () => {
+  const [p, r0] = await putOnHeadset('vrc');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, rest } = handsOf(p);
+  await rest();
+  await p.send('DevMode', 'OpenWorld,island');
+  let r = await p.until('the Open World', (x) => x.map === 'island' && x.mode >= 0, 120000); if (!check('the Open World opens', r.map === 'island')) return;
+  await p.send('DevSkip'); r = await p.until('it starts', (x) => x.phase === 'Playing' && x.isle, 60000);
+  await p.send('DevSafe', 1); await p.rest(1500);
+  const deg = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]) * 180 / Math.PI;
+  const isle = async () => (await p.report()).isle;
+  const face = async (at, to) => { await p.send('DevTeleport', `${at[0]},${at[1]},${at[2]},${deg(at, to)}`); await p.rest(1500); };
+  const inFront = (s, far) => { const a = s.yaw * Math.PI / 180; return [s.keeper[0] + Math.sin(a) * far, s.keeper[1] + 0.05, s.keeper[2] + Math.cos(a) * far]; };
+  // The watch: the map comes first
+  await p.send('DevWrist', 6); await p.rest(1500); await p.shot('isle-watch-map');
+  await p.send('DevIsle', 'press '); await p.rest(1200); r = await p.report();
+  check('touching the map sets a waypoint', !!r.isle.way, JSON.stringify(r.isle.way)); await p.shot('isle-watch-waypoint');
+  await p.send('DevWrist', -1); await p.rest(1200); await p.shot('isle-waypoint');
+  // Every shop, from the counter
+  let i0 = r.isle;
+  for (const s of i0.shops) { await face(inFront(s, 2.9), s.keeper); await p.shot('isle-shop-' + s.name.toLowerCase().replace(/[^a-z]+/g, '-')); }
+  const guns = i0.shops.find((s) => /BANG/.test(s.name));
+  await p.send('DevIsle', 'cash 5000');
+  { const a = guns.yaw * Math.PI / 180; await face([guns.board[0] + Math.sin(a) * 2.4, guns.till[1] - 0.9, guns.board[2] + Math.cos(a) * 2.4], guns.board); }
+  await p.shot('isle-pricelist');
+  let before = (await isle()).cash;
+  await p.send('DevIsle', 'press Pistol'); await p.rest(1500);
+  let now = await isle(); check('a pistol costs money', now.cash === before - 150, `${before} -> ${now.cash}`);
+  await p.shot('isle-bought');
+  const cars = i0.shops.find((s) => /CARS/.test(s.name));
+  { const a = cars.yaw * Math.PI / 180; await face([cars.board[0] + Math.sin(a) * 2.4, cars.till[1] - 0.9, cars.board[2] + Math.cos(a) * 2.4], cars.board); }
+  const things = (await p.report()).things; await p.send('DevIsle', 'press Horse'); await p.rest(2500); await p.shot('isle-car-shop');
+  r = await p.report(); check('what you buy stands outside', r.things > things, `${things} -> ${r.things}`);
+  // Hands up
+  await p.send('DevGun', '1'); await p.rest(800); await face(inFront(guns, 2.3), guns.keeper);
+  before = (await isle()).cash;
+  r = await p.until('the till is emptied', (x) => x.isle.robbed > 0, 60000);
+  await p.shot('isle-robbery');
+  check('robbing a shop pays', r.isle.robbed > 0 && r.isle.cash > before, `${before} -> ${r.isle.cash}`);
+  check('and the police want you', r.isle.stars > 0, `${r.isle.stars}`);
+  await face([guns.till[0], guns.till[1], guns.till[2] + 14], [guns.till[0] + 30, 1, guns.till[2] + 14]);
+  r = await p.until('police come', (x) => x.isle.cops > 0, 40000); check('police come', r.isle.cops > 0, `${r.isle.cops}`); await p.rest(4000); await p.shot('isle-police');
+  await p.send('DevIsle', 'star 0');
+  // X: the bag
+  await button('left', 'x-button', 1); await p.rest(250); await button('left', 'x-button', 0);
+  r = await p.until('the duffel bag', (x) => x.isle.bag >= 0, 15000); check('X gives you a duffel bag', r.isle.bag === 0, `${r.isle.bag}`);
+  // A hideout: guards, and bananas that glow
+  const blue = r.isle.loot.filter((l) => l.what === 'blue' && l.den >= 0 && l.den < 90);
+  await face([blue[0].at[0] + 24, blue[0].at[1] + 1.5, blue[0].at[2]], blue[0].at); await p.rest(2500); await p.shot('isle-hideout');
+  r = await p.until('guards', (x) => x.isle.guards > 0, 20000); check('somebody guards the hideout', r.isle.guards > 0, `${r.isle.guards}`);
+  await p.send('DevTeleport', `${blue[0].at[0]},${blue[0].at[1] + 0.05},${blue[0].at[2]},90`); await p.rest(1200); await p.shot('isle-loot');
+  r = await p.until('it is in the bag', (x) => x.isle.bag > 0, 20000); check('loot goes into the bag', r.isle.bag > 0, `${r.isle.bag}`);
+  before = r.isle.cash;
+  await p.send('DevTeleport', `${r.isle.fences[0][0]},${r.isle.fences[0][1] + 0.1},${r.isle.fences[0][2]},180`); await p.rest(500); await p.shot('isle-fence');
+  r = await p.until('sold', (x) => x.isle.sold > 0, 20000); check('the fence buys it', r.isle.sold > 0 && r.isle.cash > before, `${before} -> ${r.isle.cash}`);
+  // The bank
+  await p.send('DevTeleport', `${r.isle.drill[0]},${r.isle.drill[1] + 0.05},${r.isle.drill[2]},180`); await p.rest(5000); await p.shot('isle-drilling');
+  r = await p.until('the vault opens', (x) => x.isle.vault, 90000); check('eighteen seconds of drilling open the vault', !!r.isle.vault); await p.rest(5000); await p.shot('isle-vault');
+  await p.send('DevIsle', 'star 0');
+  // Banana Air
+  r = await p.until('the plane stands at the first island', (x) => x.isle.plane === 0, 60000);
+  await p.send('DevTeleport', '-58,0.4,-17,270'); await p.rest(1500); await p.shot('isle-airliner');
+  await p.send('DevTeleport', '-70,2.6,-15,0'); await p.rest(400); await p.send('DevIsle', 'fly');
+  r = await p.until('it takes off', (x) => x.isle.plane === 1, 20000); await p.rest(8000); await p.shot('isle-flying');
+  check('you fly in it', r.isle.flights > 0, `${r.isle.flights}`);
+  r = await p.until('you land on the other island', (x) => x.head[2] > 280 && x.isle.plane === 2, 90000); check('twenty seconds later you are on the other island', r.head[2] > 280, `${r.head}`);
+  await p.rest(1500); await p.shot('isle-abroad');
+  await p.send('DevWrist', 6); await p.rest(1200); await p.shot('isle-watch-map-2'); await p.send('DevWrist', -1);
+  await p.send('DevTeleport', '34,0.4,297,0'); await p.rest(6000); await p.shot('isle-army'); await p.rest(5000); await p.shot('isle-army-2');
+  await p.send('DevHub');
+});
+
 // What you can vote for: under water, through a camcorder, and the thing in the pipes.
 await part('vrstreet', async () => {
   const [p, r0] = await putOnHeadset('vrd');

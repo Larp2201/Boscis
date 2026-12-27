@@ -47,8 +47,13 @@ namespace Boscis
         /// <summary>For the automatic playtest.</summary>
         public static int Robbed, Sold, Guards, Cops, Flights;
 
+        /// <summary>Is the bank's vault open?</summary>
+        public static bool Open;
+        public void DevStars(int n) { foreach (var a in People) { if (n <= 0) { Of(a).Heat.Clear(); _changed = true; } else Wanted(a, n, "Test"); } }
+
         void Begins()
         {
+            Open = false;
             Robbed = Sold = Guards = Cops = Flights = 0;
             _till = new float[IslandMap.Shops.Count];
             _loot = new float[IslandMap.Riches.Count];
@@ -382,6 +387,7 @@ namespace Boscis
             Stealing(dt);
             _think -= dt;
             if (_think <= 0f) { Police(0.3f); Gangs(0.3f); Crowd(0.3f); _think = 0.3f; }
+            Open = _open;
             _busy -= dt;
             if (_changed && _busy <= 0f) { _changed = false; _busy = 0.25f; Show(); }
         }
