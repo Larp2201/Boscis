@@ -198,6 +198,37 @@ namespace Boscis
                 Vector3 a = V(x, Snowline(x, z), z), way = V(Run(0, z + 5f) - Run(0, z), 0, 5f).normalized, b = a + way * 9f;
                 Kicker(m, a, way, 9f, 3.4f, 1.7f, a.y - Snowline(b.x, b.z));
             }
+            // The big one, right where it's steepest.
+            {
+                float z = Mathf.Lerp(TopZ, EndZ, 0.085f), x = Run(1, z);
+                Vector3 a = V(x, Snowline(x, z), z), way = V(Run(1, z + 5f) - x, 0, 5f).normalized, b = a + way * 20f;
+                Kicker(m, a, way, 20f, 6.5f, 5.2f, a.y - Snowline(b.x, b.z));
+            }
+            // Rails, arrows and bananas, a bit of everything on every run.
+            System.Func<Vector3, float> snow = q => Snowline(q.x, q.z);
+            string[] neon = { "NeonGreen", "NeonBlue", "NeonPink" };
+            for (int i = 0; i < 3; i++)
+            {
+                foreach (float t in i == 1 ? new[] { 0.27f, 0.53f, 0.86f } : new[] { 0.24f, 0.36f, 0.56f, 0.82f })
+                {
+                    float z = Mathf.Lerp(TopZ, EndZ, t), side = Wide[i] * (t * 100f % 2f < 1f ? 0.72f : -0.72f), x = Run(i, z) + side, x2 = Run(i, z + 20f) + side;
+                    SlopeBit.Rail(Dynamic, m, V(x, 0, z), V(x2, 0, z + 20f), snow, neon[i]);
+                }
+                foreach (float t in new[] { 0.16f, 0.4f, 0.65f })
+                {
+                    float z = Mathf.Lerp(TopZ, EndZ, t), x = Run(i, z) - Wide[i] * 0.3f;
+                    Vector3 p = V(x, Snowline(x, z), z), on = V(Run(i, z + 2f) - Run(i, z), 0, 2f), q = p + on;
+                    q.y = Snowline(q.x, q.z);
+                    Vector3 way = (q - p).normalized;
+                    SlopeBit.Boost(Dynamic, m, p, way, Vector3.Cross(way, Vector3.Cross(Vector3.up, way)).normalized);
+                }
+                foreach (float t in new[] { 0.12f, 0.3f, 0.5f, 0.71f, 0.9f })
+                    for (int j = 0; j < 7; j++)
+                    {
+                        float z = Mathf.Lerp(TopZ, EndZ, t) + j * 3.4f, x = Run(i, z) + Mathf.Sin(j * 0.9f + i) * Wide[i] * 0.3f;
+                        SlopeBit.Banana(Dynamic, V(x, Snowline(x, z), z));
+                    }
+            }
             m.Done(false);
         }
 
@@ -346,7 +377,7 @@ namespace Boscis
         int _seed;
         readonly float[] _p = new float[8];
         readonly Dictionary<int, GameObject> _pieces = new Dictionary<int, GameObject>();
-        public struct Thing { public float S, U, R; public int Kind; } // 0 fir, 1 rock, 2 ramp, 3 gate, 4 snowman, 5 log
+        public struct Thing { public float S, U, R; public int Kind; } // 0 fir, 1 rock, 2 ramp, 3 gate, 4 snowman, 5 log, 6 rail, 7 arrows, 8 a row of bananas
 
         public void Begin(int seed)
         {
@@ -397,6 +428,16 @@ namespace Boscis
                 }
             }
             if (k % 2 == 0) all.Add(new Thing { Kind = 3, S = s0 + 56f, U = ((float)rng.NextDouble() * 2f - 1f) * Half(s0 + 56f) * 0.55f, R = 2.6f });
+            // The fun stuff has dice of its own, and keeps out of the way of what was there first.
+            var fun = new System.Random(_seed * 17 ^ k * 104729);
+            foreach (int kind in new[] { 6, 7, 8 })
+            {
+                if (fun.Next(kind == 8 ? 2 : 3) != 0) continue;
+                float s = s0 + 4f + (float)fun.NextDouble() * 36f, u = ((float)fun.NextDouble() * 2f - 1f) * Half(s) * 0.7f, len = kind == 7 ? 4f : 18f;
+                bool free = true;
+                foreach (var o in all) if (o.S > s - 5f && o.S < s + len + (o.Kind == 2 ? 2f : 5f) && Mathf.Abs(o.U - u) < 2.6f + o.R) free = false;
+                if (free) all.Add(new Thing { Kind = kind, S = s, U = u, R = len });
+            }
             return all;
         }
 
@@ -452,6 +493,9 @@ namespace Boscis
                 else if (o.Kind == 2) { Vector3 e = p + flat * 12f; MountainMap.Kicker(marks, p, flat, 12f, o.R, 2.8f, p.y - At(e.z, e.x - Mid(e.z).x).y); }
                 else if (o.Kind == 3) MountainMap.Flags(marks, p, flat, o.R, k % 4 == 0 ? "Red" : "Blue", null);
                 else if (o.Kind == 4) Snowman(go.transform, p, flat);
+                else if (o.Kind == 6) SlopeBit.Rail(go.transform, marks, p, At(o.S + o.R, o.U), q => At(q.z, q.x - Mid(q.z).x).y, k % 2 == 0 ? "NeonPink" : "NeonBlue");
+                else if (o.Kind == 7) SlopeBit.Boost(go.transform, marks, p, way, Vector3.Cross(way, Vector3.Cross(Vector3.up, way)).normalized);
+                else if (o.Kind == 8) for (int i = 0; i < 6; i++) SlopeBit.Banana(go.transform, At(o.S + i * 3f, o.U + Mathf.Sin(i * 0.9f) * 1.6f));
                 else
                 {
                     Vector3 r = Vector3.Cross(Vector3.up, flat) * 2.6f;

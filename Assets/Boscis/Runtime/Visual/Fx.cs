@@ -63,6 +63,7 @@ namespace Boscis
                     else if (a.A == 40) { Sfx.Play(Sfx.Bong, p, 0.5f); for (int i = 0; i < 8; i++) Gore.Flake(p, Random.onUnitSphere * 1.5f, 0.5f); }
                     else if (a.A == 41) MagnetField.On(a.B, a.F);
                     else if (a.A == 42) Gizmo.Shatter(p, q);
+                    else if (a.A == 43) Avalanche.Come(a.F, Mathf.Min(33f, 25f + a.B * 2.5f));
                     else if (a.A == 26) Portal.Enter(Game.Instance.Player.Camera.transform, a.S);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }

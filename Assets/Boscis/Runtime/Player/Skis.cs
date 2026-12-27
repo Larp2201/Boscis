@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
 using Boscis.Core;
@@ -57,23 +58,6 @@ namespace Boscis
             l = low + yaw * new Vector3(-0.17f, Mathf.Max(0f, step) * 0.5f, 0.3f + step);
             r = low + yaw * new Vector3(0.17f, Mathf.Max(0f, -step) * 0.5f + jab * 0.25f, 0.3f - step + jab * 1.6f);
             lr = rr = yaw;
-        }
-
-        // ---------------------------------------------------------------- boots
-
-        /// <summary>Running with the left stick.</summary>
-        void Run()
-        {
-            if (Frozen || Driving || Captive) return;
-            float dt = Time.fixedDeltaTime;
-            Vector2 st = XRInputs.Stick(XRNode.LeftHand);
-            if (st.magnitude < 0.15f) st = Vector2.zero;
-            Vector3 wish = Quaternion.Euler(0, _head.eulerAngles.y, 0) * new Vector3(st.x, 0, st.y) * 6.6f * SpeedScale * Pace;
-            bool ground = Grounded();
-            Vector3 v = Body.linearVelocity, flat = Vector3.MoveTowards(new Vector3(v.x, 0, v.z), wish, (ground ? 34f : 10f) * dt);
-            v = new Vector3(flat.x, v.y, flat.z);
-            if (_leap.Pressed(XRInputs.Primary(XRNode.RightHand)) && ground) { v.y = 4.4f; Sfx.Play(Sfx.Step, HeadPosition, 0.4f); }
-            Body.linearVelocity = v;
         }
 
         // ---------------------------------------------------------------- skis
@@ -140,6 +124,9 @@ namespace Boscis
 
             Vector3 head = HeadPosition, way = Quaternion.Euler(0, _skiYaw, 0) * Vector3.forward, n = Vector3.up;
             float stand = (InVR ? Belly : Eye) + Hover;
+            Vector3 feet = head + Vector3.down * stand;
+            PickUp(feet, ref v);
+            if (Grind(feet, hop, ref v, dt)) { Body.linearVelocity = _skiV = v; SkiSpeed = v.magnitude; return; }
             RaycastHit hit, a, b;
             bool under = Snow(head + Vector3.up * 0.6f, 80f, out hit);
             float high = under ? hit.distance - 0.6f - stand : 99f;
@@ -190,7 +177,9 @@ namespace Boscis
             }
             else
             {
+                if (Airborne <= 0f) { _offAt = head; _tricks.Clear(); _spun = 0f; }
                 Airborne += dt;
+                Tricks(dt);
                 Vector3 flat = new Vector3(v.x, 0, v.z);
                 flat = Vector3.RotateTowards(flat, way * flat.magnitude, 0.55f * dt, 0f);
                 v = new Vector3(flat.x, v.y - 11.5f * dt, flat.z);
@@ -210,14 +199,128 @@ namespace Boscis
             Buzz(Mathf.Clamp01(Airborne * 0.5f), 0.12f);
             Sfx.Play(Sfx.Thud, HeadPosition, Mathf.Clamp(Airborne * 0.35f, 0.2f, 0.8f));
             Gore.Dust(BodyPosition + Vector3.down * 0.3f, Vector3.up, 14);
-            if (Airborne < 0.9f) return;
-            Game.Instance.ShowHud((Airborne > 2.4f ? "UNREAL AIR " : Airborne > 1.6f ? "HUGE AIR " : "BIG AIR ") + Airborne.ToString("0.0") + "s", 1.4f);
+            string did = "";
+            int points = 0;
+            foreach (var t in _tricks) { did += (did == "" ? "" : " + ") + t.Key; points += t.Value; }
+            points *= Mathf.Max(1, _tricks.Count);
+            if (points > 0) { did += (_tricks.Count > 1 ? "  x" + _tricks.Count : "") + "   +" + points; Game.Instance.Do(new NetAct { Kind = ActKind.Stunt, A = 2, F = points }); Sfx.Play(Sfx.Coin, HeadPosition, 0.7f); Stunts++; }
+            _tricks.Clear();
+            if (Airborne < 0.9f) { if (points > 0) Game.Instance.ShowHud(did, 1.6f); return; }
+            float far = new Vector2(HeadPosition.x - _offAt.x, HeadPosition.z - _offAt.z).magnitude;
+            Farthest = Mathf.Max(Farthest, far);
+            Game.Instance.ShowHud((Airborne > 2.4f ? "UNREAL AIR " : Airborne > 1.6f ? "HUGE AIR " : "BIG AIR ") + Mathf.RoundToInt(far) + " m" + (points > 0 ? "\n" + did : ""), 1.8f);
             Game.Instance.Do(new NetAct { Kind = ActKind.Stunt, F = Mathf.Min(Airborne, 8f) });
+        }
+
+        // ---------------------------------------------------------------- tricks, rails and what lies about
+
+        readonly Dictionary<string, int> _tricks = new Dictionary<string, int>();
+        readonly Dictionary<string, float> _pose = new Dictionary<string, float>();
+        Vector3 _offAt, _feetWas;
+        float _spun, _yawWas, _railed, _railRest;
+        /// <summary>For the automatic playtest.</summary>
+        public static int Stunts;
+        public static float Farthest;
+
+        /// <summary>What your arms do while you're in the air. Hold it for a moment and it counts.</summary>
+        void Tricks(float dt)
+        {
+            float yaw = _head.eulerAngles.y;
+            _spun = Airborne < 0.05f ? 0f : _spun + Mathf.DeltaAngle(_yawWas, yaw);
+            _yawWas = yaw;
+            if (!InVR || Airborne < 0.25f) { _pose.Clear(); return; }
+            var facing = Quaternion.Inverse(Quaternion.Euler(0, yaw, 0));
+            Vector3 l = facing * (_left.position - _head.position), r = facing * (_right.position - _head.position);
+            float apart = (l - r).magnitude;
+            Pose("X", 50, l.x > r.x + 0.06f, dt);
+            Pose("STAR", 40, l.x < r.x && apart > 1.05f, dt);
+            Pose("GRAB", 60, l.x <= r.x + 0.06f && apart < 0.17f, dt);
+            Pose("NO HANDS", 60, l.y > 0.12f && r.y > 0.12f, dt);
+            Pose("TAIL", 70, l.z < -0.16f && r.z < -0.16f, dt);
+            float turns = Mathf.Abs(_spun);
+            if (turns > 660f) { _tricks.Remove("360"); _tricks["720"] = 400; } else if (turns > 320f) _tricks["360"] = 150;
+        }
+
+        void Pose(string name, int points, bool on, float dt)
+        {
+            float t;
+            _pose.TryGetValue(name, out t);
+            _pose[name] = t = on ? t + dt : 0f;
+            if (t < 0.16f || _tricks.ContainsKey(name)) return;
+            _tricks[name] = points;
+            Buzz(0.5f, 0.06f);
+            Sfx.Play(Sfx.Click, HeadPosition, 0.6f);
+        }
+
+        /// <summary>On a rail: it carries you to its end, A hops off.</summary>
+        bool Grind(Vector3 feet, bool hop, ref Vector3 v, float dt)
+        {
+            _railRest -= dt;
+            Vector3 at, way;
+            bool on = _railRest <= 0f && _tumble <= 0f && v.y < 2.5f && SlopeBit.OnRail(feet, _railed > 0f ? 0.9f : 0.55f, out at, out way);
+            if (!on) { if (_railed > 0f) OffRail(); return false; }
+            SlopeBit.OnRail(feet, 0.9f, out at, out way);
+            float along = Vector3.Dot(v, way);
+            if (_railed <= 0f && Mathf.Abs(along) < 3f) return false;
+            if (along < 0f) { way = -way; along = -along; }
+            along = Mathf.Max(7f, along + (-way.y * 14f - 0.6f) * dt);
+            v = way * along + Vector3.ClampMagnitude(at - feet, 0.5f) * 12f;
+            _railed += dt;
+            Airborne = 0f;
+            _onSnow = false;
+            _lostSnow = 0f;
+            Buzz(0.35f, 0.03f);
+            if (Random.value < 0.5f) Gore.Flake(at, -way * 3f + Random.insideUnitSphere * 1.6f + Vector3.up, 0.35f);
+            if (!hop) return true;
+            v += Vector3.up * 5.4f;
+            _hopFor = 0f; _hopped = 0.25f; _railRest = 0.35f;
+            OffRail();
+            return true;
+        }
+
+        void OffRail()
+        {
+            int points = Mathf.Clamp(Mathf.RoundToInt(_railed * 90f), 0, 200);
+            _railed = 0f;
+            if (points < 20) return;
+            Stunts++;
+            Game.Instance.ShowHud("GRIND  +" + points, 1.1f);
+            Sfx.Play(Sfx.Coin, HeadPosition, 0.6f);
+            Game.Instance.Do(new NetAct { Kind = ActKind.Stunt, A = 2, F = points });
+        }
+
+        void PickUp(Vector3 feet, ref Vector3 v)
+        {
+            var bit = (feet - _feetWas).sqrMagnitude < 25f ? SlopeBit.Under(_feetWas, feet) : null;
+            _feetWas = feet;
+            if (bit == null) return;
+            if (bit.Kind == SlopeBit.Sort.Banana)
+            {
+                Sfx.Play(Sfx.Coin, HeadPosition, 0.6f);
+                Buzz(0.3f, 0.05f);
+                Game.Instance.Do(new NetAct { Kind = ActKind.Stunt, A = 3 });
+                return;
+            }
+            Vector3 way = (bit.B - bit.A).normalized;
+            v += way * 13f;
+            Sfx.Play(Sfx.Whoosh2, HeadPosition, 0.9f);
+            Buzz(0.8f, 0.2f);
+            Stunts++;
+        }
+
+        /// <summary>The avalanche got you.</summary>
+        public void Buried()
+        {
+            Tumble(Body.linearVelocity);
+            Game.Instance.ShowHud("BURIED!", 1.8f);
+            Edges.Blink();
         }
 
         void Tumble(Vector3 left)
         {
             float speed = _skiV.magnitude;
+            _tricks.Clear();
+            _railed = 0f;
             _tumble = 1.5f;
             _stun = Mathf.Max(_stun, 0.9f);
             Buzz(1f, 0.5f);

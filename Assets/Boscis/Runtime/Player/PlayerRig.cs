@@ -370,8 +370,8 @@ namespace Boscis
             Mover.Frozen = Frozen;
             Mover.Hanging = Dead || Mods.Fly || Flying || Driving || Captive;
             Remember(dt);
-            Mover.LeftGone = Shod || !floats && !Avatar.Has(BodyPart.LeftArm);
-            Mover.RightGone = Shod || !floats && !Avatar.Has(BodyPart.RightArm);
+            Mover.LeftGone = Shoes == Footwear.Skis && !Dead || !floats && !Avatar.Has(BodyPart.LeftArm);
+            Mover.RightGone = Shoes == Footwear.Skis && !Dead || !floats && !Avatar.Has(BodyPart.RightArm);
             Mover.Sliding = Shoes == Footwear.Skis && !Dead;
             Embody(AsMonster);
             Powers(dt);
@@ -546,7 +546,6 @@ namespace Boscis
                 Body.linearVelocity = Frozen ? Vector3.zero : Vector3.MoveTowards(Body.linearVelocity, go, Mathf.Max(20f, Save.Data.FlySpeed * 4f) * Time.fixedDeltaTime);
             }
             // Stop sliding: on the ground with no hands pushing, bleed off sideways speed quickly.
-            else if (InVR && Shod) Run();
             else if (InVR && !GorillaMover.Slick && Grounded() && !Mover.LeftTouching && !Mover.RightTouching)
             {
                 var v = Body.linearVelocity;

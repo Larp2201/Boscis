@@ -16,7 +16,7 @@ namespace Boscis
         const float Head = 5f;
         protected override int Fill => 6;
         protected override float CountdownTime => 9f + Head;
-        protected override float Length => _forever ? 180f : 300f;
+        protected override float Length => _forever ? 210f : 300f;
 
         sealed class Skier
         {
@@ -31,7 +31,8 @@ namespace Boscis
         readonly MonsterVote _votes = new MonsterVote();
         readonly Dictionary<int, Vector3[]> _gates = new Dictionary<int, Vector3[]>();
         bool _decided, _forever;
-        float _tally;
+        float _tally, _snow = 38f;
+        int _slides;
 
         protected override void Setup()
         {
@@ -45,7 +46,11 @@ namespace Boscis
         {
             if (a.Kind == ActKind.Vote && !_decided) { _votes.Cast(who.Id.ToString(), a.S == "mountain"); Info.Votes = _votes.Text; Dirty(); return; }
             var s = _all.FirstOrDefault(x => x.Who == who);
-            if (a.Kind != ActKind.Stunt || s == null || !Playing || a.A != 0) return;
+            if (a.Kind != ActKind.Stunt || s == null || !Playing) return;
+            if (a.A == 2) Give(s, Mathf.RoundToInt(Mathf.Clamp(a.F, 0f, 2500f)));
+            else if (a.A == 3) Give(s, 10);
+            else if (a.A == 4) Give(s, 200);
+            if (a.A != 0) return;
             Give(s, Mathf.RoundToInt(Mathf.Clamp(a.F, 0f, 8f) * 40f));
         }
 
@@ -63,7 +68,7 @@ namespace Boscis
             Info.Extra = _forever ? 1 : 0;
             Info.Goal = _forever ? "How far can you get?" : "Gates and big air are points. B: back to the top";
             for (int i = 0; i < _all.Count; i++) AtTheTop(_all[i], i);
-            foreach (var a in People) { a.Freeze(true); a.Hud((_forever ? "THE RUN THAT NEVER ENDS" : "MOUNT NOSE") + "\nTrigger: go   Turn your skis to steer\nToes together: brake   A: jump", 5f); }
+            foreach (var a in People) { a.Freeze(true); a.Hud((_forever ? "THE RUN THAT NEVER ENDS" : "MOUNT NOSE") + "\nTrigger: go   Turn your skis to steer\nToes together: brake   A: jump\nIn the air: cross your skis, spread them, grab them", 5f); }
             Dirty();
         }
 
@@ -122,6 +127,18 @@ namespace Boscis
                 else if (now.z > 340f && !s.Down) { s.Down = true; if (now.y < 60f && s.Gates.Count > 0) Give(s, 150, "DOWN IN ONE PIECE  +150"); }
                 else if (now.z < -340f && s.Down) { s.Down = false; s.Gates.Clear(); s.Laps++; }
                 s.Who.Score = Mathf.Min(60000, Mathf.RoundToInt(s.Points + (_forever ? s.Best : 0f)));
+            }
+            if (_forever)
+            {
+                _snow -= dt;
+                var ahead = _all.Where(s => !s.Who.IsBot && !s.Who.Gone).ToList();
+                if (_snow <= 0f && ahead.Count > 0)
+                {
+                    // Behind whoever is last, faster every time.
+                    _snow = 52f;
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 43, B = _slides, F = Mathf.Max(0f, ahead.Min(s => s.Was.z) - 75f) });
+                    _slides++;
+                }
             }
             _tally -= dt;
             if (_tally <= 0f) { _tally = 0.7f; Dirty(); }

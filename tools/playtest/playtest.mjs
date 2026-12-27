@@ -1479,9 +1479,12 @@ await part('vrsport', async () => {
     r = await p.report();
     const from = r.head;
     await p.send('DevFrames', 30);
-    await stick('left', 0, 1); await p.rest(1, 20); await stick('left', 0, 0);
+    for (let k = 0; k < 4; k++) {
+      await pose(1.0, -0.4); await p.rest(1, 3); await pose(0.72, -0.4); await p.rest(1, 3);
+      for (let i = 1; i <= 6; i++) { await pose(0.7, -0.4 + i * 0.1); await p.rest(1, 1); }
+    }
     r = await p.report();
-    check('the stick runs', Math.hypot(r.head[0] - from[0], r.head[2] - from[2]) > 1.5, `${from} -> ${r.head}`);
+    check('pushing the grass with your boots runs', Math.hypot(r.head[0] - from[0], r.head[2] - from[2]) > 1.5, `${from} -> ${r.head}`);
     let hard = 0, moved = 0;
     for (let i = 0; i < 16 && !(hard > 4 && moved > 0.8); i++) { // the bots are after the same ball: they often get there first
       await pose(0.92, 0.1); await p.rest(1, 2);
@@ -1542,6 +1545,15 @@ await part('vrsport', async () => {
     await pose(0.9, -0.2);
     await button('right', 'a-button', 1); r = await go(8, (x) => x.air > 0.1); await button('right', 'a-button', 0);
     check('A jumps', r.air > 0.05, `${r.air}`);
+    // Straight at a rail: you grind it. And on the run that never ends an avalanche comes after you.
+    const stunts = (await p.report()).stunts;
+    for (let i = 0; i < 4; i++) { await p.send('DevSlope', 'rail'); await go(i === 0 ? 26 : 60, (x) => x.stunts > stunts); if (i === 0) await p.shot(`ski-rail-${way}`); r = await p.report(); if (r.stunts > stunts) break; }
+    check(`you can grind a rail (${way})`, r.stunts > stunts, `${stunts} -> ${r.stunts}`);
+    if (way === 'endless') {
+      await p.send('DevSlope', 'slide'); await go(20, () => false); await p.shot('ski-avalanche');
+      check('an avalanche comes', (await p.report()).slide > 0, String((await p.report()).slide));
+      await button('right', 'trigger', 0); await pose(0.9, -0.2, 90); await go(50, () => false); await p.shot('ski-avalanche-close'); await pose(0.9, -0.2); await button('right', 'trigger', 1); await go(90, () => false);
+    }
     // Let it run for a while: you never fall through, and never stand still for good.
     let low = 0;
     for (let i = 0; i < 14; i++) { r = await go(45, () => false); if (i % 5 === 2) await p.shot(`ski-${way}-later-${i}`); low += r.ski < 3 ? 1 : 0; }

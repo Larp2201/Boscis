@@ -7,7 +7,7 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>
-    /// Football, five a side. You have boots where your hands were: the left stick runs, your arms kick. The ball belongs to the host;
+    /// Football, five a side. You have boots where your hands were: you push yourself along with them like always, and swing them to kick. The ball belongs to the host;
     /// everybody's own boots say when and how hard they hit it (<see cref="BootWork"/>).
     /// </summary>
     public class FootballMode : ModeController
@@ -35,7 +35,7 @@ namespace Boscis
             foreach (var a in order) Enter(a);
             Info.Extra = 0;
             KickOff(-1);
-            foreach (var a in People) a.Hud($"You're in {(a.Team == 0 ? "RED" : "BLUE")}\nLeft stick: run   Swing your boots: kick\nHold the trigger: harder", 6f);
+            foreach (var a in People) a.Hud($"You're in {(a.Team == 0 ? "RED" : "BLUE")}\nPush the grass with your boots to run\nSwing them at the ball to kick\nHold the trigger: harder", 6f);
         }
 
         void Enter(Actor a)
@@ -280,7 +280,7 @@ namespace Boscis
             var rig = g != null ? g.Player : null;
             if (rig == null || rig.Shoes != Footwear.Boots || rig.Dead) { _fresh = true; return; }
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
-            if (_ball == null) foreach (var t in NetThing.All.Values) if (t != null && t.Kind == NetThing.Prop && t.Variant == (ushort)SpawnItem.Football) { _ball = t; break; }
+            if (_ball == null) foreach (var t in NetThing.All.Values) if (t != null && t.Kind == NetThing.Prop && t.Variant == (ushort)SpawnItem.Football) { _ball = t; Layers.SetRecursive(t.gameObject, Layers.Actor); break; } // your boots push off the grass, not off the ball
             for (int i = 0; i < 2; i++)
             {
                 var hand = i == 0 ? rig.LeftHandVisual : rig.RightHandVisual;
