@@ -102,7 +102,7 @@ namespace Boscis
                 {
                     var node = Digits.Node(left);
                     var hand = left ? rig.LeftHandVisual : rig.RightHandVisual;
-                    if (hand == null || rig.Tools.HandBusy(node) || XRInputs.Grip(node) < 0.55f || (hand.position - _stick.position).sqrMagnitude > 0.16f * 0.16f) continue;
+                    if (hand == null || rig.Tools.HandBusy(node) || XRInputs.Grip(node) < 0.55f || (hand.position - _stick.position).sqrMagnitude > 0.3f * 0.3f) continue; // a small thing on a low table: you don't have to be exact
                     _held = true;
                     _left = left;
                     _a = _b = _pushed = true; // let go of the buttons first

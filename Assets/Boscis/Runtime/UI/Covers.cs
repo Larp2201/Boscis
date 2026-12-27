@@ -117,7 +117,7 @@ namespace Boscis
             return new Mesh
             {
                 name = "Cover", vertices = new[] { new Vector3(x, -y, 0), new Vector3(-x, -y, 0), new Vector3(-x, y, 0), new Vector3(x, y, 0) },
-                uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) }, uv2 = new[] { s, s, s, s }, triangles = new[] { 0, 1, 2, 0, 2, 3 },
+                uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) }, uv2 = new[] { s, s, s, s }, triangles = new[] { 0, 2, 1, 0, 3, 2 },
             };
         }
 

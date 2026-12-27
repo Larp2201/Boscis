@@ -650,7 +650,7 @@ namespace Boscis
             if (Kind == RideKind.Plane)
             {
                 bool wheels = n.y > 0.7f && transform.up.y > 0.8f; // a bad landing
-                if (hard > (wheels ? 11f : 4.5f)) Crash(c.GetContact(0).point);
+                if (hard > (wheels ? 11f : 4.5f)) Crash(c.GetContact(0).point, n);
                 return;
             }
             // The ground isn't what throws you off, unless you land on your head.
@@ -661,11 +661,11 @@ namespace Boscis
 
         bool _over;
         /// <summary>Host: it breaks into its parts, and everybody in it hangs on a parachute. The building doesn't notice.</summary>
-        void Crash(Vector3 at)
+        void Crash(Vector3 at, Vector3 n)
         {
             if (_over) return;
             _over = true;
-            for (int i = 0; i < Seats; i++) if (_in[i] != null) Off(_in[i], i, new Vector3(-_was.x * 0.25f, 11f, -_was.z * 0.25f));
+            for (int i = 0; i < Seats; i++) if (_in[i] != null) Off(_in[i], i, new Vector3(n.x * 7f - _was.x * 0.15f, 13f, n.z * 7f - _was.z * 0.15f)); // away from what you hit: on a hillside you'd land before the parachute opens
             G.Emit(new NetAct { Kind = ActKind.Fx, A = 16, B = Thing.Id, P = Num.N(at), Q = Num.N(_was) });
             if (G.Mode != null) G.Mode.Fireball(at);
             Destroy(gameObject, 0.15f);

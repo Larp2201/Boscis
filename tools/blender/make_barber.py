@@ -56,6 +56,7 @@ def BarberChair():
     foot = [lathe([(0, 0), (.305, 0), (.312, .008), (.308, .020), (.285, .034), (.20, .050), (.115, .068), (.088, .085), (.086, .10), (0, .10)], 44)]
     ring = [lathe([(.300, .0), (.318, .004), (.320, .014), (.306, .022)], 44)]
     pump = [cyl((0, 0, .09), (0, 0, .30), .052, seg=28), lathe([(.060, .10), (.068, .108), (.068, .20), (.060, .208)], 28), lathe([(.052, .27), (.105, .285), (.135, .312), (.135, .33), (0, .33)], 30)]
+    rod = [cyl((0, 0, -.02), (0, 0, .33), .038, seg=24)]   # goes up with the seat when he pumps
     lever = [tube([(.05, .02, .20), (.17, .05, .19), (.27, .06, .235), (.33, .06, .25)], [.011, .010, .010, .010], 8)]; knob = [ball((.345, .06, .254), (.028, .017, .017), sub=2)]
     frame = [flatbox((0, .01, .350), (.50, .50, .05), .018)]
     skirt = [turned(o, 0) for o in [flatbox((0, .01, .385), (.56, .56, .05), .022)]]
@@ -76,7 +77,7 @@ def BarberChair():
     # the plate for your feet, on two bent arms
     rest = [tube([(s * .155, -.20, .345), (s * .155, -.33, .30), (s * .15, -.42, .185), (s * .145, -.50, .150)], [.0135] * 4, 9) for s in (-1, 1)] + [tube([(-.19, -.505, .15), (.19, -.505, .15)], [.0135] * 2, 9)]
     plate = [turned(flatbox((0, -.525, .165), (.37, .165, .018), .008), 16, "X", (0, -.525, .165))]; grips = [turned(flatbox((0, -.525 + (i - 2) * .030, .1755), (.31, .010, .008), .003), 16, "X", (0, -.525, .165)) for i in range(5)]
-    done("BarberChair", [join(foot + ring + pump + lever + bars + arms + rest + plate, "Chrome_Frame"), join(seat + back + head, "Oxblood_Seat"), join(trim, "White_Piping"), join(soft + knob + grips, "Black_Soft"), join(frame + skirt + shell, "HullDark_Shell"), join(studs, "Chrome_Studs")], ao=.35, dist=.12)
+    done("BarberChair", [join(foot + ring + pump + lever, "Chrome_Base"), join(rod + bars + arms + rest + plate, "Chrome_Frame"), join(seat + back + head, "Oxblood_Seat"), join(trim, "White_Piping"), join(soft + knob + grips, "Black_Soft"), join(frame + skirt + shell, "HullDark_Shell"), join(studs, "Chrome_Studs")], ao=.35, dist=.12)
 
 def BarberStation():
     """A mirror with bulbs round it over a counter with drawers, full of what a barber needs. Its back is against the wall at y = 0; you sit on the -Y side."""

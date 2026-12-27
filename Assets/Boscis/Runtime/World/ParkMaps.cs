@@ -142,7 +142,7 @@ namespace Boscis
             Spawn = new Pose(V(0, 0.1f, -36f), Quaternion.identity);
             for (int i = 0; i < 8; i++) RunnerSpawns.Add(V(i % 2 * 6f - 3f, 0.1f, -34f + i * 2.4f));
             RunnerSpawns.Add(V(-34f, 0.1f, 0)); RunnerSpawns.Add(V(34f, 0.1f, 0)); RunnerSpawns.Add(V(0, 0.1f, 32f));
-            MonsterSpawns.Add(V(30f, 0.1f, -26f)); HillSpots.Add(V(0, 0.1f, 0)); HillSpots.Add(V(-30f, 0.1f, -26f));
+            MonsterSpawns.Add(V(30f, 0.1f, -26f)); HillSpots.Add(V(0, 0.1f, -9f)); HillSpots.Add(V(-30f, 0.1f, -26f));
             foreach (Vector3 p in new[] { V(-20f, 0.1f, 4f), V(20f, 0.1f, -4f), V(30f, 0.1f, 28f), V(-28f, 0.1f, 14f), V(28f, 0.1f, -36f), V(-8f, 0.1f, 34f) }) ItemSpots.Add(p);
             Leave(SpawnItem.GoKart, V(-32f, 0.3f, -28f), 40f); Leave(SpawnItem.GoKart, V(-26f, 0.3f, -24f), 200f); Leave(SpawnItem.GoKart, V(-30f, 0.3f, -21f), 120f); Leave(SpawnItem.Horse, V(8f, 0.1f, 30f), 200f);
             Centre = Vector3.zero;
@@ -285,7 +285,7 @@ namespace Boscis
             Prop("SpaceSuit", V(5.4f, 0.02f, 2.4f), 250f); Prop("Rover", V(0, 0.06f, 32f), 160f); Prop("MoonRocket", V(-30f, -4f, 34f), 40f).transform.localRotation = Quaternion.Euler(28f, 40f, 14f);
             NoNav(Make.Shape(PrimitiveType.Sphere, Geo, "Earth", V(-90, -120, 150), Vector3.one * 190f, "Blue")); for (int i = 0; i < 9; i++) { var d = Quaternion.Euler(-60f + i * 9f, i * 47f + 100f, 0) * V(0, 0, 1); NoNav(Make.Shape(PrimitiveType.Sphere, Geo, "Land", V(-90, -120, 150) + d * 74f, Vector3.one * (40f + i % 3 * 10f), "Green")); }
             Stars = 1f;
-            Spawn = new Pose(V(0, 0.1f, -4f), Quaternion.identity); MonsterSpawns.Add(V(0, 0.1f, 31f)); HillSpots.Add(V(0, 0.1f, 3f)); RunnerSpawns.Add(V(4f, 0.1f, 4f)); RunnerSpawns.Add(V(-4f, 0.1f, -4f));
+            Spawn = new Pose(V(0, 0.1f, -4f), Quaternion.identity); MonsterSpawns.Add(V(1.8f, 0.1f, 33f)); HillSpots.Add(V(0, 0.1f, 3f)); RunnerSpawns.Add(V(4f, 0.1f, 4f)); RunnerSpawns.Add(V(-4f, 0.1f, -4f));
             Centre = Vector3.zero;
         }
     }

@@ -30,10 +30,12 @@ namespace Boscis
                 m.Box("OldGold", -h - 0.06f, y1 - 0.18f, -h - 0.06f, h + 0.06f, y1 - 0.06f, h + 0.06f, false);
             }
             // Steps from each terrace to the next, front and back
-            for (int i = 0; i < 4; i++) foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 8; k++)
+            for (int i = 0; i < 4; i++) foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 10; k++)
             {
-                float x0 = i < 2 ? 1.6f + k * 0.32f : (i == 2 ? 4.3f : 2.4f) - (k + 1) * 0.32f, y0 = i * 1.7f, z = s * half[i];
-                m.Box("Limestone", s > 0 ? x0 : -x0 - 0.32f, y0, Mathf.Min(z, z + s * 1.3f), s > 0 ? x0 + 0.32f : -x0, y0 + (k + 1) * 0.2125f, Mathf.Max(z, z + s * 1.3f));
+                float x0 = i < 2 ? (i == 0 ? 1.6f : 3f) + k * 0.256f : (i == 2 ? 4.3f : 1.4f) - (k + 1) * 0.256f, y0 = i * 1.7f, z = s * half[i];
+                m.Box("Limestone", s > 0 ? x0 : -x0 - 0.256f, y0, Mathf.Min(z, z + s * 1.3f), s > 0 ? x0 + 0.256f : -x0, y0 + (k + 1) * 0.17f, Mathf.Max(z, z + s * 1.3f));
+                if (k == 9 && i < 2) m.Box("Limestone", s > 0 ? x0 : -x0 - 1.5f, y0, Mathf.Min(z, z + s * 1.3f), s > 0 ? x0 + 1.5f : -x0, y0 + 1.7f, Mathf.Max(z, z + s * 1.3f));
+                if (k == 9 && i >= 2) m.Box("Limestone", s > 0 ? x0 - (i == 2 ? 1.4f : 0.7f) : -x0, y0, Mathf.Min(z, z + s * 1.3f), s > 0 ? x0 : -x0 + (i == 2 ? 1.4f : 0.7f), y0 + 1.7f, Mathf.Max(z, z + s * 1.3f)); // somewhere to stand at the top
             }
             foreach (int s in new[] { -1, 1 }) foreach (int k in new[] { -1, 1 })
             {
@@ -52,7 +54,7 @@ namespace Boscis
                 Vector3 n = Quaternion.Euler(0, a + 60f, 0) * V(0, ((i + 1) % 3 - 1) * 1.6f, 34f), d = (n - c); d.y = 0; d = d.normalized;
                 Stones(m, c + d * 7.6f, n - d * 7.6f);
                 Island(m, i, c, a);
-                RunnerSpawns.Add(c + Quaternion.Euler(0, a, 0) * V(2f, 0.1f, 4.5f)); ItemSpots.Add(c + Quaternion.Euler(0, a, 0) * V(-3f, 0.1f, -3f));
+                RunnerSpawns.Add(c + Quaternion.Euler(0, a, 0) * V(i == 1 ? 4.5f : 2f, 0.1f, i == 1 ? -3.6f : 4.5f)); ItemSpots.Add(c + Quaternion.Euler(0, a, 0) * V(-3f, 0.1f, -3f));
                 Lamp(c + V(0, 3f, 0), new Color(1f, 0.5f, 0.2f), 14f, 1.7f);
             }
             m.Done();

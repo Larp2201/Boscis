@@ -151,6 +151,8 @@ namespace Boscis
                     // Not in a corner, where the other wall's panels are.
                     float end = i == 0 ? 0.2f : i == n ? -0.2f : 0f;
                     if (i == 0 && Mathf.Abs(p.x - (alongZ ? Z0 : -X)) < 0.1f || i == n && Mathf.Abs(p.y - (alongZ ? Z1 : X)) < 0.1f) continue;
+                    // Nor in front of the big screen and the settings next to it.
+                    if (!alongZ && at > Z1 - 1f && a + end > -5.6f && a + end < 10.2f) continue;
                     NoNav(Prop("LabPost", alongZ ? new Vector3(at, 0, a + end) : new Vector3(a + end, 0, at), yaw));
                 }
             }

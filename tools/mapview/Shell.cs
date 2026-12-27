@@ -57,7 +57,29 @@ namespace Boscis
         public static Material Tinted(string n, Color c) => new Material { name = n, color = c, Tint = true };
     }
     public static class Layers { public const int World = 0, Actor = 1, Player = 2, MirrorOnly = 3, HudOnly = 5, Small = 6, Still = 7, StillSmall = 8; public static void SetRecursive(GameObject g, int l) { } }
-    public static class Shapes { public static Mesh Shell(string m, Transform t) => null; public static void Fit(GameObject g, string m) { } }
+    public static class Shapes
+    {
+        static readonly Dictionary<string, Mesh> Known = new Dictionary<string, Mesh>();
+        /// <summary>The model's own shape, if tools/mapview/shells.py has written it down: furniture is in the way.</summary>
+        public static Mesh Shell(string model, Transform t)
+        {
+            Mesh m;
+            if (Known.TryGetValue(model, out m)) return m;
+            var file = "tools/.out/shells/" + model + ".txt";
+            if (System.IO.File.Exists(file))
+            {
+                m = new Mesh();
+                foreach (var line in System.IO.File.ReadLines(file))
+                {
+                    var p = line.Split(' ');
+                    if (p[0] == "v") m.V.Add(new Vector3(float.Parse(p[1]), float.Parse(p[2]), float.Parse(p[3])));
+                    else if (p[0] == "t") { m.T.Add(int.Parse(p[1])); m.T.Add(int.Parse(p[2])); m.T.Add(int.Parse(p[3])); }
+                }
+                if (m.T.Count == 0) m = null;
+            }
+            return Known[model] = m;
+        }
+        public static void Fit(GameObject g, string m) { } }
     public class Rail : MonoBehaviour { public Vector3 A, B; }
     public class Ivory : MonoBehaviour { }
     public class MapLights : MonoBehaviour { public readonly List<Light> L = new List<Light>(); public void Add(Light l) => L.Add(l); public bool Cycle; public void Flicker(params object[] a) { } }

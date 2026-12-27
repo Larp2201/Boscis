@@ -409,7 +409,7 @@ namespace Boscis
         /// <summary>Broken = the one with the note on it. It's off. Better leave it.</summary>
         public static Cabinet Create(Transform parent, Pose at, float size, int kind, bool broken)
         {
-            var go = new GameObject("Cabinet " + kind);
+            var go = new GameObject(broken ? "Cabinet broken" : "Cabinet " + kind);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = at.position;
             go.transform.localRotation = at.rotation;

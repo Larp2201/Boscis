@@ -188,7 +188,7 @@ namespace Boscis
             _m.Done();
             Desert();
             Spawn = new Pose(V(0, Deck + 0.1f, 0f), Quaternion.identity);
-            foreach (float z in new[] { -50f, -46f, -34f, -21f, -9f, -5f, 5f, 9f, 21f, 35f, 38f }) RunnerSpawns.Add(V(z == -9f || z == -5f ? 1.15f : 0.4f, Deck + 0.1f, z));
+            foreach (float z in new[] { -50f, -46f, -34f, -21f, -9f, -5f, 5f, 9f, 21f, 35f, 38f }) RunnerSpawns.Add(V(z == -9f || z == -5f ? 1.15f : z == 38f ? -0.9f : 0.4f, Deck + 0.1f, z));
             MonsterSpawns.Add(V(0, Deck + 0.1f, -50f)); HillSpots.Add(V(0, Deck + 0.1f, 7f)); HillSpots.Add(V(0, Deck + 0.1f, -22f));
             foreach (float z in new[] { -48f, -32f, -19f, -4f, 10f, 24f, 38f }) ItemSpots.Add(V(z == -4f ? 1.1f : -0.4f, Deck + 0.1f, z));
             Centre = V(0, Deck, 0);

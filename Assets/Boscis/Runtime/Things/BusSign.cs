@@ -54,7 +54,8 @@ namespace Boscis
                     t.transform.localPosition = new Vector3(at.x, at.y - 0.001f, -0.0075f);
                 }
             string[] some = { "41", "38E", "2", "61", "X9", "240" };
-            Show(some[Mathf.Abs(_car.Thing.Id) % some.Length]);
+            // (The bus has no number of its own yet while it's being built.)
+            Show(some[Mathf.Abs(Mathf.RoundToInt(transform.position.x * 7f + transform.position.z * 3f)) % some.Length]);
         }
 
         PixelText Lamp(string name, Vector3 at, Quaternion turn, float dot)
@@ -103,7 +104,7 @@ namespace Boscis
         void Update()
         {
             var g = Game.Instance;
-            if (g == null || g.Player == null) return;
+            if (g == null || g.Player == null || _car.Thing == null) return;
             // Whoever came in later hears it too.
             _again += Time.deltaTime;
             if (g.IsHost && _again > 9f) { _again = 0f; g.Emit(new NetAct { Kind = ActKind.Fx, A = 58, B = _car.Thing.Id, S = Text }); }

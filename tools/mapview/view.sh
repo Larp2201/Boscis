@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Pictures of a map without Unity: tools/mapview/view.sh GlasgowMap out.jpg "x,y,z,yaw,pitch" ["x,y,z,yaw,pitch" ...]
 # view.sh TempleMap out.ppm walk: can everybody get everywhere (Walk.cs)? Green: joined up with the start, red: not.
+# The walk check knows furniture only after tools/mapview/shells.py has run (again after every new model).
 # Runs the map's own code on a tiny stand-in for Unity (MiniUnity.cs, Shell.cs) and draws the result with Blender (bpy; PY = the python that has it).
 # Colours, places and shapes are right; the game's own shaders and shadows aren't in it.
 set -euo pipefail

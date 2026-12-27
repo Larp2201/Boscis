@@ -75,21 +75,21 @@ namespace Boscis
                 if (f > 0)
                 {
                     m.Box("Sidewalk", -1f, y - 0.16f, ShaftZ, 1f, y, Inner, true, Mason.Side.None);
-                    m.Box("Sidewalk", -Shaft, y - 0.16f, ShaftZ, -1f, y, 6.1f, true, Mason.Side.None);
+                    m.Box("Sidewalk", -Shaft, y - 0.16f, ShaftZ, -1f, y, 6.25f, true, Mason.Side.None);
                     Railing(m, "Iron", V(-1f, y, 8.6f), V(-1f, y, Inner), 0.85f, 0.2f, 0.03f);
                     m.Box("Dado", 0.93f, y, ShaftZ, 0.95f, y + 1.35f, f == 2 ? 7.14f : Inner, false); if (f == 2) m.Box("Dado", 0.93f, y, 8.16f, 0.95f, y + 1.35f, Inner, false);
                     m.Box("Black", 0.925f, y + 1.35f, ShaftZ, 0.95f, y + 1.4f, f == 2 ? 7.14f : Inner, false);
                     m.Box("Dado", -1f, y, ShaftZ + 0.05f, 1f, y + 1.35f, ShaftZ + 0.07f, false);
                 }
                 m.Box("Dado", -Shaft + 0.06f, y, ShaftZ, -Shaft + 0.08f, y + 1.35f, Inner, false);
-                if (f == 3) { Railing(m, "Iron", V(-1f, y, 6.1f), V(-1f, y, 8.6f), 0.85f, 0.2f, 0.03f); Railing(m, "Iron", V(-2.05f, y, 6.1f), V(-1f, y, 6.1f), 0.85f, 0.2f, 0.03f); break; }
-                m.Stairs("Concrete", -2.05f, -1f, V(0, y, 6.1f), 2.5f, high * 0.5f, 10);
+                if (f == 3) { Railing(m, "Iron", V(-1f, y, 6.25f), V(-1f, y, 8.6f), 0.85f, 0.2f, 0.03f); Railing(m, "Iron", V(-2.05f, y, 6.25f), V(-1f, y, 6.25f), 0.85f, 0.2f, 0.03f); break; }
+                m.Stairs("Concrete", -2.05f, -1f, V(0, y, 6.25f), 2.35f, high * 0.5f, 13);
                 m.Box("Sidewalk", -Shaft, half - 0.16f, 8.6f, -1f, half, Inner, true, Mason.Side.None);
-                m.At = V(-Shaft - 2.05f, 0, 14.7f); m.Turn = Quaternion.Euler(0, 180f, 0);
-                m.Stairs("Concrete", -Shaft, -2.05f, V(0, half, 6.1f), 2.5f, high * 0.5f, 10);
+                m.At = V(-Shaft - 2.05f, 0, 14.85f); m.Turn = Quaternion.Euler(0, 180f, 0);
+                m.Stairs("Concrete", -Shaft, -2.05f, V(0, half, 6.25f), 2.35f, high * 0.5f, 13);
                 m.At = Vector3.zero; m.Turn = Quaternion.identity;
-                m.Beam("Wood", V(-1f, y + 0.85f, 6.1f), V(-1f, half + 0.85f, 8.6f), 0.06f);
-                for (int i = 0; i <= 10; i++) m.Beam("Iron", V(-1f, y + high * 0.05f * i, 6.1f + i * 0.25f), V(-1f, y + 0.85f + high * 0.05f * i, 6.1f + i * 0.25f), 0.025f, false);
+                m.Beam("Wood", V(-1f, y + 0.85f, 6.25f), V(-1f, half + 0.85f, 8.6f), 0.06f);
+                for (int i = 0; i <= 10; i++) m.Beam("Iron", V(-1f, y + high * 0.05f * i, 6.25f + i * 0.235f), V(-1f, y + 0.85f + high * 0.05f * i, 6.25f + i * 0.235f), 0.025f, false);
                 // The neighbours keep their doors shut.
                 if (f > 0) Shut(m, V(0, y, ShaftZ + 0.05f), f == 1 ? "RoyalRed" : f == 2 ? "Trim" : "Green");
             }
@@ -119,11 +119,11 @@ namespace Boscis
             Pierce(m, "White", false, 0.42f, Inner, y, t, 1f, 1.08f, 7.14f, 8.16f, y, D);                   // to the stairs
             Pierce(m, "White", false, 3.9f, Inner, y, t, 2.3f, 2.4f, 3.94f, 4.96f, y, D, 7.44f, 8.46f, y, D);  // hall: bedroom and kitchen
             m.Box("White", 2.4f, y, 4.96f, 2.95f, t, 7f, true, Mason.Side.None);                             // the bedroom's door is at the end of a short strip
-            Pierce(m, "White", true, 1.08f, 6.75f, y, t, 3.8f, 3.9f, 1.2f, 2.2f, y, D);                   // the living room
+            Pierce(m, "White", true, 1.08f, 6.75f, y, t, 3.8f, 3.9f, 1.14f, 2.29f, y, D);                   // the living room
             Pierce(m, "White", true, 2.4f, 6.75f, y, t, 7f, 7.1f);
             Pierce(m, "White", true, 1.08f, 2.3f, y, t, 8.55f, 8.65f, 1.3f, 2.05f, y, D);                 // the wee toilet
             // Frames round the doors
-            foreach (var d in new[] { V(2.35f, 4.0f, 1), V(2.35f, 4.88f, 1), V(2.35f, 7.44f, 1), V(2.35f, 8.46f, 1), V(1.04f, 7.14f, 1), V(1.04f, 8.16f, 1), V(1.2f, 3.85f, 0), V(2.2f, 3.85f, 0), V(1.3f, 8.6f, 0), V(2.05f, 8.6f, 0) })
+            foreach (var d in new[] { V(2.35f, 4.0f, 1), V(2.35f, 4.88f, 1), V(2.35f, 7.44f, 1), V(2.35f, 8.46f, 1), V(1.04f, 7.14f, 1), V(1.04f, 8.16f, 1), V(1.14f, 3.85f, 0), V(2.29f, 3.85f, 0), V(1.3f, 8.6f, 0), V(2.05f, 8.6f, 0) })
             {
                 float a = d.z > 0.5f ? 0.08f : 0.035f, b = d.z > 0.5f ? 0.035f : 0.08f;
                 m.Box("PaintWhite", d.x - a, y, d.y - b, d.x + a, D + 0.04f, d.y + b, false);
@@ -172,7 +172,7 @@ namespace Boscis
             Lamp(On(m, V(0, G + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f); Lamp(On(m, V(0, y + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f); Lamp(On(m, V(0, y + Floor + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f);
             for (int f = 0; f < 3; f++) LightPanel(On(m, V(0, G + f * Floor + 3.1f, 7.2f)), V(0.3f, 0.05f, 0.6f), Color.white);
             // Doors standing open
-            foreach (var d in new[] { V(1.46f, 8.1f, 82f), V(2.72f, 8.4f, 80f) }) BoxAt("OpenDoor", On(m, V(d.x, y + 1.01f, d.y)), V(0.78f, 2f, 0.045f), turn + 90f - d.z, "PaintWhite", false);
+            foreach (var d in new[] { V(1.48f, 8.33f, 86f), V(2.72f, 8.4f, 80f) }) BoxAt("OpenDoor", On(m, V(d.x, y + 1.01f, d.y)), V(0.78f, 2f, 0.045f), turn + 90f - d.z, "PaintWhite", false);
             Sign("2/2", On(m, V(0.93f, y + 2.25f, 7.65f)), turn + toHall, 0.12f, new Color(0.15f, 0.15f, 0.17f));
 
             // ---- the hall and the toilet

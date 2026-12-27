@@ -30,7 +30,7 @@ namespace Boscis
             WallX("Wall", S, -W, W, H, "Brick"); WallX("Wall", N, -W, W, H, "Brick");
             WallZ("Wall", -W, S, N, H, "Brick"); WallZ("Wall", W, S, N, H, "Brick");
             Box("Stage", V(-W, 0, StageZ), V(W, High, N), "Deck"); Box("StageLip", V(-W, 0, StageZ - 0.06f), V(W, High - 0.02f, StageZ), "Black", false);
-            foreach (int e in new[] { -1, 1 }) for (int i = 0; i < 2; i++) Box("Step", V(e * 6.6f - 0.8f, 0, StageZ - 0.9f + i * 0.42f), V(e * 6.6f + 0.8f, 0.24f + i * 0.23f, StageZ), "Wood");
+            foreach (int e in new[] { -1, 1 }) for (int i = 0; i < 4; i++) Box("Step", V(e * 6.5f - 0.9f, 0, StageZ - 1.6f + i * 0.4f), V(e * 6.5f + 0.9f, 0.15f * (i + 1), StageZ), "Wood");
             // The curtain, in folds, with a gap you'd rather not look at
             var m = new Mason(Geo, "Curtain", Vector3.zero, 0f) { Grime = 0.4f };
             for (float x = -W; x < W - 0.05f; x += 0.1f)

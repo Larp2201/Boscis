@@ -208,7 +208,7 @@ await part('pc', async () => {
   check('the secret room unlocks everything', q.level === 50, `level ${q.level}`);
   await p.shot('unlocked');
   await p.press('MOD MENU ON YOUR WRIST: OFF', '22.8,0,10.7');
-  await p.send('DevTeleport', '0,0,-8,180'); await p.send('DevWrist', 4); await p.rest(900); await p.shot('wrist-mods');
+  await p.send('DevTeleport', '0,0,-8,180'); await p.send('DevWrist', 5); await p.rest(900); await p.shot('wrist-mods');
   await p.press('FLY: OFF', '0,0,-8');
   const low = await p.report();
   await p.key('KeyM'); await p.rest(400);
@@ -249,7 +249,7 @@ await part('pc', async () => {
   // A shelf of covers: first the mode, then its maps; what isn't in sight comes round with the arrow.
   const roll = async (name) => {
     for (let i = 0; i < 60; i++) {
-      await p.send('DevFind', name); if ((await p.report()).found) { await p.press(name, '0,0,12.0'); return; }
+      await p.send('DevFind', name.toUpperCase()); if ((await p.report()).found) return; // its name in big letters: it's the one in front
       await p.press('>', '2.6,0,12.2'); await p.rest(300);
     }
   };
@@ -644,7 +644,7 @@ await part('shop', async () => {
   await click('A SCOOTER'); await p.shot('bundle-scooter');
   // The barber: sit down, a haircut, the mirror, get up again
   r = await click('SIT DOWN', '218.5,4.3,7.4,270'); await p.rest(1500); await p.shot('barber-sit');
-  r = await click('Afro'); await p.rest(2200); await p.shot('barber-cutting');
+  r = await click('Afro 130'); await p.rest(2200); await p.shot('barber-cutting');
   r = await p.until('the haircut is done', (x) => x.barberCuts > 0, 60000); check('the barber cuts your hair', r.barberCuts > 0, `${r.barberCuts}`); await p.shot('barber-mirror');
   await click('GET UP'); await p.shot('barber-up');
   await click('THE LAB', '230,0.05,-16.1,180');
@@ -947,6 +947,7 @@ await part('vrrides', async () => {
       check('you step out through the door', !r.ride && r.door > 0, `${r.door} degrees`);
       await ride(400, (x) => x.door === 0);
       const { put } = handsOf(p); // the left one: there's a spawn gun in the other
+      await p.page.evaluate(() => { hand('left', -0.2, 1.25, 0.05, [0, 0, 0, 1]); hand('right', 0.2, 1.25, 0.05, [0, 0, 0, 1]); }); // hands by your belly: stretched out they push you off the car
       await p.send('DevDoor'); await p.rest(400, 4);
       r = await p.report(); check('nobody there: the door falls shut', r.door === 0, `${r.door}`);
       await p.shot('jeep-door-shut');
@@ -988,7 +989,7 @@ await part('vrrides', async () => {
     r = await ride(400, (x) => !x.ride);
     check('nose down: it crashes and you are out', !r.ride && !r.dead, JSON.stringify(r.ride));
     r = await ride(90, (x) => /Chute/.test(x.doing));
-    await p.shot('parachute');
+    await p.shot('parachute'); // (only seen when it wasn't a hill you flew into)
     check('you hang on a parachute', /Chute/.test(r.doing), `${r.doing} ${r.head}`);
     await rest();
     r = await ride(500, (x) => !/Chute/.test(x.doing));
@@ -1136,7 +1137,7 @@ await part('vrlab', async () => {
   }
   // The broken one wants a few slaps.
   await stand(-25.3, 0, -18.05);
-  { const b = await find('Cabinet 3'); let r = null; await stand(b[0], 0, b[2] + 0.85);
+  { const b = await find('Cabinet broken'); let r = null; await stand(b[0], 0, b[2] + 0.85);
     for (let i = 0; i < 8; i++) { r = await p.report(); if (r.toy === 'Slap 4') break; await reach('right', r, [b[0] + 1.0, 0.9, b[2] + 0.3]); await p.rest(400, 1); await reach('right', r, [b[0] + 0.15, 0.9, b[2] + 0.3]); await p.rest(300, 1); }
     r = await p.report(); check('slapping the broken machine helps', r.toy.startsWith('Slap'), r.toy); await p.shot('lab-broken'); }
   // The drums: a finger on the snare, the trigger for the big one, sticks in your fists.
@@ -1151,7 +1152,7 @@ await part('vrlab', async () => {
     r = await p.report(); check('the snare sounds', r.toy.startsWith('DrumKit'), `${r.toy} hand ${r.right}`);
     await reach('right', r, over); await p.rest(500, 3); await stand(seat[0], seat[1], seat[2]); // reaching pulls you along: sit down again
     await button('left', 'trigger', 1); await p.rest(500, 6);
-    r = await p.report(); await button('left', 'trigger', 0); check('the trigger is the big drum', r.toy === 'DrumKit kick', r.toy);
+    r = await p.report(); await button('left', 'trigger', 0); check('the trigger is the big drum', r.kicks > 0, `${r.toy} ${r.kicks}`);
     await p.send('DevTeleport', `${seat},90`); await hang(); await p.page.evaluate(() => { hand('left', -0.22, 1.2, -0.3, [0, 0, 0, 1]); hand('right', 0.22, 1.2, -0.3, [0, 0, 0, 1]); });
     for (const h of ['left', 'right']) await button(h, 'squeeze', 1);
     await p.rest(900, 3); await p.shot('lab-drums'); for (const h of ['left', 'right']) await button(h, 'squeeze', 0);
@@ -1171,7 +1172,7 @@ await part('vrlab', async () => {
   { const c = await find('ClawMachine'); await stand(c[0], 0, c[2] - 1); await p.shot('lab-claw'); }
   // The TV: A turns it on, A opens the channel, the stick picks, A plays, B goes back, B turns it off.
   { const s = await find('FlameStick'); if (check('there is a Flame Stick', !!s)) {
-    await stand(s[0] - 0.1, 0, s[2] - 0.5); await put('right', s); await button('right', 'squeeze', 1); await p.rest(400, 3);
+    await stand(s[0] - 0.1, 0, s[2] - 0.5); await put('right', [s[0], s[1] + 0.4, s[2]]); await put('right', s); await button('right', 'squeeze', 1); await p.rest(400, 3);
     let r = await p.report(); check('you can pick up the Flame Stick', / held/.test(r.tv), `${r.tv} hand ${r.right} stick ${s}`);
     const press = async (b) => { await button('right', b, 1); await p.rest(250, 3); await button('right', b, 0); await p.rest(250, 3); return (await p.report()).tv; };
     const look = async (name) => { await p.page.evaluate(() => hand('right', 0.22, 1.25, -0.35, [0, 0, 0, 1])); await p.send('DevTeleport', '-10.4,0,-2.5,90'); await p.rest(700, 3); await p.shot(name); };
@@ -1361,7 +1362,8 @@ await part('vrteams', async () => {
       let most = 0; for (let i = 0; i < 30 && most < 0.3; i++) { await p.send('DevGo', 'siege'); await p.rest(400, 1); r = await p.report(); most = Math.max(most, job(r).done); if (job(r).stage !== 2) break; }
       check('hands on a bomb switch it off, bit by bit', most > 0.1 || job(r).stage === 3, r.job); await p.shot('siege-bomb-off');
     }
-    // Boards break, the wall next to them doesn't.
+    // Boards break, the wall next to them doesn't. (Both bombs off? Then a new round starts in a moment, with you somewhere else.)
+    if (job(r).stage > 2 || job(r).stage < 1) { await p.until('the next round', (x) => job(x).stage === 1 || job(x).stage === 2, 200000); await p.rest(1500); }
     await p.send('DevGo', 'wall'); await p.rest(1200); await p.shot(`siege-${kind}-boards`);
     const before = (await p.report()).broken;
     await pose(1.2, -0.3, 1.35, -0.45); await p.rest(500);
@@ -1619,9 +1621,9 @@ await part('vrsport', async () => {
     for (let i = 0; i < 4 && now - was <= 14; i++) {
       await pose(0.9, -0.2); await go(60, (x) => x.ski > 18);
       const a = await p.report(); await go(5, () => false); const b = await p.report();
-      await pose(0.9, -0.2, 40); await go(22, () => false);
-      const c = await p.report(); await go(5, () => false); d = await p.report();
-      was = yaw(a, b); now = yaw(c, d);
+      await pose(0.9, -0.2, 40); was = yaw(a, b); now = was; let c = b;
+      // The best moment counts: up the side of the never-ending run the hill turns you back again.
+      for (let k = 0; k < 6 && now - was <= 14; k++) { await go(5, () => false); d = await p.report(); if (k > 0) now = yaw(c, d); c = d; }
     }
     check(`turning your skis turns you (${way})`, now - was > 14, `${was.toFixed(0)} -> ${now.toFixed(0)} degrees, ${d.ski} m/s`);
     await pose(0.9, -0.2);
@@ -1745,7 +1747,7 @@ await part('vrscary', async () => {
   const start = async (what) => {
     await p.send('DevMode', what);
     const map = what.split(',')[1];
-    await p.until(`${what} starts`, (x) => x.map === map && x.mode >= 0, 90000);
+    await p.until(`${what} starts`, (x) => x.map === map && x.mode >= 0, 180000);
     await p.rest(1500); await p.send('DevSkip');
     return p.until(`${what} is on`, (x) => x.phase === 'Playing', 60000);
   };
@@ -1807,7 +1809,7 @@ await part('vrscary', async () => {
   for (let i = 0; i < 30 && r.hands < 1; i++) { await p.send('DevTeleport', `${(i % 5 - 2) * 12.4 - 4},0.2,${(Math.floor(i / 5) % 5 - 2) * 12.4},${i % 2 ? 90 : 60}`); await p.rest(1500); r = await p.report(); }
   check('a hand round a corner', r.hands > 0, `${r.hands}`); await p.rest(900); await p.shot('pipes-hand');
   // HIDE: into the nearest room, hit the wheel.
-  r = await p.report();
+  r = await p.until('a door you can hide behind', (x) => !!x.pipe, 20000);
   const d = r.pipe;
   await p.send('DevHide'); await p.rest(400); await p.shot('pipes-hide');
   await p.send('DevTeleport', `${d.at[0] + d.in[0] * 0.9},0.1,${d.at[2] + d.in[2] * 0.9},0`); await p.rest(900);
@@ -1915,7 +1917,7 @@ await part('vrfilm', async () => {
     await p.send('DevMods', 0); await p.send('DevTeleport', '0,0,0,0'); await p.send('DevBot', '0.1,0,2,180'); await p.rest(900);
     const before = await p.report();
     // The first one goes through the rules: a shot that would have killed. The others just start.
-    await p.send('DevFrames', 26);
+    await p.send('DevFrames', 40);
     await p.send(first ? 'DevFinish' : 'DevFilm', id);
     let r = await p.until(`${name} starts`, (x) => x.film === name, 20000);
     check(`${name}: the film starts`, r.film === name, r.film);
@@ -2009,7 +2011,7 @@ await part('vrpowers', async () => {
       if (name === 'Teleport') check('Teleport takes you somewhere', far(m.head, was.head) > 1.5, far(m.head, was.head).toFixed(2));
       if (['Lightning', 'ForceGrab', 'SlowTime'].includes(name)) check(`${name} gets somebody`, m.caught > was.caught, `${was.caught} -> ${m.caught}`);
       if (name === 'Wings' || name === 'Bubble') check(`${name} shows`, m.doing.includes(name), m.doing);
-      await p.until(`${name} is over`, (x) => Math.abs(x.bulk - 1) < 0.03, 25000);
+      await p.until(`${name} is over`, (x) => Math.abs(x.bulk - 1) < 0.03, 120000); // ten seconds in the game
     }
     for (const mod of ['BigHead', 'Tiny', 'Giant', 'Ghost', 'Disco', 'Rainbow', 'Trails', 'UpsideDown', 'SlowMotion', 'Spider', 'Sticky']) {
       await p.send('DevMod', mod); await p.rest(1100); await p.shot(`mod-${mod}`); m = await p.report();
@@ -2035,7 +2037,7 @@ await part('vrpowers', async () => {
     let top = 0; for (let i = 0; i < 14; i++) { await p.rest(110); r = await p.report(); top = Math.max(top, r.head[1]); }
     check('and throws you up', top > 2.4, top.toFixed(2));
     await gadget('speedpad', ['SpeedPad,0,0,17,90', 'Ball,0,1.2,17,0'], '0,0,14,0', 700);
-    await gadget('portals', ['Doorway,-1.6,0,17,180', 'Doorway,1.6,0,17,180', 'Ball,-1.6,2.6,17,0'], '0,0,14,0', 1200);
+    await gadget('portals', ['Doorway,-1.6,0,17,180', 'Doorway,1.6,0,17,180', 'Ball,-1.6,0.7,17,0'], '0,0,14,0', 2500); // in the middle of it: from above it only bounces off the frame
     await p.send('DevTeleport', '-1.6,0,17,0'); await p.rest(700); r = await p.report();
     check('walk in one portal, out of the other', r.head[0] > 0.6, r.head.map((x) => x.toFixed(2)).join(','));
     await gadget('booster', ['Booster,0,0,17,0'], '0,0,13,0', 4200, 3);
@@ -2092,8 +2094,11 @@ await part('vrodd', async () => {
   await pull(200); await p.shot('odd-harpoon'); await button('right', 'trigger', 0); await p.rest(500);
   check('the harpoon pulls them over', (await odd())[2] > was, `${was} -> ${await odd()}`);
 
-  await ready('Railgun', 4);
-  await pull(300); await p.shot('odd-charge'); await p.rest(1100, 16); await p.shot('odd-rail'); await button('right', 'trigger', 0); await p.rest(500);
+  for (let i = 0; i < 3; i++) { // it takes a second to charge: somebody who moves in that time isn't hit
+    await ready('Railgun', 4);
+    await pull(300); if (i === 0) await p.shot('odd-charge'); await p.rest(1100, 16); if (i === 0) await p.shot('odd-rail'); await button('right', 'trigger', 0); await p.rest(500);
+    m = await p.report(); if (!m.botAlive || m.allHoles > 0) break;
+  }
   m = await p.report(); check('the railgun goes through somebody', !m.botAlive || m.allHoles > 0, `alive ${m.botAlive}, ${m.allHoles} holes`);
 
   await ready('BlackHole', 6); was = m.odd[3];

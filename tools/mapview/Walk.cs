@@ -14,7 +14,15 @@ namespace Boscis
         sealed class Span { public float Lo, Hi; public bool Flat; public int Near, Group; }
         static Vector3 _lo; static int _w, _h; static List<Span>[] _at;
 
+        /// <summary>Three times, with the grid lying a little differently each time: Unity's may lie anywhere, and a stair that only just works doesn't.</summary>
         public static int Check(GameMap map, string id, string picture)
+        {
+            int bad = 0;
+            foreach (float off in new[] { 0f, 0.34f, 0.67f }) bad += Check(map, id, picture, off);
+            return bad;
+        }
+
+        static int Check(GameMap map, string id, string picture, float off)
         {
             var tri = new List<Vector3>();
             foreach (var o in GameObject.All)
@@ -27,10 +35,23 @@ namespace Boscis
                 var mc = o.GetComponent<MeshCollider>(); var mf = o.GetComponent<MeshFilter>();
                 var m = mc != null && mc.sharedMesh != null ? mc.sharedMesh : mf != null ? mf.sharedMesh : null;
                 if (m == null) continue;
+                int n0 = tri.Count;
                 foreach (int i in m.T) tri.Add(o.transform.TransformPoint(m.V[i]));
+                // WALK_WHAT=x,y,z: what stands there
+                var what = Environment.GetEnvironmentVariable("WALK_WHAT");
+                if (off == 0f && !string.IsNullOrEmpty(what))
+                {
+                    var w = what.Split(','); var at = new Vector3(float.Parse(w[0]), float.Parse(w[1]), float.Parse(w[2]));
+                    for (int i = n0; i < tri.Count; i += 3)
+                    {
+                        Vector3 a = Vector3.Min(tri[i], Vector3.Min(tri[i + 1], tri[i + 2])), b = Vector3.Max(tri[i], Vector3.Max(tri[i + 1], tri[i + 2]));
+                        if (a.x < at.x + 0.3f && b.x > at.x - 0.3f && a.z < at.z + 0.3f && b.z > at.z - 0.3f && b.y > at.y - 1f && a.y < at.y + 2f) Console.WriteLine("WHAT " + o.name + " " + a + " " + b);
+                    }
+                }
             }
             _lo = tri[0]; var hi = _lo;
             foreach (var v in tri) { _lo = Vector3.Min(_lo, v); hi = Vector3.Max(hi, v); }
+            _lo -= new Vector3(off * Cell, off * Step, off * Cell);
             _w = (int)((hi.x - _lo.x) / Cell) + 2; _h = (int)((hi.z - _lo.z) / Cell) + 2;
             _at = new List<Span>[_w * _h];
             float flat = (float)Math.Cos(46 * Math.PI / 180);
@@ -46,12 +67,34 @@ namespace Boscis
                 for (int i = 1; i < l.Count; i++) if (!l[i].Flat && l[i - 1].Flat && l[i].Hi - l[i - 1].Hi <= Climb) l[i].Flat = true;
                 for (int i = 0; i + 1 < l.Count; i++) if (l[i + 1].Lo - l[i].Hi < Tall) l[i].Flat = false;
             }
+            // Unity's navigation drops a place next to a drop, and one where it goes up on one side and down on the other by more than a step together.
+            var gone = new List<Span>();
+            Each((x, z, s) =>
+            {
+                float bot = s.Hi, top = Top(_at[z * _w + x], s), low = 1e9f, a0 = bot, a1 = bot, step = Climb + 0.001f;
+                for (int d = 0; d < 4; d++)
+                {
+                    int nx = x + Dx[d], nz = z + Dz[d];
+                    var l = nx < 0 || nz < 0 || nx >= _w || nz >= _h ? null : _at[nz * _w + nx];
+                    if (l == null) { low = -1e9f; continue; }
+                    if (Math.Min(top, l[0].Lo) - bot > Tall) low = -1e9f;
+                    for (int i = 0; i < l.Count; i++)
+                    {
+                        float nb = l[i].Hi, nt = i + 1 < l.Count ? l[i + 1].Lo : 1e9f;
+                        if (Math.Min(top, nt) - Math.Max(bot, nb) <= Tall) continue;
+                        low = Math.Min(low, nb - bot);
+                        if (Math.Abs(nb - bot) <= step) { a0 = Math.Min(a0, nb); a1 = Math.Max(a1, nb); }
+                    }
+                }
+                if (low < -step || a1 - a0 > step + Step + 0.001f) gone.Add(s);
+            });
+            foreach (var s in gone) s.Flat = false;
             // Too near to a wall or an edge.
             for (int rounds = 0; rounds < 2; rounds++)
             {
-                var off = new List<Span>();
-                Each((x, z, s) => { for (int d = 0; d < 4; d++) if (Side(x, z, d, s) == null) { off.Add(s); return; } });
-                foreach (var s in off) s.Flat = false;
+                var out0 = new List<Span>();
+                Each((x, z, s) => { for (int d = 0; d < 4; d++) if (Side(x, z, d, s) == null) { out0.Add(s); return; } });
+                foreach (var s in out0) s.Flat = false;
             }
             var lists = new[] { map.RunnerSpawns, map.MonsterSpawns, map.HillSpots }; var names = new[] { "runner", "monster", "hill" };
             int group = 0;

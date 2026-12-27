@@ -15,7 +15,7 @@ namespace Boscis
         public float Aim => _aimYaw;
         public bool Beaming => Spec.Beam && Thing != null && (int)Thing.Act == 1;
 
-        Transform _turret, _breech;
+        Transform _mark, _turret, _breech;
         Quaternion _turretRest, _breechRest;
         float _aimYaw, _aimPitch, _fired = -9f, _kick;
         const float Low = -10f, High = 21f;
@@ -28,8 +28,7 @@ namespace Boscis
             if (_turret == null || _breech == null) { _turret = _breech = null; return; }
             foreach (var n in new[] { "Black_Turret", "Paint_Barrel" }) { var part = Make.Find(transform, n); if (part != null) part.SetParent(_turret, true); }
             // Army green, and a patch in the colour of whose tank it is.
-            var mark = Make.Find(transform, "Yellow_Mark");
-            if (mark != null) foreach (var r in mark.GetComponentsInChildren<Renderer>()) r.sharedMaterial = Palette.ModelMat(Thing.Id % 2 == 0 ? "Red" : "Blue");
+            _mark = Make.Find(transform, "Yellow_Mark");
             var hole = Make.Find(transform, "Black_Barrel");
             if (hole != null) hole.SetParent(_breech, true);
             var inv = Quaternion.Inverse(transform.rotation);
@@ -40,7 +39,12 @@ namespace Boscis
         /// <summary>The turret looks where the driver looks: yours at once, somebody else's as the host says.</summary>
         void TurnTurret(float dt)
         {
-            if (_turret == null) return;
+            if (_turret == null || Thing == null) return;
+            if (_mark != null)
+            {
+                foreach (var r in _mark.GetComponentsInChildren<Renderer>()) r.sharedMaterial = Palette.ModelMat(Thing.Id % 2 == 0 ? "Red" : "Blue");
+                _mark = null;
+            }
             float yaw = 0f, pitch = 0f;
             bool mine = G.Player != null && G.Player.AtTheWheel(this);
             if (mine) Towards(G.Player.Camera.transform.forward, out yaw, out pitch);

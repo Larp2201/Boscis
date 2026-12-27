@@ -12,6 +12,7 @@ namespace Boscis
         /// <summary>A rail goes from A to B; the other two are at A.</summary>
         public Vector3 A, B;
         float _back;
+        bool _start;
         Transform _look;
 
         static readonly List<SlopeBit> All = new List<SlopeBit>();
@@ -40,7 +41,7 @@ namespace Boscis
                 if (i > 0)
                 {
                     m.Beam(colour, last, p, 0.12f, false);
-                    Make_(on, Sort.Rail, last, p);
+                    Make_(on, Sort.Rail, last, p)._start = i == 1;
                     m.Beam("Metal", p + Vector3.down * 1.1f, p, 0.08f, false);
                 }
                 last = p;
@@ -99,7 +100,7 @@ namespace Boscis
         public static SlopeBit First(Vector3 from)
         {
             SlopeBit best = null;
-            foreach (var s in All) if (s.Kind == Sort.Rail && s.B.y - s.A.y > -20f && (best == null || (s.A - from).sqrMagnitude < (best.A - from).sqrMagnitude)) best = s;
+            foreach (var s in All) if (s.Kind == Sort.Rail && s._start && s.B.y - s.A.y > -20f && (best == null || (s.A - from).sqrMagnitude < (best.A - from).sqrMagnitude)) best = s;
             return best;
         }
 

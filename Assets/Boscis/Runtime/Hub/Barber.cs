@@ -19,7 +19,7 @@ namespace Boscis
         public static bool Seated;
         const float SeatHigh = 0.52f;
 
-        sealed class Place { public Transform Chair; public Vector3 At; public float Yaw; public WorldBoard Board; public Collider Hull; }
+        sealed class Place { public Transform Chair; public Vector3 At; public float Yaw; public WorldBoard Board; public Collider Hull; public readonly List<Transform> Seat = new List<Transform>(); }
         readonly List<Place> _places = new List<Place>();
         Place _in;
         MonkeyAvatar _man;
@@ -37,6 +37,7 @@ namespace Boscis
             foreach (var c in map.BarberChairs)
             {
                 var p = new Place { Chair = c, At = c.position, Yaw = c.eulerAngles.y, Hull = c.GetComponentInChildren<Collider>() };
+                foreach (var r in c.GetComponentsInChildren<MeshRenderer>()) if (!r.name.EndsWith("_Base")) p.Seat.Add(r.transform);
                 var q = Quaternion.Euler(0, p.Yaw, 0);
                 // Next to the mirror, turned to whoever sits there
                 Vector3 at = p.At + q * new Vector3(-1.02f, 1.42f, 0.92f);
@@ -98,7 +99,30 @@ namespace Boscis
             _mirror = Mirror.Create(transform, p.At + q * new Vector3(0, 1.47f, 1.27f), new Vector2(0.86f, 0.98f), p.Yaw + 180f, true);
             _stand = Beside(p, false);
             Menu(p);
+            StartCoroutine(Pump(p));
         }
+
+        /// <summary>Four goes on the pump and your face is where the mirror is.</summary>
+        IEnumerator Pump(Place p)
+        {
+            yield return new WaitForSeconds(0.4f);
+            for (int i = 0; i < 4 && _in == p; i++)
+            {
+                Sfx.Play(Sfx.Swish, p.At, 0.35f);
+                for (float t = 0f; t < 1f && _in == p;)
+                {
+                    float was = Mathf.SmoothStep(0f, High / 4f, t);
+                    t = Mathf.Min(1f, t + Time.deltaTime / 0.28f);
+                    Raise(p, Mathf.SmoothStep(0f, High / 4f, t) - was);
+                    G.Player.transform.position += Vector3.up * (Mathf.SmoothStep(0f, High / 4f, t) - was);
+                    yield return null;
+                }
+                yield return new WaitForSeconds(0.12f);
+            }
+        }
+        const float High = 0.32f;
+        float _raised;
+        void Raise(Place p, float by) { _raised += by; foreach (var t in p.Seat) t.position += Vector3.up * by; }
 
         void Leave()
         {
@@ -112,6 +136,7 @@ namespace Boscis
             G.Player.Teleport(p.At + Quaternion.Euler(0, p.Yaw, 0) * new Vector3(0, 0.05f, -1.15f), p.Yaw);
             if (p.Hull != null) p.Hull.enabled = true;
             p.Chair.rotation = Quaternion.Euler(0, p.Yaw, 0);
+            Raise(p, -_raised);
             if (_mirror != null) Destroy(_mirror.gameObject);
             _stand = Beside(p, true);
             Menu(p);

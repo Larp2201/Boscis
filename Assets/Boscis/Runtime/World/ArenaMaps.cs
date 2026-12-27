@@ -125,7 +125,7 @@ namespace Boscis
             Fence(-26, 26, -26, 26, 11, 40);
             Spawn = new Pose(V(0, 0.1f, -4f), Quaternion.identity);
             Starts(V(0, 0.1f, -11.5f), V(0, 0.1f, 11.5f), 11f, 11f);
-            MonsterSpawns.Add(V(3f, 0.1f, 3f));
+            MonsterSpawns.Add(V(3f, 0.1f, 3f)); HillSpots.Clear(); HillSpots.Add(V(0, 0.1f, 2.6f)); // a block of stone lies in the middle
         }
     }
 

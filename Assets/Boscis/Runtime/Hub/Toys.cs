@@ -101,6 +101,7 @@ namespace Boscis
         const float StickLong = 0.34f;
 
         /// <summary>You're at the drums: the hands that squeeze hold sticks. True: this one does, and here's where its tip is.</summary>
+        public static int Kicks;
         bool Stick(PlayerRig rig, bool left, Transform hand, out Vector3 tip)
         {
             tip = Vector3.zero;
@@ -113,7 +114,7 @@ namespace Boscis
             {
                 Sfx.Play(Sfx.Kick, _kit.position + Vector3.up * 0.3f, 1f);
                 XRInputs.Buzz(node, 0.5f, 0.05f);
-                Last = "DrumKit kick";
+                Last = "DrumKit kick"; Kicks++;
             }
             _foot[left ? 0 : 1] = foot;
             bool held = near && XRInputs.Grip(node) > 0.5f;
