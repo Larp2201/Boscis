@@ -540,7 +540,7 @@ namespace Boscis
             {
                 float x = -4.6f + i * 1.84f;
                 m.Beam("Metal", V(x, H + 0.4f, -0.2f), V(x, H + 1.75f, -0.75f), 0.045f);
-                for (int k = 0; k < 3; k++) { float y0 = H + 0.72f + k * 0.29f; m.Quad(cloth[(k + i % 2 * 2) % 3], V(x + 0.03f, y0, -0.34f - k * 0.12f), V(x + 0.03f, y0 + 0.29f, -0.46f - k * 0.12f), V(x + 0.98f, y0 + 0.23f, -0.5f - k * 0.12f), V(x + 0.98f, y0 - 0.06f, -0.38f - k * 0.12f)); }
+                Flag(m, V(x + 0.03f, H + 0.72f, -0.36f), V(1.35f, -0.06f, -0.14f), V(0, 0.86f, -0.35f));
             }
             for (int i = 0; i < 22; i++) { float x = -W + 0.25f + i * 0.5f, y = 2.42f - Mathf.Sin((i % 11) / 10f * Mathf.PI) * 0.22f; m.Tri(cloth[i % 3], V(x - 0.15f, y, -0.4f), V(x + 0.15f, y, -0.4f), V(x, y - 0.3f, -0.4f)); m.Tri(cloth[i % 3], V(x + 0.15f, y, -0.4f), V(x - 0.15f, y, -0.4f), V(x, y - 0.3f, -0.4f)); }
             // The bar along the back, with taps and a mirror full of bottles
@@ -555,7 +555,27 @@ namespace Boscis
             for (int i = 0; i < 4; i++) Prop("Stool", On(m, V(-3.9f + i * 1.5f, 0.03f, 5.8f)), 0f);
             for (int i = 0; i < 3; i++) Pints.Add(new Pose(On(m, V(-3.1f + i * 1.5f, 1.1f, 6.65f)), Quaternion.identity));
             Staff.Add(new Pose(On(m, V(-1f, 0.03f, 8.5f)), Quaternion.Euler(0, Faces(m) + 180f, 0)));
+            Lamp(On(m, V(-1f, 2.7f, 8.6f)), new Color(1f, 0.85f, 0.6f), 7f, 1.8f);
             foreach (float x in new[] { -3f, 2.4f }) { Lamp(On(m, V(x, 2.9f, 5f)), new Color(1f, 0.82f, 0.56f), 8f, 1.7f); LightPanel(On(m, V(x, H - 0.05f, 5f)), V(0.5f, 0.05f, 0.5f), new Color(1f, 0.85f, 0.6f)); }
+        }
+
+        /// <summary>A Union flag: along and up are its two edges.</summary>
+        static void Flag(Mason m, Vector3 at, Vector3 along, Vector3 up)
+        {
+            Vector3 n = Vector3.Cross(along, up).normalized;
+            System.Action<string, float, float, float, float, float, float, float, float, float> bit = (mat, ax, ay, bx, by, cx, cy, dx, dy, off) =>
+            {
+                foreach (float o in new[] { off, -off })
+                {
+                    Vector3 a = at + along * ax + up * ay + n * o, b = at + along * bx + up * by + n * o, c = at + along * cx + up * cy + n * o, d = at + along * dx + up * dy + n * o;
+                    m.Quad(mat, a, b, c, d);
+                }
+            };
+            bit("Blue", 0, 0, 0, 1, 1, 1, 1, 0, 0.002f);
+            bit("White", 0, 0, 0, 0.17f, 1, 1, 1, 0.83f, 0.005f); bit("White", 0, 0.83f, 0, 1, 1, 0.17f, 1, 0, 0.005f);
+            bit("Red", 0, 0.05f, 0, 0.12f, 1, 0.95f, 1, 0.88f, 0.008f); bit("Red", 0, 0.88f, 0, 0.95f, 1, 0.12f, 1, 0.05f, 0.008f);
+            bit("White", 0, 0.32f, 0, 0.68f, 1, 0.68f, 1, 0.32f, 0.011f); bit("White", 0.4f, 0, 0.4f, 1, 0.6f, 1, 0.6f, 0, 0.011f);
+            bit("Red", 0, 0.4f, 0, 0.6f, 1, 0.6f, 1, 0.4f, 0.014f); bit("Red", 0.445f, 0, 0.445f, 1, 0.555f, 1, 0.555f, 0, 0.014f);
         }
 
         /// <summary>Who stands behind the counters, and the pints on the bar (GlasgowLife.cs brings them to life).</summary>

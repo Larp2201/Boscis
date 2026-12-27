@@ -657,7 +657,7 @@ namespace Boscis
             bus.Thing.Body.position = bus.transform.position = s.Wait + s.Out * 4.4f + Vector3.up * 0.1f;
             bus.Thing.Body.rotation = bus.transform.rotation = way * Quaternion.Euler(0, 90f, 0);
             bus.Thing.Body.linearVelocity = Vector3.zero;
-            if (bus.Mine) return;
+            if (Player.Driving) return;
             Player.Teleport(bus.Beside(0), bus.Yaw);
             bus.Ask(Player.HeadPosition, true);
         }
