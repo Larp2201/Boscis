@@ -29,8 +29,8 @@ namespace Boscis
             var guns = ShopCatalog.Of(Slot.Gun).Where(i => !ShopCatalog.Odd.Contains((WeaponId)i.Index) && !ShopCatalog.Heavy.Contains((WeaponId)i.Index)).ToList();
             s.Add(map, "hats", "HATS", ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle == null && i.Price < 180 && !i.Hair).OrderBy(i => i.Price));
             s.Add(map, "hats2", "THE GOOD ONES", ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle == null && i.Price >= 180 && !i.Hair).OrderBy(i => i.Price).Concat(ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle != null)));
+            if (map is HubMap) Barber.Build((HubMap)map, go.transform);
             s.Add(map, "barber", "WHAT'LL IT BE?", ShopCatalog.Of(Slot.Hat).Where(i => i.Hair).Take(8));
-            s.Add(map, "barber2", "WITH COLOUR", ShopCatalog.Of(Slot.Hat).Where(i => i.Hair).Skip(8));
             s.Add(map, "masks", "MASKS + GLASSES", ShopCatalog.Of(Slot.Face));
             s.Add(map, "jackets", "JACKETS + SHIRTS", ShopCatalog.Of(Slot.Jacket));
             s.Add(map, "guns", "GUNS: YOURS IN THE LAB", guns.Skip(4));

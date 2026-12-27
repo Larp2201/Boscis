@@ -11,6 +11,8 @@ namespace Boscis
     public partial class HubMap
     {
         /// <summary>The middle of the floor of the shopping centre.</summary>
+        /// <summary>The chairs in the barber's, looking at their mirrors.</summary>
+        public readonly System.Collections.Generic.List<Transform> BarberChairs = new System.Collections.Generic.List<Transform>();
         public static readonly Vector3 Mall = new Vector3(230f, 0, 0);
         const float MallX = 8f, MallZ0 = -14.4f, MallZ1 = 14.4f, Up = 4.2f, MallH = 8.6f, Deep = 7f, Wide = 9f;
 
@@ -239,7 +241,7 @@ namespace Boscis
                         foreach (float d in new[] { 2.55f, 4.55f })
                         {
                             Prop("BarberStation", at(s * (Wide * 0.5f - 0.02f), 0, d), yaw - s * 90f, false);
-                            Prop("BarberChair", at(s * (Wide * 0.5f - 1.35f), 0, d), yaw + s * (90f - (d < 3f ? 16f : -9f)), true);
+                            BarberChairs.Add(Prop("BarberChair", at(s * (Wide * 0.5f - 1.35f), 0, d), yaw + s * 90f, true, Dynamic).transform); // (they turn: Hub/Barber.cs)
                             Lamp(at(s * (Wide * 0.5f - 0.75f), 2.2f, d), new Color(1f, 0.9f, 0.76f), 2.6f, 0.7f);
                         }
                         var pole = Prop("BarberPole", at(s * 1.55f, 1.72f, -0.36f), yaw + 180f, false, Dynamic);

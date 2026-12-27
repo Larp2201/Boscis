@@ -14,22 +14,22 @@ namespace Boscis
         Vector2 _size;
 
         /// <summary>A mirror whose glass is centred on <paramref name="center"/> and faces along <paramref name="facingYaw"/>.</summary>
-        public static Mirror Create(Transform parent, Vector3 center, Vector2 size, float facingYaw)
+        public static Mirror Create(Transform parent, Vector3 center, Vector2 size, float facingYaw, bool bare = false)
         {
             var go = new GameObject("Mirror");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = center;
             go.transform.localRotation = Quaternion.Euler(0, facingYaw, 0);
             var m = go.AddComponent<Mirror>();
-            m.Build(size);
+            m.Build(size, bare);
             return m;
         }
 
-        void Build(Vector2 size)
+        void Build(Vector2 size, bool bare)
         {
             _size = size;
-            Make.Box(transform, "MirrorFrame", new Vector3(0, 0, -0.03f), new Vector3(size.x + 0.18f, size.y + 0.18f, 0.05f), "Wood", 0f, collider: false);
-            Make.Box(transform, "MirrorTop", new Vector3(0, size.y / 2 + 0.16f, -0.02f), new Vector3(size.x * 0.5f, 0.12f, 0.07f), "Yellow", 0f, collider: false);
+            if (!bare) Make.Box(transform, "MirrorFrame", new Vector3(0, 0, -0.03f), new Vector3(size.x + 0.18f, size.y + 0.18f, 0.05f), "Wood", 0f, collider: false);
+            if (!bare) Make.Box(transform, "MirrorTop", new Vector3(0, size.y / 2 + 0.16f, -0.02f), new Vector3(size.x * 0.5f, 0.12f, 0.07f), "Yellow", 0f, collider: false);
 
             int w = 512, h = Mathf.Clamp(Mathf.RoundToInt(512 * size.y / size.x), 256, 768);
             _rt = Make.Picture("Mirror", w, h);

@@ -642,6 +642,11 @@ await part('shop', async () => {
   check('the bundle is yours, knife and all', r.slots.includes('Knife'), r.slots);
   await p.shot('bundle-mine');
   await click('A SCOOTER'); await p.shot('bundle-scooter');
+  // The barber: sit down, a haircut, the mirror, get up again
+  r = await click('SIT DOWN', '218.5,4.3,7.4,270'); await p.rest(1500); await p.shot('barber-sit');
+  r = await click('Afro'); await p.rest(2200); await p.shot('barber-cutting');
+  r = await p.until('the haircut is done', (x) => x.barberCuts > 0, 60000); check('the barber cuts your hair', r.barberCuts > 0, `${r.barberCuts}`); await p.shot('barber-mirror');
+  await click('GET UP'); await p.shot('barber-up');
   await click('THE LAB', '230,0.05,-16.1,180');
   r = await p.until('and the lift takes you back', (x) => x.head[0] < 60, 40000);
   // The ride that comes with it, and the town by night.

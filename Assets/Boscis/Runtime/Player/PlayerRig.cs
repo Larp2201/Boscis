@@ -232,7 +232,7 @@ namespace Boscis
         public void ApplyLook()
         {
             var d = Save.Data;
-            Avatar.SetLook(Save.PlayerColor, d.Hat, d.Face, d.Vip, d.Jacket);
+            Avatar.SetLook(Save.PlayerColor, Barber.Trying ?? d.Hat, d.Face, d.Vip, d.Jacket);
             Avatar.OwnLayers(Layers.MirrorOnly, Layers.Player);
             if (!Ability.Active) Ability.Ability = Core.Abilities.Clamp(d.Ability);
         }
