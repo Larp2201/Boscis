@@ -29,7 +29,7 @@ namespace UnityEngine
         public static implicit operator Vector2(Vector3 v) => new Vector2(v.x, v.y); public static implicit operator Vector3(Vector2 v) => new Vector3(v.x, v.y, 0);
     }
     public struct Vector2Int { public int x, y; public Vector2Int(int x, int y) { this.x = x; this.y = y; } public static Vector2Int operator +(Vector2Int a, Vector2Int b) => new Vector2Int(a.x + b.x, a.y + b.y); }
-    public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
+    public struct Vector4 { public static Vector4 zero => new Vector4(); public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
     public struct Vector3
     {
         public float x, y, z;
@@ -156,7 +156,8 @@ namespace UnityEngine
         public void LookAt(Vector3 p) { rotation = Quaternion.LookRotation(p - position); } public void Rotate(float x, float y, float z) { localRotation = localRotation * Quaternion.Euler(x, y, z); } public Transform Find(string n) => Kids.FirstOrDefault(k => k.gameObject.name == n);
     }
     public class Material : Object { public Color color = Color.white; public bool Tint; public Texture mainTexture; public Material() { } public Material(Shader s) { } public Material(Material m) { name = m.name; color = m.color; Tint = m.Tint; } public void SetFloat(string n, float f) { } public void SetColor(string n, Color c) { } public void SetTexture(string n, Texture t) { } public int renderQueue; }
-    public class Shader : Object { public static Shader Find(string s) => new Shader(); public static void SetGlobalFloat(string s, float f) { } public static void SetGlobalColor(string s, Color c) { } }
+    public class Shader : Object {
+        public static void SetGlobalVector(string n, Vector4 v) { } public static Shader Find(string s) => new Shader(); public static void SetGlobalFloat(string s, float f) { } public static void SetGlobalColor(string s, Color c) { } }
     public class Texture : Object { public TextureWrapMode wrapMode; public FilterMode filterMode; } public class Texture2D : Texture { public Texture2D(int w, int h, TextureFormat f = 0, bool m = true) { } public void SetPixels32(Color32[] p) { } public void SetPixels(Color[] p) { } public void SetPixel(int x, int y, Color c) { } public void Apply(bool a = true, bool b = false) { } }
     public enum TextureWrapMode { Repeat, Clamp } public enum FilterMode { Point, Bilinear, Trilinear } public enum TextureFormat { RGBA32 = 4, RGB24, R8, Alpha8 }
     public class Mesh : Object
@@ -177,7 +178,7 @@ namespace UnityEngine
     public class AudioSource : Behaviour { public float volume, pitch, minDistance, maxDistance, spatialBlend; public void Play() { } public void Stop() { } }
     public class Camera : Behaviour { }
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
-    public static class Time { public static float time = 0, deltaTime = 0.01f; public static int frameCount = 0; }
+    public static class Time { public static float time = 0, timeSinceLevelLoad = 0, deltaTime = 0.01f; public static int frameCount = 0; }
     public static class Debug { public static void Log(object o) => Console.Error.WriteLine(o); public static void LogWarning(object o) => Console.Error.WriteLine(o); public static void LogError(object o) => Console.Error.WriteLine(o); }
     public static class Random { static readonly System.Random R = new System.Random(5); public static float value => (float)R.NextDouble(); public static float Range(float a, float b) => a + (b - a) * value; public static int Range(int a, int b) => R.Next(a, b); public static Vector3 onUnitSphere => new Vector3(Range(-1f, 1f), Range(-1f, 1f), Range(-1f, 1f)).normalized; public static Vector3 insideUnitSphere => onUnitSphere * value; public static Vector2 insideUnitCircle => new Vector2(Range(-.7f, .7f), Range(-.7f, .7f)); }
     public static class Resources { public static T Load<T>(string s) where T : class => null; }

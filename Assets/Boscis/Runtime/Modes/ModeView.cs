@@ -29,6 +29,8 @@ namespace Boscis
         PartyView _party;
         IslandView _isle;
         BandView _band;
+        PirateView _pirates;
+        LoadsView _loads;
         readonly List<Transform> _marks = new List<Transform>();
         readonly StringBuilder _sb = new StringBuilder();
 
@@ -42,6 +44,7 @@ namespace Boscis
             if (v._mode == GameMode.Siege) v._siege = v.gameObject.AddComponent<SiegeView>();
             if (v._mode == GameMode.War) v._war = v.gameObject.AddComponent<WarView>();
             if (v._mode == GameMode.Band) v._band = v.gameObject.AddComponent<BandView>();
+            if (v._mode == GameMode.Pirates) { v._pirates = v.gameObject.AddComponent<PirateView>(); v._loads = v.gameObject.AddComponent<LoadsView>(); }
             if (PartyView.Wants(v._mode)) v._party = PartyView.On(v, v._mode.Value);
             if (v._mode == GameMode.OpenWorld) v._isle = v.gameObject.AddComponent<IslandView>();
             MonkeyAvatar.Nameless = v._mode == GameMode.Agent;
@@ -56,6 +59,8 @@ namespace Boscis
             _time = r.Time;
             _turnTime = r.Hazard;
             if (_band != null) _band.Hear(r);
+            if (_pirates != null) _pirates.Hear(r);
+            if (_loads != null) _loads.Hear(r);
             if (_isle != null) _isle.Hear(r);
             foreach (var a in r.Actors)
             {

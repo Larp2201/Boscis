@@ -173,6 +173,12 @@ namespace Boscis
                     Armed(Monkey(Vector3.zero, 0, Brown), new Vector3(1.05f, 0, 1.35f), 215f, WeaponId.Pistol);
                     eye = new Vector3(-0.35f, 0.7f, -2.3f); look = new Vector3(0.25f, 0.75f, 0.4f);
                     break;
+                case GameMode.Pirates:
+                    _back = new Color(0.42f, 0.68f, 0.86f); Ground("Deck");
+                    Model("ShipWheel", new Vector3(0, 0, 1.0f), 180f, 0.9f); Model("RumBarrel", new Vector3(-1.35f, 0, 0.6f), 0, 0.7f); Model("LootChest", new Vector3(0.75f, 0.21f, -0.55f), 200f, 1f);
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Brown), new Color(0.35f, 0.06f, 0.08f)), new Vector3(-0.15f, 0, 0.1f), 170f, WeaponId.Sword);
+                    eye = new Vector3(0.1f, 0.75f, -2.3f); look = new Vector3(0, 0.62f, 0.3f);
+                    break;
                 case GameMode.Ultras:
                     _back = new Color(0.16f, 0.18f, 0.24f); Ground("Asphalt");
                     Armed(Dressed(Monkey(Vector3.zero, 0, Brown), UltrasMode.Coats[0]), new Vector3(-0.85f, 0, 0), 120f, WeaponId.PyroBlue);

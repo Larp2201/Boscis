@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -64,6 +64,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.PipeDreams, "Don't Look Back", "Footsteps behind you. A hand round the corner. Then: HIDE.", ModeGroup.Scary),
             new ModeInfo(GameMode.Band, "Play Or Die", "You wake up on a stage. Somebody behind the curtain wants music.", ModeGroup.Scary),
             new ModeInfo(GameMode.OpenWorld, "Open World", "Two islands: jobs, shops, a bank to rob, gangs and a plane.", ModeGroup.Crazy),
+            new ModeInfo(GameMode.Pirates, "Pirates", "Your own ship. Something new every minute. How long do you last?", ModeGroup.Crazy),
             new ModeInfo(GameMode.HotPotato, "Hot Potato", "It's going to blow. Give it to somebody else.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Heist, "Heist", "Crack the vault and fill the van.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Derby, "Demolition Derby", "Ram them until only you still drive.", ModeGroup.Crazy),
@@ -100,7 +101,7 @@ namespace Boscis.Core
         }
 
         /// <summary>Made for one mode only.</summary>
-        bool Own => Id == "club" || Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby";
+        bool Own => Id == "club" || Id == "highseas" || Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby";
 
         /// <summary>Empty list = every mode except the ones that have their own maps.</summary>
         public bool Fits(GameMode mode)
@@ -121,6 +122,7 @@ namespace Boscis.Core
                 case GameMode.DontSplash:
                 case GameMode.OpenWorld:
                 case GameMode.Cheated:
+                case GameMode.Pirates:
                 case GameMode.Duel:
                 case GameMode.Sumo:
                 case GameMode.Parkour:
@@ -183,6 +185,7 @@ namespace Boscis.Core
             new MapInfo("arena_dojo", "Moon Dojo", true),
             new MapInfo("arena_pit", "The Pit", true),
             new MapInfo("arena_yard", "Container Yard", true),
+            new MapInfo("highseas", "The High Seas", true, GameMode.Pirates),
             new MapInfo("club", "The Basement Club", true, GameMode.Band),
             new MapInfo("sumo", "Sumo Lake", true, GameMode.Sumo),
             new MapInfo("skycourse", "Banana Climb", true, GameMode.Parkour),

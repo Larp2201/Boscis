@@ -248,8 +248,8 @@ namespace Boscis
             ItemSpots.AddRange(new[] { new Vector3(-3.8f, 3.02f, -12.5f), new Vector3(38.5f, 3.42f, -4.5f), new Vector3(0, 3.02f, 16f), new Vector3(3.8f, 6.27f, -13f), new Vector3(40.5f, 0.62f, -8f), new Vector3(17, 0.62f, 12f), new Vector3(3.6f, 3.02f, -9f) });
         }
 
-        Vector3 _ship; // where the ship that's being built lies
-        void Ship(bool torn)
+        protected Vector3 _ship; // where the ship that's being built lies
+        protected void Ship(bool torn)
         {
             // Hull: stepped boxes that narrow towards the bow
             Box("Hull", new Vector3(-5f, -2.5f, -14f), new Vector3(5f, 3f, 13f), "ShipHull").GetComponent<Renderer>().enabled = false;
@@ -299,7 +299,7 @@ namespace Boscis
         }
 
         /// <summary>What you'd expect on a pirate ship: a golden monkey at the bow, cutlasses, rum, cannonballs, somebody in a cage and a plank to walk (on this side).</summary>
-        void Booty(int side)
+        protected void Booty(int side)
         {
             NoNav(Prop("MonkeyFigure", new Vector3(0, 0.95f, 19.25f), 0));
             foreach (int s in new[] { -1, 1 })
@@ -333,7 +333,7 @@ namespace Boscis
             Arm("KrakenA", new Vector3(9.5f, -1f, -20.5f), -35f, 0.9f);
         }
 
-        void Arm(string model, Vector3 at, float yaw, float scale)
+        protected void Arm(string model, Vector3 at, float yaw, float scale)
         {
             var arm = Prop(model, at, yaw, true, transform); // not with the things that never move
             arm.transform.localScale = Vector3.one * scale;
@@ -400,9 +400,9 @@ namespace Boscis
             ItemSpots.AddRange(new[] { c + v(0, 0.7f, 6f), c + v(5f, 7.5f, 6.6f), c + v(17f, 0.7f, 8f), v(-28.6f, 3.1f, -9.6f), v(-25f, 3.1f, 19f), v(46f, 0.7f, 6f) });
         }
 
-        void Side(float x, float z0, float z1) => Box("Bulwark", new Vector3(x - 0.12f, 3f, z0), new Vector3(x + 0.12f, 3.9f, z1), "ShipHull", false).GetComponent<Renderer>().enabled = false;
+        protected void Side(float x, float z0, float z1) => Box("Bulwark", new Vector3(x - 0.12f, 3f, z0), new Vector3(x + 0.12f, 3.9f, z1), "ShipHull", false).GetComponent<Renderer>().enabled = false;
 
-        void Mast(Vector3 at, int dir, bool torn)
+        protected void Mast(Vector3 at, int dir, bool torn)
         {
             Solid("Mast", at, 0, 1f);
             var path = new List<Vector3> { at + new Vector3(-2.6f, 0.02f, dir * 2f), at + new Vector3(2.4f, 0.02f, 0) };
@@ -426,7 +426,7 @@ namespace Boscis
             Unseen(Prop("JollyRoger", at + new Vector3(0.08f, 19.35f, 0), torn ? 25f : 12f, false));
         }
 
-        void Cannon(Vector3 at, int s)
+        protected void Cannon(Vector3 at, int s)
         {
             NoNav(Prop("ShipCannon", at, s * 90f));
         }

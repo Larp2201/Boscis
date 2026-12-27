@@ -82,7 +82,7 @@ namespace Boscis
         public static void Fit(GameObject g, string m) { } }
     public class Rail : MonoBehaviour { public Vector3 A, B; }
     public class Ivory : MonoBehaviour { }
-    public class MapLights : MonoBehaviour { public readonly List<Light> L = new List<Light>(); public void Add(Light l) => L.Add(l); public bool Cycle; public void Flicker(params object[] a) { } }
+    public class MapLights : MonoBehaviour { public readonly List<Light> L = new List<Light>(); public void Add(Light l) => L.Add(l); public bool Cycle; public System.Collections.Generic.List<Stills.Lamp> Painted() => null; public void Flicker(params object[] a) { } }
     public class Mirror : MonoBehaviour { public static void Create(params object[] a) { } }
     public class Spring : MonoBehaviour { public static Spring Add(params object[] a) => null; public static Spring Create(params object[] a) => null; public float Power; }
     public static class Sfx { public const string Roar = "", CrowdHum = "", Motor = "", Crowd = "", Click = "", Bell = ""; public static AudioSource Looped(params object[] a) => new AudioSource(); public static void Play(params object[] a) { } }
@@ -91,13 +91,13 @@ namespace Boscis
     public class RgbGlow : MonoBehaviour { public static RgbGlow On(params object[] a) => null; }
     public class SwingDoor : MonoBehaviour { public static SwingDoor Add(params object[] a) => null; }
     public sealed class Walkable { public void Remove() { } }
-    public static class Stills { public static float Shine = 1f; }
+    public static class Stills { public static float Shine = 1f; public struct Lamp { } public static void Merge(Transform geo, System.Collections.Generic.List<Lamp> lamps, bool more = false) { } }
     public sealed class Lift : MonoBehaviour
     {
         public const float Half = 1.6f, High = 2.7f;
         public static Lift Create(Transform parent, Transform geo, params KeyValuePair<string, Pose>[] floors) { foreach (var f in floors) { var g = new GameObject("Lift"); g.transform.SetParent(geo, false); g.transform.localPosition = f.Value.position; g.transform.localRotation = f.Value.rotation; Make.Box(g.transform, "Cabin", new Vector3(0, High / 2, 0), new Vector3(Half * 2, High, Half * 2), "Gunmetal"); } return new Lift(); }
     }
-    public sealed class Game { public static Game Instance = null; public GameMap Map; public Core.GameMode? Playing; }
+    public sealed class Game { public static Game Instance = null; public GameMap Map; public Core.GameMode? Playing; public World_ World = new World_(); public class World_ { public int Mode = -1; } }
 
     public static class View
     {

@@ -17,7 +17,7 @@ namespace Boscis
         PixelText _front, _back, _small;
         Transform _pad;
         readonly bool[] _in = { true, true };
-        float _again;
+        float _again, _typed = -99f;
         public string Text { get; private set; }
 
         public static void Put(Car car)
@@ -92,7 +92,8 @@ namespace Boscis
         {
             string t = Text;
             if (c == '<') t = t.Length > 0 ? t.Substring(0, t.Length - 1) : t;
-            else t = t.Length >= Most ? c.ToString() : t + c;   // full: start again
+            else t = t.Length >= Most || Time.time - _typed > 5f ? c.ToString() : t + c;   // full, or somebody else's old number: start again
+            _typed = Time.time;
             XRInputs.Buzz(hand, 0.4f, 0.03f);
             Sfx.Play(Sfx.Key, _pad.position, 0.8f);
             Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 58, B = _car.Thing.Id, S = t });

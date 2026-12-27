@@ -22,20 +22,21 @@ namespace Boscis
             string colour = !odd ? v > 0.7f ? "Light brown" : v < 0.52f ? "Dark brown" : "Brown" : h < 0.05f || h > 0.93f ? "Red" : h < 0.12f ? "Orange" : h < 0.2f ? "Yellow" : h < 0.45f ? "Green" : h < 0.7f ? "Blue" : h < 0.82f ? "Purple" : "Pink";
             return colour + " fur, " + (hat == "" ? "no hat" : hat.Substring(3).ToLowerInvariant() + " hat") + (glasses ? ", glasses" : "");
         }
-        /// <summary>From here: police, soldiers, dock rats and smugglers, twenty of each.</summary>
+        /// <summary>From here: police, soldiers, dock rats, smugglers and pirates, twenty of each.</summary>
         public const int Police = 700;
         static readonly string[] Hats = { "", "", "CapRed", "BucketGreen", "HatBanana", "HatCone", "HatDuck", "HatFez", "HatParty", "HatBeanie", "HatCowboy", "HatPropeller", "HatSanta" };
 
         public static void Dress(MonkeyAvatar a, int look)
         {
             var rng = new System.Random(look * 31 + 7);
-            if (look >= Police && look < Police + 80)
+            if (look >= Police && look < Police + 100)
             {
                 int side = (look - Police) / 20;
-                string[] who = { "POLICE", "SOLDIER", "DOCK RAT", "SMUGGLER" };
-                a.SetLook(Color.HSVToRGB(0.02f + (float)rng.NextDouble() * 0.08f, 0.5f, 0.35f + (float)rng.NextDouble() * 0.35f), "", side == 2 ? "MaskSkull" : side == 3 ? "FaceBeard" : rng.Next(3) == 0 ? "FaceMoustache" : "", false);
+                string[] who = { "POLICE", "SOLDIER", "DOCK RAT", "SMUGGLER", "PIRATE" };
+                a.SetLook(Color.HSVToRGB(0.02f + (float)rng.NextDouble() * 0.08f, 0.5f, 0.35f + (float)rng.NextDouble() * 0.35f), "", side == 2 ? "MaskSkull" : side == 3 ? "FaceBeard" : side == 4 ? rng.Next(2) == 0 ? "FacePatch" : "FaceBeard" : rng.Next(3) == 0 ? "FaceMoustache" : "", false);
                 a.Issue(side == 0 ? new MonkeyAvatar.Uniform { Hat = "HatPolice", Coat = "FieldVest", Dye = new Color(0.05f, 0.08f, 0.2f) } : side == 1 ? new MonkeyAvatar.Uniform { Hat = "FieldHelmet", Coat = "FieldVest", Dye = new Color(0.25f, 0.29f, 0.12f) }
-                    : side == 2 ? new MonkeyAvatar.Uniform { Hat = "HatBeanie", Coat = "HiVis", Dye = new Color(0.1f, 0.1f, 0.12f) } : new MonkeyAvatar.Uniform { Hat = "HatFedora", Coat = "Suit", Dye = new Color(0.1f, 0.1f, 0.12f) });
+                    : side == 2 ? new MonkeyAvatar.Uniform { Hat = "HatBeanie", Coat = "HiVis", Dye = new Color(0.1f, 0.1f, 0.12f) }
+                    : side == 4 ? new MonkeyAvatar.Uniform { Hat = "HatPirate", Coat = "PirateCoat", Dye = Color.HSVToRGB((float)rng.NextDouble(), 0.35f, 0.16f) } : new MonkeyAvatar.Uniform { Hat = "HatFedora", Coat = "Suit", Dye = new Color(0.1f, 0.1f, 0.12f) });
                 a.SetName(who[side], side == 0 ? new Color(0.5f, 0.7f, 1f) : side == 1 ? new Color(0.75f, 0.85f, 0.5f) : new Color(1f, 0.6f, 0.5f));
                 return;
             }

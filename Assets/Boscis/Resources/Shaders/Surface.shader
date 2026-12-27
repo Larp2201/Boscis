@@ -73,6 +73,7 @@ Shader "Boscis/Surface"
         float4 _SonarAt[8], _SonarHow[8]; // the Stalker's ears (Sonar.cs)
         float _SonarOn;
         float _BoscisWoozy;             // 1 = too much beer (Woozy.cs)
+        float4 _BoscisSea;              // how far the ship sailed (x, z), how high the waves are, how much wind (PirateView.cs)
         half _BoscisFine;               // 1 = this machine can afford bumps (Pace.cs)
 
         // Blind: only where a ring of sound goes through, and the rims of round things it just passed.
@@ -199,6 +200,20 @@ Shader "Boscis/Surface"
                 #endif
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+                half crest = 0;
+                if (_Water > 0.0 && _BoscisSea.z > 0.0)
+                {
+                    // The open sea: SeaMap.Wave does the same sum for what floats on it.
+                    float2 q = o.positionWS.xz + _BoscisSea.xy;
+                    float ts = _Time.y;
+                    float3 a = float3(q.x * 0.11 + q.y * 0.17 + ts * 0.9, q.x * 0.23 - q.y * 0.13 + ts * 1.3, q.y * 0.41 + ts * 1.9);
+                    float3 s = sin(a), c = cos(a) * float3(1.0, 0.6, 0.3);
+                    float h = s.x + s.y * 0.6 + s.z * 0.3;
+                    o.positionWS.y += h * _BoscisSea.z;
+                    o.normalWS = normalize(half3(-(c.x * 0.11 + c.y * 0.23) * _BoscisSea.z, 1, -(c.x * 0.17 - c.y * 0.13 + c.z * 0.41) * _BoscisSea.z));
+                    crest = saturate(h - 0.9) * saturate(_BoscisSea.z * 1.6);
+                }
                 if (_BoscisWoozy > 0.0)
                 {
                     // One pint too many: the world breathes, more the further away it is.
@@ -207,8 +222,7 @@ Shader "Boscis/Surface"
                     o.positionWS += float3(sin(w.y * 1.1 + w.z * 0.45 + tw * 1.3), sin(w.x * 0.55 + w.z * 0.4 - tw * 1.05) * 0.6, cos(w.x * 0.5 - w.y * 0.9 + tw * 1.15)) * 0.24 * away * _BoscisWoozy;
                 }
                 o.positionCS = TransformWorldToHClip(o.positionWS);
-                o.normalWS = TransformObjectToWorldNormal(v.normalOS);
-                o.color = half4(FastSRGBToLinear(v.color.rgb), v.color.a);
+                o.color = half4(FastSRGBToLinear(v.color.rgb) * (1.0 + crest * 2.2), v.color.a);
                 o.normalOS = v.normalOS;
                 o.uv = float3(v.uv * _BaseMap_ST.xy + _BaseMap_ST.zw, 0);
                 if (_Tri > 0.0)
@@ -303,7 +317,7 @@ Shader "Boscis/Surface"
                 half3 skin = Skin(i, n) * _Gain;
                 if (_Water > 0.0)
                 {
-                    float2 p = i.positionWS.xz;
+                    float2 p = i.positionWS.xz + _BoscisSea.xy;
                     float t = _Time.y;
                     n.x += (sin(p.x * 2.3 + t * 1.3) + sin(p.y * 3.1 - t * 1.7) * 0.7) * 0.10 * _Water;
                     n.z += (sin(p.y * 2.7 + t * 1.1) + sin((p.x + p.y) * 1.9 + t * 1.5) * 0.7) * 0.10 * _Water;

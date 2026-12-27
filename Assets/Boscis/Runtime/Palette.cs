@@ -321,6 +321,7 @@ namespace Boscis
             { "Blood", new Entry("#6E0508", smooth: 0.85f) },
             { "BloodFresh", new Entry("#9B0B10", smooth: 0.9f) },
             { "Flesh", new Entry("#B4474A", smooth: 0.5f) },
+            { "Whaleskin", new Entry("#3A4754", texture: "hide", tile: 2.5f, smooth: 0.75f) },
             { "Bone", new Entry("#EDE6D0", smooth: 0.3f) },
             { "Marrow", new Entry("#7E2422", smooth: 0.6f) },
             { "Nerve", new Entry("#E9C9A6", smooth: 0.75f) },

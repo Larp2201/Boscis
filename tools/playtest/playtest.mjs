@@ -487,8 +487,10 @@ await part('caves', async () => {
     r = await p.report(); const frights = r.frights;
     for (let i = 0; i < 40 && r.frights === frights; i++) {
       const b = beast(await p.report()); if (!b) break;
+      // Some are slow (Cinder), and whoever keeps walking outruns them: stop in front of it now and then.
       if (i % 6 === 0) await p.send('DevTeleport', at([b[0], b[1] + 0.1, b[2] + 1.9, 180]));
-      await p.page.keyboard.down('KeyW'); await p.rest(500); await p.page.keyboard.up('KeyW');
+      if (i % 6 < 3) { await p.page.keyboard.down('KeyW'); await p.rest(200); await p.page.keyboard.up('KeyW'); }
+      await p.rest(400);
       r = await p.report();
     }
     await p.shot(`cave-${z.beast}-got-you`);
@@ -1780,6 +1782,51 @@ await part('vrisle', async () => {
   await p.send('DevWrist', 6); await p.rest(1200); await p.shot('isle-watch-map-2'); await p.send('DevWrist', -1);
   await p.send('DevTeleport', '34,0.4,297,0'); await p.rest(6000); await p.shot('isle-army'); await p.rest(5000); await p.shot('isle-army-2');
   await p.send('DevHub');
+});
+
+// ---------------------------------------------------------------- Pirates: a voyage, with your hands
+await part('vrsea', async () => {
+  const [p, r0] = await putOnHeadset('vrs');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, rest } = handsOf(p);
+  await rest();
+  await p.send('DevMode', 'Pirates,highseas');
+  let r = await p.until('Pirates', (x) => x.map === 'highseas' && x.mode >= 0, 120000); if (!check('Pirates opens', r.map === 'highseas')) return;
+  await p.send('DevSkip'); r = await p.until('it starts', (x) => x.phase === 'Playing' && x.sea !== '-', 60000);
+  await p.send('DevSafe', 1); await p.rest(1500);
+  const sea = (x) => { const s = x.sea.split(' '); return { now: s[0], hull: +s[1], food: +s[2], loot: +s[3], isle: +s[4], sunk: s[5] === '1', arms: +s[6], helm: +s[7] }; };
+  const go = async (what, ms = 2500) => { await p.send('DevSea', what); await p.rest(ms); };
+  await p.send('DevTeleport', '0,6.3,-10.6,0'); await p.rest(1500); await p.shot('sea-wheel');
+  // What you carry to the hatch is in the hold
+  await go('load', 900);
+  await p.send('DevTeleport', '1.2,3.1,3.5,0'); await p.rest(1200); await p.shot('sea-chest');
+  const before = sea(await p.report()).loot;
+  await p.send('DevSea', 'pick'); r = await p.until('a chest in your arms', (x) => x.loads[1] === 1, 15000); check('you can pick a chest up', r.loads[1] === 1, r.loads.join()); await p.shot('sea-carrying');
+  await p.send('DevTeleport', '0,3.1,0.9,180'); r = await p.until('in the hold', (x) => sea(x).loot > before, 20000); check('a chest at the hatch is loot', sea(r).loot > before, `${before} -> ${sea(r).loot}`);
+  // A hole in the deck and a hammer
+  await go('hole', 900); r = await p.report(); check('there is a hole in the deck', r.loads[2] > 0, r.loads.join()); 
+  await p.send('DevTeleport', '0,3.1,6,0'); await p.rest(1200); await p.shot('sea-hole');
+  // The black ship
+  await p.send('DevTeleport', '-2.2,3.1,2.4,-90'); await go('Raiders', 9000); r = await p.report(); check('the black ship comes', sea(r).now === 'Raiders', r.sea); await p.shot('sea-raiders');
+  const balls = r.balls;
+  await p.send('DevSea', 'fire'); await p.rest(1500); await p.shot('sea-cannon'); r = await p.until('a cannon ball', (x) => x.balls > balls, 15000); check('the cannon fires', r.balls > balls, `${balls} -> ${r.balls}`);
+  await p.send('DevTeleport', '0,6.3,-10,-40'); await p.rest(5000); await p.shot('sea-battle');
+  await go('sinkfoe', 3500); await p.shot('sea-sinking'); r = await p.report(); check('she goes down', sea(r).sunk, r.sea);
+  // Something long out of the water
+  await p.send('DevTeleport', '0,3.1,0,0'); await go('Kraken', 6500); r = await p.report(); check('four arms', sea(r).arms > 0, r.sea); await p.shot('sea-kraken'); await p.rest(3000); await p.shot('sea-kraken-slam');
+  await p.send('DevTeleport', '0,6.3,-10.6,0'); await go('Storm', 6000); await p.shot('sea-storm'); await p.rest(4000); await p.shot('sea-storm-2');
+  await go('Whale', 4600); await p.send('DevTeleport', '2.5,3.1,3,80'); await p.rest(400); await p.shot('sea-whale'); await p.rest(9000); await p.shot('sea-whale-spat');
+  await go('Ghost', 7500); await p.shot('sea-ghost');
+  await go('Flotsam', 4000); await p.send('DevTeleport', '-3.4,3.1,6,-60'); await p.rest(1500); await p.shot('sea-flotsam');
+  for (let i = 0; i < 5; i++) {
+    await go('Island' + i, 9500);
+    await p.send('DevTeleport', '9,4.2,-1,90'); await p.rest(1500); await p.shot('sea-isle-' + i);
+    if (i === 0 || i === 4) { await p.send('DevTeleport', i === 4 ? '28,3.2,-3.6,70' : '26,3.2,0,80'); await p.rest(1500); await p.shot('sea-ashore-' + i); }
+    r = await p.report(); check(`island ${i} is there`, sea(r).isle === i, r.sea);
+    await p.send('DevTeleport', '0,3.1,4,0');
+  }
+  // Home, or the bottom
+  await go('sink', 2500); r = await p.until('the end', (x) => x.phase !== 'Playing', 20000); check('a ship full of holes sinks', r.phase !== 'Playing', r.phase); await p.shot('sea-sunk');
 });
 
 // What you can vote for: under water, through a camcorder, and the thing in the pipes.
