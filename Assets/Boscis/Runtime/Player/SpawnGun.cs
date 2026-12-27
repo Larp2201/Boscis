@@ -23,9 +23,11 @@ namespace Boscis
         int _ghostOf = -1;
         float _flash;
         static readonly string[] Pages = { "THINGS", "RIDES", "ALIVE", "TOOLS", "GUNS", "BECOME" };
-        static readonly SpawnItem[] Things = { SpawnItem.Crate, SpawnItem.Barrel, SpawnItem.Cone, SpawnItem.Ball, SpawnItem.Bench, SpawnItem.Tree, SpawnItem.Lamp, SpawnItem.Boulder, SpawnItem.Table, SpawnItem.Banana, SpawnItem.Plank, SpawnItem.Bomb, SpawnItem.Cannon, SpawnItem.Fern, SpawnItem.Balloon };
+        static readonly SpawnItem[] Things = { SpawnItem.Crate, SpawnItem.Barrel, SpawnItem.Cone, SpawnItem.Ball, SpawnItem.Bench, SpawnItem.Tree, SpawnItem.Lamp, SpawnItem.Boulder, SpawnItem.Table, SpawnItem.Banana, SpawnItem.Plank, SpawnItem.Bomb, SpawnItem.Cannon, SpawnItem.Fern, SpawnItem.Balloon,
+            SpawnItem.Trampoline, SpawnItem.SpeedPad, SpawnItem.Doorway, SpawnItem.Booster, SpawnItem.BigFan, SpawnItem.MagnetBall, SpawnItem.Dynamite, SpawnItem.Fireworks, SpawnItem.DiscoBall, SpawnItem.SmokeMachine, SpawnItem.Ramp,
+            SpawnItem.BowlingBall, SpawnItem.Pin, SpawnItem.Domino, SpawnItem.BeachBall, SpawnItem.JellyCube, SpawnItem.GlassPane, SpawnItem.BigDuck, SpawnItem.Snowman, SpawnItem.Piano, SpawnItem.Fridge, SpawnItem.Toilet, SpawnItem.Sofa, SpawnItem.Vending };
         static readonly SpawnItem[] Drive = { SpawnItem.Car, SpawnItem.Supercar, SpawnItem.Jeep, SpawnItem.GoKart, SpawnItem.Skateboard, SpawnItem.Ebike, SpawnItem.Escooter, SpawnItem.Plane, SpawnItem.Bomber, SpawnItem.Horse };
-        static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Gnash, SpawnItem.Umbra, SpawnItem.Hollow };
+        static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Gnash, SpawnItem.Umbra, SpawnItem.Hollow, SpawnItem.Sporeback, SpawnItem.Shard, SpawnItem.Cinder };
         static readonly SandTool[] ToolList = { SandTool.Weld, SandTool.Spin, SandTool.Freeze, SandTool.Lift, SandTool.Explode, SandTool.Remove, SandTool.Clear };
 
         public void Init(PlayerRig rig) { _rig = rig; }
@@ -64,7 +66,7 @@ namespace Boscis
             for (int i = 0; i < Pages.Length; i++)
             {
                 int p = i;
-                _menu.AddButton(Pages[i], new Vector2(-1.15f + i * 0.46f, 0.8f), new Vector2(0.44f, 0.26f), () => { _page = p; _look = -1; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
+                _menu.AddButton(Pages[i], new Vector2(-1.15f + i * 0.46f, 0.8f), new Vector2(0.44f, 0.26f), () => { _page = p; _look = -1; _sheet = 0; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
             }
             if (_page == 4) FillGuns(); else if (_page == 5) FillMonsters(); else FillThings();
             Layers.SetRecursive(_menu.gameObject, Layers.Actor);
@@ -78,10 +80,21 @@ namespace Boscis
         {
             bool flies = Game.Instance.Map == null || Game.Instance.Map.Planes;
             int n = _page == 0 ? Things.Length : _page == 1 ? Drive.Length - (flies ? 0 : 2) : _page == 2 ? Alive.Length : ToolList.Length;
-            for (int i = 0; i < n; i++)
+            const int per = 15;
+            int pages = _page == 0 ? (n + per - 1) / per : 1, first = 0;
+            if (pages > 1)
+            {
+                _sheet = (_sheet % pages + pages) % pages;
+                first = _sheet * per;
+                n = Mathf.Min(n, first + per);
+                _menu.AddButton("<", new Vector2(-0.92f, -0.92f), new Vector2(0.84f, 0.2f), () => { _sheet--; Fill(); }).SetStyle("Yellow");
+                _menu.ContentLabel($"{_sheet + 1} / {pages}", new Vector2(0, -0.92f), 0.08f, Color.white);
+                _menu.AddButton(">", new Vector2(0.92f, -0.92f), new Vector2(0.84f, 0.2f), () => { _sheet++; Fill(); }).SetStyle("Yellow");
+            }
+            for (int i = first; i < n; i++)
             {
                 byte id = _page == 0 ? (byte)Things[i] : _page == 1 ? (byte)Drive[i] : _page == 2 ? (byte)Alive[i] : (byte)ToolList[i];
-                var b = _menu.AddButton(Label(id), At(i), new Vector2(0.84f, 0.22f), () => { _look = id; Fill(); });
+                var b = _menu.AddButton(Label(id), At(i - first), new Vector2(0.84f, 0.22f), () => { _look = id; Fill(); });
                 b.SetStyle(id == _look ? "Yellow" : id == _selected ? "ButtonOn" : id == (byte)SandTool.Remove || id == (byte)SandTool.Clear ? "ButtonRed" : "Button");
             }
             if (_look < 0) _look = _page == 0 ? (int)Things[0] : _page == 1 ? (int)Drive[0] : _page == 2 ? (int)Alive[0] : (int)ToolList[0];
@@ -113,6 +126,21 @@ namespace Boscis
                 case SpawnItem.Cannon: return "Loud, heavy, and it shoots.";
                 case SpawnItem.Banana: return "Slippery and delicious.";
                 case SpawnItem.Balloon: return "Weld it to something and it floats away.";
+                case SpawnItem.Trampoline: return "The harder you land, the higher you go.";
+                case SpawnItem.SpeedPad: return "Get on it. Hold on to your hat.";
+                case SpawnItem.Doorway: return "Put down two. In one, out of the other.";
+                case SpawnItem.Booster: return "A rocket. Weld it to something, stand back.";
+                case SpawnItem.BigFan: return "Blows everything away. You too.";
+                case SpawnItem.MagnetBall: return "Everything loose comes to it.";
+                case SpawnItem.Dynamite: return "Shoot it, or throw it hard.";
+                case SpawnItem.Fireworks: return "It lights itself after three seconds.";
+                case SpawnItem.DiscoBall: return "Party. Hangs there by itself.";
+                case SpawnItem.SmokeMachine: return "Goes well with the disco ball.";
+                case SpawnItem.GlassPane: return "It won't last long.";
+                case SpawnItem.Domino: return "Eight in a row. Push the first one.";
+                case SpawnItem.Pin: return "Bowling ball not included.";
+                case SpawnItem.BigDuck: return "Quack.";
+                case SpawnItem.Snowman: return "He has seen things.";
             }
             return "Grab it, throw it, weld it to something.";
         }

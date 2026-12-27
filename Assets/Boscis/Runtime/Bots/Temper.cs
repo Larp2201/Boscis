@@ -25,7 +25,8 @@ namespace Boscis
         public void Provoke(Actor by, bool hard)
         {
             var mode = Game.Instance.Mode;
-            if (by == null || mode == null || !Actor.Alive || Limp || mode.AtWar || Frozen) return;
+            if (by == null || mode == null || !Actor.Alive || Limp || mode.AtWar) return;
+            if (Frozen) { Say(Line.Ouch); return; }
             _bully = by;
             if (_rage) { _rageLeft = Mathf.Max(_rageLeft, 5f); return; }
             bool arms = Actor.Avatar != null && Actor.Avatar.Arms > 0;

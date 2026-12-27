@@ -1703,6 +1703,81 @@ await part('vrguns', async () => {
   await p.page.context().close();
 });
 
+// Abilities, mods, the sandbox's gadgets and what you can wear.
+await part('vrpowers', async () => {
+  const which = share('vrpowers', 2)(['0', '1']);
+  const [p, r0] = await putOnHeadset('vpw');
+  if (!check('VR starts', r0.vr)) return;
+  const { put, rest } = handsOf(p);
+  await p.send('DevUnlock'); await rest();
+  await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox for powers', (x) => x.mode >= 0 && x.map === 'town' && x.look !== 0); await p.send('DevSkip'); await p.rest(1200);
+  let m;
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  if (which.includes('0')) {
+    const ABILITY = { Grapple: [0.9, 1500], Teleport: [0, 600], SlowTime: [0, 700], Clone: [0, 700], ForceGrab: [0.9, 900], Giant: [0, 1500], Tiny: [0, 1500], Wings: [0, 900], Bubble: [0, 700], Lightning: [0, 500], IceFloor: [0, 700], Magnet: [0, 900] };
+    const names = Object.keys(ABILITY), first = (await p.report()).firstPower;
+    for (const [i, name] of names.entries()) {
+      await rest(); await p.send('DevTeleport', '0,0,14,0'); await p.rest(400); await p.send('DevBot', '0.1,0,18,180'); await p.rest(700);
+      const was = await p.report();
+      await put('right', [was.head[0] + 0.15, was.head[1] - 0.1, was.head[2] + 0.35]);
+      await p.send('DevAbility', first + i); await p.rest(ABILITY[name][1]); await p.shot(`power-${name}`);
+      m = await p.report();
+      console.log(`      ${name}: caught ${was.caught} -> ${m.caught}, size ${m.bulk}, doing ${m.doing}, moved ${far(m.head, was.head).toFixed(2)}`);
+      if (name === 'Giant') check('Giant makes you big', m.bulk > 1.3, String(m.bulk));
+      if (name === 'Tiny') check('Tiny makes you small', m.bulk < 0.75, String(m.bulk));
+      if (name === 'Teleport') check('Teleport takes you somewhere', far(m.head, was.head) > 1.5, far(m.head, was.head).toFixed(2));
+      if (['Lightning', 'ForceGrab', 'SlowTime'].includes(name)) check(`${name} gets somebody`, m.caught > was.caught, `${was.caught} -> ${m.caught}`);
+      if (name === 'Wings' || name === 'Bubble') check(`${name} shows`, m.doing.includes(name), m.doing);
+      await p.until(`${name} is over`, (x) => Math.abs(x.bulk - 1) < 0.03, 25000);
+    }
+    for (const mod of ['BigHead', 'Tiny', 'Giant', 'Ghost', 'Disco', 'Rainbow', 'Trails', 'UpsideDown', 'SlowMotion', 'Spider', 'Sticky']) {
+      await p.send('DevMod', mod); await p.rest(1100); await p.shot(`mod-${mod}`); m = await p.report();
+      if (mod === 'Giant') check('the Giant mod works', m.bulk > 1.3, String(m.bulk));
+      if (mod === 'Tiny') check('the Tiny mod works', m.bulk < 0.75, String(m.bulk));
+      await p.send('DevMod', mod); await p.rest(500);
+    }
+    await p.until('normal again', (x) => Math.abs(x.bulk - 1) < 0.03, 15000);
+  }
+  if (which.includes('1')) {
+    const clear = async () => { await p.send('DevClear'); await p.rest(500); };
+    /** Something goes there; did it do anything while you wait? */
+    const gadget = async (name, things, you, ms, pictures = 1) => {
+      await clear(); await rest(); await p.send('DevTeleport', you); await p.rest(500);
+      const was = (await p.report()).worked;
+      for (const t of things) { await p.send('DevSpawn', t); await p.rest(120); }
+      for (let i = 0; i < pictures; i++) { await p.rest(ms / pictures); await p.shot(`gadget-${name}${pictures > 1 ? '-' + i : ''}`); }
+      m = await p.report();
+      check(`${name} works`, m.worked > was, `${was} -> ${m.worked}`);
+    };
+    await gadget('trampoline', ['Trampoline,0,0,17,0', 'Ball,0,3,17,0', 'Crate,0.2,5,17,0'], '0,0,14,0', 1800, 2);
+    let r = await p.report(); await p.send('DevTeleport', '0,1.2,17,0');
+    let top = 0; for (let i = 0; i < 14; i++) { await p.rest(110); r = await p.report(); top = Math.max(top, r.head[1]); }
+    check('and throws you up', top > 2.4, top.toFixed(2));
+    await gadget('speedpad', ['SpeedPad,0,0,17,90', 'Ball,0,1.2,17,0'], '0,0,14,0', 700);
+    await gadget('portals', ['Doorway,-1.6,0,17,180', 'Doorway,1.6,0,17,180'], '0,0,14,0', 700);
+    await p.send('DevTeleport', '-1.6,0,17,0'); await p.rest(700); r = await p.report();
+    check('walk in one portal, out of the other', r.head[0] > 0.6, r.head.map((x) => x.toFixed(2)).join(','));
+    await gadget('booster', ['Booster,0,0,17,0'], '0,0,13,0', 4200, 3);
+    await gadget('fan', ['BigFan,-1.5,0,17,90', 'BeachBall,0,0.3,17,0'], '0,0,14,0', 900);
+    await gadget('magnet', ['MagnetBall,0,0,17,0', 'Crate,-2.5,0,17.5,0', 'Cone,2,0,17,0', 'BowlingBall,1.6,0,15.6,0'], '0,0,13.4,0', 1800, 2);
+    await gadget('fireworks', ['Fireworks,0,0,19,0'], '0,0,13,0', 7600, 4);
+    await gadget('disco', ['DiscoBall,0,0,17,0', 'SmokeMachine,-1.2,0,17,120'], '0,0,14,0', 2200, 2);
+    await gadget('pins', ['Pin,0,0,18,0', 'Domino,1.8,0,16,0', 'BowlingBall,0.05,2.5,18.3,0'], '0,0,14,0', 1500);
+    await gadget('glass', ['GlassPane,0,0,17,0', 'Boulder,0.1,6,17,0'], '0,0,14,0', 1800, 2);
+    await gadget('duck', ['BigDuck,0,1.4,17,150', 'Snowman,1.6,0,17,180', 'Piano,-1.8,1.3,17.5,180', 'JellyCube,0,0,19,0'], '0,0,14,0', 1200);
+    await clear();
+    await p.send('DevSpawn', 'Dynamite,0,7,18,0'); await p.rest(1700); await p.shot('gadget-dynamite'); await p.rest(500);
+    r = await p.report(); check('dynamite goes off when it lands hard', r.booms > 0, String(r.booms));
+    // Every bundle on you, in a mirror of the world: a picture from outside.
+    await p.send('DevHub'); await p.until('back in the lab', (x) => x.mode < 0, 60000); await p.rest(1500);
+    for (const b of ['BundleSamurai', 'BundleOutlaw', 'BundleAstro', 'BundlePirate', 'BundleMafia']) {
+      await p.send('DevWear', b); await p.rest(400); m = await p.report();
+      check(`${b} is on you`, m.wears.split(',')[0] !== '' && m.wears.split(',')[2] !== '', m.wears);
+      await p.send('DevWear', b); await p.rest(200);
+    }
+  }
+});
+
 // The odd shop upstairs: things you hold down, throw, charge, hang on or put to your mouth.
 await part('vrodd', async () => {
   const [p, r0] = await putOnHeadset('vro');

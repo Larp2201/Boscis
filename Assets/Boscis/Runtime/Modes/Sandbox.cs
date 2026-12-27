@@ -67,18 +67,30 @@ namespace Boscis
             while (_made.Count >= Most) { Remove(_made[0]); _made.RemoveAt(0); }
             NetThing made;
             if (item == SpawnItem.Monkey) made = SpawnBot(at).Bot.Thing;
-            else if (item > SpawnItem.Monkey) made = SpawnMonster((MonsterKind)(item - SpawnItem.Brute), at, Touched, knowsAll: false).Thing;
+            else if (Props.IsAlive(item)) made = SpawnMonster((MonsterKind)(item - SpawnItem.Brute), at, Touched, knowsAll: false).Thing;
             else
             {
-                var go = Props.Build(item, at, yaw);
-                go.transform.SetParent(GameMap.Loose, true);
-                made = NetThing.Host(go, NetThing.Prop, (byte)item);
-                made.Body = go.GetComponent<Rigidbody>();
+                // Ten pins stand in a triangle, dominoes in a row.
+                Vector3 side = Quaternion.Euler(0, yaw, 0) * Vector3.right, on = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+                if (item == SpawnItem.Pin) for (int i = 1; i < 10; i++) { int row = i < 3 ? 1 : i < 6 ? 2 : 3; _made.Add(Loose(item, at + on * row * 0.36f + side * (i - row * (row + 1) / 2 - row * 0.5f) * 0.42f, yaw)); }
+                if (item == SpawnItem.Domino) for (int i = 1; i < 8; i++) _made.Add(Loose(item, at + on * i * 0.62f, yaw));
+                if (item == SpawnItem.DiscoBall) at += Vector3.up * 2f;
+                made = Loose(item, at, yaw);
+                var go = made.gameObject;
                 if (item == SpawnItem.Balloon) go.AddComponent<Lifter>();
             }
             _made.Add(made);
             who.Quest(QuestKind.SpawnThings);
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 0, P = Num.N(at) });
+        }
+
+        NetThing Loose(SpawnItem item, Vector3 at, float yaw)
+        {
+            var go = Props.Build(item, at, yaw);
+            go.transform.SetParent(GameMap.Loose, true);
+            var t = NetThing.Host(go, NetThing.Prop, (byte)item);
+            t.Body = go.GetComponent<Rigidbody>();
+            return t;
         }
 
         protected override void Hatch(Actor who) { Burst(who); Become(who, MonsterKind.Hollow); who.Hud("THE HOLLOW IS OUT!\nHold the ability button to be a bunny again", 3.5f); }

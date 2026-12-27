@@ -8,17 +8,35 @@ namespace Boscis
     {
         Crate, Barrel, Cone, Ball, Car, Bench, Tree, Lamp, Boulder, Table, Banana, Plank, Bomb, Cannon, Fern, Balloon,
         GoKart, Skateboard, Ebike, Escooter, Plane, Football, Bomber, AirBomb, Supercar, Jeep, Horse,
+        Trampoline, SpeedPad, BigFan, MagnetBall, Booster, Doorway, BeachBall, BowlingBall, Pin, Domino, DiscoBall, Fireworks, SmokeMachine,
         Monkey = 40, Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra, Sporeback, Shard, Cinder,
+        Ramp = 70, GlassPane, Snowman, BigDuck, JellyCube, Piano, Dynamite, Fridge, Toilet, Sofa, Vending,
     }
 
     /// <summary>What each spawnable thing looks like and weighs.</summary>
     public static class Props
     {
-        public static bool IsAlive(SpawnItem i) => i >= SpawnItem.Monkey;
+        public static bool IsAlive(SpawnItem i) => i >= SpawnItem.Monkey && i < SpawnItem.Ramp;
         public static string Label(SpawnItem i)
         {
             if (i == SpawnItem.Monkey) return "Monkey";
-            if (i > SpawnItem.Monkey) return Monsters.Get((MonsterKind)(i - SpawnItem.Brute)).Name;
+            if (i > SpawnItem.Monkey && i < SpawnItem.Ramp) return Monsters.Get((MonsterKind)(i - SpawnItem.Brute)).Name;
+            switch (i)
+            {
+                case SpawnItem.SpeedPad: return "Speed pad";
+                case SpawnItem.BigFan: return "Big fan";
+                case SpawnItem.MagnetBall: return "Magnet";
+                case SpawnItem.Doorway: return "Portal";
+                case SpawnItem.BeachBall: return "Beach ball";
+                case SpawnItem.BowlingBall: return "Bowling ball";
+                case SpawnItem.Pin: return "Ten pins";
+                case SpawnItem.Domino: return "Dominoes";
+                case SpawnItem.DiscoBall: return "Disco ball";
+                case SpawnItem.SmokeMachine: return "Smoke machine";
+                case SpawnItem.GlassPane: return "Window pane";
+                case SpawnItem.BigDuck: return "Massive duck";
+                case SpawnItem.JellyCube: return "Jelly cube";
+            }
             return Rides.Is(i) ? Rides.Get(i).Name : i.ToString();
         }
 
@@ -38,7 +56,7 @@ namespace Boscis
                 Grabbable.Physical(go, Rides.Get(item).Mass);
                 return go;
             }
-            string model; float mass, scale = 1f;
+            string model; float mass, scale = 1f, round = 0f, lift = 0f;
             switch (item)
             {
                 case SpawnItem.Crate: model = "Crate"; mass = 8; break;
@@ -53,19 +71,77 @@ namespace Boscis
                 case SpawnItem.Cannon: model = "RouletteCannon"; mass = 40; break;
                 case SpawnItem.Fern: model = "Fern"; mass = 3; break;
                 case SpawnItem.AirBomb: model = "AirBomb"; mass = 25; break;
+                case SpawnItem.Trampoline: model = "Trampoline"; mass = 25; break;
+                case SpawnItem.SpeedPad: model = "SpeedPad"; mass = 30; break;
+                case SpawnItem.BigFan: model = "BigFan"; mass = 45; break;
+                case SpawnItem.MagnetBall: model = "MagnetBall"; mass = 40; round = 0.32f; break;
+                case SpawnItem.Booster: model = "Booster"; mass = 3; break;
+                case SpawnItem.Doorway: model = "Doorway"; mass = 60; break;
+                case SpawnItem.BeachBall: model = "BeachBall"; mass = 0.35f; round = 0.36f; break;
+                case SpawnItem.BowlingBall: model = "BowlingBall"; mass = 7; round = 0.16f; break;
+                case SpawnItem.Pin: model = "Pin"; mass = 0.7f; break;
+                case SpawnItem.DiscoBall: model = "DiscoBall"; mass = 4; round = 0.34f; break;
+                case SpawnItem.Fireworks: model = "FireworkBox"; mass = 8; break;
+                case SpawnItem.SmokeMachine: model = "SmokeMachine"; mass = 6; break;
+                case SpawnItem.Ramp: model = "Ramp"; mass = 60; break;
+                case SpawnItem.Snowman: model = "Snowman"; mass = 10; break;
+                case SpawnItem.BigDuck: model = "HatDuck"; mass = 5; scale = 6f; lift = 0.18f; break;
+                case SpawnItem.Piano: model = "Piano"; mass = 70; break;
+                case SpawnItem.Dynamite: model = "Dynamite"; mass = 2; break;
+                case SpawnItem.Fridge: model = "Fridge"; mass = 40; break;
+                case SpawnItem.Toilet: model = "Toilet"; mass = 15; break;
+                case SpawnItem.Sofa: model = "HomeSofa"; mass = 30; break;
+                case SpawnItem.Vending: model = "Vending"; mass = 60; break;
                 default: model = null; mass = 3; break;
             }
             if (model != null)
             {
                 var m = Make.Model(model, go.transform);
-                if (m != null) m.transform.localScale *= scale;
+                if (m != null) { m.transform.localScale *= scale; m.transform.localPosition += Vector3.up * lift; }
                 // What you touch is what you see. A fern is all leaves: your hand goes into it before it feels anything.
-                if (!Shapes.Fit(go, model, item == SpawnItem.Fern ? 0.6f : scale)) AddBox(go);
+                if (item == SpawnItem.Doorway) Frame(go);
+                else if (round > 0f)
+                {
+                    var s = go.AddComponent<SphereCollider>();
+                    s.radius = round; s.center = new Vector3(0, round, 0);
+                    if (item == SpawnItem.BeachBall) s.sharedMaterial = Rubber;
+                }
+                else if (lift > 0f || item == SpawnItem.Dynamite || item == SpawnItem.Piano || item == SpawnItem.Vending || item == SpawnItem.Sofa) AddBox(go);
+                else if (!Shapes.Fit(go, model, item == SpawnItem.Fern ? 0.6f : scale)) AddBox(go);
             }
             else if (item == SpawnItem.Plank)
             {
                 var p = Make.Box(go.transform, "Plank", new Vector3(0, 0.06f, 0), new Vector3(0.5f, 0.12f, 3f), "Plank");
                 p.layer = Layers.World;
+                mass = 5;
+            }
+            else if (item == SpawnItem.Domino)
+            {
+                var d = Make.Box(go.transform, "Domino", new Vector3(0, 0.6f, 0), new Vector3(0.6f, 1.2f, 0.16f), "White");
+                d.layer = Layers.World;
+                Make.Box(go.transform, "Line", new Vector3(0, 0.6f, 0), new Vector3(0.52f, 0.02f, 0.166f), "Black");
+                int n = Mathf.Abs(Mathf.RoundToInt(at.x * 7f + at.z * 13f));
+                for (int side = 0; side < 2; side++)
+                    for (int i = 0; i < 1 + (n + side * 2) % 5; i++)
+                    {
+                        Vector3 dot = new Vector3((i % 2 - 0.5f) * 0.24f, 0.3f + side * 0.6f + (i / 2 - 0.5f) * 0.2f, 0);
+                        foreach (int z in new[] { -1, 1 }) Make.Shape(PrimitiveType.Sphere, go.transform, "Dot", dot + new Vector3(0, 0, z * 0.08f), new Vector3(0.09f, 0.09f, 0.012f), "Black");
+                    }
+                mass = 6;
+            }
+            else if (item == SpawnItem.GlassPane)
+            {
+                var p = Make.Box(go.transform, "Glass", new Vector3(0, 1f, 0), new Vector3(1.4f, 1.9f, 0.03f), "Glass");
+                p.layer = Layers.World;
+                foreach (int s in new[] { -1, 1 }) { Make.Box(go.transform, "Post", new Vector3(s * 0.73f, 1f, 0), new Vector3(0.06f, 2f, 0.08f), "Metal"); Make.Box(go.transform, "Foot", new Vector3(s * 0.73f, 0.03f, 0), new Vector3(0.08f, 0.06f, 0.6f), "Metal"); }
+                Make.Box(go.transform, "Rail", new Vector3(0, 1.98f, 0), new Vector3(1.5f, 0.05f, 0.08f), "Metal");
+                mass = 12;
+            }
+            else if (item == SpawnItem.JellyCube)
+            {
+                var j = Make.Box(go.transform, "Jelly", new Vector3(0, 0.45f, 0), Vector3.one * 0.9f, "Jelly");
+                j.layer = Layers.World;
+                j.GetComponent<Collider>().sharedMaterial = Rubber;
                 mass = 5;
             }
             else if (item == SpawnItem.Balloon)
@@ -96,7 +172,20 @@ namespace Boscis
             }
             Layers.SetRecursive(go, Layers.World);
             Grabbable.Physical(go, mass);
+            if (Gizmo.Does(item)) go.AddComponent<Gizmo>().Kind = item;
+            if (item == SpawnItem.BeachBall) go.GetComponent<Rigidbody>().linearDamping = 0.5f;
             return go;
+        }
+
+        /// <summary>A portal is a hole: only the frame is solid.</summary>
+        static void Frame(GameObject go)
+        {
+            foreach (var b in new[] { new Bounds(new Vector3(0, 0.06f, 0), new Vector3(1.15f, 0.12f, 0.75f)), new Bounds(new Vector3(-0.68f, 1f, 0), new Vector3(0.14f, 1.5f, 0.16f)),
+                new Bounds(new Vector3(0.68f, 1f, 0), new Vector3(0.14f, 1.5f, 0.16f)), new Bounds(new Vector3(0, 1.92f, 0), new Vector3(1f, 0.15f, 0.16f)) })
+            {
+                var c = go.AddComponent<BoxCollider>();
+                c.center = b.center; c.size = b.size;
+            }
         }
 
         /// <summary>Small enough to hang on your hip?</summary>
@@ -106,7 +195,7 @@ namespace Boscis
             if (t.Kind == NetThing.Prop) return FitsProp((SpawnItem)t.Variant);
             return t.Kind == NetThing.Part && FitsPart(t.Variant);
         }
-        public static bool FitsProp(SpawnItem i) => i == SpawnItem.Ball || i == SpawnItem.Football || i == SpawnItem.Banana || i == SpawnItem.Bomb || i == SpawnItem.Cone || i == SpawnItem.Fern || i == SpawnItem.Crate || i == SpawnItem.Plank;
+        public static bool FitsProp(SpawnItem i) => i == SpawnItem.Ball || i == SpawnItem.Football || i == SpawnItem.Banana || i == SpawnItem.Bomb || i == SpawnItem.Cone || i == SpawnItem.Fern || i == SpawnItem.Crate || i == SpawnItem.Plank || i == SpawnItem.BowlingBall || i == SpawnItem.BeachBall || i == SpawnItem.Pin || i == SpawnItem.Dynamite || i == SpawnItem.Booster;
         public static Piece PieceOf(ushort variant) => (Piece)(variant & 7);
         public static bool FitsPart(ushort variant) { if (Limbs.IsPiece(variant)) return MonsterPiece.Pocket(variant); var p = (Piece)(variant & 7); return p != Piece.Bottom && p != Piece.Top; }
 
@@ -119,6 +208,7 @@ namespace Boscis
             else go = ToolBelt.BuildTool(kind == PocketKind.Gun ? ToolKind.Weapon : kind == PocketKind.SpawnGun ? ToolKind.SpawnGun : ToolKind.Pickaxe, (WeaponId)variant, ShopCatalog.Get(Save.Data.Pickaxe));
             if (go == null) return null;
             foreach (var c in go.GetComponentsInChildren<Car>()) Object.DestroyImmediate(c);
+            foreach (var g in go.GetComponentsInChildren<Gizmo>()) Object.DestroyImmediate(g);
             foreach (var d in go.GetComponentsInChildren<Dripper>()) Object.DestroyImmediate(d);
             foreach (var c in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
             foreach (var b in go.GetComponentsInChildren<Rigidbody>()) Object.DestroyImmediate(b);

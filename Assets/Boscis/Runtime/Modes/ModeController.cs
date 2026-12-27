@@ -572,10 +572,14 @@ namespace Boscis
             Boom(by, at, damage, radius);
         }
 
+        /// <summary>Something on the map blew up by itself.</summary>
+        public void Blast(Vector3 at, int damage, float radius) => Boom(null, at, damage, radius);
+
         protected void Boom(Actor by, Vector3 at, int damage, float radius)
         {
             G.Emit(new NetAct { Kind = ActKind.Explosion, P = Num.N(at), F = radius });
             Booms++;
+            Gizmo.Blown(at, radius);
             if (WoodWall.All.Count > 0) WoodWall.Hit(at, radius);
             if (Wrecks.Now != null) Wrecks.Now.Hit(at, Vector3.zero, Mathf.Clamp(radius * 0.62f, 1.2f, 4.5f));
             foreach (var a in Actors.ToList())

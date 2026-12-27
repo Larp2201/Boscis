@@ -14,6 +14,7 @@ namespace Boscis
             switch (a.Kind)
             {
                 case ActKind.Shot:
+                    Gizmo.Hit(q);
                     var flies = Weapons.Get((WeaponId)a.A);
                     if (flies != null && (flies.Thrown || flies.Id == WeaponId.BlackHole)) Lob.Fly(flies, p, q - p, a.F, a.B == g.MyId, a.B);
                     else if (flies != null && flies.Flies > 0f) Dart.Fly(flies, p, q - p, a.F > 0f ? a.F : 0f, a.B == g.MyId);
@@ -61,6 +62,7 @@ namespace Boscis
                     else if (a.A == 39) IceRink.Lay(p, a.F, a.B);
                     else if (a.A == 40) { Sfx.Play(Sfx.Bong, p, 0.5f); for (int i = 0; i < 8; i++) Gore.Flake(p, Random.onUnitSphere * 1.5f, 0.5f); }
                     else if (a.A == 41) MagnetField.On(a.B, a.F);
+                    else if (a.A == 42) Gizmo.Shatter(p, q);
                     else if (a.A == 26) Portal.Enter(Game.Instance.Player.Camera.transform, a.S);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }
