@@ -261,6 +261,22 @@ namespace Boscis
             string[] junk = { "KitBarrel", "Crate", "Dumpster", "Tumbler", "BoxPile", "KitBarrel", "OfficeChair", "Sandbags" };
             for (int i = 0; i < 22; i++) { Vector3 p = V(-38f + i * 3.6f, 0.03f, -11f + (i * 7 % 5) * 2.4f); if (p.x > 34f || p.x > -15f && p.x < -4f) continue; Prop(junk[i % 8], p, i * 67f); }
             foreach (float x in new[] { -68f, -46f, 24f, 60f }) Prop("TinFence", V(x, 0, -26f), 0f);
+            // The big hangar was a workshop: beams with lamps, an engine nobody finished, what was left on the pallets
+            var w = new Mason(Geo, "Beams", V(-28f, 0, 0), 0f) { Grime = 0.6f };
+            foreach (float z in new[] { -13f, -4f }) w.Beam("Rust", V(-9.4f, 7.5f, z), V(9.4f, 7.5f, z), 0.28f);
+            Tube(w, "Zinc", V(5.6f, 1.45f, -16.4f), 0.75f, V(5.6f, 1.45f, -13.4f), 0.95f, 0.1f, null, 14); w.Round("Gunmetal", V(5.6f, 1.45f, -14.6f), 0.2f, 0.2f, 0.2f, 8);
+            foreach (float z in new[] { -16f, -13.9f }) { w.Beam("Wood", V(4.5f, 0.05f, z), V(5.1f, 0.85f, z), 0.16f); w.Beam("Wood", V(6.7f, 0.05f, z), V(6.1f, 0.85f, z), 0.16f); w.Beam("Wood", V(4.6f, 0.5f, z), V(6.6f, 0.5f, z), 0.14f); }
+            w.Done();
+            foreach (float z in new[] { -13f, -4f }) foreach (float x in new[] { -33f, -23f }) Prop("KitLamp", V(x, 7.4f, z), x * 7f + z * 30f);
+            Lamp(V(-23f, 5.4f, -13f), new Color(1f, 0.85f, 0.6f), 12f, 1.6f);
+            foreach (float x in new[] { -37.6f, -36.1f }) { Prop("KitPallet", V(x, 0.05f, -15f), x * 5f); Prop("KitCrate", V(x, 0.2f, -15f), x * 8f); }
+            Prop("KitShelf", V(-31.5f, 0.05f, -19.2f), 0f); Prop("KitShelf", V(-29.8f, 0.05f, -19.2f), 0f); Prop("KitDesk", V(-26.8f, 0.05f, -19f), 180f); Prop("KitChair", V(-26.6f, 0.05f, -17.9f), 200f); Prop("KitFan", V(-25.4f, 0.05f, -18.8f), 20f);
+            for (int i = 0; i < 4; i++) Prop("KitTyre", V(-18.4f + i % 2 * 0.1f, 0.05f + i * 0.24f, -17.6f), i * 40f); Prop("KitTyre", V(-19.6f, 0.05f, -16.9f), 0f);
+            for (int i = 0; i < 5; i++) Prop("KitBarrel", V(-39f + i % 2 * 0.75f, 0.05f, -9.6f + i * 0.72f), i * 70f);
+            // The small one: a luggage train that never left, and where somebody slept
+            for (int i = 0; i < 2; i++) Prop("BagCart", V(2.6f + i * 3.15f, 0.05f, -12.6f), 180f);
+            Prop("SuitcaseOld", V(9.6f, 0.05f, -10.8f), 40f); Prop("SuitcaseGreen", V(10.4f, 0.05f, -11.6f), 120f); Prop("KitBed", V(12.6f, 0.05f, -7.5f), 90f); Prop("KitBoombox", V(12.4f, 0.05f, -5.4f), 250f);
+            Prop("RadarDish", V(52f, 0, -14f), 200f); Prop("Barracks", V(-62f, 0, 26f), 90f);
             Prop("Brazier", V(-28f, 0.05f, -4f), 0f); Lamp(V(-28f, 1.6f, -4f), new Color(1f, 0.5f, 0.2f), 13f, 2.2f); Prop("Skeleton", V(-30.6f, 0.05f, -5f), 60f);
             Lamp(V(6f, 6f, -6f), new Color(0.7f, 0.85f, 1f), 14f, 1.1f); Lamp(V(40f, 17.4f, -4f), new Color(1f, 0.25f, 0.15f), 10f, 1.4f); Lamp(V(4f, 2.4f, 38f), new Color(1f, 0.3f, 0.2f), 8f, 1f);
             Box("NameBoard", V(-3f, 2f, -24.1f), V(15f, 4.4f, -23.9f), "Rust"); foreach (float x in new[] { -2f, 14f }) Box("Post", V(x - 0.15f, 0, -24.1f), V(x + 0.15f, 2f, -23.9f), "Rust");
