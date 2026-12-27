@@ -66,3 +66,7 @@ New:
 20. Graphics modes, on top of performance / normal: **Ray tracing** = detailed geometry, PBR textures, planar reflections, emissive bloom, volumetric fog, colour grading, and rain (greyed out on Quest 2). **Epic** = about half of that (PBR textures, bloom, colour grading).
 21. Whatever nobody is looking at shouldn't be drawn, the open world first of all.
 22. The planes and the airport models are bad (Larp, 27 Dec): make them again, properly (airliner, small plane, bomber, terminal, control tower, what stands around in the airport).
+
+## Larp, 27 Dec, 22:30: scope is closed
+Only what's already on the list, nothing invented on top (the only extra allowed: new monsters for the new backrooms maps). Quick.
+Open world: don't flood the island with quests, just a couple of side missions here and there. The story shows one mission at a time.

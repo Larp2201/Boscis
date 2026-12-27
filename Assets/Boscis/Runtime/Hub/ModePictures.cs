@@ -265,6 +265,13 @@ namespace Boscis
                     foreach (int s in new[] { -1, 1 }) Armed(Monkey(Vector3.zero, 0, s < 0 ? Blue : Gold), new Vector3(s * 0.85f, 0, -0.45f), -s * 25f, WeaponId.Rifle);
                     eye = new Vector3(0, 0.6f, -3.1f); look = new Vector3(0, 1.0f, 0);
                     break;
+                case GameMode.General:
+                    _back = new Color(0.16f, 0.11f, 0.08f); Ground("Plank");
+                    Model("RealmTable", new Vector3(0, 0, 0.9f), 0f, 0.5f);
+                    for (int i = 0; i < 9; i++) Model(i % 3 == 0 ? "TinHorse" : i % 3 == 1 ? "TinFoot" : "TinBows", new Vector3(-1.2f + i * 0.3f, 0.265f, 0.5f + (i * 7 % 4) * 0.22f), i < 5 ? 40f : 220f, 1.3f);
+                    Monkey(new Vector3(0.2f, 0, 2.0f), 180f, Gold);
+                    eye = new Vector3(0, 1.15f, -1.7f); look = new Vector3(0, 0.45f, 1.0f);
+                    break;
                 case GameMode.Backrooms:
                     _back = new Color(0.46f, 0.42f, 0.22f); Ground("Carpet");
                     foreach (int s in new[] { -1, 1 }) Make.Box(_set, "Wall", new Vector3(s * 1.7f, 1.3f, 1.2f), new Vector3(0.1f, 2.8f, 7f), "Wallpaper", 0f, false);

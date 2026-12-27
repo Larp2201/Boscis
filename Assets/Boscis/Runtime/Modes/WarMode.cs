@@ -17,7 +17,16 @@ namespace Boscis
         float _count, _heal, _score;
         int _turn;
 
-        protected override int Fill => War.Side * 2;
+        /// <summary>This battle was sent here by the general's table (GeneralMode): with those armies, and it counts there.</summary>
+        Realm _realm;
+        Realm Table { get { if (_realm == null && World.Level > 0) { _realm = Realm.Read(Save.Profile.Data.Realm); if (_realm == null || !_realm.Fighting) _realm = null; } return _realm; } }
+        /// <summary>The land whose army this side is.</summary>
+        int Land(int side) => Table.Owner[Table.From] == side ? Table.From : Table.To;
+        readonly float[] _had = new float[2];
+        int Class(int side, int n) => Table != null ? Table.ClassFor(Land(side), M, n) : War.BotClass(M, n + side * 3);
+        protected override void Afterwards() { if (World.Level > 0) G.ToTable(); else base.Afterwards(); }
+
+        protected override int Fill => Table != null ? Realm.Field(Table.Size(Land(0))) + Realm.Field(Table.Size(Land(1))) : War.Side * 2;
         protected override bool Combat => true;
         protected override float CountdownTime => 16f;
         protected override float Length => 480f;
@@ -43,8 +52,10 @@ namespace Boscis
         {
             // Players go left, right, left, right; bots fill up what's missing.
             int[] n = new int[2], bots = new int[2];
-            foreach (var p in People) { int s = n[0] <= n[1] ? 0 : 1; n[s]++; p.Team = War.Pack(s, 0); }
-            foreach (var b in Actors) if (b.IsBot) { int s = n[0] <= n[1] ? 0 : 1; n[s]++; b.Team = War.Pack(s, War.BotClass(M, bots[s]++ + s * 3)); }
+            int[] want = { War.Side, War.Side };
+            if (Table != null) for (int s = 0; s < 2; s++) { want[s] = Realm.Field(Table.Size(Land(s))); _battle.Left[s] = _had[s] = Realm.Tickets(Table.Size(Land(s))); }
+            foreach (var p in People) { int s = Table != null || n[0] <= n[1] ? 0 : 1; n[s]++; p.Team = War.Pack(s, 0); }
+            foreach (var b in Actors) if (b.IsBot) { int s = Table != null ? n[0] * want[1] <= n[1] * want[0] ? 0 : 1 : n[0] <= n[1] ? 0 : 1; n[s]++; b.Team = War.Pack(s, Class(s, bots[s]++)); }
             foreach (var a in Actors) Ready(a);
             Info.Goal = "Pick what you want to be";
             Info.Votes = _battle.Text;
@@ -132,7 +143,7 @@ namespace Boscis
 
         protected override void OnJoin(Actor a)
         {
-            int red = Actors.Count(x => x != a && !x.IsBot && War.SideOf(x.Team) == 0), blue = Actors.Count(x => x != a && !x.IsBot && War.SideOf(x.Team) == 1), side = red <= blue ? 0 : 1;
+            int red = Actors.Count(x => x != a && !x.IsBot && War.SideOf(x.Team) == 0), blue = Actors.Count(x => x != a && !x.IsBot && War.SideOf(x.Team) == 1), side = Table != null || red <= blue ? 0 : 1;
             a.Team = War.Pack(side, 0);
             // One of the bots makes room.
             var out_ = Actors.FirstOrDefault(x => x.IsBot && War.SideOf(x.Team) == side) as BotActor;
@@ -147,7 +158,7 @@ namespace Boscis
             if (!WithBots) return;
             int side = War.SideOf(a.Team);
             var b = SpawnBot(Camp(side));
-            b.Team = War.Pack(side, War.BotClass(M, Rng.Next(15)));
+            b.Team = War.Pack(side, Class(side, Rng.Next(15)));
             Ready(b);
         }
 
@@ -227,7 +238,17 @@ namespace Boscis
         }
 
         protected override void TimeUp() => End(_battle.Winner(true));
-        void End(int side) => Finish($"{War.SideName(side)} WINS THE WAR", a => War.SideOf(a.Team) == side, 90, 35);
+        void End(int side)
+        {
+            if (Info.Phase == RoundPhase.Over) return;
+            if (Table != null)
+            {
+                _realm.Fought(_realm.Owner[_realm.From] == side, _battle.Left[side] / Mathf.Max(1f, _had[side]));
+                Save.Profile.Data.Realm = _realm.ToString();
+                Save.Flush();
+            }
+            Finish($"{War.SideName(side)} WINS THE WAR", a => War.SideOf(a.Team) == side, 90, 35);
+        }
 
         // ---------------------------------------------------------------- what the bots do
 

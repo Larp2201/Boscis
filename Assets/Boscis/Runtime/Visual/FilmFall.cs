@@ -35,7 +35,7 @@ namespace Boscis
 
         IEnumerator Falling(string map)
         {
-            bool snow = map != "war_trench" && map != "war_ancient", mud = map == "war_trench";
+            bool snow = map == "war_japan", mud = map == "war_trench" || map == "war_beach";
             Color air = snow ? new Color(0.70f, 0.76f, 0.85f) : mud ? new Color(0.36f, 0.35f, 0.33f) : new Color(0.86f, 0.62f, 0.42f);
             Stage(air, snow ? "Snow" : mud ? "Dirt" : "Sand", snow ? new Color(0.8f, 0.88f, 1f) : new Color(1f, 0.82f, 0.62f), snow ? new Color(0.55f, 0.7f, 1f) : new Color(1f, 0.6f, 0.35f), snow ? 0.72f : 0.6f);
             // What's left of the battle.

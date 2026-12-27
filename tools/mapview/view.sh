@@ -30,6 +30,7 @@ EXTRA=${MAPVIEW_EXTRA:-}
 FILE=${MAPVIEW_FILE:-$(grep -l "class $MAP " $W/*.cs )}
 # Of the lab: the hall, the west wing and the shopping centre (that stands round (230, 0, 0)).
 [ "$MAP" = HubMap ] && FILE="tools/mapview/Hub.cs $W/HubHall.cs $W/HubWing.cs $W/CentreMap.cs $W/HubNowhere.cs"
+case "$FILE" in *WarMaps2.cs) FILE="$FILE $W/WarMaps.cs";; esac
 CORE=$(ls Assets/Boscis/Core/*.cs)
 mcs -nologo -langversion:7.2 -nowarn:0649,0067,0169,0414,0436,1591,0660,0661,0659 -out:"$D/view.exe" -main:Boscis.View tools/mapview/MiniUnity.cs tools/mapview/Shell.cs tools/mapview/Walk.cs "$D/GameMap.cs" $W/Mason.cs $W/TubeSpec.cs $W/CityKit.cs $W/Track.cs $W/Bulk.cs $W/RoomKit.cs $W/LevelMap.cs $FILE $EXTRA $CORE -r:System.Numerics.dll -r:System.Numerics.Vectors.dll
 [ "${1:-}" = walk ] && { LC_ALL=C mono "$D/view.exe" "$MAP" "$D/map.txt" "$OUT"; exit; }

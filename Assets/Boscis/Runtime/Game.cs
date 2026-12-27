@@ -140,12 +140,15 @@ namespace Boscis
             Emit(new NetAct { Kind = ActKind.Fx, A = 26, S = mapId });
             yield return new WaitForSeconds(Portal.Swallow);
             _leaving = false;
-            if (_serial == from && IsHost) { if (mode == GameMode.Backrooms && level >= 0) StartBackrooms(level); else StartMode(mode, mapId); }
+            if (_serial == from && IsHost) { if (mode == GameMode.Backrooms && level >= 0) StartBackrooms(level); else if (mode == GameMode.War && level > 0) StartWorld(mapId, (int)mode, level); else StartMode(mode, mapId); }
             else Portal.Arrive();
         }
 
         /// <summary>THE WAY OUT: everybody falls into this level.</summary>
         public void Deeper(int level) { if (!_leaving && IsHost) StartCoroutine(Leave(GameMode.Backrooms, WayOut.At(level).Map, level)); }
+        /// <summary>From the general's table to the field, and back.</summary>
+        public void ToBattle(string map) { if (!_leaving && IsHost) StartCoroutine(Leave(GameMode.War, map, 1)); }
+        public void ToTable() => StartWorld("warroom", (int)GameMode.General, 0);
         public void StartBackrooms(int level) { level = WayOut.Clamp(level); StartWorld(WayOut.At(level).Map, (int)GameMode.Backrooms, level); }
 
         public void GoHub() => StartWorld("hub", -1, 0);
@@ -711,6 +714,7 @@ namespace Boscis
         public void DevBand(string seconds) => StartCoroutine(Along(Floats(seconds)[0]));
         System.Collections.IEnumerator Along(float left) { while ((left -= Time.deltaTime) > 0f) { BandView.Cheat(); yield return null; } }
         /// <summary>THE WAY OUT: a number = that level; 'out', 'all', 'item', 'drink', 'calm'.</summary>
+        public void DevGeneral(string what) { var m = Mode as GeneralMode; if (m != null) m.DevGeneral(what); }
         public void DevWay(string what) { int n; if (int.TryParse(what, out n)) StartBackrooms(n); else { var m = Mode as BackroomsMode; if (m != null) { m.DevWay(what); Debug.Log("[Boscis] " + m.DevState); } } }
         public void DevJob(string n) { var m = Mode as IslandMode; if (m != null) m.DevJob((int)Floats(n)[0]); }
         /// <summary>The camera: 'here', 'shutter', 'press SELFIE' goes through DevIsle.</summary>
@@ -834,7 +838,7 @@ namespace Boscis
             Player.Teleport(feet, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
             _found = at;
         }
-        string DevRound => Mode is WarMode ? ((WarMode)Mode).Dev : Mode is SiegeMode ? ((SiegeMode)Mode).Dev : Mode is AgentMode ? ((AgentMode)Mode).Dev : "";
+        string DevRound => Mode is WarMode ? ((WarMode)Mode).Dev : Mode is GeneralMode ? ((GeneralMode)Mode).Dev : Mode is SiegeMode ? ((SiegeMode)Mode).Dev : Mode is AgentMode ? ((AgentMode)Mode).Dev : "";
 
         public void DevSmash(string s) { var f = Floats(s); if (Wrecks.Now != null) Wrecks.Now.Hit(new Vector3(f[0], f[1], f[2]), Vector3.zero, f[3]); }
         /// <summary>Without a place: where's the nearest house ("found": the middle of its roof)? With one: let a real bomb fall there.</summary>

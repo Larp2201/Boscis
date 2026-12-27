@@ -32,6 +32,7 @@ namespace Boscis
         TalentView _talent;
         PirateView _pirates;
         WayView _way;
+        GeneralView _general;
         CabinView _cabin;
         RoyaleView _royale;
         WildsView _wilds;
@@ -56,6 +57,7 @@ namespace Boscis
             if (v._mode == GameMode.Royale) v._royale = v.gameObject.AddComponent<RoyaleView>();
             if (v._mode == GameMode.Police) { v._police = v.gameObject.AddComponent<PoliceView>(); v._loads = v.gameObject.AddComponent<LoadsView>(); }
             if (v._mode == GameMode.Pirates) { v._pirates = v.gameObject.AddComponent<PirateView>(); v._loads = v.gameObject.AddComponent<LoadsView>(); }
+            if (v._mode == GameMode.General) v._general = v.gameObject.AddComponent<GeneralView>();
             if (v._mode == GameMode.Backrooms) v._way = WayView.On(v, w);
             if (PartyView.Wants(v._mode)) v._party = PartyView.On(v, v._mode.Value);
             if (v._mode == GameMode.OpenWorld) v._isle = v.gameObject.AddComponent<IslandView>();
@@ -75,6 +77,7 @@ namespace Boscis
             if (_pirates != null) _pirates.Hear(r);
             if (_cabin != null) _cabin.Hear(r);
             if (_way != null) _way.Hear(r);
+            if (_general != null) _general.Hear(r);
             if (_royale != null) _royale.Hear(r);
             if (_wilds != null) _wilds.Hear(r);
             if (_police != null) _police.Hear(r);

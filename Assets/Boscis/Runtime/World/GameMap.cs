@@ -367,7 +367,7 @@ namespace Boscis
         public virtual bool InCave(Vector3 at) => false;
         /// <summary>It can rain here (with ray tracing on).</summary>
         public virtual bool Rains => !Indoors && Gravity >= 0.95f && System.Array.IndexOf(Dry, Id) < 0;
-        static readonly string[] Dry = { "hub", "egypt", "mountain", "snowforts", "war_japan", "cabin", "station", "moonbase", "saloon", "train", "volcano", "collider", "skycourse" };
+        static readonly string[] Dry = { "hub", "egypt", "mountain", "snowforts", "war_japan", "war_desert", "warroom", "cabin", "station", "moonbase", "saloon", "train", "volcano", "collider", "skycourse" };
         /// <summary>One of the four deep ones, or null.</summary>
         public virtual CaveZone CaveAt(Vector3 at) => null;
         /// <summary>Where the cave ends (which way is out, and how far along it): from inside, what's past it stays as light as it is.</summary>
@@ -831,6 +831,10 @@ namespace Boscis
                 case "egypt": map = go.AddComponent<EgyptMap>(); break;
                 case "war_japan": map = go.AddComponent<ShrineMap>(); break;
                 case "war_trench": map = go.AddComponent<TrenchMap>(); break;
+                case "war_castle": map = go.AddComponent<TwoCastlesMap>(); break;
+                case "war_beach": map = go.AddComponent<LandingMap>(); break;
+                case "war_desert": map = go.AddComponent<DustTownMap>(); break;
+                case "warroom": map = go.AddComponent<WarRoomMap>(); break;
                 case "war_ancient": map = go.AddComponent<LegionMap>(); break;
                 case "stadium": map = go.AddComponent<StadiumMap>(); break;
                 case "mountain": map = go.AddComponent<MountainMap>(); break;
