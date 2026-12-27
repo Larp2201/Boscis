@@ -72,6 +72,66 @@ namespace Boscis
             Deco("Rug", r.P(x, 0.012f, z), new Vector3(w - 0.24f, 0.014f, d - 0.24f), "Carpet", r.Yaw + turn).GetComponent<Renderer>().sharedMaterial = Shared("Carpet", Color.Lerp(c, Color.white, 0.35f));
         }
 
+        /// <summary>Somebody lives there.</summary>
+        protected void Rooms(System.Func<float, float, float, Vector3> at, float yaw, float back, bool tall, int seed)
+        {
+            // The house seen from its own middle: x along the street, z into it.
+            var h = new RoomSpace(at(0, 0.06f, back), yaw, 8f, 8f);
+            float side = tall ? 3.98f : 4.38f, deep = tall ? 3.88f : 3.78f, up = tall ? 2.58f : 2.78f;
+            string paint = new[] { "Wall", "HouseB", "Wall", "HouseC" }[seed % 4];
+            // Downstairs: the living room and the kitchen at the front, two doors to the back.
+            Inside(h, 0.9f, -side, 0.3f, up, paint, tall ? -1.45f : -0.95f, tall ? 0.3f : -0.05f);
+            Inside(h, 0.9f, 0.3f, side, up, paint, 3.05f, 3.85f);
+            Inside(new RoomSpace(at(0.3f, 0.06f, back), yaw - 90f, 8f, 8f), 0f, -deep, -0.9f, up, paint);
+            Furnish(RoomKind.Living, new RoomSpace(h.P(-side * 0.5f - 0.35f, 0, -3.1f), yaw, side - 0.8f, 3.95f), seed);
+            Furnish(RoomKind.Kitchen, new RoomSpace(h.P(1.72f, 0, -3.1f), yaw, 2.8f, 3.95f), seed + 2);
+            Set("Fridge", h.P(side, 0, -3.1f), yaw - 90f);
+            Hang(h.P(-side * 0.5f, up, -1.4f)); Hang(h.P(side * 0.5f, up, -1.4f));
+            Picture(h.P(0.12f + 0.5f, 1.55f, 0.84f), yaw, seed, 0.7f);
+            var backs = new[] { RoomKind.Gym, RoomKind.Bathroom, RoomKind.Games, RoomKind.Kids, RoomKind.Office, RoomKind.Studio };
+            var right = new RoomSpace(h.P(0.35f + (side - 0.35f) * 0.5f, 0, 0.95f), yaw, side - 0.35f, deep - 0.95f);
+            if (!tall)
+            {
+                // Its back door is in this one.
+                Furnish(RoomKind.Utility, right, seed);
+                Furnish(seed % 3 == 0 ? RoomKind.Bedroom : backs[seed % backs.Length], new RoomSpace(h.P((-side + 0.25f) * 0.5f, 0, 0.95f), yaw, side + 0.25f, deep - 0.95f), seed + 1);
+                Hang(h.P(-2f, up, 2.4f)); Hang(h.P(2.3f, up, 2.4f));
+                // The loft, under the roof.
+                var loft = new RoomSpace(at(0, 3.0f, back + 0.5f), yaw, 7.4f, 3.2f);
+                Set("BedSingle", loft.P(-1.6f, 0, 3.1f), yaw, "Bedding", RoomPaints[(seed + 4) % 8]);
+                Rug(loft, 0.3f, 1.6f, 1.6f, 1.2f, RoomPaints[(seed + 1) % 8]);
+                Set("CubeShelf", loft.P(1.2f, 0, 3.1f), yaw);
+                Prop("Crate", loft.P(-0.2f, 0, 2.6f), 30f);
+                return;
+            }
+            Furnish(backs[(seed / 2) % backs.Length], right, seed + 1);
+            Hang(h.P(2.1f, up, 2.4f));
+            Hang(h.P(-2.2f, up, 2.4f));
+            AtLeftOfHall(h, side);
+            // Upstairs: the ladder comes up into an open room, two doors on the other side.
+            var u = new RoomSpace(at(0, 2.8f, back), yaw, 8f, 8f);
+            var hall = new RoomSpace(at(0.85f, 2.8f, back), yaw - 90f, 8f, side - 0.85f);
+            Inside(hall, 0f, -deep, deep, 2.75f, paint, -1.2f, -0.4f, 2.6f, 3.4f);
+            Inside(u, 0.2f, 0.85f, side, 2.75f, paint);
+            Furnish(RoomKind.Bedroom, new RoomSpace(hall.P((deep - 0.25f) * 0.5f, 0, 0.05f), yaw - 90f, deep + 0.15f, side - 0.9f), seed + 3);
+            Furnish(RoomKind.Bathroom, new RoomSpace(hall.P(-0.25f - (deep - 0.25f) * 0.5f, 0, 0.05f), yaw + 270f, deep - 0.25f, side - 0.9f), seed + 5);
+            Furnish(seed % 4 < 2 ? RoomKind.Office : RoomKind.Games, new RoomSpace(at(-0.9f, 2.8f, back - 1.3f), yaw + 90f, 4.4f, side - 0.9f), seed + 4);
+            Hang(at(-2f, 5.4f, back - 1f)); Hang(at(2.4f, 5.4f, back - 2f)); Hang(at(2.4f, 5.4f, back + 2f));
+        }
+
+        void AtLeftOfHall(RoomSpace h, float side)
+        {
+            Set("Radiator", h.P(-0.4f, 0, 3.86f), h.Yaw);
+            Set("ShoeBox", h.P(-1.5f, 0, 3.6f), h.Yaw + 20f, null, null, false);
+        }
+
+        /// <summary>A round lamp under the ceiling.</summary>
+        protected void Hang(Vector3 p)
+        {
+            Make.Shape(PrimitiveType.Sphere, Geo, "Bulb", p - Vector3.up * 0.12f, new Vector3(0.34f, 0.22f, 0.34f), "Light");
+            Lamp(p - Vector3.up * 0.35f, new Color(1f, 0.86f, 0.64f), 7.5f, 1.15f);
+        }
+
         void FloorOf(RoomSpace r, string mat) => Deco("RoomFloor", r.P(0, 0.003f, r.D * 0.5f), new Vector3(r.W, 0.008f, r.D), mat, r.Yaw);
 
         /// <summary>Keep the corner at the front on the plus side free: that's where the door is.</summary>

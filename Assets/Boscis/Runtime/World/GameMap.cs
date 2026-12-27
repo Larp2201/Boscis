@@ -72,7 +72,7 @@ namespace Boscis
         }
 
         /// <summary>On a very big map bots only need to know their way round part of it (or a coarser picture of it).</summary>
-        protected Bounds? Roam;
+        protected Bounds? Roam, Roam2;
         protected float RoamDetail = 0.1667f;
 
         /// <summary>1 = Earth.</summary>
@@ -98,7 +98,7 @@ namespace Boscis
         /// <summary>Lower than this and you fell off.</summary>
         public float Drop = -60f;
         public Transform Dynamic { get; private set; }   // things that move or get interacted with (not static-batched)
-        Walkable _walk;
+        Walkable _walk, _walk2;
         /// <summary>Turns the lights down, makes them flicker, brings them back.</summary>
         public MapLights Lights { get; private set; }
 
@@ -124,6 +124,7 @@ namespace Boscis
             yield return 0.3f;
             Settle();
             _walk = new Walkable(transform, Roam, RoamDetail);
+            if (Roam2.HasValue) { yield return 0.42f; _walk2 = new Walkable(transform, Roam2, RoamDetail); }
             if (Flood.Coming) Reef();
             yield return 0.5f;
             Join();
@@ -344,6 +345,7 @@ namespace Boscis
         void OnDisable()
         {
             if (_walk != null) _walk.Remove();
+            if (_walk2 != null) _walk2.Remove();
             _walk = null;
         }
 

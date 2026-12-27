@@ -41,7 +41,7 @@ namespace Boscis
         /// <summary>How big a hole this gun makes, in metres from the middle.</summary>
         static float Size(WeaponId w)
         {
-            switch (w)
+            switch (Weapons.Plain(w))
             {
                 case WeaponId.Pistol: return 0.021f;
                 case WeaponId.Revolver: return 0.030f;

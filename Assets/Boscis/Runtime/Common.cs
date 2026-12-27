@@ -247,6 +247,9 @@ namespace Boscis
         /// <summary>Loads a model from Resources/Models and paints each part by the prefix of its name.</summary>
         public static GameObject Model(string resource, Transform parent, Dictionary<string, Material> overrides = null)
         {
+            // "Gold+Pistol": a pistol made of gold
+            bool gold = resource.StartsWith("Gold+");
+            if (gold) resource = resource.Substring(5);
             var prefab = Resources.Load<GameObject>("Models/" + resource);
             if (prefab == null) { Debug.LogWarning("[Boscis] no model called " + resource); return null; }
             var go = Object.Instantiate(prefab, parent, false);
@@ -255,7 +258,8 @@ namespace Boscis
             {
                 string key = PartKey(r);
                 Material m;
-                if (overrides == null || !overrides.TryGetValue(key, out m)) m = Palette.ModelMat(key);
+                if (gold) m = Palette.ModelMat(key == "Black" || key == "Rubber" ? key : "Gold");
+                else if (overrides == null || !overrides.TryGetValue(key, out m)) m = Palette.ModelMat(key);
                 var mats = r.sharedMaterials;
                 if (mats.Length == 0) mats = new Material[1];
                 for (int i = 0; i < mats.Length; i++) mats[i] = m;

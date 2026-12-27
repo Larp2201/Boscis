@@ -60,7 +60,7 @@ namespace Boscis
         /// <summary>How far along the gun a second hand fits: from, to. Nothing for a pistol.</summary>
         static Vector2 ForeRange(WeaponId w)
         {
-            switch (w)
+            switch (Weapons.Plain(w))
             {
                 case WeaponId.Sniper: return new Vector2(0.16f, 0.62f);
                 case WeaponId.Rifle: return new Vector2(0.17f, 0.45f);
@@ -392,7 +392,7 @@ namespace Boscis
         /// <summary>The end of the barrel, from the grip.</summary>
         static Vector3 Muzzle(WeaponId w)
         {
-            switch (w)
+            switch (Weapons.Plain(w))
             {
                 case WeaponId.Pistol: return new Vector3(0, 0.053f, 0.22f);
                 case WeaponId.Silenced: return new Vector3(0, 0.053f, 0.355f);

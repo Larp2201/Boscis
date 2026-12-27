@@ -14,7 +14,7 @@ import sys, re
 s = open(sys.argv[1]).read()
 a = s.index('        // ------------------------------------------------------------ building helpers'); b = s.index('        /// <summary>A lantern on a rope from the roof of a cave.')
 c = s.index('        public string Id { get; protected set; }'); d = s.index('        void Measure()')
-e = s.index('        protected Bounds? Roam;'); f = s.index('        public void Build()')
+e = s.index('        protected Bounds? Roam'); f = s.index('        public void Build()')
 enum = re.search(r'public enum SpawnItem[^}]*\}', open(sys.argv[1].replace('World/GameMap', 'Things/Props')).read())[0]
 head = s[e:f].replace('public MapLights Lights { get; private set; }', 'public MapLights Lights;')
 open(sys.argv[2], 'w').write('''using System.Collections.Generic; using System.Linq; using Unity.AI.Navigation; using UnityEngine; using Boscis.Core;
@@ -27,7 +27,7 @@ namespace Boscis { ''' + enum + ''' public abstract partial class GameMap : Mono
 ''' + s[a:b] + '\n    public static Transform Loose => null; } }')
 P
 EXTRA=${MAPVIEW_EXTRA:-}
-FILE=${MAPVIEW_FILE:-$(grep -l "class $MAP " $W/*.cs | head -1)}
+FILE=${MAPVIEW_FILE:-$(grep -l "class $MAP " $W/*.cs )}
 # Of the lab: the hall, the west wing and the shopping centre (that stands round (230, 0, 0)).
 [ "$MAP" = HubMap ] && FILE="tools/mapview/Hub.cs $W/HubHall.cs $W/HubWing.cs $W/CentreMap.cs"
 CORE=$(ls Assets/Boscis/Core/*.cs)

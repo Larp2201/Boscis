@@ -234,6 +234,7 @@ namespace Boscis
 
         static void Shot(WeaponId w, Vector3 from, Vector3 to)
         {
+            w = Weapons.Plain(w);
             switch (w)
             {
                 case WeaponId.None: Sfx.Play(Sfx.Pew, from, 0.6f); MuzzleFire.Show(from, to - from, 0.15f, false); return;

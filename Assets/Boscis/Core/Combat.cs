@@ -8,7 +8,8 @@ namespace Boscis.Core
     public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun, Smg, Rifle, Crossbow, Knife, Bat, Katana, Silenced, Taser,
         Bow, Spear, Sword, BoltRifle, Shuriken,
         Vape, Chainsaw, Flamer, FreezeGun, Railgun, BlackHole, Harpoon, Grenade, StickyBomb, WarHammer, Boomerang, DoubleBarrel, GoldCannon,
-        FryingPan, BigFish, RubberChicken, PlungerGun, Firework, Beer, PyroBlue, PyroGreen, PyroRed, PyroYellow, FlagBlue, FlagGreen }
+        FryingPan, BigFish, RubberChicken, PlungerGun, Firework, Beer, PyroBlue, PyroGreen, PyroRed, PyroYellow, FlagBlue, FlagGreen,
+        GoldPistol, GoldSmg, GoldRifle }
 
     public sealed class Weapon
     {
@@ -41,11 +42,14 @@ namespace Boscis.Core
         /// <summary>How hard somebody flies when this hits them, on top of the pain.</summary>
         public float Shove => Id == WeaponId.WarHammer ? 9f : Id == WeaponId.RubberChicken ? 13f : Id == WeaponId.BigFish ? 7f : Id == WeaponId.FryingPan ? 5f : Id == WeaponId.DoubleBarrel ? 4f : 0f;
         public Weapon(WeaponId id, string name, int damage, float delay, float spread, float range, int pellets = 1, bool auto = false, float splash = 0f, float reach = 0f)
-        { Id = id; Name = name; Model = id >= WeaponId.FlagBlue ? "FlagPole" : id >= WeaponId.PyroBlue ? "Pyro" : id.ToString(); Damage = damage; Delay = delay; Spread = spread; Range = range; Pellets = pellets; Auto = auto; Splash = splash; Reach = reach; }
+        { Id = id; Name = name; Model = id >= WeaponId.GoldPistol ? id.ToString().Replace("Gold", "Gold+") : id >= WeaponId.FlagBlue ? "FlagPole" : id >= WeaponId.PyroBlue ? "Pyro" : id.ToString(); Damage = damage; Delay = delay; Spread = spread; Range = range; Pellets = pellets; Auto = auto; Splash = splash; Reach = reach; }
     }
 
     public static class Weapons
     {
+        /// <summary>The gold plated ones are the plain ones with gold on: the same shape, the same noise.</summary>
+        public static WeaponId Plain(WeaponId id) => id == WeaponId.GoldPistol ? WeaponId.Pistol : id == WeaponId.GoldSmg ? WeaponId.Smg : id == WeaponId.GoldRifle ? WeaponId.Rifle : id;
+        public static bool Gold(WeaponId id) => id >= WeaponId.GoldPistol && id <= WeaponId.GoldRifle;
         public static readonly IReadOnlyList<Weapon> All = new[]
         {
             new Weapon(WeaponId.Pistol, "Pistol", 20, 0.28f, 1.0f, 60f),
@@ -81,6 +85,7 @@ namespace Boscis.Core
             new Weapon(WeaponId.Boomerang, "Boomerang Banana", 40, 0.3f, 0f, 14f),
             new Weapon(WeaponId.DoubleBarrel, "Double Barrel", 11, 0.18f, 7.5f, 18f, pellets: 10),
             new Weapon(WeaponId.GoldCannon, "Gold Cannon", 110, 2.1f, 0.4f, 90f, splash: 4.6f),
+            new Weapon(WeaponId.GoldPistol, "Gold Pistol", 34, 0.24f, 0.7f, 70f), new Weapon(WeaponId.GoldSmg, "Gold SMG", 16, 0.08f, 1.9f, 50f, auto: true), new Weapon(WeaponId.GoldRifle, "Gold Rifle", 26, 0.11f, 0.9f, 100f, auto: true),
             new Weapon(WeaponId.FryingPan, "Frying Pan", 32, 0.45f, 0f, 2.2f, reach: 0.6f),
             new Weapon(WeaponId.BigFish, "Big Fish", 16, 0.4f, 0f, 2.3f, reach: 0.64f),
             new Weapon(WeaponId.RubberChicken, "Rubber Chicken", 1, 0.35f, 0f, 2.2f, reach: 0.6f),
