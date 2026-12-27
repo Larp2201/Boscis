@@ -181,6 +181,9 @@ namespace Boscis
             }
         }
 
+        /// <summary>The top of the pedestal the camera stands on (Hub/PeelCam.cs).</summary>
+        public static readonly Vector3 CamAt = new Vector3(-9.95f, 0.66f, 14.0f);
+
         void Boards()
         {
             // Board spots (front = +Z of the pose). Only what you really need: the big screen, the round's settings, the computer.
@@ -188,6 +191,8 @@ namespace Boscis
             BoardSpots["lobby"] = new Pose(new Vector3(0, 2.4f, 15.7f), south);
             BoardSpots["rules"] = new Pose(new Vector3(7.7f, 1.75f, 15.7f), Quaternion.Euler(0, 180f, 0));
             BoardSpots["computer"] = new Pose(new Vector3(-8.1f, 0, 14.6f), Quaternion.Euler(0, 162f, 0));
+            var stand = Prop("Plinth", new Vector3(CamAt.x, 0, CamAt.z), 162f);
+            stand.transform.localScale = new Vector3(0.82f, CamAt.y, 0.62f);
             Sign("PLAY", new Vector3(0, 5.0f, 15.8f), 180f, 1.0f, new Color(0.45f, 0.75f, 1f));
             // A mirror to check yourself out in, where the wall of boards used to be.
             Mirror.Create(Dynamic, new Vector3(-15.6f, 1.75f, 7.9f), new Vector2(4.6f, 3.1f), 90f);

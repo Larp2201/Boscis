@@ -316,6 +316,8 @@ namespace Boscis
         void SettingsPage()
         {
             var d = Save.Data;
+            Sheets(2);
+            if (_sheet == 1) { MoreSettings(d); return; }
             _menu.AddButton("Gore: " + (!d.Gore ? "OFF" : d.Cheese ? "CHEESE" : "BLOOD"), Spot(0), Small, () =>
             {
                 if (!d.Gore) { d.Gore = true; d.Cheese = false; } else if (!d.Cheese) d.Cheese = true; else { d.Gore = false; d.Cheese = false; }
@@ -342,7 +344,16 @@ namespace Boscis
             _menu.ContentLabel(
                 "Push the ground with your hands. Grip grabs, trigger uses, A is your ability.\nPress the left stick: flashlight. Hip and shoulders: your slots (squeeze to take, let go to put back).\nPoint at a button and pull the trigger, or poke it. Y spawn menu, hold X for the hub.\nCars: grab the wheel, right trigger drives, left trigger brakes, B gets out.",
                 new Vector2(0, -0.74f), 0.058f, Soft);
-            _menu.ContentLabel("Boscis v" + Application.version + "   " + Save.Credits, new Vector2(-0.15f, -1.05f), 0.056f, Gold);
+            _menu.ContentLabel("Boscis v" + Application.version + "   " + Save.Credits, new Vector2(0.75f, -1.05f), 0.05f, Gold);
+        }
+
+        void MoreSettings(SaveData d)
+        {
+            string[] blur = { "OFF", "A BIT", "LOTS" };
+            _menu.AddButton("Motion blur: " + blur[Mathf.Clamp(d.MotionBlur, 0, 2)], Spot(0), Small, () => { d.MotionBlur = (d.MotionBlur + 1) % 3; Save.Profile.Touch(); Rush.Refresh(G.Player); Fill(); }).SetStyle(d.MotionBlur > 0 ? "ButtonOn" : "ButtonOff");
+            _menu.AddButton("SPAWN THE CAMERA", Spot(1), Small, () => { Close(); PeelCam.Spawn(); }).SetStyle("Button");
+            if (PeelCam.Recording) _menu.AddButton("STOP RECORDING", Spot(2), Small, () => { PeelCam.StopNow(); Fill(); }).SetStyle("ButtonRed");
+            _menu.ContentLabel("The camera: squeeze a grip to hold it, let go and it floats.\nThe trigger of the hand that holds it takes the picture.\nMotion blur costs a few frames: leave it off if it stutters.", new Vector2(0, -0.1f), 0.066f, Soft);
         }
         static readonly Vector2 Small = new Vector2(1.08f, 0.21f);
 

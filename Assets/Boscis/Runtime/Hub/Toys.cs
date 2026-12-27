@@ -67,6 +67,19 @@ namespace Boscis
             }
         }
 
+        /// <summary>The old synth on the stage: fifteen white keys from C to C and on, one finger each.</summary>
+        public void Synth(Vector3 at, float yaw)
+        {
+            var on = Spot("Synth", at, yaw, 1f);
+            int[] major = { 0, 2, 4, 5, 7, 9, 11 };
+            for (int k = 0; k < 15; k++)
+            {
+                float x = -0.33f + k * 0.0471f;
+                _pads.Add(new Pad { On = on, At = new Vector3(x, 0.648f, -0.05f), Half = new Vector2(0.0225f, 0.06f), Clip = () => Sfx.Keys, Pitch = Mathf.Pow(2f, (major[k % 7] + k / 7 * 12 - 12) / 12f), Volume = 0.8f,
+                    Glow = Lit(on, PrimitiveType.Cube, new Vector3(x, 0.650f, -0.05f), new Vector3(0.042f, 0.003f, 0.11f)) });
+            }
+        }
+
         public void Bongos(Vector3 at, float yaw, float scale)
         {
             var on = Spot("Bongos", at, yaw, scale);

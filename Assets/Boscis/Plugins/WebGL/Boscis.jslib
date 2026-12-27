@@ -166,7 +166,36 @@ var BoscisLib = {
     if (t < now || t > now + 1) t = now + 0.08;
     src.start(t);
     Bos.voices[who] = t + count / 8000 / pitch;
-  }
+  },
+
+  // ---- the lab's camera: a picture or a video, straight into the downloads (window.boscisSaved: what the automatic test looks at)
+  $BosSave: function (blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    (window.boscisSaved = window.boscisSaved || []).push({ name: name, size: blob.size });
+  },
+  BoscisSnap: function (ptr, len, name) { BosSave(new Blob([HEAPU8.slice(ptr, ptr + len)], { type: 'image/jpeg' }), UTF8ToString(name)); },
+  BoscisFilmStart: function (w, h, fps, name) {
+    try {
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var g = c.getContext('2d', { alpha: false }), s = c.captureStream(fps), kind = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].filter(function (k) { return MediaRecorder.isTypeSupported(k); })[0];
+      var f = Bos.film = { c: c, g: g, w: w, h: h, bits: [], name: UTF8ToString(name), pic: g.createImageData(w, h) };
+      f.rec = new MediaRecorder(s, { mimeType: kind, videoBitsPerSecond: h > 800 ? 16000000 : 8000000 });
+      f.rec.ondataavailable = function (e) { if (e.data.size) f.bits.push(e.data); };
+      f.rec.onstop = function () { BosSave(new Blob(f.bits, { type: kind }), kind.indexOf('mp4') > 0 ? f.name.replace('.webm', '.mp4') : f.name); };
+      f.rec.start(1000);
+      return 1;
+    } catch (e) { console.log('[Boscis] film: ' + e); Bos.film = null; return 0; }
+  },
+  BoscisFilmFrame: function (ptr, len) {
+    var f = Bos.film;
+    if (!f || len !== f.w * f.h * 4) return;
+    f.pic.data.set(HEAPU8.subarray(ptr, ptr + len));
+    f.g.putImageData(f.pic, 0, 0);
+  },
+  BoscisFilmStop: function () { var f = Bos.film; Bos.film = null; if (f) setTimeout(function () { f.rec.stop(); }, 150); }
 };
 BoscisLib.$BosCtx__deps = ['$Bos'];
 BoscisLib.$BosPut__deps = ['$Bos'];
@@ -175,5 +204,5 @@ BoscisLib.$BosHangUp__deps = ['$Bos', '$BosStop'];
 BoscisLib.$BosDie__deps = ['$BosPut'];
 BoscisLib.$BosDescribe__deps = ['$BosPut', '$BosDie'];
 autoAddDeps(BoscisLib, '$Bos');
-['$BosCtx', '$BosPut', '$BosStop', '$BosHangUp', '$BosDie', '$BosDescribe'].forEach(function (d) { autoAddDeps(BoscisLib, d); });
+['$BosCtx', '$BosPut', '$BosStop', '$BosHangUp', '$BosDie', '$BosDescribe', '$BosSave'].forEach(function (d) { autoAddDeps(BoscisLib, d); });
 mergeInto(LibraryManager.library, BoscisLib);

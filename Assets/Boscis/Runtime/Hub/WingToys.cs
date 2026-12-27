@@ -14,6 +14,9 @@ namespace Boscis
             toys.Hoop(CageRim, CageRim + new Vector3(0, 1.35f, 0.32f), 180f);
             toys.DrumKit(Kit, 90f);
             Guitarist.Create(Dynamic, Axe, 90f);
+            Guitarist.Create(Dynamic, Low, 90f, true);
+            Trumpeter.Create(Dynamic, Horn, 90f);
+            toys.Synth(SynthAt, 90f);
             Trophies.Create(Dynamic, Cups, TinyLab, new Vector3(FarW + 1.4f, 0.43f, TunZ));
             foreach (var a in Arms) LabArm.Create(Dynamic, a);
 

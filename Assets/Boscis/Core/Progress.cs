@@ -300,6 +300,8 @@ namespace Boscis.Core
         public float Volume = 1f;
         public int Graphics;                     // 0 = by itself, 1 = fast, 2 = pretty
         public bool ShowFps;
+        /// <summary>0 off, 1 a bit, 2 lots.</summary>
+        public int MotionBlur;
         public int HandTilt, HandRoll;           // VR: turn the hands on your controllers, in steps of 15 degrees
         public bool LongArms;                    // hands reach further than your real ones
         public bool SelfRip;                     // may you tear off your own arms and nose?

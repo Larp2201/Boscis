@@ -37,10 +37,14 @@ namespace Boscis
             return h;
         }
 
+        /// <summary>The camera stands on its pedestal next to the computer, leaning back on its foot.</summary>
+        static Pose CamSpot => new Pose(HubMap.CamAt + Quaternion.Euler(0, 162f, 0) * new Vector3(0, 0.147f, 0.02f), Quaternion.Euler(0, 162f, 0) * Quaternion.Euler(-14f, 0, 0));
+
         void Setup(HubMap map)
         {
             var s = map.BoardSpots;
             Computer.Build(s["computer"], transform);
+            PeelCam.Home(CamSpot);
             _lobby = WorldBoard.Create(s["lobby"], new Vector2(10.4f, 3.8f), "", true, transform);
             _rules = WorldBoard.Create(s["rules"], new Vector2(4.2f, 2.7f), "SETTINGS", true, transform);
             Shop.Build(map, transform);

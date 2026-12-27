@@ -24,16 +24,19 @@ namespace Boscis
         readonly float[] _due = new float[6];
         float _loud;
 
-        public static Guitarist Create(Transform parent, Vector3 stand, float yaw)
+        bool _bass;
+        /// <summary>The bass: longer, four fat strings, one note at a time.</summary>
+        public static Guitarist Create(Transform parent, Vector3 stand, float yaw, bool bass = false)
         {
-            var go = new GameObject("Guitar");
+            var go = new GameObject(bass ? "Bass" : "Guitar");
             go.transform.SetParent(parent, false);
             var g = go.AddComponent<Guitarist>();
             var q = Quaternion.Euler(0, yaw, 0);
             g._stand = stand + q * new Vector3(0, 0.44f, 0.05f);
             g._turn = q * Quaternion.Euler(-4f, 0, 0);
             g._body = go.transform;
-            Make.Model("Guitar", go.transform);
+            g._bass = bass;
+            Make.Model(go.name, go.transform);
             Layers.SetRecursive(go, Layers.Actor);
             go.transform.localScale = Vector3.one * Size;
             g.Back();
@@ -55,7 +58,8 @@ namespace Boscis
             float dt = Mathf.Min(0.05f, Time.deltaTime);
             for (int i = 0; i < 6; i++)
                 if (_due[i] > 0f && (_due[i] -= dt) <= 0f)
-                    Sfx.Note(Sfx.Guitar, _body.position, _loud * 0.32f, Mathf.Pow(2f, (Roots[_chord] + Strings[i]) / 12f));
+                    if (_bass) Sfx.Note(Sfx.BassNote, _body.position, _loud * 0.7f, Mathf.Pow(2f, (Roots[_chord] - 8f) / 12f));
+                    else Sfx.Note(Sfx.Guitar, _body.position, _loud * 0.32f, Mathf.Pow(2f, (Roots[_chord] + Strings[i]) / 12f));
             if (!_worn)
             {
                 if ((rig.HeadPosition - _body.position).sqrMagnitude > 4f || rig.Dead) { _known = false; return; }
@@ -65,11 +69,11 @@ namespace Boscis
                     var hand = left ? rig.LeftHandVisual : rig.RightHandVisual;
                     if (hand == null || rig.Tools.HandBusy(node) || XRInputs.Grip(node) < 0.55f) continue;
                     Vector3 p = _body.InverseTransformPoint(hand.position);
-                    if (Mathf.Abs(p.x) > 0.26f || Mathf.Abs(p.z) > 0.2f || p.y < -0.34f || p.y > 0.78f) continue;
+                    if (Mathf.Abs(p.x) > 0.26f || Mathf.Abs(p.z) > 0.2f || p.y < -0.34f || p.y > (_bass ? 1f : 0.78f)) continue;
                     _worn = true;
                     _known = false;
                     _yaw = rig.Camera.transform.eulerAngles.y;
-                    Toys.Last = "Guitar taken";
+                    Toys.Last = name + " taken";
                     XRInputs.Buzz(node, 0.5f, 0.06f);
                     G.ShowHud("Left hand on the neck, right hand strums", 3f);
                     return;
@@ -106,9 +110,88 @@ namespace Boscis
             _rest = 0.09f;
             _loud = loud;
             _shake = loud;
-            for (int i = 0; i < 6; i++) _due[i] = 0.001f + (down ? i : 5 - i) * 0.011f;
+            if (_bass) _due[0] = 0.001f;
+            else for (int i = 0; i < 6; i++) _due[i] = 0.001f + (down ? i : 5 - i) * 0.011f;
             XRInputs.Buzz(XRNode.RightHand, 0.25f + loud * 0.5f, 0.05f);
-            Toys.Last = "Guitar " + _chord;
+            Toys.Last = name + " " + _chord;
+        }
+    }
+
+    /// <summary>The trumpet on its stand. Squeeze to take it; the trigger blows, and the higher you point it the higher it goes.</summary>
+    public sealed class Trumpeter : MonoBehaviour
+    {
+        static Game G => Game.Instance;
+        static readonly int[] Notes = { -12, -10, -8, -5, -3, 0, 2, 4, 7, 9, 12 };
+        Pose _home;
+        Transform _body;
+        bool _held, _left, _blow;
+        int _note;
+        float _next, _puff;
+
+        public static Trumpeter Create(Transform parent, Vector3 stand, float yaw)
+        {
+            var go = new GameObject("TrumpetStand");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = stand;
+            go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            var t = go.AddComponent<Trumpeter>();
+            var model = Make.Model("Trumpet", go.transform);
+            t._body = new GameObject("Trumpet").transform;
+            t._body.SetParent(go.transform, false);
+            t._body.localPosition = new Vector3(0, 0.57f, 0); // where your fingers go
+            foreach (var r in model.GetComponentsInChildren<Renderer>()) if (!r.name.EndsWith("_Stand")) r.transform.SetParent(t._body, true);
+            Layers.SetRecursive(go, Layers.Actor);
+            t._home = new Pose(t._body.localPosition, Quaternion.identity);
+            return t;
+        }
+
+        void LateUpdate()
+        {
+            var rig = G != null ? G.Player : null;
+            if (rig == null || rig.Tools == null || !rig.InVR) return;
+            if (!_held)
+            {
+                if ((rig.HeadPosition - _body.position).sqrMagnitude > 4f || rig.Dead) return;
+                foreach (bool left in new[] { true, false })
+                {
+                    var node = Digits.Node(left);
+                    var hand = left ? rig.LeftHandVisual : rig.RightHandVisual;
+                    if (hand == null || rig.Tools.HandBusy(node) || XRInputs.Grip(node) < 0.55f || (hand.position - _body.position).sqrMagnitude > 0.24f * 0.24f) continue;
+                    _held = _blow = true;
+                    _left = left;
+                    Toys.Last = "Trumpet taken";
+                    XRInputs.Buzz(node, 0.5f, 0.06f);
+                    G.ShowHud("Trigger: blow\nPoint it up: higher", 3f);
+                    break;
+                }
+                if (!_held) return;
+            }
+            var mine = Digits.Node(_left);
+            if (XRInputs.Grip(mine) < 0.35f || rig.Tools.HandBusy(mine) || rig.Dead || (rig.HeadPosition - transform.position).sqrMagnitude > 81f)
+            {
+                _held = false;
+                _body.localPosition = _home.position;
+                _body.localRotation = _home.rotation;
+                return;
+            }
+            XRInputs.Lend(mine);
+            var palm = _left ? rig.LeftHandVisual : rig.RightHandVisual;
+            _puff = Mathf.MoveTowards(_puff, 0f, Time.deltaTime * 4f);
+            _body.SetPositionAndRotation(palm.TransformPoint(Fist.Palm) + palm.forward * _puff * 0.012f, Fist.Gun(palm.rotation, _left));
+            float up = Mathf.Asin(Mathf.Clamp(_body.forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+            int note = Mathf.Clamp(Mathf.RoundToInt((up + 45f) / 9f), 0, Notes.Length - 1);
+            bool blow = XRInputs.Trigger(mine) > 0.45f;
+            _next -= Time.deltaTime;
+            if (blow && (!_blow || note != _note && _next <= 0f || _next < -0.36f))
+            {
+                _note = note;
+                _next = 0.1f;
+                _puff = 1f;
+                Sfx.Note(Sfx.BrassNote, _body.position + _body.forward * 0.4f, 0.8f, Mathf.Pow(2f, Notes[note] / 12f));
+                XRInputs.Buzz(mine, 0.4f, 0.05f);
+                Toys.Last = "Trumpet " + note;
+            }
+            _blow = blow;
         }
     }
 }

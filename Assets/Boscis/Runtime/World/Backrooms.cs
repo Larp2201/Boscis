@@ -305,7 +305,7 @@ namespace Boscis
             Exit = new Pose(Mid(N - 1, N - 1), Quaternion.identity);
             // By the wall next to a corner: always dry there.
             for (int k = 0; k < 12; k++) RunnerSpawns.Add(Mid(k * 5 % N, k * 7 % 6) + V(k % 2 == 0 ? -4.9f : 4.9f, 0, k % 3 == 0 ? 4.9f : -4.9f));
-            foreach (var c in new[] { V(3, 0, 0), V(0, 0, 3), V(3, 0, 3), V(2, 0, 4), V(5, 0, 5) }) HillSpots.Add(Mid((int)c.x, (int)c.z) + V(0, 0, 0));
+            foreach (var c in new[] { V(3, 3.2f, 0), V(0, 0, 3), V(3, 0, 3), V(2, 0, 4), V(5, 0, 5) }) HillSpots.Add(Mid((int)c.x, (int)c.z) + V(0, 0, c.y)); // (there's a bench in the middle of the first one)
             MonsterSpawns.Add(Mid(3, 3) + V(0, 0, 0)); MonsterSpawns.Add(Mid(5, 4)); MonsterSpawns.Add(Mid(0, 3));
             for (int k = 0; k < 9; k++) ItemSpots.Add(Mid(k * 2 % N, (k * 5 + 1) % N) + V(4.9f, 0.05f, 4.9f));
         }

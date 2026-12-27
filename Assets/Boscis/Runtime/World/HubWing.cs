@@ -15,7 +15,7 @@ namespace Boscis
         const float CabSize = 0.72f;
         static readonly Vector3 Whack = new Vector3(-19.4f, 0, -6.75f), Claw = new Vector3(-22.7f, 0, -6.6f), Cage = new Vector3(-32.6f, 0, -7.4f);
         const float StageTop = 0.36f;
-        static readonly Vector3 Kit = new Vector3(-34.3f, StageTop, 11f), Axe = new Vector3(-32.2f, StageTop, 13.6f), Mic = new Vector3(-31.2f, StageTop, 9.6f);
+        static readonly Vector3 Kit = new Vector3(-34.3f, StageTop, 11f), Axe = new Vector3(-32.2f, StageTop, 13.6f), Low = new Vector3(-32.2f, StageTop, 14.7f), Horn = new Vector3(-31.4f, StageTop, 12.6f), SynthAt = new Vector3(-31.6f, StageTop, 8.1f), Mic = new Vector3(-31.2f, StageTop, 9.6f);
         static readonly Vector3 TinyLab = new Vector3(-43.5f, 0.6f, TunZ);
         /// <summary>How small the lab in the lab is.</summary>
         public const float Tiny = 1f / 36f;
@@ -222,6 +222,8 @@ namespace Boscis
             Deco("KitRug", Kit + new Vector3(-0.2f, 0.01f, 0), new Vector3(2.4f, 0.02f, 2.2f), "Trim");
             NoNav(Prop("DrumKit", Kit, 90f));
             Prop("GuitarStand", Axe, 90f, false);
+            Prop("GuitarStand", Low, 90f, false);
+            NoNav(Prop("Synth", SynthAt, 90f));
             Prop("MicStand", Mic, 90f, false);
             // Down here: a piano, sofas to listen from, an old drum on the wall side.
             Prop("Piano", new Vector3(-19.6f, 0, n - 0.5f), 180f);

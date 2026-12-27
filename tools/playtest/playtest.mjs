@@ -1184,6 +1184,24 @@ await part('vrlab', async () => {
     tv = await press('b-button'); check('B leaves the video', tv.startsWith('Profile 1'), tv);
     tv = await press('b-button'); check('B turns the TV off', tv.startsWith('Off'), tv);
     await button('right', 'squeeze', 0); } }
+  // The camera on its pedestal: pictures, a video, and it floats.
+  { await p.send('DevTeleport', '-9.0,0.1,12.3,-25'); await p.rest(1500); await p.shot('lab-camera-stand');
+    await p.send('DevCam', 'here'); await p.rest(2500); await p.shot('lab-camera');
+    await p.send('DevIsle', 'press VIDEO'); await p.rest(500); await p.send('DevIsle', 'press BACK'); await p.rest(1500); await p.shot('lab-camera-selfie');
+    const saved = () => p.page.evaluate(() => (window.boscisSaved || []).map((x) => x.name.split('.').pop() + ' ' + x.size));
+    await p.send('DevCam', 'shutter'); for (let i = 0; i < 20 && !(await saved()).length; i++) await p.rest(1000);
+    let s = await saved(); check('the camera saves a picture', s.some((x) => x.startsWith('jpg') && +x.split(' ')[1] > 20000), s.join(', '));
+    await p.send('DevIsle', 'press PHOTO'); await p.rest(500); await p.send('DevIsle', 'press MY EYES'); await p.rest(300); await p.send('DevCam', 'shutter'); await p.rest(6000); await p.shot('lab-camera-filming');
+    const c = (await p.report()).cam; check('it films', /rec$/.test(c) && +c.split(' ')[1] > 2, c);
+    await p.send('DevCam', 'shutter'); for (let i = 0; i < 20 && (await saved()).length < 2; i++) await p.rest(1000);
+    s = await saved(); check('and saves the video', s.some((x) => /^(webm|mp4)/.test(x) && +x.split(' ')[1] > 5000), s.join(', '));
+    await p.send('DevIsle', 'press PUT AWAY'); await p.rest(500);
+    // Motion blur: turn on the spot
+    await p.send('DevBlur', 2); let most = 0;
+    for (let i = 0; i < 8; i++) { await p.page.evaluate((i) => { const a = i * 0.5; xr.quaternion.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); }, i); await p.rest(120); const b = (await p.report()).blur; if (b > most) { most = b; await p.shot('lab-blur'); } }
+    check('turning your head smears the picture', most > 0, `${most}`); await p.send('DevBlur', 0); await p.page.evaluate(() => xr.quaternion.set(0, 0, 0, 1)); }
+  // The stage: synth, bass, trumpet
+  await p.send('DevTeleport', '-29.6,0.1,11.2,270'); await p.rest(1500); await p.shot('lab-stage');
   // The tiny lab with the tiny you in it.
   { await stand(-43.5, 0, -0.6); const t = (await find('Trophies/TinyLab')) || [-43.5, 0.6, 0.2]; await stand(t[0], 0, t[2] - 0.75); await p.page.evaluate(() => { hand('left', -0.4, 1.1, 0.1, [0, 0, 0, 1]); hand('right', 0.4, 1.1, 0.1, [0, 0, 0, 1]); }); await p.rest(1200, 4); await p.shot('lab-tiny');
     const me = await find('Trophies/TinyLab/Folk'); check('you are in the tiny lab too', !!me, `${me}`); }
