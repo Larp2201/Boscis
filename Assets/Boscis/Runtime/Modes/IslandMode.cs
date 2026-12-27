@@ -45,6 +45,7 @@ namespace Boscis
             foreach (var a in Actors) { a.Give(WeaponId.None, true); a.Hud($"BANANA ISLAND\nYour watch has a map: jobs, shops, and people\nyou shouldn't rob. X gives you a bag.", 7f); }
             foreach (var p in Map.Garage) Bring(p.Item, p.At.position, p.At.rotation.eulerAngles.y);
             Begins();
+            TaleBegins();
             Show();
         }
 
@@ -59,11 +60,27 @@ namespace Boscis
 
         void Tell() => Info.Goal = $"Jobs done: {_done.Count} / {IslandMap.Jobs.Count}";
 
+        /// <summary>A few signs at a time, all over the islands. One done: another one turns up somewhere else.</summary>
+        const int AtOnce = 7;
+        bool Offered(int job)
+        {
+            if (_done.Contains(job) || _now.Any(t => t.Number == job)) return false;
+            int seen = 0, all = IslandMap.Jobs.Count;
+            for (int k = 0; k < all && seen < AtOnce; k++)
+            {
+                int i = all % 7 == 0 ? k : k * 7 % all;
+                if (_done.Contains(i)) continue;
+                if (i == job) return true;
+                seen++;
+            }
+            return false;
+        }
+
         void Show()
         {
             Info.Options.Clear();
             for (int i = 0; i < IslandMap.Jobs.Count; i++)
-                if (!_done.Contains(i) && !_now.Any(t => t.Number == i)) Info.Options.Add(Mark("job" + i, -1, IslandMap.Jobs[i].From));
+                if (Offered(i)) Info.Options.Add(Mark("job" + i, -1, IslandMap.Jobs[i].From));
             foreach (var t in _now)
             {
                 var j = t.Job;
@@ -77,6 +94,7 @@ namespace Boscis
                 else if (j.Kind == JobKind.Catch) foreach (var b in t.Folk) if (b != null && !t.Got.Contains(b.Actor.Id)) Info.Options.Add(Mark("prey", me, b.transform.position));
             }
             Life(Info.Options);
+            TaleMarks(Info.Options);
             Dirty();
         }
 
@@ -139,7 +157,7 @@ namespace Boscis
             }));
             Tell();
             Show();
-            if (_done.Count >= IslandMap.Jobs.Count) Finish("EVERY JOB ON THE ISLAND IS DONE!", a => true, 250, 250);
+            if (_done.Count >= IslandMap.Jobs.Count) { _done.Clear(); foreach (var a in People) a.Reward(250, "EVERY JOB ON THE ISLANDS IS DONE!"); Tell(); Show(); }
         }
 
         BusLine _bus;
@@ -158,6 +176,8 @@ namespace Boscis
         {
             _bus.Tick(dt, People);
             Living(dt);
+            Story(dt);
+            Favour(dt);
             foreach (var a in People.ToList())
             {
                 if (!a.Alive || _now.Any(t => t.Who == a)) { _stands[a] = 0f; continue; }
@@ -165,7 +185,7 @@ namespace Boscis
                 for (int i = 0; i < IslandMap.Jobs.Count; i++)
                 {
                     Vector3 d = a.Body - IslandMap.Jobs[i].From;
-                    if (d.x * d.x + d.z * d.z < 1.3f && Mathf.Abs(d.y) < 2f && !_done.Contains(i) && !_now.Any(t => t.Number == i)) near = i;
+                    if (d.x * d.x + d.z * d.z < 1.3f && Mathf.Abs(d.y) < 2f && Offered(i)) near = i;
                 }
                 float s;
                 _stands.TryGetValue(a, out s);

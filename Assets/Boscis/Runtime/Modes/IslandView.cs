@@ -186,6 +186,8 @@ namespace Boscis
             if (s.Shop.Sells == Goods.Guns) list.AddRange(Underworld.Guns);
             else if (s.Shop.Sells == Goods.Food) list.AddRange(Underworld.Snacks);
             else foreach (var r in Garage) list.Add(new Ware { Name = Rides.Get(r).Name, Item = (int)r, Cost = Price(r) });
+            // People who respect you ask less.
+            for (int i = 0; i < list.Count; i++) { var o = list[i]; list[i] = new Ware { Name = o.Name, Item = o.Item, Say = o.Say, Cost = Respect.Price(o.Cost, Save.Data.Respect) }; }
             for (int i = 0; i < list.Count; i++)
             {
                 var w = list[i];
@@ -199,8 +201,8 @@ namespace Boscis
         {
             switch (r)
             {
-                case SpawnItem.Skateboard: return 60; case SpawnItem.Escooter: return 120; case SpawnItem.Horse: return 200; case SpawnItem.Ebike: return 260; case SpawnItem.GoKart: return 300; case SpawnItem.Quad: return 450;
-                case SpawnItem.Car: return 600; case SpawnItem.Jeep: return 850; case SpawnItem.Supercar: return 2200; case SpawnItem.MonsterTruck: return 2600; case SpawnItem.Plane: return 3000; default: return 6500;
+                case SpawnItem.Skateboard: return 40; case SpawnItem.Escooter: return 70; case SpawnItem.Horse: return 120; case SpawnItem.Ebike: return 160; case SpawnItem.GoKart: return 180; case SpawnItem.Quad: return 270;
+                case SpawnItem.Car: return 360; case SpawnItem.Jeep: return 510; case SpawnItem.Supercar: return 1320; case SpawnItem.MonsterTruck: return 1560; case SpawnItem.Plane: return 1800; default: return 3900;
             }
         }
 
@@ -427,8 +429,9 @@ namespace Boscis
             _shownAbroad = abroad;
             _pageShows = Shows();
             Moved();
-            menu.ContentLabel("$" + Save.Data.Cash + (_stars > 0 ? "    WANTED " + new string('*', _stars) : ""), new Vector2(-1.05f, -1.06f), 0.075f, new Color(0.5f, 1f, 0.6f));
-            menu.ContentLabel(Way.HasValue ? WayName : (abroad ? "COCONUT ISLAND" : "BANANA ISLAND") + ":  touch it to set a waypoint", new Vector2(0.05f, -1.06f), 0.066f, Color.white);
+            if (TaleView.Now != null && TaleView.Now.To.HasValue && IslandMap.Abroad(TaleView.Now.To.Value) == abroad) Put(menu, mid, size, abroad, "flag", TaleView.Now.To.Value + Vector3.forward * 5f, 0.24f, 0.133f);
+            menu.ContentLabel("$" + Save.Data.Cash + "   " + Respect.Names[Respect.Rank(Save.Data.Respect)] + (_stars > 0 ? "    WANTED " + new string('*', _stars) : ""), new Vector2(-1.05f, -1.06f), 0.075f, new Color(0.5f, 1f, 0.6f));
+            menu.ContentLabel(Way.HasValue ? WayName : TaleView.Now != null && TaleView.Now.Title != "" ? TaleView.Now.Title : (abroad ? "COCONUT ISLAND" : "BANANA ISLAND") + ":  touch it to set a waypoint", new Vector2(0.05f, -1.06f), 0.066f, Color.white);
             if (Way.HasValue) menu.AddButton("CLEAR", new Vector2(1.18f, -1.05f), new Vector2(0.42f, 0.2f), () => { Go(null, ""); again(); }).SetStyle("Yellow");
         }
 

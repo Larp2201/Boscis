@@ -38,7 +38,7 @@ namespace Boscis
                 int n;
                 Count.TryGetValue(p[0], out n);
                 Count[p[0]] = n + 1;
-                string key = p[0].StartsWith("gun") || p[0].StartsWith("royale") || p[0].StartsWith("loot") || p[0] == "nana" ? p[0] + p[2] + p[4] : p[0] + n;
+                string key = p[0].StartsWith("gun") || p[0].StartsWith("royale") || p[0].StartsWith("loot") || p[0] == "talebox" || p[0] == "talebomb" || p[0] == "nana" ? p[0] + p[2] + p[4] : p[0] + n;
                 Thing t;
                 if (!_things.TryGetValue(key, out t)) { t = new Thing { Look = p[0] }; Build(t); _things[key] = t; }
                 t.Seen = true;
@@ -95,6 +95,16 @@ namespace Boscis
                 IslandView.Icon("job", t.Spin, Vector3.zero, 0.8f);
                 t.Spin.localPosition = Vector3.up * 1.9f;
                 t.Label = Make.Text(t.Root, IslandMap.Jobs[nr].Name, Vector3.up * 2.5f, 0.24f, Color.white).transform;
+                return;
+            }
+            if (l.StartsWith("tale"))
+            {
+                if (l == "talebox") { var m = Make.Model("Crate", t.Spin); if (m != null) m.transform.localScale *= 0.42f; foreach (var c in t.Root.GetComponentsInChildren<Collider>()) Destroy(c); return; }
+                if (l == "talebomb") { var m = Make.Model("Dynamite", t.Spin); if (m != null) m.transform.localScale *= 1.6f; }
+                var ink = l == "talered" ? new Color(1f, 0.2f, 0.15f, 0.35f) : l == "taleblue" ? new Color(0.2f, 0.5f, 1f, 0.35f) : new Color(1f, 0.78f, 0.15f, 0.35f);
+                float wide = l == "talebomb" ? 2f : l == "talego" ? 5f : 3.6f;
+                Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 0.06f, new Vector3(wide, 0.06f, wide), "Zone").GetComponent<Renderer>().sharedMaterial = Palette.Tinted("Zone", ink);
+                if (l != "talebomb") Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 40f, new Vector3(0.8f, 40f, 0.8f), "Zone").GetComponent<Renderer>().sharedMaterial = Palette.Tinted("Zone", ink);
                 return;
             }
             switch (l)

@@ -286,6 +286,9 @@ namespace Boscis.Core
         public bool BotVoices = true;
         public bool Music = true;
         public bool Comfort = true;              // darker edges when you go really fast
+        public int Tale;                         // missions of the open world's story you've done (Core.Tale)
+        public int TaleEnd;                      // what you chose: Tale.Gang or Tale.Alone
+        public int Respect;                      // what people on the islands think of you (Core.Respect)
         public int WayOut;                       // THE WAY OUT: the level you wake up in (Core.WayOut)
         public string Realm = "";                // the general's table (Core.Realm)
         public int Realms;                       // how many wars you've won on it

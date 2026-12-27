@@ -18,8 +18,8 @@ namespace Boscis.Core
 
         public static readonly Ware[] Guns =
         {
-            W("Knife", 60, WeaponId.Knife), W("Pistol", 150, WeaponId.Pistol), W("Revolver", 220, WeaponId.Revolver), W("Shotgun", 420, WeaponId.Shotgun), W("SMG", 480, WeaponId.Smg), W("Rifle", 700, WeaponId.Rifle),
-            W("Crossbow", 260, WeaponId.Crossbow), W("Sniper", 950, WeaponId.Sniper), W("Katana", 380, WeaponId.Katana), W("Banana Launcher", 2400, WeaponId.Launcher),
+            W("Knife", 35, WeaponId.Knife), W("Pistol", 90, WeaponId.Pistol), W("Revolver", 130, WeaponId.Revolver), W("Shotgun", 250, WeaponId.Shotgun), W("SMG", 290, WeaponId.Smg), W("Rifle", 420, WeaponId.Rifle),
+            W("Crossbow", 155, WeaponId.Crossbow), W("Sniper", 570, WeaponId.Sniper), W("Katana", 230, WeaponId.Katana), W("Banana Launcher", 1440, WeaponId.Launcher),
         };
         static Ware W(string name, int cost, WeaponId id) => new Ware { Name = name, Cost = cost, Item = (int)id };
 
@@ -27,7 +27,7 @@ namespace Boscis.Core
         public static readonly Ware[] Snacks =
         {
             new Ware { Name = "Banana", Cost = 4, Item = 25 }, new Ware { Name = "Fish supper", Cost = 14, Item = 100 }, new Ware { Name = "Hot dog", Cost = 9, Item = 60 },
-            new Ware { Name = "Pint", Cost = 8, Item = 10, Say = "beer" }, new Ware { Name = "Monkerex", Cost = 18, Item = 20, Say = "fizz" }, new Ware { Name = "Mystery pie", Cost = 6, Item = 40, Say = "pie" },
+            new Ware { Name = "Pint", Cost = 8, Item = 10, Say = "beer" }, new Ware { Name = "Monkerex", Cost = 18, Item = 20, Say = "fizz" }, new Ware { Name = "Vape", Cost = 7, Item = 1 }, new Ware { Name = "Mystery pie", Cost = 6, Item = 40, Say = "pie" },
         };
 
         /// <summary>What the fence gives you for it. Gold guns: only the fence buys those.</summary>

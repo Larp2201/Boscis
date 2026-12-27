@@ -151,7 +151,6 @@ namespace Boscis
 
             Spawn = new Pose(G(0, -44f, 0.1f), Quaternion.Euler(0, 180f, 0));
             for (int i = 0; i < 8; i++) RunnerSpawns.Add(G(-10.5f + i * 3f, -46f, 0.1f));
-            if (Whole) foreach (var at in new[] { "motel", "bureau", "camp", "villa", "village" }) RunnerSpawns.Add(Spots[at]);
             RunnerSpawns.Add(G(62, 2f, 0.1f)); RunnerSpawns.Add(G(-58, 10f, 0.1f)); RunnerSpawns.Add(G(-62, -64f, 0.1f)); RunnerSpawns.Add(G(56, 70f, 0.1f));
             MonsterSpawns.Add(G(56, 70, 0.1f)); HillSpots.Add(G(0, -62f, 0.1f)); HillSpots.Add(G(62, 6f, 0.1f)); HillSpots.Add(G(-62, 10f, 0.1f));
             foreach (var j in Jobs) if (j.Kind == JobKind.Gather) ItemSpots.Add(j.Way[0]);

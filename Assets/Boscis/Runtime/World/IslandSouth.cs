@@ -12,6 +12,8 @@ namespace Boscis
     {
         /// <summary>Places the story talks about (Core/Story.cs), by name.</summary>
         public static readonly Dictionary<string, Vector3> Spots = new Dictionary<string, Vector3>();
+        /// <summary>Where you wake up if you were hurt somewhere out here.</summary>
+        public static IEnumerable<Vector3> Beds { get { foreach (var n in new[] { "motel", "bureau", "camp", "villa", "village" }) { Vector3 p; if (Spots.TryGetValue(n, out p)) yield return p; } } }
         static void Spot(string name, float x, float z, float up = 0.1f) => Spots[name] = G(x, z, up);
         /// <summary>The island of the rich, on the far side of the second one.</summary>
         public static bool Paradise(Vector3 p) => p.z > 175f && p.x < -130f;
@@ -132,6 +134,7 @@ namespace Boscis
                 else if (i == 2) { Prop("LabBench", p + V(s * 1f, 0, 0), 90f); Prop("CryoTank", p + V(s * 4f, 0, 2f), 0f); Prop("Microscope", p + V(s * 1f, 0.95f, 0.4f), 0f); }
                 else { Prop("ServerRack", p + V(s * 3.6f, 0, 1.6f), s * -90f); Prop("ServerRack", p + V(s * 3.6f, 0, 0.3f), s * -90f); Prop("ControlDesk", p, s * 90f); }
             }
+            for (int i = 0; i < 4; i++) Lamp(o + V(0, 3.6f, -16f + i * 7f), new Color(0.95f, 0.97f, 1f), 9f, 1.6f);
             Prop("Ufo", o + V(0, 0.4f, 14f), 0f, false).transform.localScale = Vector3.one * 0.8f; Lamp(o + V(0, 4.2f, 13f), new Color(0.4f, 1f, 0.7f), 16f, 1.9f);
             Prop("MissileTruck", G(104f, 352f, 0.06f), 90f); Leave(SpawnItem.Jeep, G(140f, 352f, 0.12f), 270f); Prop("WatchTower", G(98f, 356f), 180f); Prop("WatchTower", G(146f, 356f), 180f); Prop("RadarDish", G(152f, 372f), 200f);
             Hideouts.Add(new Den { Name = "FACILITY 9", Kind = 3, At = o + V(0, 0, -8f), Reach = 30f, Posts = new[] { o + V(-4f, 0.1f, -24f), o + V(4f, 0.1f, -24f), o + V(0, 0.1f, -10f), o + V(0, 0.1f, 2f), o + V(-6f, 0.1f, 11f), o + V(6f, 0.1f, 11f) } });

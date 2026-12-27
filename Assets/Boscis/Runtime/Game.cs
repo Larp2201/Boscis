@@ -488,6 +488,14 @@ namespace Boscis
                     break;
                 case ActKind.Cash:
                 {
+                    if (a.B != 0)
+                    {
+                        int had = Save.Data.Respect;
+                        Save.Data.Respect = Respect.After(had, a.B); Save.Profile.Touch();
+                        int up = Respect.Rank(Save.Data.Respect), rank = Respect.Rank(had);
+                        if (a.B > 0) { Sfx.Play(Sfx.Coin, Player.HeadPosition, 0.7f); ShowHud((string.IsNullOrEmpty(a.S) ? "" : a.S + "\n") + "+" + a.B + " RESPECT" + (up > rank ? "\n" + Respect.Names[up].ToUpperInvariant() + ": cheaper shops" : ""), 3.5f); }
+                        break;
+                    }
                     int cash = a.F > 0f ? -Underworld.Bill(Save.Data.Cash) : a.A;
                     Save.Profile.Cash(Mathf.Max(cash, -Save.Data.Cash));
                     Sfx.Play(cash >= 0 ? Sfx.Coin : Sfx.Lose, Player.HeadPosition, 0.8f);
@@ -716,6 +724,8 @@ namespace Boscis
         /// <summary>THE WAY OUT: a number = that level; 'out', 'all', 'item', 'drink', 'calm'.</summary>
         public void DevGeneral(string what) { var m = Mode as GeneralMode; if (m != null) m.DevGeneral(what); }
         public void DevWay(string what) { int n; if (int.TryParse(what, out n)) StartBackrooms(n); else { var m = Mode as BackroomsMode; if (m != null) { m.DevWay(what); Debug.Log("[Boscis] " + m.DevState); } } }
+        /// <summary>The open world's story: see IslandMode.DevTale.</summary>
+        public void DevTale(string what) { var m = Mode as IslandMode; if (m != null) m.DevTale(what); }
         public void DevJob(string n) { var m = Mode as IslandMode; if (m != null) m.DevJob((int)Floats(n)[0]); }
         /// <summary>The camera: 'here', 'shutter', 'press SELFIE' goes through DevIsle.</summary>
         public void DevCam(string what) { if (what == "here") PeelCam.Spawn(); else if (what == "shutter" && PeelCam.Here != null) PeelCam.Here.Shutter(); }
@@ -738,7 +748,7 @@ namespace Boscis
         {
             if (IslandView.Now == null) return "null";
             Func<IEnumerable<string>, string> all = x => "[" + string.Join(",", x.ToArray()) + "]";
-            return "{\"cash\":" + Save.Data.Cash + ",\"stars\":" + IslandView.Stars + ",\"bag\":" + IslandView.Carried + ",\"robbed\":" + IslandMode.Robbed + ",\"sold\":" + IslandMode.Sold + ",\"guards\":" + IslandMode.Guards + ",\"cops\":" + IslandMode.Cops
+            return "{\"tale\":[" + IslandMode.TaleDone + "," + IslandMode.TaleAt + "," + IslandMode.TaleStep + "," + Save.Data.TaleEnd + "," + TaleView.Crew + "," + IslandMode.Favours + "," + Save.Data.Respect + "],\"cash\":" + Save.Data.Cash + ",\"stars\":" + IslandView.Stars + ",\"bag\":" + IslandView.Carried + ",\"robbed\":" + IslandMode.Robbed + ",\"sold\":" + IslandMode.Sold + ",\"guards\":" + IslandMode.Guards + ",\"cops\":" + IslandMode.Cops
                 + ",\"flights\":" + IslandMode.Flights + ",\"hijacked\":" + IslandMode.Hijacked + ",\"next\":" + (IslandMode.Hijacked > 0 && Shuttle.Now != null && Shuttle.Now.Here ? "true" : "false") + ",\"plane\":" + (Shuttle.Now != null ? Shuttle.Now.State : -1) + ",\"way\":" + (IslandView.Way.HasValue ? v(IslandView.Way.Value) : "null") + ",\"vault\":" + (IslandMode.Open ? "true" : "false") + ",\"drill\":" + v(IslandMap.Drill)
                 + ",\"shops\":" + all(IslandMap.Shops.Select(s => "{\"name\":\"" + s.Name.Replace("'", "") + "\",\"till\":" + v(s.Till) + ",\"keeper\":" + v(s.Keeper.position) + ",\"board\":" + v(s.Board.position) + ",\"yaw\":" + F(s.Keeper.rotation.eulerAngles.y) + "}"))
                 + ",\"fences\":" + all(IslandMap.Fences.Select(p => v(p.position + p.rotation * Vector3.forward * 1.3f))) + ",\"loot\":" + all(IslandMap.Riches.Select(l => "{\"what\":\"" + l.What + "\",\"den\":" + l.Den + ",\"at\":" + v(l.At) + "}")) + "}";

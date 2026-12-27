@@ -28,6 +28,7 @@ namespace Boscis
         WarView _war;
         PartyView _party;
         IslandView _isle;
+        TaleView _tale;
         BandView _band;
         PirateView _pirates;
         WayView _way;
@@ -58,7 +59,7 @@ namespace Boscis
             if (v._mode == GameMode.General) v._general = v.gameObject.AddComponent<GeneralView>();
             if (v._mode == GameMode.Backrooms) v._way = WayView.On(v, w);
             if (PartyView.Wants(v._mode)) v._party = PartyView.On(v, v._mode.Value);
-            if (v._mode == GameMode.OpenWorld) v._isle = v.gameObject.AddComponent<IslandView>();
+            if (v._mode == GameMode.OpenWorld) { v._isle = v.gameObject.AddComponent<IslandView>(); v._tale = v.gameObject.AddComponent<TaleView>(); }
             MonkeyAvatar.Nameless = v._mode == GameMode.Agent;
             if (v._mode == GameMode.RussianRoulette) v._table = RouletteTable.Create(v.transform);
             return v;
@@ -80,6 +81,7 @@ namespace Boscis
             if (_police != null) _police.Hear(r);
             if (_loads != null) _loads.Hear(r);
             if (_isle != null) _isle.Hear(r);
+            if (_tale != null) _tale.Hear(r);
             foreach (var a in r.Actors)
             {
                 var av = G.AvatarOf(a.Id);
@@ -197,7 +199,7 @@ namespace Boscis
             }
             if (_mode == GameMode.Football && _info.Phase == RoundPhase.Playing) _sb.Append("Reds ").Append(_info.Extra / 100).Append(" - ").Append(_info.Extra % 100).Append(" Blues\n");
             if (_war != null && _info.Phase == RoundPhase.Playing) _war.Say(_sb);
-            if (_isle != null && _info.Phase == RoundPhase.Playing) _isle.Say(_sb);
+            if (_isle != null && _info.Phase == RoundPhase.Playing) { _isle.Say(_sb); if (_tale != null) _tale.Say(_sb); }
             if (goal && !string.IsNullOrEmpty(_info.Goal)) _sb.Append(_info.Goal).Append('\n');
             var me = Me;
             if (me.HasValue && _mode.HasValue && _info.Phase != RoundPhase.None)
