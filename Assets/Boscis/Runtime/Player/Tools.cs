@@ -692,6 +692,7 @@ namespace Boscis
             var keys = hit.collider.GetComponent<Keyboard>();
             if (keys != null) { keys.PressAt(hit.point, XRNode.RightHand); return true; }
             var btn = hit.collider.GetComponent<PokeButton>();
+            if (Barber.Seated) Debug.Log($"[Boscis] pressed at {hit.collider.name} at {hit.distance:0.00} m");
             if (btn == null || !btn.Interactable) return false;
             _rig.Punch();
             btn.Press(XRNode.RightHand);

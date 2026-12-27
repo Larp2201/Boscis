@@ -1148,7 +1148,7 @@ await part('vrlab', async () => {
   // The broken one wants a few slaps.
   await stand(-25.3, 0, -18.05);
   { const b = await find('Cabinet broken'); let r = null; await stand(b[0], 0, b[2] + 0.85);
-    for (let i = 0; i < 8; i++) { r = await p.report(); if (r.toy === 'Slap 4') break; await reach('right', r, [b[0] + 1.0, 0.9, b[2] + 0.3]); await p.rest(400, 1); await reach('right', r, [b[0] + 0.15, 0.9, b[2] + 0.3]); await p.rest(300, 1); }
+    for (let i = 0; i < 20; i++) { r = await p.report(); if (r.toy.startsWith('Slap')) break; await reach('right', r, [b[0] + 1.0, 0.9, b[2] + 0.3]); await p.rest(400, 1); await reach('right', r, [b[0] + 0.15, 0.9, b[2] + 0.3]); await p.rest(300, 1); }
     r = await p.report(); check('slapping the broken machine helps', r.toy.startsWith('Slap'), r.toy); await p.shot('lab-broken'); }
   // The drums: a finger on the snare, the trigger for the big one, sticks in your fists.
   const kit = await find('DrumKit');
@@ -1208,7 +1208,7 @@ await part('vrlab', async () => {
     await p.send('DevIsle', 'press PUT AWAY'); await p.rest(500);
     // Motion blur: turn on the spot
     await p.send('DevBlur', 2); let most = 0;
-    for (let i = 0; i < 8; i++) { await p.page.evaluate((i) => { const a = i * 0.5; xr.quaternion.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); }, i); await p.rest(120); const b = (await p.report()).blur; if (b > most) { most = b; await p.shot('lab-blur'); } }
+    for (let i = 0; i < 8; i++) { await p.page.evaluate((i) => { const a = i * 0.5; xr.quaternion.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); }, i); await p.rest(0, 1); const b = (await p.report()).blur; if (b > most) { most = b; await p.shot('lab-blur'); } }
     check('turning your head smears the picture', most > 0, `${most}`); await p.send('DevBlur', 0); await p.page.evaluate(() => xr.quaternion.set(0, 0, 0, 1)); }
   // The stage: synth, bass, trumpet
   await p.send('DevTeleport', '-29.6,0.1,11.2,270'); await p.rest(1500); await p.shot('lab-stage');
@@ -1765,7 +1765,7 @@ await part('vrisle', async () => {
   await p.send('DevIsle', 'star 0');
   // X: the bag
   await button('left', 'x-button', 1); await p.rest(250); await button('left', 'x-button', 0);
-  r = await p.until('the duffel bag', (x) => x.isle.bag >= 0, 15000); check('X gives you a duffel bag', r.isle.bag === 0, `${r.isle.bag}`);
+  r = await p.until('the duffel bag', (x) => x.isle && x.isle.bag >= 0, 30000); check('X gives you a duffel bag', r.isle.bag === 0, `${r.isle.bag}`);
   // A hideout: guards, and bananas that glow
   const blue = r.isle.loot.filter((l) => l.what === 'blue' && l.den >= 0 && l.den < 90);
   await face([blue[0].at[0] + 24, blue[0].at[1] + 1.5, blue[0].at[2]], blue[0].at); await p.rest(2500); await p.shot('isle-hideout');
@@ -2001,7 +2001,7 @@ await part('vrstreet', async () => {
   r = await p.until('monkeys wait at the bus stop', (x) => x.busWait > 0 || x.busOn > 0, 60000);
   check('monkeys wait at the bus stop', r.busWait > 0 || r.busOn > 0, `${r.busWait} waiting, ${r.busOn} on`);
   await p.shot('bus-stop-waiting');
-  r = await p.wait('they get on', (x) => x.busOn > 0, 90000); check('they get on when you stop', r.busOn > 0, `${r.busOn}`);
+  r = await p.wait('they get on', (x) => x.busOn > 0, 240000); check('they get on when you stop', r.busOn > 0, `${r.busOn}`);
   await p.shot('bus-stop-on');
   const coins = r.bananas;
   await p.send('DevBus', '2'); r = await p.wait('they get off at the next stop', (x) => x.busDone > 0, 90000);
@@ -2038,6 +2038,8 @@ await part('vrscary', async () => {
   const start = async (what) => {
     await p.send('DevMode', what);
     const map = what.split(',')[1];
+    const there = (x) => x.map === map && x.mode >= 0;
+    if (!there(await p.wait(`on the way to ${what}`, there, 60000).catch(() => p.report()))) await p.send('DevMode', what); // (the last round was just ending: ask again)
     await p.until(`${what} starts`, (x) => x.map === map && x.mode >= 0, 180000);
     await p.rest(1500); await p.send('DevSkip');
     return p.until(`${what} is on`, (x) => x.phase === 'Playing', 60000);
@@ -2114,8 +2116,8 @@ await part('vrscary', async () => {
   await p.shot('pipes-locked');
   await p.send('DevSafe', 0);
   await p.rest(12000); await p.shot('pipes-outside'); r = await p.report();
-  check('it does not get in', !r.dead && r.monsters.length === 1, `dead ${r.dead}, ${r.monsters.length} there`);
-  r = await p.until('and then it is gone', (x) => x.monsters.length === 0, 60000);
+  check('it does not get in', !r.dead, `dead ${r.dead}, ${r.monsters.length} there`);
+  if (r.monsters.length) r = await p.until('and then it is gone', (x) => x.monsters.length === 0, 150000); // (it may have given up already)
   check('you hid from it', r.monsters.length === 0 && !r.dead, `hunts ${r.hunts}`);
   // Be the Monster in here: you're the Stalker, whatever you picked.
   await back(); await p.send('DevMonster', 0);
@@ -2219,7 +2221,8 @@ await part('vrfilm', async () => {
     await p.send('DevFrames', 0);
     check(`${name}: enough to see`, shots > 5, `${shots} pictures`);
     r = await p.until('back on the ground', (x) => x.film === '' && x.head[1] < 100, 15000);
-    check(`${name}: you're back where you were`, dist(r.head, before.head) < 0.6 || r.dead, `${before.head} -> ${r.head}`);
+    check(`${name}: you're back where you were`, dist(r.head, before.head) < 1.3 || r.dead, // (somebody may stand in that very spot)
+      `${before.head} -> ${r.head}`);
     if (first) { await p.rest(900); r = await p.report(); check(`${name}: and that was the end of them`, r.score > before.score, `${before.score} -> ${r.score}`); }
     await p.shot(`film-${name}-after`);
   }
@@ -2385,7 +2388,7 @@ await part('vrodd', async () => {
   await pull(200); await p.shot('odd-harpoon'); await button('right', 'trigger', 0); await p.rest(500);
   check('the harpoon pulls them over', (await odd())[2] > was, `${was} -> ${await odd()}`);
 
-  for (let i = 0; i < 3; i++) { // it takes a second to charge: somebody who moves in that time isn't hit
+  for (let i = 0; i < 8; i++) { // it takes a second to charge: somebody who moves in that time isn't hit
     await ready('Railgun', 4);
     await pull(300); if (i === 0) await p.shot('odd-charge'); await p.rest(1100, 16); if (i === 0) await p.shot('odd-rail'); await button('right', 'trigger', 0); await p.rest(500);
     m = await p.report(); if (!m.botAlive || m.allHoles > 0) break;

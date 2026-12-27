@@ -157,11 +157,11 @@ def Trumpet():
 
 def BandPads():
     """Three pads on a stand, for the band. You stand on the +Y side; the game lights the rubber (they're drawn on top)."""
-    reset(); z = .60; xs = (-.265, 0, .265)
+    reset(); z = .34; xs = (-.265, 0, .265)
     shells = [lathe([(0, z - .062), (.085, z - .060), (.108, z - .045), (.114, z - .015), (.114, z - .006), (0, z - .006)], 34) for _ in xs]; hoops = [lathe([(.105, z - .004), (.119, z - .012), (.122, z), (.117, z + .008), (.106, z + .006)], 34) for _ in xs]
     for x, a, b in zip(xs, shells, hoops): a.data.transform(Matrix.Translation(V((x, 0, 0)))); b.data.transform(Matrix.Translation(V((x, 0, 0))))
     bolts = [cyl((x + .118 * math.cos(q), .118 * math.sin(q), z - .040), (x + .118 * math.cos(q), .118 * math.sin(q), z + .006), .0055, seg=8) for x in xs for q in [i * math.tau / 6 + .5 for i in range(6)]]
-    legs = [tube([(0, 0, .30), (.23 * math.cos(q), .23 * math.sin(q), .012)], [.0125] * 2, 9) for q in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)] + [ball((.23 * math.cos(q), .23 * math.sin(q), .014), .019, sub=2) for q in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)] + [tube([(0, 0, .22), (0, 0, z - .08)], [.017] * 2, 12), tube([(-.265, 0, z - .075), (.265, 0, z - .075)], [.0135] * 2, 10), cyl((0, 0, .27), (0, 0, .33), .030, seg=18)]
+    legs = [tube([(0, 0, .17), (.23 * math.cos(q), .23 * math.sin(q), .012)], [.0125] * 2, 9) for q in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)] + [ball((.23 * math.cos(q), .23 * math.sin(q), .014), .019, sub=2) for q in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)] + [tube([(0, 0, .13), (0, 0, z - .08)], [.017] * 2, 12), tube([(-.265, 0, z - .075), (.265, 0, z - .075)], [.0135] * 2, 10), cyl((0, 0, .15), (0, 0, .19), .030, seg=18)]
     done("BandPads", [join(shells, "Black_Shells"), join(hoops + bolts, "Chrome_Hoops"), join(legs, "Metal_Stand")], ao=.3, dist=.05)
 
 ALL = [BarberChair, BarberStation, BarberPole, Synth, Bass, Trumpet, BandPads]

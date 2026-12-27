@@ -79,12 +79,14 @@ namespace Boscis
             foreach (var c in s.Root.GetComponentsInChildren<Collider>()) Destroy(c);
             return s;
         }
-        static Vector3 Pad(int k) => new Vector3(0.265f * (1 - k), 0.6f, -0.46f);
+        static Vector3 Pad(int k) => new Vector3(0.265f * (1 - k), PadHigh, -0.46f);
+        const float PadHigh = 0.34f; // your belly, not your eyes
 
         public void Hear(RoundInfo r)
         {
             _playing = r.Phase == RoundPhase.Playing;
-            float t = BandSongs.Long - r.Time;
+            float t = _playing ? BandSongs.Long - r.Time : 0f; // (the countdown has a clock of its own: every note used to be over before it began)
+            if (t < _t - 1f) _next = 0;
             _t = Mathf.Abs(t - _t) > 0.25f ? t : Mathf.Lerp(_t, t, 0.2f);
             if (_seats[0] == null) return;
             foreach (var s in _seats) { s.Who = -1; s.Anger = 0f; }
