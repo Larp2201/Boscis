@@ -82,7 +82,7 @@ namespace Boscis
             var p = Save.Profile;
             bool mine = p.HasBundle(ShopCatalog.Roadman);
             _board.Clear();
-            _board.ContentLabel("MONKEREX puffer jacket\nBalaclava with a hole for your nose\nGoggle beanie: black, white and grey\nA knife (for the lab)\nGetaway: your own ride for 20 seconds", new Vector2(0, 0.4f), 0.092f, Soft);
+            _board.ContentLabel("MONKEREX puffer jacket\nBalaclava with a hole for your nose\nGoggle beanie: black, white and grey\nA scouse trim\nA knife (for the lab)\nGetaway: your own ride for 20 seconds", new Vector2(0, 0.42f), 0.084f, Soft);
             if (!mine)
             {
                 _board.AddButton("GET IT ALL: FREE", new Vector2(0, -0.62f), new Vector2(2.3f, 0.42f), Take).SetStyle("Yellow");
@@ -99,8 +99,7 @@ namespace Boscis
         {
             if (!Save.Profile.Claim(ShopCatalog.Roadman)) return;
             Sfx.Play(Sfx.Win, _board.transform.position);
-            G.ShowHud("THE ROADMAN BUNDLE IS YOURS!", 3f);
-            Wear();
+            G.ShowHud("THE ROADMAN BUNDLE IS YOURS!\nIt's all in the shops and on your watch", 3f);
         }
 
         /// <summary>The whole outfit, with the knife in your pocket and the ride ready.</summary>

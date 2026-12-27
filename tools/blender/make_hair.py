@@ -21,7 +21,7 @@ def skull(lo=-.02, out=.004, front=.35, rough=.0016, seed=1):
         if v.co.z < -.02 + front * .12 * f: v.co.z = -.02 + front * .12 * f; r = math.hypot(v.co.x, v.co.y); m = (R + out) * math.cos(math.asin(min(1, max(0, (v.co.z + .03) / .125)))); v.co.x *= m / max(r, .001); v.co.y *= m / max(r, .001)
         g = 1 + rough * 6 * math.cos(a * 28) ; v.co.x *= g; v.co.y *= g
     return o
-def cut(name, objs, most=2600): _d(name, [join(flat(objs), "Paint_Hair")], most=most, ao=.55)
+def cut(name, objs, most=2600, **k): _d(name, [join(flat(objs), "Paint_Hair")], most=most, ao=.55, **k)
 
 def HairMohawk():
     reset(); rng = random.Random(3); L = []
@@ -38,7 +38,7 @@ def HairAfro():
         n = v.co.normalized(); q = math.sin(n.x * 34) * math.sin(n.y * 31 + 1) * math.sin(n.z * 33 + 2); v.co *= 1 + .035 * q
         if v.co.y < -.085 and v.co.z < .035: v.co.y = -.085 + (v.co.y + .085) * .12
         if v.co.z < -.055: v.co.z = -.055 + (v.co.z + .055) * .2
-    cut("HairAfro", [o], 3000)
+    cut("HairAfro", [o], 3000, sharp=False)
 def HairBowl():
     reset(); L = [skull(-.03, .014, .12, .0022)]
     for i in range(46):
@@ -99,6 +99,33 @@ def HairCurtains():
             u = i / 12; y = -.085 + .085 * u; b = V((s * .003, y, -.030 + .124 * math.sqrt(max(0, 1 - (y / R) ** 2)))); a = math.radians(-90 + s * (24 + 62 * u))
             L.append(lock([b, on(a, .66, .026), on(a, .32, .030), on(a, .06, .020) + V((s * .004, 0, -.006))], .0150, 7, tip=.15))
     cut("HairCurtains", L, 2800)
+
+def HairScouse():
+    """Skin fade, and on top of it thick smooth hair, brushed forward from the crown into a heavy fringe that slants across the forehead."""
+    reset(); rng = random.Random(12); L = [skull(-.010, .0010, .60, .0004)]
+    # the thick part: one sculpted piece that hangs over the fade like a lid, its strands combed from the crown to the front and across
+    prof = [(.100, .020), (.122, .008), (.1390, .004), (.1465, .014), (.1490, .030), (.1455, .052), (.1350, .074), (.1180, .093), (.0950, .107), (.0660, .117), (.0340, .122), (.0100, .1235)]
+    N = 48; rings = []
+    saw = lambda t: abs((t / math.pi) % 1 * 2 - 1)   # sharp valleys between strands, round backs
+    for k, (r, z) in enumerate(prof):
+        ring = []; h = k / (len(prof) - 1); low = max(0, 1 - max(0, z - .004) / .085) if k > 1 else 1
+        for i in range(N):
+            a = i * math.tau / N; f = max(0, -math.sin(a)) ** .75; c = math.cos(a); flow = a * 1.0 + 1.9 * h * (1 if f > 0 else .4)
+            g = (.030 * saw(flow * 11) ** .7 + .018 * saw(flow * 23 + 1.3)) * min(1, k / 3) * min(1, (1 - h) * 3.5)
+            q = r * (1 - .028 + g) + .009 * f * low; edge = (.0045 * saw(a * 17) + .003 * saw(a * 29)) * (k in (1, 2, 3))
+            zz = z - low * (.046 * f + .013 * f * c) - edge * (1 + f) + .010 * f * h * (1 - h) * 4
+            ring.append((q * c * .97, q * math.sin(a) + .004, zz))
+        rings.append(ring)
+    L.append(loft(rings))
+    def at(a, h, out):   # on the outside of it: h = 0 at the edge, 1 at the crown
+        t = 2 + h * (len(prof) - 3); k = min(int(t), len(prof) - 2); w = t - k; r = prof[k][0] * (1 - w) + prof[k + 1][0] * w; z = prof[k][1] * (1 - w) + prof[k + 1][1] * w
+        f = max(0, -math.sin(a)) ** .75; low = max(0, 1 - max(0, z - .004) / .085); q = r + .009 * f * low + out
+        return (q * math.cos(a) * .97, q * math.sin(a) + .004, z - low * (.046 * f + .013 * f * math.cos(a)) + .010 * f * h * (1 - h) * 4 + out * h)
+    for i in range(46):
+        a = i * math.tau / 46 + rng.uniform(-.05, .05); f = max(0, -math.sin(a)); top = rng.uniform(.55, .97); end = rng.uniform(-.05, .10) if i % 3 else rng.uniform(.15, .4); sweep = (.55 + .75 * f) * rng.uniform(.8, 1.2); w = rng.uniform(.0085, .0125)
+        pts = [at(a + sweep * (t - .7), top + (end - top) * t, -.0035 + .002 * (t > .9)) for t in (0, .22, .44, .66, .85, 1)]
+        L.append(tube(pts, [w * .25, w * .8, w, w, w * .75, w * .12], 5))
+    cut("HairScouse", L, 4600, sharp=False)
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or [k for k in list(globals()) if k.startswith("Hair")]: globals()[n]()

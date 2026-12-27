@@ -159,8 +159,7 @@ namespace Boscis
             {
                 case BuyResult.Bought:
                     Sfx.Play(Sfx.Coin, transform.position);
-                    p.ToggleEquip(item.Id);
-                    if (all) G.Player.Tools.LabGuns();
+                    if (!all) p.ToggleEquip(item.Id); // a bundle is yours, what you wear of it is up to you
                     if (all || item.Slot == Slot.Ability || item.Slot == Slot.Monster || item.Slot == Slot.Finisher) G.SendPicks();
                     if (item.Slot == Slot.Pickaxe) G.Player.Tools.Repaint();
                     if (item.Slot == Slot.Gun) G.Player.Tools.LabGuns();

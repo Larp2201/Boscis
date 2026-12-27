@@ -85,6 +85,7 @@ namespace Boscis.Core
             new ShopItem("HairBowl", "Bowl Cut", 30, Slot.Hat, tip: "Mum did it").Made("HairBowl", "5A3A1E"),
             new ShopItem("HairCurtains", "Curtains", 45, Slot.Hat, tip: "It's 1996").Made("HairCurtains", "8A5A2C"),
             new ShopItem("HairSpikes", "Spikes", 55, Slot.Hat, tip: "A whole tub of gel").Made("HairSpikes", "E8D27A"),
+            new ShopItem("HairScouse", "Scouse Trim", 0, Slot.Hat, tip: "Sound, that").Made("HairScouse", "4A3222").In(Roadman),
             new ShopItem("HairQuiff", "Quiff", 70, Slot.Hat, tip: "Don't touch it").Made("HairQuiff", "2A1A12"),
             new ShopItem("HairBun", "Man Bun", 75, Slot.Hat, tip: "He'll tell you about coffee").Made("HairBun", "7A4A26"),
             new ShopItem("HairMullet", "Mullet", 90, Slot.Hat, tip: "Business in front").Made("HairMullet", "A87A3A"),

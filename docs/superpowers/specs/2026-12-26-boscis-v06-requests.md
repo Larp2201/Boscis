@@ -129,3 +129,16 @@ Order: test results and bugs first, then the five monsters that were already pro
 ## Bus stops and tanks (27 Dec)
 - Monkeys wait at bus stops. Drive the bus there, stop, they get on; take them to the next stop and you get coins. On the open world map (Banana Island) and in Sandbox (Duke Street, New York, airport...). A quest on the island: "Drop 3 people off around the map".
 - Tanks are green with a red or a blue patch on the front and the sides (two teams), not red all over.
+
+## Open world, much bigger (27 Dec)
+- The island map big and full; it looked empty. More on it: a carnival, more buildings, people. After that make the island itself bigger.
+- No spawning things in: you buy weapons and vehicles in shops on the island.
+- No gaps between the floors of houses and the ground.
+- Some of the NPCs give you quests. You can rob shops and "stuff", and a bank.
+- An airport where you take a flight: 20 seconds, to another island you can see across the sea.
+- That second island is similar but has a big military base with an airport; you can raid the base.
+- Mod menu: spawn in cash.
+- Bus stops with passengers there too (done in code), quest "drop 3 people off around the map" (done in code).
+- The blue bar: Union flags only (done).
+- Haircuts: a scouse trim.
+- The scouse trim is part of the roadman bundle (done). Buying or taking a bundle no longer puts everything on (done).

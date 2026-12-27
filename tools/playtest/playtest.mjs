@@ -637,6 +637,8 @@ await part('shop', async () => {
   r = await click('Bat>80 COINS', '242,0,-7.4,0');
   check('a gun from the shop is on you in the lab', r.slots.includes('Bat'), r.slots);
   r = await click('GET IT ALL: FREE', '233.2,0,-6.6,20');
+  check('a bundle does not put everything on you', !r.slots.includes('Knife'), r.slots);
+  r = await click('PUT IT ON');
   check('the bundle is yours, knife and all', r.slots.includes('Knife'), r.slots);
   await p.shot('bundle-mine');
   await click('A SCOOTER'); await p.shot('bundle-scooter');
