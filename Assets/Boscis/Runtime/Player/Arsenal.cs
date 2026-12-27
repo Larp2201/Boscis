@@ -297,9 +297,13 @@ namespace Boscis
             }
             else if (!there && _pint < 1f) _pint = Mathf.Min(1f, _pint + Time.deltaTime * (_pint <= 0f ? 0.06f : 0.02f));
             float full = Mathf.Clamp01(_pint);
-            _beer.localScale = new Vector3(_beerAt.x, _beerAt.y, _beerAt.z * Mathf.Max(0.02f, full));
+            // Whichever way round the model came in: along the glass.
+            Vector3 along = _beer.InverseTransformDirection(_model.transform.up), k = _beerAt;
+            int axis = Mathf.Abs(along.x) > 0.7f ? 0 : Mathf.Abs(along.y) > 0.7f ? 1 : 2;
+            k[axis] *= Mathf.Max(0.02f, full);
+            _beer.localScale = k;
 
-            _foam.position = _beer.TransformPoint(0, 0, 0) + _model.transform.up * (0.145f * full);
+            _foam.position = _model.transform.TransformPoint(0, -0.0615f + 0.145f * full, 0);
             if (_foam.gameObject.activeSelf != full > 0.03f) _foam.gameObject.SetActive(full > 0.03f);
         }
 

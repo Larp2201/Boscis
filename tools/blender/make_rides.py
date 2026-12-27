@@ -1,5 +1,6 @@
 """More things to ride: the tank, the monster truck, the quad and the flying saucer. Run: python make_rides.py [names]
 The front is -y. Wheels: Rubber_<n> and Metal_<n>, pivots in the hub. What ends in _Turret and _Barrel turns by itself (Runtime/Things/Turret.cs)."""
+import math
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_props as mp
@@ -66,7 +67,10 @@ def Tank():
     P.append(join(trims, "Gunmetal_Trim"))
     st = join([cyl((-.24, -.02, 2.02), (.24, -.02, 2.02), .018, seg=10)] + both(cyl((.24, -.02, 2.02), (.24, .10, 2.05), .022, seg=10)), "Black_Steer"); pivot(st, (0, -.02, 2.02))
     P.append(join([cyl((0, -.02, 1.62), (0, -.02, 2.02), .022, seg=8)], "Metal_Column")); P.append(st)
-    P.append(join([box((s * .70, .05, 1.63), (.012, .30, .30), (0, s * -38, 0), 0) for s in (1, -1)], "Yellow_Mark"))
+    # Whose side it's on: a patch on both skirts and on the nose, where a straight line from the front hits it.
+    body = P[0]; ok, at, nor, _ = body.ray_cast(body.matrix_world.inverted() @ V((.12, -6, .98)), V((0, 1, 0)))
+    nose = box((0, 0, 0), (.42, .30, .014), bevel=0); nose.data.transform(Matrix.Translation(body.matrix_world @ at + nor * .008) @ nor.to_track_quat('Z', 'X').to_matrix().to_4x4() @ Matrix.Rotation(math.radians(90), 4, 'Z')) if ok else None
+    P.append(join([box((s * 1.332, -.18, .87), (.012, .46, .22), bevel=0) for s in (1, -1)] + [nose], "Yellow_Mark"))
     done("Tank", P, ao=.55, dist=.4)
 
 

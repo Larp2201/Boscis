@@ -11,12 +11,12 @@ namespace Boscis
     public partial class GlasgowMap : CityMap
     {
         const float Road = 6.3f, Front0 = 10f, Deep = 10f, Floor = 3.3f, G = 3.8f, Cut = 2.6f, Rows = 34.5f, Back = 40.5f;
-        const float West = -118f, East = 178f;
+        const float West = -118f, East = 317f, Jn = 100f, St = 122f, Dn = 139f; // how far the big junction, the station and Dunia moved when the street got its true length
 
         // ------------------------------------------------------------ shops
 
         enum Look { Glass, Shut, Lit, Open, Pub, Awn }
-        struct Shop { public string Name, Paint, Body; public Color Ink; public Look Look; }
+        struct Shop { public string Name, Paint, Body; public char Font; public Color Ink; public Look Look; }
         static Shop S(string name, string paint, string ink = "#FFFFFF", Look look = Look.Glass, string body = null) => new Shop { Name = name, Paint = paint, Body = body ?? paint, Ink = Ink(ink), Look = look };
 
         protected override void BuildGeometry()
@@ -29,8 +29,8 @@ namespace Boscis
             SunIntensity = 0.85f;
             SunAngles = new Vector3(44f, -28f, 0);
             Clouds = 0.95f;
-            Fog = true; FogColor = new Color(0.79f, 0.83f, 0.87f); FogStart = 60f; FogEnd = 200f;
-            Far = 215f;
+            Fog = true; FogColor = new Color(0.79f, 0.83f, 0.87f); FogStart = 50f; FogEnd = 165f;
+            Far = 172f;
             RoamDetail = 0.25f;
 
             Ground();
@@ -47,10 +47,10 @@ namespace Boscis
 
             Spawn = new Pose(V(38f, 0.2f, -8f), Quaternion.Euler(0, 285f, 0));
             foreach (float x in new[] { -28f, -4f, 14f, 50f, 72f, 96f, 118f }) RunnerSpawns.Add(V(x, 0.2f, x % 4 == 0 ? -8f : 8f));
-            RunnerSpawns.Add(V(31.5f, 0.1f, 27f)); RunnerSpawns.Add(V(44f, 0.1f, -27f)); RunnerSpawns.Add(V(-66f, 0.2f, 8f));
-            MonsterSpawns.Add(V(30f, 0.1f, 37f)); MonsterSpawns.Add(V(142f, 0.2f, -8f)); MonsterSpawns.Add(V(-76f, 0.1f, -30f)); MonsterSpawns.Add(V(62f, 0.1f, -37f));
-            HillSpots.Add(V(62f, 0.1f, 0)); HillSpots.Add(V(-38f, 0.2f, 15f)); HillSpots.Add(V(-98f, 1.6f, 22f)); HillSpots.Add(V(129f, -3.9f, 40f));
-            foreach (var p in new[] { V(129f, -3.9f, 46f), V(154f, 0.2f, -15f), V(-110f, 1.7f, 34f), V(48f, 0.1f, 28f), V(16f, 0.2f, 15f), V(8f, 0.1f, -28f), V(80f, 0.1f, 37f), V(-40f, 0.2f, 24f), V(90f, 0.2f, 15f), V(-58f, 0.1f, -28f) }) ItemSpots.Add(p);
+            RunnerSpawns.Add(V(52f, 0.1f, 27f)); RunnerSpawns.Add(V(150f, 0.2f, 8f)); RunnerSpawns.Add(V(196f, 0.2f, -8f)); RunnerSpawns.Add(V(44f, 0.1f, -27f)); RunnerSpawns.Add(V(-66f, 0.2f, 8f));
+            MonsterSpawns.Add(V(30f, 0.1f, 37f)); MonsterSpawns.Add(V(142f, 0.2f, -8f)); MonsterSpawns.Add(V(248f, 0.2f, 8f)); MonsterSpawns.Add(V(-76f, 0.1f, -30f)); MonsterSpawns.Add(V(62f, 0.1f, -37f));
+            HillSpots.Add(V(62f, 0.1f, 0)); HillSpots.Add(V(-38f, 0.2f, 15f)); HillSpots.Add(V(-98f, 1.6f, 22f)); HillSpots.Add(V(129f + St, -3.9f, 40f));
+            foreach (var p in new[] { V(129f + St, -3.9f, 46f), V(303f, 0.1f, -16f), V(-110f, 1.7f, 34f), V(52f, 0.1f, 30f), V(38f, 0.2f, 15f), V(8f, 0.1f, -28f), V(80f, 0.1f, 37f), V(-40f, 0.2f, 24f), V(158f, 0.2f, 13f), V(-58f, 0.1f, -28f) }) ItemSpots.Add(p);
             Fence(West, East, -46, 62, -9, 70);
             Centre = V(40f, 0, 0);
             Leave(SpawnItem.Escooter, V(43f, 0.2f, -8f), 90f);
@@ -65,11 +65,11 @@ namespace Boscis
             Box("Road", V(West - 40f, -0.4f, -Road), V(East + 40f, 0f, Road), "Asphalt");
             // Everything behind the houses is one big yard with the side streets in it; the station has its own hole.
             Box("Yard", V(West, -0.4f, -46f), V(East, 0f, -Road), "Asphalt");
-            Box("Yard", V(West, -0.4f, Road), V(124f, 0f, 62f), "Asphalt");
-            Box("Yard", V(150f, -0.4f, Road), V(East, 0f, 62f), "Asphalt");
-            Box("Yard", V(124f, -0.4f, Road), V(150f, 0f, 12.5f), "Asphalt");
-            float[] n = { West, -60f, -52f, -10f, -2f, 26f, 34f, 62f, 70f, 112f, 124f, 150f, 156f, East };
-            float[] s = { West, -80f, -72f, -14f, -6f, 22f, 30f, 58f, 66f, 94f, 102f, 161f, 167f, East };
+            Box("Yard", V(West, -0.4f, Road), V(124f + St, 0f, 62f), "Asphalt");
+            Box("Yard", V(150f + St, -0.4f, Road), V(East, 0f, 62f), "Asphalt");
+            Box("Yard", V(124f + St, -0.4f, Road), V(150f + St, 0f, 12.5f), "Asphalt");
+            float[] n = { West, -60f, -52f, -24f, -16f, -2f, 6f, 48f, 56f, 126f, 134f, 176f, 184f, 212f, 224f, 272f, 278f, East };
+            float[] s = { West, -80f, -72f, -14f, -6f, 22f, 30f, 58f, 66f, 94f, 102f, 130f, 138f, 166f, 174f, 223f, 231f, 259f, 267f, 300f, 306f, East };
             for (int i = 0; i < n.Length; i += 2) Pavement(n[i], n[i + 1], 1, i > 0, i + 2 < n.Length);
             for (int i = 0; i < s.Length; i += 2) Pavement(s[i], s[i + 1], -1, i > 0, i + 2 < s.Length);
         }
@@ -77,8 +77,7 @@ namespace Boscis
         /// <summary>The pavement along a block, and round its corners into the side streets.</summary>
         void Pavement(float x0, float x1, int side, bool west, bool east)
         {
-            float a = Road, b = Front0 + 0.4f, w = west ? 1.7f : 0f, e = east ? 1.7f : 0f, far = side > 0 && x0 > 120f ? 12.5f : Rows;
-            if (side > 0 && x1 > 120f && x1 < 125f) { x1 = 112f; e = 1.7f; }
+            float a = Road, b = Front0 + 0.4f, w = west ? 1.7f : 0f, e = east ? 1.7f : 0f, far = side > 0 && x0 > 215f ? 12.5f : Rows;
             Slab(x0 - w, x1 + e, a, b, side);
             if (far < 20f) return;
             if (west) Slab(x0 - w, x0 + 0.1f, b, far, side);
@@ -100,15 +99,15 @@ namespace Boscis
         void Lines()
         {
             var m = new Mason(Geo, "Road lines", V(0, 0.012f, 0), 0f) { Grime = 0f };
-            Dash(m, "LineWhite", -78f, 111f, 0f, 2f, 3f); Dash(m, "LineWhite", 126f, East + 30f, 0f, 2f, 3f);
+            Dash(m, "LineWhite", -78f, 111f + Jn, 0f, 2f, 3f); Dash(m, "LineWhite", 126f + Jn, East + 30f, 0f, 2f, 3f);
             foreach (int s in new[] { -1, 1 })
             {
-                Dash(m, "LineWhite", -50f, 110f, s * 3.9f, 0.5f, 5.2f, 0.05f);
-                float[] gaps = s > 0 ? new[] { -88f, -61f, -50f, -12f, 0f, 24f, 36f, 60f, 72f, 110f, 126f, 148f } : new[] { -70f, -16f, -4f, 20f, 32f, 56f, 68f, 92f, 104f, 135f, 146f, 159f };
+                Dash(m, "LineWhite", -50f, 110f + Jn, s * 3.9f, 0.5f, 5.2f, 0.05f);
+                float[] gaps = s > 0 ? new[] { -88f, -61f, -50f, -25f, -15f, -3f, 7f, 47f, 57f, 125f, 135f, 175f, 185f, 211f, 226f, 270f } : new[] { -70f, -16f, -4f, 20f, 32f, 56f, 68f, 92f, 104f, 128f, 140f, 164f, 176f, 221f, 233f, 257f, 269f, 298f };
                 for (int i = 0; i < gaps.Length; i += 2) foreach (float z in new[] { Road - 0.55f, Road - 0.3f }) { m.Quad("LineYellow", V(gaps[i], 0, s * z - 0.045f), V(gaps[i], 0, s * z + 0.045f), V(gaps[i + 1], 0, s * z + 0.045f), V(gaps[i + 1], 0, s * z - 0.045f), false); if (i == 2 || i == 6) break; }
             }
             // The yellow box at Cumbernauld Road
-            float x0 = 111f, x1 = 125f, z0 = -5.6f, z1 = 5.6f;
+            float x0 = 111f + Jn, x1 = 125f + Jn, z0 = -5.6f, z1 = 5.6f;
             Strip(m, "LineYellow", V(x0, 0, z0), V(x1, 0, z0)); Strip(m, "LineYellow", V(x0, 0, z1), V(x1, 0, z1)); Strip(m, "LineYellow", V(x0, 0, z0), V(x0, 0, z1)); Strip(m, "LineYellow", V(x1, 0, z0), V(x1, 0, z1));
             for (int i = 1; i < 9; i++)
                 foreach (int d in new[] { -1, 1 })
@@ -123,15 +122,15 @@ namespace Boscis
                 for (int i = 0; i < 8; i++) { if (i == 3 || i == 4) continue; float x = -15f + i * 2.4f; Strip(m, "LineWhite", V(x, 0, s * (i % 2 == 0 ? 5.6f : 4.9f)), V(x + 2.4f, 0, s * (i % 2 == 0 ? 4.9f : 5.6f))); Strip(m, "LineWhite", V(x, 0, i % 2 == 0 ? 0.35f : -0.35f), V(x + 2.4f, 0, i % 2 == 0 ? -0.35f : 0.35f)); }
                 Strip(m, "LineWhite", V(-8.4f, 0, s * 0.3f), V(-8.4f, 0, s * 5.7f), 0.12f); Strip(m, "LineWhite", V(-4.6f, 0, s * 0.3f), V(-4.6f, 0, s * 5.7f), 0.12f);
             }
-            foreach (var b in new[] { V(82f, 0, 3.7f), V(-38f, 0, -3.7f), V(72f, 0, -3.7f), V(154f, 0, -3.7f) })
+            foreach (var b in new[] { V(82f, 0, 3.7f), V(-38f, 0, -3.7f), V(72f, 0, -3.7f), V(144f, 0, -3.7f), V(188f, 0, 3.7f) })
             {
                 float k = b.z > 0 ? 1f : -1f;
                 Dash(m, "LineYellow", b.x, b.x + 13f, b.z, 1f, 0.8f, 0.08f); Strip(m, "Red", V(b.x, 0, b.z + k * 0.3f), V(b.x + 1.5f, 0, b.z + k * 0.3f), 0.2f); Strip(m, "LineYellow", V(b.x + 13f, 0, b.z), V(b.x + 13f, 0, k * 5.9f), 0.09f); Strip(m, "LineYellow", V(b.x, 0, b.z), V(b.x, 0, k * 5.9f), 0.09f);
                 Written(m, "BUS", V(b.x + 5.2f, 0, b.z + k * 1.15f), k > 0 ? 180f : 0f); Written(m, "STOP", V(b.x + 8.8f, 0, b.z + k * 1.15f), k > 0 ? 180f : 0f);
             }
             // Where the side streets give way
-            foreach (float x in new[] { -56f, -6f, 30f, 66f }) Dash(m, "LineWhite", x - 2.2f, x + 2.2f, Road + 0.15f, 0.6f, 0.3f, 0.1f);
-            foreach (float x in new[] { -76f, -10f, 26f, 62f, 98f, 164f }) Dash(m, "LineWhite", x - 2.2f, x + 2.2f, -Road - 0.15f, 0.6f, 0.3f, 0.1f);
+            foreach (float x in new[] { -56f, -20f, 2f, 52f, 130f, 180f, 275f }) Dash(m, "LineWhite", x - 2.2f, x + 2.2f, Road + 0.15f, 0.6f, 0.3f, 0.1f);
+            foreach (float x in new[] { -76f, -10f, 26f, 62f, 98f, 134f, 170f, 227f, 263f, 303f }) Dash(m, "LineWhite", x - 2.2f, x + 2.2f, -Road - 0.15f, 0.6f, 0.3f, 0.1f);
             m.Done();
         }
 
@@ -208,6 +207,7 @@ namespace Boscis
             if (s.Look == Look.Awn || s.Name == "COYA'S CAFE") Awning(m, x0 + 0.1f, x1 - 0.1f, top + 0.05f, 1.4f, s.Paint, s.Paint);
             if (string.IsNullOrEmpty(s.Name)) return;
             float size = Mathf.Min(0.62f, (w - 0.45f) / Mathf.Max(3, s.Name.Length) * 1.34f);
+            if (s.Font != 0) { Letters(m, s, V((x0 + x1) * 0.5f, (top + up) * 0.5f, -0.355f), w - 0.35f, 0.6f); return; }
             SignOn(m, s.Name, V((x0 + x1) * 0.5f, (top + up) * 0.5f, -0.36f), size, s.Ink);
         }
 
@@ -370,7 +370,7 @@ namespace Boscis
         {
             float mid = (x0 + x1) * 0.5f, w = x1 - x0;
             var c = new Mason(Geo, "Counter", m.Root.localPosition, m.Root.localEulerAngles.y) { Grime = 0f };
-            bool eat = s.Name.Contains("CAFE") || s.Name.Contains("PEPPE") || s.Name.Contains("BAR");
+            bool eat = s.Name.Contains("CAFE") || s.Name.Contains("TIFFIN") || s.Name.Contains("PIZZ") || s.Name.Contains("CHIPS") || s.Name.Contains("THAI") || s.Name.Contains("WOK") || s.Name.Contains("GRIND") || s.Name.Contains("GREGS") || s.Name.Contains("BREAKFAST") || s.Name.Contains("PEPPE") || s.Name.Contains("BAR");
             string front = s.Paint == "White" ? "Desk" : s.Paint;
             c.Box(front, x0 + 0.4f, 0, 7f, x1 - 1.3f, 1f, 7.6f); c.Box("White", x0 + 0.35f, 1f, 6.9f, x1 - 1.25f, 1.07f, 7.7f, true, Mason.Side.None);
             c.Box("Black", x0 + 0.7f, 1.07f, 7.1f, x0 + 1.1f, 1.4f, 7.4f);
@@ -389,6 +389,7 @@ namespace Boscis
                         for (int k = 0; k < Mathf.FloorToInt((w - 2.6f) / 0.4f); k++) foreach (int e in new[] { -1, 1 }) c.Box(goods[(k / 2 + r + seed + (e > 0 ? 3 : 0)) % 7], x0 + 0.95f + k * 0.4f, 0.17f + r * 0.5f, z + e * 0.18f - 0.13f, x0 + 1.25f + k * 0.4f, 0.45f + r * 0.5f, z + e * 0.18f + 0.13f, false, Mason.Side.Bottom);
                     }
             c.Done();
+            Staff.Add(new Pose(On(m, V((x0 + x1 - 0.9f) * 0.5f, 0.03f, 8.45f)), Quaternion.Euler(0, Faces(m) + 180f, 0)));
             if (eat) foreach (float z in new[] { 2.2f, 4.7f }) { Prop("Table", On(m, V(mid - 0.6f, 0.03f, z)), 0f); foreach (int e in new[] { -1, 1 }) Prop("Stool", On(m, V(mid - 0.6f + e * 0.95f, 0.03f, z + 0.1f)), 0f); }
             else Prop("Vending", On(m, V(x1 - 0.75f, 0.03f, 8.6f)), Faces(m));
             Lamp(On(m, V(mid, 3.2f, 4.5f)), new Color(1f, 0.92f, 0.78f), 9f, 1.7f);
@@ -413,52 +414,162 @@ namespace Boscis
             NoNav(m.Done());
         }
 
+        /// <summary>Shops from west to east: "NAME|paint of the sign|colour of the letters|Look|paint below|kind of lettering".</summary>
+        static Shop[] Row(string all)
+        {
+            var parts = all.Split(';');
+            var row = new Shop[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var q = parts[i].Split('|');
+                row[i] = S(q[0], q[1], q.Length > 2 && q[2] != "" ? q[2] : "#FFFFFF", q.Length > 3 && q[3] != "" ? (Look)System.Enum.Parse(typeof(Look), q[3]) : Look.Glass, q.Length > 4 && q[4] != "" ? q[4] : null);
+                row[i].Font = q.Length > 5 && q[5] != "" ? q[5][0] : '\0';
+            }
+            return row;
+        }
+
+        /// <summary>A tenement with its shops told from west to east, on whichever side it stands. end: 'w' or 'e' when that end is at a side street.</summary>
+        void T(float mid, int side, char end, string stone, string rows, int seed, string west, string east, bool cone = false, bool home = false)
+        {
+            Shop[] a = Row(west), b = Row(east);
+            if (side < 0) { var c = a; a = b; b = c; System.Array.Reverse(a); System.Array.Reverse(b); }
+            Tenement(mid, side, stone, a, b, rows, seed, end == '-' ? 0 : end == 'w' == side > 0 ? -1 : 1, cone, true, home);
+        }
+
+        const string Red = "RedSandstone", Blond = "BlondSandstone";
+
         void North()
         {
-            const string Red = "RedSandstone", Blond = "BlondSandstone";
-            // Between Lidel and Westercraigs
-            Tenement(-81f, 1, Blond, new[] { S("LONDON EMBASSY", "White", "#222222", Look.Glass, "Curtain"), S("MARMARIZ", "RoyalRed") }, new[] { S("BASHOOR FOODS", "Red"), S("BALCAN FOODS", "White", "#C02020", Look.Shut) }, "11211", 3);
-            Tenement(-67f, 1, Blond, new[] { S("DENNISTOWN", "Gunmetal", "#FFFFFF"), S("NAILED IT", "Pink", "#FFFFFF") }, new[] { S("CO-UP FUNERALS", "Purple", "#FFFFFF", Look.Glass, "White") }, "2112", 8, 1);
-            // The red one with the black corner, at Hillfoot Street
-            Tenement(-17f, 1, Red, new[] { S("DUKES OF IRON", "PaintBlue"), S("SIMPLE SWAP", "Yellow", "#7A1FA0", Look.Glass, "Purple") }, new[] { S("DUKE VAPOUR", "Black", "#EEEEEE"), S("TEBO", "Black", "#FFFFFF", Look.Awn) }, "B112", 5, 1);
-            // City Markt to Coya's
-            Tenement(5f, 1, Red, new[] { S("CITY MARKT", "Gunmetal", "#FF4A3A", Look.Awn), S("FLORISTA", "Green", "#F2E6B0") }, new[] { S("SPECS DIREKT", "Yellow", "#222222"), S("roberta's", "White", "#222222", Look.Glass, "Black") }, "1B12", 4, -1);
-            Bricks(19f, 1, new[] { S("COYA'S CAFE", "Trim", "#FFFFFF", Look.Open), S("ESSEN", "Trim", "#FFFFFF") });
+            // Lidel to Westercraigs
+            T(-81f, 1, '-', Blond, "11211", 3, "LONDON EMBASSY|White|#222222|Glass|Curtain|S;MARMARIZ|RoyalRed|#FFFFFF|||C", "BASHOOR FOODS|Red|#FFFFFF|Open||F;BALCAN FOODS|White|#C02020|Shut||H");
+            T(-67f, 1, 'e', Blond, "2112", 8, "NAILED IT|Pink|#FFFFFF|||C;DENNISTOWN|Gunmetal|#FFFFFF|||M", "CO-UP FUNERALS|Gunmetal|#FFFFFF|Glass|White|M");
+            // Craigpark to Hillfoot Street
+            T(-9f, 1, 'e', Red, "B112", 5, "DUKES OF IRON|PaintBlue|#FFFFFF|||S;SIMPLE SWAP|Green|#5CFF4A|||F", "TEBO|Black|#FFFFFF|Awn||T", true);
+            // Hillfoot Street to Whitehill Street
+            T(13f, 1, 'w', Red, "1B12", 4, "FLORISTA|Pink|#FFFFFF|Lit||C;CITY FRUITS|Black|#FF4A3A|Awn||H", "MIM THAIS|Red|#FFE04A|Open||N;MORRIS & SWEENEY|PaintBlue|#FFFFFF|||S");
+            T(27f, 1, '-', Red, "2112", 9, "roberta's|Statue|#FFFFFF|||R;SPECS DIREKT|Yellow|#222222|||M", "FOODBANK SHOP|Black|#FFFFFF|||N;COYA'S DELI|Red|#FFFFFF|Awn|Trim|S");
+            Bricks(41f, 1, Row("COYA'S CAFE|Trim|#FFFFFF|Open||S;ESTD 1928|Trim|#FFFFFF|||S"));
             // Whitehill Street to Armadale Street: bays and more bays
-            Tenement(41f, 1, Blond, new[] { S("CASH PAWNERS", "Blue"), S("ANGLE NAILS", "Pink", "#C01050", Look.Lit, "White") }, new[] { S("ONE SHOP PROPERTY", "Black", "#E8C860"), S("SHAW MARKET", "Red") }, "B21B", 6, -1);
-            Tenement(55f, 1, Blond, new[] { S("ASH STORES", "Black", "#FFD24A"), S("GREGS", "Trim", "#FFFFFF", Look.Glass, "Gunmetal") }, new[] { S("CAFFE EUROS", "Leather", "#F4E6C8"), S("POUNDLUND", "Black", "#5CFF4A", Look.Lit, "Green") }, "B2B1", 9, 1);
-            // Armadale Street to Cumbernauld Road
-            Tenement(77f, 1, Blond, new[] { S("LADBROOKS", "Red"), S("BAR-B-Q", "White", "#222222", Look.Glass, "Black") }, new[] { S("THE LAUNDRY ROOMS", "Black"), S("JAMIE BROS", "White", "#2050B0") }, "2112", 7, -1);
-            Tenement(91f, 1, Blond, new[] { S("HARRISONS LOCAL", "Black", "#FFFFFF", Look.Open) }, new[] { S("PEPPE'S", "Red", "#FFE04A", Look.Open) }, "12021", 2);
-            Tenement(105f, 1, Blond, new[] { S("PEKING INNS", "Red", "#FFE04A", Look.Shut, "Statue"), S("LEGACIES", "Black", "#EEEEEE") }, new[] { S("THE DUKES BAR", "Black", "#F2E6B0", Look.Pub, "Gold") }, "1221", 11, 1);
-            // The last one behind the station
-            Tenement(163f, 1, Blond, new[] { S("", "White", "#FFFFFF", Look.Shut, "White"), S("", "White", "#FFFFFF", Look.Glass, "White") }, new[] { S("PATON STORES", "RoyalRed"), S("", "White", "#FFFFFF", Look.Shut, "White") }, "12121", 12);
-            foreach (var t in new[] { V(-60f, 1, 1), V(-10f, 1, 2), V(-2f, -1, 3), V(26f, 1, 4), V(34f, -1, 5), V(62f, 1, 6), V(70f, -1, 7), V(112f, 1, 8) }) Terrace(t.x, 1, (int)t.y, t.z == 2f || t.z == 3f ? Red : Blond, (int)t.z);
-            Terrace(-24f, 1, -1, Red, 14);
-            Far_(1, -60f, 118f);
+            T(63f, 1, 'w', Blond, "B21B", 6, "CASH PAWNERS|Blue|#FFE04A|||H;ANGLE NAILS & SPA|Pink|#FFFFFF|Lit|White|C", "ONE SHOP PROPERTY|Black|#E8C860|||S;SHAW MARKET|Red|#FFFFFF|Open|Black|H");
+            T(77f, 1, '-', Blond, "1B21", 10, "WHITEHILL DENTALS|White|#2060C0|||M;ZARA'S NAILS|Pink|#203060|Lit||C", "SUNSET BEECH|Purple|#FFFFFF|||N;SUPER WOKS|Black|#FFFFFF|Open||H");
+            T(91f, 1, '-', Blond, "B1B1", 2, "MEGA AMUSING|RoyalRed|#FFFFFF|Lit||S;BODYWORKZ|White|#222222|||M", "ASH STORES|Black|#FFD24A|||S;GLESGA CLINIC|White|#2080A0|||M");
+            T(105f, 1, '-', Blond, "2112", 12, "LINDA'S|Black|#FFFFFF|||C;GREGS|PaintBlue|#FFFFFF|Open|Trim|F", "DUKES BARBER|Leather|#EEEEEE|||S;CAFFE EUROS|Leather|#F4E6C8|||C");
+            T(119f, 1, 'e', Blond, "B2B1", 9, "GRAIN & GRINDS|Trim|#F4E6C8|Open||N;POUNDLUND|Purple|#5CFF4A|Lit|White|F", "SUBWEY|Green|#FFE04A|||F;LADBROOKS|Red|#FFFFFF|||M");
+            // Armadale Street to Meadowpark Street
+            T(141f, 1, 'w', Blond, "2112", 7, "QUALITY BUTCHERZ|Green|#FFFFFF|||S;SHAWARMA KINGS|Black|#FFE04A|Lit|Purple|H", "CHINESE T.A.|Statue|#C02020|||H;ALL DAY BREAKFASTS|White|#222222|Open||N");
+            T(155f, 1, '-', Blond, "12021", 3, "JAMIE BROS SIGNS|Black|#FFFFFF|||S;THE LAUNDRY ROOMS|Black|#FFFFFF|||T", "HARRISONS LOCAL|Black|#FFFFFF|Open||H");
+            T(169f, 1, 'e', Blond, "1221", 11, "NAILS & SPAS|White|#E03090|||C;INTERNATIONALS|Blue|#FFE04A|||F;HERMANA'S|Black|#FFFFFF|||C", "PEPPE'S|Red|#FFE04A|||R;PEKING INNS|Red|#FFE04A|Glass|White|N");
+            // Meadowpark Street to Cumbernauld Road
+            T(191f, 1, 'w', Blond, "1212", 5, "THE DUKES BAR|Black|#FFD24A|Pub|Gold|S", "CHAMPIONZ|Gunmetal|#FFFFFF|Open||H;BLUE ROOM|PaintBlue|#FFFFFF|||M");
+            T(205f, 1, 'e', Blond, "2121", 8, "PERFECTED NAILS|Curtain|#C02040|Lit||C;PHONES 4 APES|Yellow|#222222|||F", "LEGACIES|Black|#EEEEEE|||S");
+            // The last ones behind the station
+            T(285f, 1, 'w', Blond, "12121", 12, "|White||Shut|White;PATON STORES|RoyalRed|#FFFFFF|||S", "|White||Glass|White;|White||Shut|White");
+            T(299f, 1, '-', Blond, "1212", 4, "|White||Glass|White;|White||Glass|White", "|White||Shut|White;|White||Glass|White");
+            float[] west = { -16f, 6f, 56f, 134f, 184f }, east = { -60f, -2f, 48f, 126f, 176f, 212f };
+            foreach (float x in west) Terrace(x, 1, -1, x < 40f ? Red : Blond, (int)Mathf.Abs(x) % 9 + 3);
+            foreach (float x in east) Terrace(x, 1, 1, x > -10f && x < 40f ? Red : Blond, (int)Mathf.Abs(x) % 7 + 1);
+            Far_(1, -60f, 244f);
+            // Past Cumbernauld Road: trees, a billboard and a car park
+            Box("Lawn", V(226f, 0f, 11.4f), V(244f, 0.3f, 21f), "Grass");
+            for (int i = 0; i < 3; i++) Bare(V(229f + i * 6f, 0.25f, 14.5f + i % 2 * 3f), i + 6);
+            var bb = new Mason(Geo, "Big billboard", V(235f, 0.13f, 11.1f), 0f) { Grime = 0f };
+            foreach (int e in new[] { -1, 1 }) bb.Beam("Gunmetal", V(e * 2.4f, 0, 0.1f), V(e * 2.4f, 2f, 0.1f), 0.16f);
+            bb.Box("Gunmetal", -4f, 1.8f, 0, 4f, 5f, 0.2f, true, Mason.Side.None); bb.Flat("Yellow", -3.8f, 1.95f, 3.8f, 4.85f, -0.02f);
+            SignOn(bb, "THE NOSE KNOWS", V(0, 3.4f, -0.05f), 0.8f, Ink("#222222")); NoNav(bb.Done());
         }
 
         void South()
         {
-            const string Red = "RedSandstone", Blond = "BlondSandstone";
-            // (Left and right are seen from the street, so on this side they go from east to west.)
-            Tenement(-65f, -1, Blond, new[] { S("JADE GARDENS", "Green", "#FFFFFF"), S("LUCKY SEVENS", "Yellow", "#222222") }, new[] { S("CHIPPY", "White", "#1080A0"), S("BADBOY", "Trim", "#FF80C8", Look.Glass, "PaintBlue") }, "1121", 5, 1);
-            Tenement(-51f, -1, Blond, new[] { S("RAYMOND'S BAR", "White", "#C8402A", Look.Shut, "White") }, new[] { S("DIAMOND ANGLES", "Black", "#F0B8D0"), S("POST OFFICES", "Red") }, "11211", 8);
+            // Bellgrove Street to Sword Street
+            T(-65f, -1, 'w', Blond, "1121", 5, "BADBOY|Trim|#D8D8E0|Glass|PaintBlue|F;JADE GARDENS|Green|#FFFFFF|Glass|White|S", "LUCKY SEVENS|Yellow|#222222|||H;RED STAR NEWS|Red|#FFFFFF|||N");
+            T(-51f, -1, '-', Blond, "11211", 8, "DIAMOND ANGLES|Black|#F0B8D0|||C;TARTAN TAN|Purple|#FFFFFF|||R", "RAYMOND'S BAR|White|#C8402A|Shut|White|H");
             Modern(-29f);
-            Tenement(1f, -1, Blond, new[] { S("FRANKIE'S", "White", "#C02020", Look.Glass, "Black"), S("PRESTIGIOUS", "Leather", "#F4E6C8") }, new[] { S("LOCALS", "Black", "#FF4A3A", Look.Lit), S("VIPS", "Trim", "#FFFFFF") }, "1212", 4, 1);
-            Tenement(15f, -1, Blond, new[] { S("EAST END KIDZ", "PaneBlue"), S("MY SHOPS", "Gunmetal", "#FFFFFF") }, new[] { S("", "Pink", "#FFFFFF", Look.Lit), S("BOATS OPTICIANS", "Trim") }, "2121", 9, -1);
-            Tenement(37f, -1, Blond, new[] { S("DENTAL COMMUNITY", "Trim", "#CDE6F5"), S("THE HOSPICE SHOPS", "PaneBlue") }, new[] { S("TARTAN TAN", "Purple"), S("LIQUOUR CITY", "Yellow", "#222222", Look.Glass, "Black") }, "1212", 6, 1);
-            Tenement(51f, -1, Blond, new[] { S("EASY GROCER", "Red"), S("THE SCOTTISH SON", "Red", "#FFFFFF", Look.Glass, "Blue") }, new[] { S("SALVAGE ARMY", "Black"), S("WILLIAM HULL", "Trim", "#FFE04A") }, "B112", 3, -1);
-            Tenement(73f, -1, Blond, new[] { S("MATEO'S", "Orange", "#FFFFFF", Look.Shut, "PaintBlue"), S("STUDIO 74", "White", "#E03090") }, new[] { S("THE SNUGG", "Black", "#F2E6B0", Look.Pub, "BlondSandstone") }, "1121", 10, 1);
-            Tenement(87f, -1, "PaintWhite", new[] { S("GRASSO", "PaintWhite", "#8A6A2A", Look.Pub, "PaintWhite") }, new[] { S("", "PaintWhite", "#FFFFFF", Look.Pub, "PaintWhite"), S("EAST END STUDIOS", "Gunmetal") }, "1B21", 13, -1, true);
-            Tenement(109f, -1, Blond, new[] { S("TURKISH BARBER", "Black", "#F2E64A", Look.Lit), S("HEIDI'S PIZZERIA", "Black", "#6CE04A") }, new[] { S("", "Gunmetal", "#FFFFFF", Look.Shut), S("BOATS CHEMIST", "Trim", "#FFFFFF", Look.Glass, "White") }, "1B1B", 12, 1, true);
-            LowHouse(119.5f);
-            Tenement(130f, -1, Red, new[] { S("THE ALEXANDER", "PaintWhite", "#222222", Look.Pub, "Red") }, new[] { S("URBAN FUNKS", "Black", "#FF4A3A", Look.Shut), S("THE RED TIFFINS", "Red") }, "2121", 7, -1, false, true, true);
-            foreach (var t in new[] { V(-72f, -1, 1), V(-14f, 1, 2), V(-6f, -1, 3), V(22f, 1, 4), V(30f, -1, 5), V(58f, 1, 6), V(66f, -1, 7), V(94f, 1, 8), V(102f, -1, 9), V(137f, 1, 10) }) Terrace(t.x, -1, (int)t.y, t.z == 10f ? Red : Blond, (int)t.z + 2);
+            // Sword Street to Thomson Street
+            T(1f, -1, 'w', Blond, "1212", 4, "VIPS|Gunmetal|#FFFFFF|||F", "CONVENIENT|White|#18A048|Open|White|H");
+            T(15f, -1, 'e', Blond, "2121", 9, "BARNARDOUGH'S|White|#222222|Glass|Green|S;FADEZ|Black|#E02020||White|C", "LOCALS|Black|#FF4A3A|Lit||H");
+            // Thomson Street to Bellfield Street
+            T(37f, -1, 'w', Blond, "1212", 6, "MENSCHY JEANS|PaneBlue|#FFFFFF|||F;DUKE VAPOUR|Black|#EEEEEE|||C", "BOATS OPTICIANS|Trim|#FFFFFF|||C;FRANKIE'S|White|#C02020|Open|Black|S");
+            T(51f, -1, 'e', Blond, "1121", 3, "|Gunmetal||Shut;THE WEE CAFE|Leather|#F4A040|Open||R", "EAST END KIDZ|PaneBlue|#FFFFFF|||R");
+            // Bellfield Street to Garfield Street
+            T(73f, -1, 'w', Blond, "B112", 7, "LIQUOUR CITY|Yellow|#222222|Glass|Black|H;DENTAL COMMUNITY|Trim|#CDE6F5|||M", "THE HOSPICE SHOPS|PaneBlue|#FFFFFF|||M;THE SCOTTISH SON|Red|#FFFFFF|Glass|Blue|H");
+            T(87f, -1, 'e', Blond, "2112", 11, "SALVAGE ARMY|Black|#FFFFFF|Open||S", "EASY GROCER|Red|#FFFFFF|||F");
+            // Garfield Street to Bathgate Street
+            T(109f, -1, 'w', Blond, "1221", 2, "BAR PALACE|Black|#F2E6B0|Pub||S;COOLCOUNTERS|Black|#5CFF4A|||N", "KODE|Black|#FFFFFF|Lit||M;WILLIAM HULL|Trim|#FFE04A|||M");
+            T(123f, -1, 'e', Blond, "1212", 13, "WILLIAM HULL|Trim|#FFFFFF|Glass|White|M;MEMORIEZ|PaintBlue|#FFFFFF|Shut|Orange|C", "LIQUOUR CITY|Black|#FFE04A|||H");
+            // Bathgate Street to Whitevale Street
+            T(145f, -1, 'w', Blond, "1121", 10, "THE SNUGG|Black|#FFFFFF|Pub|White|S;HAIR STUDIO 74|Purple|#FFFFFF|Glass|Gunmetal|M", "J & J BARBERS|White|#E0306A|Lit|Pink|C;GROCERIES|Black|#FFE04A|Open||S");
+            T(159f, -1, 'e', "PaintWhite", "1B21", 13, "SUNSET BEECH|Black|#C8C8D0|Lit|Purple|N;MARINO'S FISH & CHIPS|Orange|#2040A0|Open|PaintBlue|C", "GRASSO|PaintWhite|#8A6A2A|Pub|PaintWhite|S", true);
+            // Whitevale Street to Bluevale Street, with the little white house in between
+            T(181f, -1, 'w', Blond, "1B1B", 12, "BOATS CHEMIST|Trim|#FFFFFF|Glass|White|C;|Gunmetal||Shut", "HEIDI'S PIZZERIA|Black|#6CE04A|Open|Green|C;TURKISH BARBER|Black|#F2E64A|Lit||F", true);
+            T(195f, -1, '-', Blond, "2121", 6, "CHILLI'S ADVERTS|Black|#E04030|Shut|Red|N;BLUE MONDAYS|PaintBlue|#FFFFFF|||R", "LOCALS|Red|#FFFFFF|||H;KURDI VAPES|Black|#FFFFFF|Lit|Orange|F");
+            LowHouse(205.5f);
+            T(216f, -1, 'e', Red, "2121", 7, "URBAN FUNKS|Black|#FF4A3A|Lit||N;RED CLOSE PRINTS|White|#C02020|||S", "THE ALEXANDER|PaintWhite|#8A1A1A|Pub|Red|S");
+            // Bluevale Street to Millerston Street
+            T(238f, -1, 'w', Blond, "1212", 9, "LITTLE DESSERTS|Trim|#FFFFFF|||C;CROWN|RoyalRed|#E8C860|Pub||S", "CREIGHTONS|RoyalRed|#E8C860|Pub||S;THE RED TIFFINS|Red|#FFFFFF|Open||N");
+            T(252f, -1, 'e', Red, "2121", 7, "AFRIKAN STORE|Trim|#FFE04A|||H;COCO HAIR|Gunmetal|#FFFFFF|Glass|White|T", "EAST END CARPETZ|Yellow|#222222|Glass|PaintBlue|F;AESTHETIX|White|#222222|||C;ELECTRIC INKS|Black|#40D8D0|||F", false, true);
+            float[] west = { -72f, -6f, 30f, 66f, 102f, 138f, 174f, 231f }, east = { -14f, 22f, 58f, 94f, 130f, 166f, 223f, 259f };
+            foreach (float x in west) Terrace(x, -1, -1, Blond, (int)Mathf.Abs(x) % 9 + 3);
+            foreach (float x in east) Terrace(x, -1, 1, x > 200f ? Red : Blond, (int)Mathf.Abs(x) % 7 + 2);
             Flats();
-            Far_(-1, -80f, 146f);
-            Scaffold(V(56f, 0.13f, -Front0 + 0.85f), 180f); Scaffold(V(3f, 0.05f, Front0 + Deep), 180f); Scaffold(V(91f, 0.05f, Front0 + Deep), 180f); Scaffold(V(37f, 0.05f, -Front0 - Deep), 0f);
+            Far_(-1, -80f, 268f);
+            Tavern();
+            Scaffold(V(13f, 0.05f, Front0 + Deep), 180f); Scaffold(V(105f, 0.05f, Front0 + Deep), 180f); Scaffold(V(37f, 0.05f, -Front0 - Deep), 0f);
         }
+
+        /// <summary>The little blue bar next to Dunia: blue all over, flags on the wall, a white side, and beer inside.</summary>
+        void Tavern()
+        {
+            const float W = 5.4f, D = 10.5f, H = 3.5f;
+            var m = new Mason(Geo, "Blue bar", V(278f, 0.13f, -Front0 - 0.3f), 180f) { Grime = 0.6f };
+            Room(m, -W, W, 0f, D, 0f, H, "Wallpaper", "BoardLight", "White");
+            foreach (int s in new[] { -1, 1 })
+            {
+                float a = s < 0 ? -W : 0.95f, b = s < 0 ? -0.95f : W;
+                m.Box("PaintBlue", a, 0, -0.16f, b, 1f, 0.02f); m.Box("Glass", a, 1f, -0.06f, b, 2.5f, -0.02f, true, Mason.Side.None);
+                for (int i = 0; i <= 3; i++) { float x = Mathf.Lerp(a + 0.08f, b - 0.08f, i / 3f); m.Box("PaintBlue", x - 0.08f, 1f, -0.12f, x + 0.08f, 2.5f, 0.02f, false); }
+                m.At = V(s * W, 0, D * 0.5f); m.Turn = Quaternion.Euler(0, -90f * s, 0); m.Box("PaintWhite", -D * 0.5f, 0, -0.06f, D * 0.5f, H + 0.3f, 0f, true, Mason.Side.Back | Mason.Side.Bottom); m.Box("PaintBlue", -D * 0.5f, 0, -0.09f, D * 0.5f, 0.7f, 0f, true, Mason.Side.Back | Mason.Side.Bottom);
+                m.At = Vector3.zero; m.Turn = Quaternion.identity;
+            }
+            m.Box("PaintBlue", -W - 0.05f, 2.5f, -0.3f, W + 0.05f, H + 0.35f, 0.02f, true, Mason.Side.None); m.Box("White", -W - 0.1f, H + 0.35f, -0.36f, W + 0.1f, H + 0.45f, D, true, Mason.Side.None);
+            m.Box("Slate", -W, H + 0.02f, 0.02f, W, H + 0.36f, D);
+            Letters(m, Row("THE LOUDER TAVERN|PaintBlue|#FFFFFF|||S")[0], V(0, 3.33f, -0.32f), 7.6f, 0.62f);
+            Letters(m, Row("WE ARE THE PEOPLE|PaintBlue|#FFFFFF|||H")[0], V(0, 2.78f, -0.32f), 6.2f, 0.34f);
+            // Flags along the top, and a string of little ones over the pavement
+            string[] cloth = { "Blue", "White", "Red" };
+            for (int i = 0; i < 6; i++)
+            {
+                float x = -4.6f + i * 1.84f;
+                m.Beam("Metal", V(x, H + 0.4f, -0.2f), V(x, H + 1.75f, -0.75f), 0.045f);
+                for (int k = 0; k < 3; k++) { float y0 = H + 0.72f + k * 0.29f; m.Quad(cloth[(k + i % 2 * 2) % 3], V(x + 0.03f, y0, -0.34f - k * 0.12f), V(x + 0.03f, y0 + 0.29f, -0.46f - k * 0.12f), V(x + 0.98f, y0 + 0.23f, -0.5f - k * 0.12f), V(x + 0.98f, y0 - 0.06f, -0.38f - k * 0.12f)); }
+            }
+            for (int i = 0; i < 22; i++) { float x = -W + 0.25f + i * 0.5f, y = 2.42f - Mathf.Sin((i % 11) / 10f * Mathf.PI) * 0.22f; m.Tri(cloth[i % 3], V(x - 0.15f, y, -0.4f), V(x + 0.15f, y, -0.4f), V(x, y - 0.3f, -0.4f)); m.Tri(cloth[i % 3], V(x + 0.15f, y, -0.4f), V(x - 0.15f, y, -0.4f), V(x, y - 0.3f, -0.4f)); }
+            // The bar along the back, with taps and a mirror full of bottles
+            m.Box("Leather", -W + 0.5f, 0, 6.6f, 2.6f, 1.02f, 7.2f); m.Box("Wood", -W + 0.4f, 1.02f, 6.45f, 2.7f, 1.1f, 7.3f, true, Mason.Side.None); m.Beam("Gold", V(-W + 0.5f, 0.25f, 6.42f), V(2.6f, 0.25f, 6.42f), 0.05f);
+            for (int i = 0; i < 4; i++) { float x = -3.6f + i * 0.55f; m.Box("Metal", x - 0.05f, 1.1f, 6.95f, x + 0.05f, 1.42f, 7.05f, true, Mason.Side.None); m.Beam("Metal", V(x, 1.38f, 7f), V(x, 1.34f, 6.82f), 0.035f); m.Box(new[] { "Red", "Gold", "Blue", "Green" }[i], x - 0.035f, 1.42f, 6.97f, x + 0.035f, 1.64f, 7.03f, true, Mason.Side.None); }
+            for (int r = 0; r < 3; r++) { m.Box("Wood", -W + 0.6f, 1.1f + r * 0.5f, 9.9f, 2.6f, 1.15f + r * 0.5f, D - 0.1f, true, Mason.Side.None); for (int i = 0; i < 20; i++) { float x = -W + 0.8f + i * 0.36f; string g = new[] { "Amber", "Green", "Leather", "White", "Gold" }[(i * 3 + r) % 5]; m.Round(g, V(x, 1.15f + r * 0.5f, 10.15f), 0.045f, 0.045f, 0.2f, 6); m.Round(g, V(x, 1.35f + r * 0.5f, 10.15f), 0.045f, 0.016f, 0.11f, 6); } }
+            // Banners on the walls and a television with the football on
+            m.Quad("PaintBlue", V(-W + 0.03f, 1.6f, 5.4f), V(-W + 0.03f, 2.8f, 5.4f), V(-W + 0.03f, 2.8f, 2.6f), V(-W + 0.03f, 1.6f, 2.6f)); m.Quad("PaintBlue", V(W - 0.03f, 1.6f, 2.6f), V(W - 0.03f, 2.8f, 2.6f), V(W - 0.03f, 2.8f, 5.4f), V(W - 0.03f, 1.6f, 5.4f));
+            m.Box("Black", 3.2f, 1.9f, 9.9f, 5f, 3f, 10f, true, Mason.Side.None); m.Flat("Grass", 3.28f, 1.98f, 4.92f, 2.92f, 9.88f); m.Flat("White", 4.09f, 1.98f, 4.11f, 2.92f, 9.87f);
+            m.Done();
+            foreach (var p in new[] { V(-3.4f, 0.03f, 2.2f), V(3.4f, 0.03f, 2.2f), V(3.6f, 0.03f, 5.2f) }) { Prop("Table", On(m, p), 0f); foreach (int e in new[] { -1, 1 }) Prop("Stool", On(m, p + V(e * 0.95f, 0, 0.1f)), 0f); }
+            for (int i = 0; i < 4; i++) Prop("Stool", On(m, V(-3.9f + i * 1.5f, 0.03f, 5.8f)), 0f);
+            for (int i = 0; i < 3; i++) Pints.Add(new Pose(On(m, V(-3.1f + i * 1.5f, 1.1f, 6.65f)), Quaternion.identity));
+            Staff.Add(new Pose(On(m, V(-1f, 0.03f, 8.5f)), Quaternion.Euler(0, Faces(m) + 180f, 0)));
+            foreach (float x in new[] { -3f, 2.4f }) { Lamp(On(m, V(x, 2.9f, 5f)), new Color(1f, 0.82f, 0.56f), 8f, 1.7f); LightPanel(On(m, V(x, H - 0.05f, 5f)), V(0.5f, 0.05f, 0.5f), new Color(1f, 0.85f, 0.6f)); }
+        }
+
+        /// <summary>Who stands behind the counters, and the pints on the bar (GlasgowLife.cs brings them to life).</summary>
+        public readonly List<Pose> Staff = new List<Pose>(), Pints = new List<Pose>();
+
+        // ---- lettering drawn beforehand (tools/textures/make_signs.py), so every shop has its own kind
+
+        void Letters(Mason m, Shop s, Vector3 at, float wide, float high)
+        {
+            bool done = false;
+            Drawn(m, s, at, wide, high, ref done);
+            if (!done) SignOn(m, s.Name, at, Mathf.Min(high, wide / Mathf.Max(3, s.Name.Length) * 1.34f), s.Ink);
+        }
+        partial void Drawn(Mason m, Shop s, Vector3 at, float wide, float high, ref bool done);
 
         /// <summary>What closes the view at the end of the side streets.</summary>
         void Far_(int side, float x0, float x1)
@@ -480,7 +591,7 @@ namespace Boscis
             }
             NoNav(m.Done());
             // Back courts: washing, bins and walls you can climb over
-            float[] mids = side > 0 ? new[] { 12f, 48f, 84f, 98f } : new[] { -58f, -44f, 8f, 44f, 80f, 118f };
+            float[] mids = side > 0 ? new[] { 27f, 78f, 104f, 155f, 198f } : new[] { -58f, -44f, 8f, 44f, 80f, 116f, 152f, 198f, 245f };
             int j = 0;
             foreach (float x in mids)
             {
@@ -540,7 +651,7 @@ namespace Boscis
             m.Box("Zinc", -W - 0.4f, top, -0.9f, W + 0.4f, top + 0.18f, 11f, true, Mason.Side.None);
             m.At = V(0, 0, 11f); m.Turn = Quaternion.Euler(0, 180f, 0); m.Windows(-W + 0.5f, W - 0.5f, 0, 3.6f, 10, 4, 0f, new Mason.Win { Wide = 1.3f, High = 1.6f, Sill = 0.9f, Frame = "White", Lit = 0 }, 8); m.At = Vector3.zero; m.Turn = Quaternion.identity;
             m.At = V(-W, 0, 5.5f); m.Turn = Quaternion.Euler(0, 90f, 0); m.Windows(-5f, 5f, G, 3.2f, 4, 4, 0f, new Mason.Win { Wide = 1.35f, High = 1.7f, Sill = 0.85f, Frame = "Trim", Lit = 0, Bars = true }, 9); m.At = Vector3.zero; m.Turn = Quaternion.identity;
-            Shop[] s = { S("VAPES 4 APES", "Purple", "#FFFFFF", Look.Lit), S("CARPETS", "Green", "#FFFFFF"), S("CREDIT UNION", "PaneBlue"), S("HAGHILL & DENNISTOWN", "PaneBlue"), S("BETS", "Red", "#FFFFFF", Look.Shut) };
+            Shop[] s = Row("VAPES 4 APES|Purple|#FFFFFF|Lit||R;TONI'S BARBERS|White|#222222|Glass|White|C;BETS|Red|#FFFFFF|Shut||H;POST OFFICES|Red|#FFE04A|||M;HAGHILL & DENNISTOWN|PaneBlue|#FFFFFF|||M");
             for (int i = 0; i < 5; i++) ShopFront(m, -W + i * 6f + 0.15f, -W + i * 6f + 5.85f, s[i], i + 3);
             m.Box("Glass", -W, 3.75f, -2.1f, W, 3.8f, -0.1f, true, Mason.Side.None);
             for (int i = 0; i <= 10; i++) m.Beam("Zinc", V(-W + i * 3f, 3.72f, 0), V(-W + i * 3f, 3.72f, -2.1f), 0.08f);
@@ -554,7 +665,7 @@ namespace Boscis
             var m = new Mason(Geo, "Low house", V(mid, 0.13f, -Front0), 180f);
             const float W = 3.5f;
             m.Box("PaintWhite", -W, 0, 0, W, 6.2f, 8f);
-            ShopFront(m, -W, 0f, S("COVE BURGERS", "Black", "#7FD8F0", Look.Lit), 2); ShopFront(m, 0f, W, S("HALOS", "Black", "#D8B45A", Look.Shut), 5);
+            ShopFront(m, -W, 0f, Row("FORK N' KNIVES CAFE|Black|#F4E6C8|Glass|Gunmetal|S")[0], 2); ShopFront(m, 0f, W, Row("HALOS HAIR|Black|#D8B45A|Shut||C")[0], 5);
             foreach (float x in new[] { -1.8f, 1.8f }) { m.Flat("White", x - 0.55f, 4.2f, x + 0.55f, 5.8f, -0.03f); m.Flat("Pane", x - 0.45f, 4.3f, x + 0.45f, 5.7f, -0.045f); }
             m.Gable("Slate", "PaintWhite", -W, W, 0f, 8f, 6.2f, 2.2f, 0.12f);
             Stack(m, "Statue", V(2.9f, 7.2f, 4f), 0.4f, 0.8f, 1.8f, 3);
@@ -695,7 +806,7 @@ namespace Boscis
         void Station()
         {
             // The line lies in a cutting, five metres down; you get there by the stairs or over the footbridge.
-            const float X0 = 124f, X1 = 150f, Z0 = 12.5f, Z1 = 60f, Y = -5f, P = -4f;
+            const float X0 = 124f + St, X1 = 150f + St, Z0 = 12.5f, Z1 = 60f, Y = -5f, P = -4f;
             Box("TrackBed", V(X0, Y - 0.6f, 2f), V(X1, Y, 62f), "Gravel");
             Box("Cutting", V(X0 - 0.5f, Y, Z0 - 0.4f), V(X0, 0f, 62f), "Brick", false); Box("Cutting", V(X1, Y, Z0 - 0.4f), V(X1 + 0.5f, 0f, 62f), "Brick", false);
             Box("PlatformA", V(X0, Y, Z0), V(X0 + 9f, P, Z1), "Sidewalk"); Box("PlatformB", V(X0 + 17f, Y, Z0), V(X1, P, Z1), "Sidewalk");
@@ -752,8 +863,8 @@ namespace Boscis
             Sign("DUKE STREET STATION", V(X0 + 1.7f, 2.65f, Z0 - 0.72f), 180f, 0.34f, Color.white); Deco("StationSign", V(X0 + 1.7f, 2.65f, Z0 - 0.6f), V(3.6f, 0.6f, 0.1f), "Trim"); foreach (int e in new[] { -1, 1 }) Box("SignPost", V(X0 + 1.7f + e * 1.7f - 0.05f, 0.1f, Z0 - 0.65f), V(X0 + 1.7f + e * 1.7f + 0.05f, 2.4f, Z0 - 0.55f), "Trim", false);
             for (int i = 0; i < 7; i++) Solid("Bush", V(X1 + 1.6f + i % 2 * 1.2f, 0f, 18f + i * 5.6f), i * 50f, 1.5f);
             var si = new Mason(Geo, "Silos", Vector3.zero, 0f);
-            for (int i = 0; i < 4; i++) { float x = 160f + i * 4.2f; si.Round("Statue", V(x, 0, 52f), 1.9f, 1.9f, 15f, 14); si.Round("Zinc", V(x, 15f, 52f), 1.9f, 0.4f, 1.2f, 14); }
-            si.Box("Brick", 157f, 0, 55f, 177f, 9f, 61f); si.Box("Zinc", 156.8f, 9f, 54.8f, 177.2f, 9.4f, 61f, true, Mason.Side.None); NoNav(si.Done());
+            for (int i = 0; i < 4; i++) { float x = 160f + St + i * 4.2f; si.Round("Statue", V(x, 0, 52f), 1.9f, 1.9f, 15f, 14); si.Round("Zinc", V(x, 15f, 52f), 1.9f, 0.4f, 1.2f, 14); }
+            si.Box("Brick", 157f + St, 0, 55f, 177f + St, 9f, 61f); si.Box("Zinc", 156.8f + St, 9f, 54.8f, 177.2f + St, 9.4f, 61f, true, Mason.Side.None); NoNav(si.Done());
         }
 
         void NameBoard(Vector3 at, float yaw)
@@ -773,7 +884,7 @@ namespace Boscis
         void Dunia()
         {
             // A low black corner house with a dark tiled roof; you can go in and sit down
-            var m = new Mason(Geo, "Dunia", V(153.5f, 0.13f, -Front0 - 0.6f), 180f) { Grime = 0.8f };
+            var m = new Mason(Geo, "Dunia", V(153.5f + Dn, 0.13f, -Front0 - 0.6f), 180f) { Grime = 0.8f };
             const float W = 7f, D = 11f, H = 3.3f;
             Room(m, -W, W, 0f, D, 0f, H, "Wallpaper", "BoardLight", "White");
             ShopFrontWide(m, W);
@@ -784,11 +895,11 @@ namespace Boscis
             foreach (var p in new[] { V(-4.4f, 0.03f, 2.4f), V(-4.4f, 0.03f, 5.6f), V(4.4f, 0.03f, 2.4f), V(4.4f, 0.03f, 5.6f), V(4.4f, 0.03f, 8.6f), V(0f, 0.03f, 5.6f) }) { Prop("Table", On(m, p), 0f); foreach (int e in new[] { -1, 1 }) Prop("Stool", On(m, p + V(e * 1f, 0, 0.1f)), 0f); }
             foreach (float x in new[] { -4.4f, 0f, 4.4f }) { Lamp(On(m, V(x, 2.6f, 4.6f)), new Color(1f, 0.8f, 0.52f), 7f, 1.6f); Make.Shape(PrimitiveType.Sphere, Geo, "Bulb", On(m, V(x, 2.75f, 4.6f)), new Vector3(0.36f, 0.3f, 0.36f), "Light"); }
             // White sheds and a car park around it, hedge towards the street
-            var b = new Mason(Geo, "Sheds", V(150f, 0, -31f), 180f); b.Box("PaintWhite", -11f, 0, 0, 13f, 3.8f, 8f); b.Box("Zinc", -11.2f, 3.8f, -0.2f, 13.2f, 4f, 8f, true, Mason.Side.None); for (int i = 0; i < 5; i++) { b.Flat("Zinc", -10f + i * 4.6f, 0.1f, -7f + i * 4.6f, 2.8f, -0.03f); for (int k = 1; k < 8; k++) b.Flat("Gunmetal", -10f + i * 4.6f, k * 0.35f, -7f + i * 4.6f, k * 0.35f + 0.03f, -0.04f); } NoNav(b.Done());
-            for (int i = 0; i < 4; i++) Solid("Bush", V(139f + i * 1.7f, 0.05f, -11.6f - i % 2 * 0.5f), i * 70f, 1.6f);
-            Wheels(V(142f, 0, -21f), 20f, 4);
+            var b = new Mason(Geo, "Sheds", V(150f + Dn, 0, -31f), 180f); b.Box("PaintWhite", -11f, 0, 0, 13f, 3.8f, 8f); b.Box("Zinc", -11.2f, 3.8f, -0.2f, 13.2f, 4f, 8f, true, Mason.Side.None); for (int i = 0; i < 5; i++) { b.Flat("Zinc", -10f + i * 4.6f, 0.1f, -7f + i * 4.6f, 2.8f, -0.03f); for (int k = 1; k < 8; k++) b.Flat("Gunmetal", -10f + i * 4.6f, k * 0.35f, -7f + i * 4.6f, k * 0.35f + 0.03f, -0.04f); } NoNav(b.Done());
+            for (int i = 0; i < 4; i++) Solid("Bush", V(268f + i * 1.1f, 0.05f, -11.6f - i % 2 * 0.5f), i * 70f, 1.6f);
+            Wheels(V(145f + Dn, 0, -25f), 20f, 4);
             // The scrap yard: a flaking corner house, a wall with old paint on it
-            var c = new Mason(Geo, "Scrap yard", V(172f, 0.13f, -Front0), 180f) { Tone = 0.95f, Grime = 2.4f };
+            var c = new Mason(Geo, "Scrap yard", V(172f + Dn, 0.13f, -Front0), 180f) { Tone = 0.95f, Grime = 2.4f };
             c.Box("Beige", -1f, 0, 0, 5f, 6.8f, 9f); c.Box("Limestone", -1.05f, 3.2f, -0.12f, 5.1f, 3.6f, 9f, true, Mason.Side.None); c.Box("Soot", -1.1f, 6.7f, -0.12f, 5.1f, 6.95f, 9.1f, true, Mason.Side.None);
             foreach (float x in new[] { 0.6f, 3.4f }) { c.Flat("White", x - 0.75f, 4.5f, x + 0.75f, 5.9f, -0.02f); c.Flat("Pane", x - 0.65f, 4.6f, x + 0.65f, 5.8f, -0.035f); c.Flat("Black", x - 0.6f, 1.1f, x + 0.6f, 2.4f, -0.03f); for (int i = 0; i < 6; i++) c.Flat("Rust", x - 0.55f + i * 0.2f, 1.1f, x - 0.51f + i * 0.2f, 2.4f, -0.045f); }
             c.Box("White", 1.6f, 3.75f, -0.1f, 4.4f, 4.4f, 0f, true, Mason.Side.Back); SignOn(c, "KRISTIE FOR SCRAP", V(3f, 4.07f, -0.13f), 0.3f, Ink("#2A3AA0"));
@@ -796,9 +907,9 @@ namespace Boscis
             c.Box("Rust", -6f, 0, 0, -1f, 3.1f, 0.5f); c.Box("Soot", -6.05f, 3.1f, -0.1f, -1f, 3.3f, 0.6f, true, Mason.Side.None); c.Flat("Red", -1.9f, 0, -1.1f, 2.2f, -0.03f); SignOn(c, "SCRAP", V(-4f, 1.9f, -0.05f), 0.95f, Ink("#FFD23A"));
             c.Box("Yellow", -5.6f, 3.6f, 0.1f, -2.6f, 5.2f, 0.25f, true, Mason.Side.None); SignOn(c, "SCRAP", V(-4.1f, 4.4f, 0.06f), 0.8f, Ink("#222222"));
             c.Done();
-            Bin(V(171.2f, 0.13f, -9.2f), 180f, "Green", 2f);
+            Bin(V(171.2f + Dn, 0.13f, -9.2f), 180f, "Green", 2f);
             var rng = new System.Random(4);
-            for (int i = 0; i < 9; i++) Prop(i % 3 == 0 ? "Barrel" : i % 3 == 1 ? "Crate" : "Bush", V(169f + (float)rng.NextDouble() * 7f, 0f, -21f - (float)rng.NextDouble() * 12f), i * 47f);
+            for (int i = 0; i < 9; i++) Prop(i % 3 == 0 ? "Barrel" : i % 3 == 1 ? "Crate" : "Bush", V(169f + Dn + (float)rng.NextDouble() * 7f, 0f, -21f - (float)rng.NextDouble() * 12f), i * 47f);
         }
 
         void ShopFrontWide(Mason m, float w)
@@ -863,7 +974,7 @@ namespace Boscis
             int n = 0;
             foreach (var c in new[] { V(42f, 0, 5f), V(98.5f, 0, 5f), V(12f, 0, -5f) }) ParkedCar(c, c.z > 0 ? 90f : -90f, Paints[n++]);
             foreach (var c in new[] { V(-20f, 0, 5f), V(-42f, 0, 5f), V(108f, 0, -5f) }) Wheels(c, c.z > 0 ? 90f : -90f, n++);
-            Wheels(V(28f, 0, 28f), 0f, 3); Wheels(V(-12f, 0, -24f), 0f, 4);
+            Wheels(V(54f, 0, 30f), 0f, 3); Wheels(V(168f, 0, 5f), 90f, 1); Wheels(V(214f, 0, -5f), -90f, 2); Wheels(V(232f, 0, 27f), 25f, 5); Wheels(V(238f, 0, 32f), 200f, 0); Wheels(V(-12f, 0, -24f), 0f, 4);
             NoNav(Prop("SnubVan", V(56f, 0, 5f), 90f));
             Bus(V(79f, 0, -3.9f), -90f, "41 EASTERHOOSE");
         }
@@ -895,30 +1006,31 @@ namespace Boscis
         void Bits()
         {
             foreach (int s in new[] { -1, 1 })
-                for (int i = 0; i < 13; i++)
+                for (int i = 0; i < 20; i++)
                 {
                     float x = -100f + i * 21f + (s > 0 ? 9f : 0f);
                     StreetLight(V(x, 0.13f, s * (Road + 0.55f)), s > 0 ? 180f : 0f, new Color(1f, 0.88f, 0.66f), 9f, 0.5f);
                 }
-            foreach (var t in new[] { V(-61.5f, 0.13f, 7f), V(-50.5f, 0.13f, -7f), V(24.4f, 0.13f, 7f), V(35.6f, 0.13f, -7f), V(110.4f, 0.13f, 7f), V(125.6f, 0.13f, -7f), V(-8.9f, 0.13f, -7f), V(-3.9f, 0.13f, 7f) }) Lights_(t, t.z > 0 ? 270f : 90f);
-            Shelter(V(88.5f, 0.13f, 8.2f), 180f); Shelter(V(-32f, 0.13f, -8.2f), 0f); Shelter(V(78.5f, 0.13f, -8.2f), 0f);
-            Prop("Mailbox", V(-0.6f, 0.13f, 8.2f), 180f);
+            foreach (var t in new[] { V(-61.5f, 0.13f, 7f), V(-50.5f, 0.13f, -7f), V(46.4f, 0.13f, 7f), V(57.6f, 0.13f, -7f), V(110.4f + Jn, 0.13f, 7f), V(125.6f + Jn, 0.13f, 7f), V(-8.9f, 0.13f, -7f), V(-3.9f, 0.13f, 7f) }) Lights_(t, t.z > 0 ? 270f : 90f);
+            BusStop(V(88.5f, 0.13f, 8.2f), 180f); BusStop(V(-32f, 0.13f, -8.2f), 0f); BusStop(V(78.5f, 0.13f, -8.2f), 0f); BusStop(V(150f, 0.13f, -8.2f), 0f); BusStop(V(194f, 0.13f, 8.2f), 180f);
+            Prop("Mailbox", V(8f, 0.13f, 8.2f), 180f);
             // Bins, boxes for the telephone wires, the round bike shed with the rainbow
             foreach (var b in new[] { V(46f, 0.13f, 7.4f), V(20f, 0.13f, -7.4f), V(70.8f, 0.13f, -7.4f), V(103f, 0.13f, 7.4f), V(-24f, 0.13f, 7.4f), V(-46f, 0.13f, -7.4f) }) { var t = new Mason(Geo, "Litter bin", b, b.z > 0 ? 0f : 180f) { Grime = 0f }; t.Box("Black", -0.33f, 0, -0.33f, 0.33f, 1.1f, 0.33f); t.Box("Gunmetal", -0.38f, 1.25f, -0.38f, 0.38f, 1.36f, 0.38f, true, Mason.Side.None); foreach (int e in new[] { -1, 1 }) t.Box("Black", e * 0.3f - 0.04f, 1.1f, -0.33f, e * 0.3f + 0.04f, 1.25f, 0.33f); t.Flat("Pink", -0.2f, 0.35f, 0.2f, 0.85f, -0.335f); NoNav(t.Done()); }
-            foreach (var b in new[] { V(66.9f, 0.13f, 17f), V(32.7f, 0.13f, 17f), V(-51f, 0.13f, 9.6f), V(97f, 0.13f, -17f) }) { var t = new Mason(Geo, "Green box", b, 0f) { Grime = 0f }; t.Box("Green", -0.6f, 0, -0.25f, 0.6f, 1.35f, 0.25f); t.Flat("Black", -0.01f, 0.05f, 0.01f, 1.3f, -0.26f); NoNav(t.Done()); }
-            foreach (var b in new[] { V(-7.6f, 0.05f, 24f), V(32f, 0.05f, 22f), V(64f, 0.05f, 30f), V(27.6f, 0.05f, -21f), V(-75f, 0.05f, -24f) }) Bin(b, 90f, "Green", 2f);
+            foreach (var b in new[] { V(125f, 0.13f, 9.2f), V(54.9f, 0.13f, 17f), V(-51f, 0.13f, 9.6f), V(97f, 0.13f, -17f) }) { var t = new Mason(Geo, "Green box", b, 0f) { Grime = 0f }; t.Box("Green", -0.6f, 0, -0.25f, 0.6f, 1.35f, 0.25f); t.Flat("Black", -0.01f, 0.05f, 0.01f, 1.3f, -0.26f); NoNav(t.Done()); }
+            foreach (var b in new[] { V(0f, 0.05f, 24f), V(50.4f, 0.05f, 22f), V(131f, 0.05f, 30f), V(27.6f, 0.05f, -21f), V(-75f, 0.05f, -24f) }) Bin(b, 90f, "Green", 2f);
             var k = new Mason(Geo, "Bike shed", V(63.5f, 0f, -5f), 0f) { Grime = 0f };
             string[] bow = { "Gunmetal", "Green", "Yellow", "Red", "Blue", "Red", "Yellow", "Green", "Gunmetal" };
             for (int i = 0; i < 9; i++) { float a = Mathf.PI * i / 9f, b = Mathf.PI * (i + 1) / 9f; Vector3 p = V(-1.3f, Mathf.Sin(a) * 1.25f, -Mathf.Cos(a) * 0.95f), q = V(-1.3f, Mathf.Sin(b) * 1.25f, -Mathf.Cos(b) * 0.95f), l = V(2.6f, 0, 0); k.Quad(bow[i], p, q, q + l, p + l); k.Tri("Gunmetal", V(-1.3f, 0, 0), q, p); k.Tri("Gunmetal", V(1.3f, 0, 0), p + l, q + l); }
             NoNav(k.Done());
             // Street names on the corners
-            foreach (float x in new[] { -61f, -11f, 0.6f, 36.6f, 60f, 72.6f, 110f }) Plate("DUKE STREET", V(x - (x > 0 && x < 40f || x == 72.6f ? -2.6f : 3.4f), 4.3f, Front0 - 0.12f), 180f);
-            foreach (var p in new[] { new KeyValuePair_("WESTERCRAIGS", -59.88f), new KeyValuePair_("HILLFOOT STREET", -9.88f), new KeyValuePair_("WHITEHILL STREET", 26.12f), new KeyValuePair_("ARMADALE STREET", 62.12f), new KeyValuePair_("CUMBERNAULD ROAD", 112.12f) }) Plate(p.Name, V(p.X, 4.25f, Front0 + 5f), 90f);
-            foreach (var p in new[] { new KeyValuePair_("BELLGROVE STREET", -72.12f), new KeyValuePair_("SWORD STREET", -6.12f), new KeyValuePair_("BELLFIELD STREET", 29.88f), new KeyValuePair_("BATHGATE STREET", 65.88f), new KeyValuePair_("WHITEVALE STREET", 101.88f) }) Plate(p.Name, V(p.X, 4.25f, -Front0 - 5f), -90f);
+            foreach (float x in new[] { -63.4f, -5.4f, 9.4f, 44.6f, 59.4f, 122.6f, 137.4f, 172.6f, 208.6f }) Plate("DUKE STREET", V(x, 4.3f, Front0 - 0.12f), 180f);
+            foreach (var p in new[] { new KeyValuePair_("WESTERCRAIGS", -59.88f), new KeyValuePair_("HILLFOOT STREET", -1.88f), new KeyValuePair_("WHITEHILL STREET", 48.12f), new KeyValuePair_("ARMADALE STREET", 126.12f), new KeyValuePair_("MEADOWPARK STREET", 176.12f), new KeyValuePair_("CUMBERNAULD ROAD", 212.12f) }) Plate(p.Name, V(p.X, 4.25f, Front0 + 5f), 90f);
+            foreach (var p in new[] { new KeyValuePair_("BELLGROVE STREET", -72.12f), new KeyValuePair_("SWORD STREET", -6.12f), new KeyValuePair_("THOMSON STREET", 29.88f), new KeyValuePair_("BELLFIELD STREET", 65.88f), new KeyValuePair_("GARFIELD STREET", 101.88f), new KeyValuePair_("BATHGATE STREET", 137.88f), new KeyValuePair_("WHITEVALE STREET", 173.88f), new KeyValuePair_("BLUEVALE STREET", 230.88f) }) Plate(p.Name, V(p.X, 4.25f, -Front0 - 5f), -90f);
+            Plate("MILLERSTON STREET", V(259.12f, 4.25f, -Front0 - 5f), 90f); Plate("CRAIGPARK", V(-16.12f, 4.25f, Front0 + 5f), -90f);
             // A few railings at the crossing
             var r = new Mason(Geo, "Railings", Vector3.zero, 0f) { Grime = 0f };
             foreach (int s in new[] { -1, 1 }) { Railing(r, "Zinc", V(-14f, 0.13f, s * 6.6f), V(-9.4f, 0.13f, s * 6.6f), 1f, 0.22f, 0.03f); }
-            Railing(r, "Zinc", V(100f, 0.13f, 6.6f), V(109f, 0.13f, 6.6f), 1f, 0.22f, 0.03f); r.Done();
+            Railing(r, "Zinc", V(100f + Jn, 0.13f, 6.6f), V(109f + Jn, 0.13f, 6.6f), 1f, 0.22f, 0.03f); r.Done();
         }
 
         struct KeyValuePair_ { public string Name; public float X; public KeyValuePair_(string n, float x) { Name = n; X = x; } }

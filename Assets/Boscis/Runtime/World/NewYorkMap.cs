@@ -392,6 +392,7 @@ namespace Boscis
             m.Done();
             // A red bus full of tourists, stuck here since this morning
             Decker(V(14.2f, 0, -46f), 0f);
+            BusStop(V(Road + 2f, 0.15f, -58f), -90f); BusStop(V(Road + 2f, 0.15f, 34f), -90f); BusStop(V(-Road - 2f, 0.15f, 52f), 90f); BusStop(V(-Road - 2f, 0.15f, -36f), 90f);
         }
         static readonly string[] Goods1 = { "NeonPink", "Blue", "LineYellow", "RoyalRed" };
 

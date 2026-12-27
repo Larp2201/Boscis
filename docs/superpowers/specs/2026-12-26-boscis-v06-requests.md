@@ -125,3 +125,7 @@ Order: test results and bugs first, then the five monsters that were already pro
 
 ## Bus screen (27 Dec)
 - The drivable bus has a little screen on the front; a small keyboard beside the driver lets you type 3 characters on it, in bright orange (38E, 41).
+
+## Bus stops and tanks (27 Dec)
+- Monkeys wait at bus stops. Drive the bus there, stop, they get on; take them to the next stop and you get coins. On the open world map (Banana Island) and in Sandbox (Duke Street, New York, airport...). A quest on the island: "Drop 3 people off around the map".
+- Tanks are green with a red or a blue patch on the front and the sides (two teams), not red all over.

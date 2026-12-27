@@ -341,7 +341,7 @@ namespace Boscis
         {
             bool ski = Shoes == Footwear.Skis && !Dead;
             float speed = ski ? SkiSpeed : Using(Core.Ability.Jet) || Driving ? Speeding : 0f;
-            Edges.Fast(Camera, Save.Data.Comfort && InVR ? Mathf.Clamp01((speed - 9f) / 26f) : 0f);
+            Edges.Fast(Camera, Save.Data.Comfort && InVR ? Mathf.Max(Woozy.Dim, Mathf.Clamp01((speed - 9f) / 26f)) : Woozy.Dim);
             if (!ski) { if (_rush != null) _rush.volume = 0f; return; }
             if (_rush == null) _rush = Sfx.Looped(_head.gameObject, Sfx.Wind, 0f, true);
             _rush.volume = Mathf.Lerp(_rush.volume, Mathf.Clamp01(SkiSpeed / 40f) * 0.85f, 1f - Mathf.Exp(-4f * Time.deltaTime));

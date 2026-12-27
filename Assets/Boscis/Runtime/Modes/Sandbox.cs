@@ -23,10 +23,12 @@ namespace Boscis
         protected override bool Mortal => true;
         public override bool Breakable => true;
 
+        BusLine _bus;
         protected override void Setup()
         {
             Info.Phase = RoundPhase.None;
             foreach (var a in People.ToList()) OnJoin(a);
+            _bus = new BusLine(this, Map);
             // The parked cars are real ones here: get in and drive.
             int n = 0;
             var kinds = new[] { SpawnItem.Car, SpawnItem.Supercar, SpawnItem.Jeep };
@@ -129,6 +131,7 @@ namespace Boscis
         /// <summary>Somebody who turned into a monster: monkeys run from them. Catch one and tear it apart.</summary>
         protected override void Tick(float dt)
         {
+            _bus.Tick(dt, People);
             foreach (var m in People.ToList())
             {
                 if (m.Look == 0 || !m.Alive) continue;

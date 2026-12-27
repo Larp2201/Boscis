@@ -38,6 +38,11 @@ namespace Boscis
         /// <summary>Can you fly here? (Not over New York.)</summary>
         public virtual bool Planes => true;
         protected void Leave(SpawnItem item, Vector3 pos, float yaw) => Garage.Add(new Parked { Item = item, At = new Pose(pos, Quaternion.Euler(0, yaw, 0)) });
+        /// <summary>A bus stop: where people stand and wait.</summary>
+        public struct Stop { public Vector3 Wait, Out; }
+        public readonly List<Stop> Stops = new List<Stop>();
+        /// <summary>A shelter with its open side towards the road; monkeys wait here for the bus.</summary>
+        protected void BusStop(Vector3 at, float yaw) { NoNav(Prop("BusStop", at, yaw)); Stops.Add(new Stop { Wait = at + Quaternion.Euler(0, yaw, 0) * new Vector3(1.9f, 0.05f, 0.7f), Out = Quaternion.Euler(0, yaw, 0) * Vector3.forward }); }
         /// <summary>On before a map is built for a mode where you can take what's parked there.</summary>
         public static bool Garaged;
         /// <summary>A double-decker: one you can drive where things can be driven, otherwise it only stands there.</summary>

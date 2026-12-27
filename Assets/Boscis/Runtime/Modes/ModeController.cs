@@ -992,6 +992,12 @@ namespace Boscis
             return b;
         }
 
+        /// <summary>One more monkey who only wants to be somewhere (people at a bus stop), and taking one away again.</summary>
+        public RunnerBot Extra(Vector3 at) => SpawnBot(at).Bot;
+        public void Dismiss(RunnerBot b, float after) => StartCoroutine(Later(after, () => { if (b == null) return; Actors.Remove(b.Actor); Destroy(b.gameObject); }));
+        /// <summary>Somebody drove a passenger to another stop: their n-th.</summary>
+        public virtual void BroughtByBus(Actor who, int n) { }
+
         protected MonsterBot SpawnMonster(MonsterKind kind, Vector3 at, System.Action<MonsterBot, Actor> touch, bool knowsAll = true)
         {
             var m = MonsterBot.Spawn(kind, at);

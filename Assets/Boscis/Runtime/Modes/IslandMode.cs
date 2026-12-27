@@ -36,7 +36,8 @@ namespace Boscis
         {
             Tell();
             Finished = Taken = 0;
-            foreach (var a in Actors) { a.Give(WeaponId.None, true); a.Hud("BANANA ISLAND\n20 jobs. Stand on a yellow sign to take one.", 6f); }
+            _bus = new BusLine(this, Map);
+            foreach (var a in Actors) { a.Give(WeaponId.None, true); a.Hud($"BANANA ISLAND\n{IslandMap.Jobs.Count} jobs. Stand on a yellow sign to take one.", 6f); }
             foreach (var p in Map.Garage) Bring(p.Item, p.At.position, p.At.rotation.eulerAngles.y);
             Show();
         }
@@ -65,6 +66,7 @@ namespace Boscis
                 else if (j.Kind == JobKind.Rings && t.At < j.Way.Length) Info.Options.Add(Mark("hoop", me, j.Way[t.At]));
                 else if (j.Kind == JobKind.Gather) { for (int i = 0; i < j.Way.Length; i++) if (!t.Got.Contains(i)) Info.Options.Add(Mark("nana", me, j.Way[i])); }
                 else if (j.Kind == JobKind.Taxi) Info.Options.Add(Mark("goal", me, t.At == 0 && t.Folk.Count > 0 && t.Folk[0] != null ? t.Folk[0].transform.position : j.To));
+                else if (j.Kind == JobKind.Bus) { var ride = Car.Of(t.Who); foreach (var s in Map.Stops) if (ride != null) Info.Options.Add(Mark("goal", me, s.Wait)); if (ride == null) Info.Options.Add(Mark("goal", me, j.To)); }
                 else if (j.Kind == JobKind.Pins) Info.Options.Add(Mark("goal", me, j.To));
                 else if (j.Kind == JobKind.Catch) foreach (var b in t.Folk) if (b != null && !t.Got.Contains(b.Actor.Id)) Info.Options.Add(Mark("prey", me, b.transform.position));
             }
@@ -90,6 +92,7 @@ namespace Boscis
                     Bring(SpawnItem.BowlingBall, beside, 0f);
                     break;
             }
+            if (j.Kind == JobKind.Bus) { int had; _bus.Brought.TryGetValue(a, out had); t.At = had; }
             _now.Add(t);
             a.Team = (byte)(number + 1);
             a.Hud($"{j.Name}\n{j.Say}", 4.5f);
@@ -131,8 +134,21 @@ namespace Boscis
             if (_done.Count >= IslandMap.Jobs.Count) Finish("EVERY JOB ON THE ISLAND IS DONE!", a => true, 250, 250);
         }
 
+        BusLine _bus;
+        public override void BroughtByBus(Actor who, int n)
+        {
+            foreach (var t in _now.ToList())
+            {
+                if (t.Who != who || t.Job.Kind != JobKind.Bus) continue;
+                if (n - t.At >= t.Job.Many) Over(t, true, "");
+                else who.Hud($"{n - t.At} / {t.Job.Many}", 1.5f);
+                return;
+            }
+        }
+
         protected override void Tick(float dt)
         {
+            _bus.Tick(dt, People);
             foreach (var a in People.ToList())
             {
                 if (!a.Alive || _now.Any(t => t.Who == a)) { _stands[a] = 0f; continue; }
@@ -155,7 +171,7 @@ namespace Boscis
                 Do(t, dt);
                 if (!Playing) return;
             }
-            if (Now(dt, 0.6f)) { if (_now.Any(t => t.Job.Kind == JobKind.Taxi || t.Job.Kind == JobKind.Catch)) Show(); Info.Hazard = _now.Count > 0 ? _now[0].Left : 0f; }
+            if (Now(dt, 0.6f)) { if (_now.Any(t => t.Job.Kind == JobKind.Taxi || t.Job.Kind == JobKind.Catch || t.Job.Kind == JobKind.Bus)) Show(); Info.Hazard = _now.Count > 0 ? _now[0].Left : 0f; }
         }
 
         void Do(Task1 t, float dt)
@@ -212,7 +228,7 @@ namespace Boscis
                     if (t.At == 0)
                     {
                         b.Watch = a.Head;
-                        var car = Riding(a);
+                        var car = Car.Of(a);
                         if (car == null || (car.transform.position - b.transform.position).sqrMagnitude > 30f || car.Thing.Speed > 2.5f) return;
                         car.Sit(b.Actor, true, b.transform.position);
                         if (!car.Carries(b.Actor)) { if (t.Slow <= 0f) { t.Slow = 1f; a.Hud("There's no room in that!", 1.5f); } return; }
@@ -254,16 +270,6 @@ namespace Boscis
                     if (t.Got.Count >= Mathf.Min(j.Many, t.Folk.Count(b => b != null))) Over(t, true, "");
                     return;
             }
-        }
-
-        static Car Riding(Actor a)
-        {
-            foreach (var t in NetThing.All.Values)
-            {
-                var c = t != null ? t.GetComponent<Car>() : null;
-                if (c != null && c.Carries(a)) return c;
-            }
-            return null;
         }
 
         protected override void OnKill(Actor by, Actor target)

@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Boscis.Core;
+
+namespace Boscis
+{
+    /// <summary>Duke Street, what only the game itself does: the lettering over the shops, and who works in them.</summary>
+    public partial class GlasgowMap
+    {
+        static Dictionary<string, Rect> _signs;
+        static Material _signMat;
+        partial void Drawn(Mason m, Shop s, Vector3 at, float wide, float high, ref bool done)
+        {
+            if (_signs == null)
+            {
+                _signs = new Dictionary<string, Rect>();
+                var list = Resources.Load<TextAsset>("Textures/Signs");
+                if (list != null)
+                    foreach (var line in list.text.Split('\n'))
+                    {
+                        var q = line.Split('\t');
+                        if (q.Length < 5) continue;
+                        var c = System.Globalization.CultureInfo.InvariantCulture;
+                        _signs[q[0]] = new Rect(float.Parse(q[1], c), float.Parse(q[2], c), float.Parse(q[3], c), float.Parse(q[4], c));
+                    }
+            }
+            Rect r;
+            var pic = Resources.Load<Texture2D>("Textures/Signs");
+            if (pic == null || !_signs.TryGetValue(s.Font + s.Name, out r)) return;
+            done = true;
+            if (_signMat == null) _signMat = new Material(Make.TextMaterial) { name = "Signs", mainTexture = pic };
+            float h = Mathf.Min(high, wide / (r.width / r.height)), w = h * r.width / r.height;
+            var go = new GameObject("Lettering " + s.Name);
+            go.transform.SetParent(Geo, false);
+            go.transform.localPosition = On(m, at);
+            go.transform.localRotation = Quaternion.Euler(0, Faces(m), 0);
+            var mesh = new Mesh { name = "Lettering" };
+            mesh.vertices = new[] { V(-w * 0.5f, -h * 0.5f, 0), V(-w * 0.5f, h * 0.5f, 0), V(w * 0.5f, h * 0.5f, 0), V(w * 0.5f, -h * 0.5f, 0) };
+            mesh.uv = new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMin, r.yMax), new Vector2(r.xMax, r.yMax), new Vector2(r.xMax, r.yMin) };
+            mesh.colors = new[] { s.Ink, s.Ink, s.Ink, s.Ink };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            mesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var look = go.AddComponent<MeshRenderer>();
+            look.sharedMaterial = _signMat;
+            look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        protected override void AfterBuild()
+        {
+            string[] hats = { "", "HatBeanie", "", "GoggleGrey", "HatCowboy" }, faces = { "", "Glasses", "" }, coats = { "", "PufferBlack", "", "" };
+            for (int i = 0; i < Staff.Count; i++) Keeper.Create(Dynamic, new Pose(Geo.TransformPoint(Staff[i].position), Staff[i].rotation), 40 + i * 7, hats[i % 5], faces[i % 3], coats[(i + 1) % 4]);
+            foreach (var p in Pints) Pint.Put(Dynamic, Geo.TransformPoint(p.position));
+        }
+    }
+
+    /// <summary>A pint on the bar: reach for it, hold it, drink it. Let go and it's back on the bar.</summary>
+    public class Pint : MonoBehaviour
+    {
+        static readonly List<Pint> All = new List<Pint>();
+        public static int Count => All.Count;
+        GameObject _glass;
+        bool _mine;
+        static Game G => Game.Instance;
+
+        public static void Put(Transform parent, Vector3 at)
+        {
+            var go = new GameObject("Pint");
+            go.transform.SetParent(parent, false);
+            go.transform.position = at + Vector3.up * 0.09f;
+            go.AddComponent<Pint>()._glass = ToolBelt.BuildTool(ToolKind.Weapon, WeaponId.Beer, null);
+            var g = go.GetComponent<Pint>()._glass;
+            if (g != null) g.transform.SetParent(go.transform, false);
+        }
+
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
+
+        /// <summary>The pint next to this hand, or null.</summary>
+        public static Pint Near(Vector3 hand)
+        {
+            foreach (var p in All) if (!p._mine && (p.transform.position - hand).sqrMagnitude < 0.2f * 0.2f) return p;
+            return null;
+        }
+
+        public void Take(bool left)
+        {
+            if (G.Player.Tools.Loan != WeaponId.None || G.Player.Stunned) return;
+            G.Player.Tools.Lend(WeaponId.Beer, left);
+            _mine = true;
+        }
+
+        void Update()
+        {
+            if (_glass == null || !_mine) return;
+            bool gone = G.Player.Tools.Loan == WeaponId.Beer;
+            if (_glass.activeSelf == gone) _glass.SetActive(!gone);
+            if (!gone) _mine = false;
+        }
+
+        void OnDestroy() { if (_mine && G != null && G.Player != null && G.Player.Tools.Loan == WeaponId.Beer) G.Player.Tools.Lend(WeaponId.None, false); }
+    }
+}

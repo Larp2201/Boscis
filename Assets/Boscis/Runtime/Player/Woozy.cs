@@ -13,6 +13,9 @@ namespace Boscis
         public static float Now { get; private set; }
         public static float Sway => Now * (Mathf.Sin(Time.time * 1.15f) + 0.4f * Mathf.Sin(Time.time * 2.7f));
 
+        /// <summary>How dark the edges are (PlayerRig.Rush draws them).</summary>
+        public static float Dim => Now * (0.42f + 0.25f * Mathf.Sin(Time.time * 1.9f));
+
         public static void Drink(float more)
         {
             _much = Mathf.Min(1f, Mathf.Max(_much, 0.35f) + more);
@@ -29,7 +32,6 @@ namespace Boscis
             float want = _left <= 0f || g == null || g.Player == null || g.Player.Dead ? 0f : _much * Mathf.Clamp01(_left / 4f);
             Now = Mathf.MoveTowards(Now, want, Time.deltaTime * 0.35f);
             Shader.SetGlobalFloat(Id, Now);
-            if (g != null && g.Player != null) Edges.Fast(g.Player.Camera, Now * (0.42f + 0.25f * Mathf.Sin(Time.time * 1.9f)));
             if (Now > 0f || _left > 0f) return;
             Sober();
             Destroy(gameObject);

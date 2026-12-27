@@ -1683,6 +1683,31 @@ await part('vrparty', async () => {
 });
 
 // What you can vote for: under water, through a camcorder, and the thing in the pipes.
+await part('vrstreet', async () => {
+  const [p, r0] = await putOnHeadset('vrd');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, put, rest } = handsOf(p);
+  await p.send('DevMode', 'Sandbox,glasgow'); await p.until('Duke Street', (x) => x.mode >= 0 && x.map === 'glasgow' && x.phase !== 'Over', 120000); await p.send('DevSkip'); await p.send('DevSafe', 1); await p.rest(2500);
+  for (const [name, at] of [['tavern', '278,0.2,-3,180'], ['tavern-bar', '279,0.3,-14.6,180'], ['corner', '262,0.2,2,215'], ['tiffin', '246.5,0.2,-3,180'], ['fruit', '9,0.2,3,20'], ['whitehill', '60,0.2,-2,60'], ['pizza', '182,0.2,-3,150'], ['grocer', '146,0.3,-12.5,180'], ['snug', '141,0.2,-1,150'], ['dukebar', '186,0.2,1,40']]) {
+    await p.send('DevTeleport', at); await p.rest(1600); await p.shot('duke-' + name);
+  }
+  // A pint from the bar
+  await p.send('DevTeleport', '279.6,0.25,-16.2,180'); await p.rest(1200);
+  let r = await p.until('a pint is within reach', (x) => x.pints > 0, 20000);
+  check('there are pints on the bar', r.pints > 0, `${r.pints}`);
+  // Passengers
+  await p.send('DevBus', '1'); r = await p.until('at the wheel of the bus', (x) => !!x.ride, 40000);
+  check('you drive the bus on Duke Street', !!r.ride);
+  r = await p.until('monkeys wait at the bus stop', (x) => x.busWait > 0 || x.busOn > 0, 60000);
+  check('monkeys wait at the bus stop', r.busWait > 0 || r.busOn > 0, `${r.busWait} waiting, ${r.busOn} on`);
+  await p.shot('bus-stop-waiting');
+  r = await p.until('they get on', (x) => x.busOn > 0, 90000); check('they get on when you stop', r.busOn > 0, `${r.busOn}`);
+  await p.shot('bus-stop-on');
+  const coins = r.bananas;
+  await p.send('DevBus', '2'); r = await p.until('they get off at the next stop', (x) => x.busDone > 0, 90000);
+  check('they get off at another stop and pay', r.busDone > 0 && r.bananas > coins, `${r.busDone} brought, ${coins} -> ${r.bananas} coins`);
+  await p.shot('bus-stop-off');
+});
 await part('vrscary', async () => {
   const [p, r0] = await putOnHeadset('vry');
   if (!check('VR starts', r0.vr)) return;

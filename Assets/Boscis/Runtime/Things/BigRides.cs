@@ -26,7 +26,10 @@ namespace Boscis
             _turret = Make.Find(transform, "Paint_Turret");
             _breech = Make.Find(transform, "Paint_Barrel");
             if (_turret == null || _breech == null) { _turret = _breech = null; return; }
-            foreach (var n in new[] { "Black_Turret", "Paint_Barrel", "Yellow_Mark" }) { var part = Make.Find(transform, n); if (part != null) part.SetParent(_turret, true); }
+            foreach (var n in new[] { "Black_Turret", "Paint_Barrel" }) { var part = Make.Find(transform, n); if (part != null) part.SetParent(_turret, true); }
+            // Army green, and a patch in the colour of whose tank it is.
+            var mark = Make.Find(transform, "Yellow_Mark");
+            if (mark != null) foreach (var r in mark.GetComponentsInChildren<Renderer>()) r.sharedMaterial = Palette.ModelMat(Thing.Id % 2 == 0 ? "Red" : "Blue");
             var hole = Make.Find(transform, "Black_Barrel");
             if (hole != null) hole.SetParent(_breech, true);
             var inv = Quaternion.Inverse(transform.rotation);

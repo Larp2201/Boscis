@@ -295,7 +295,7 @@ namespace Boscis
                 else who.Command(new NetAct { Kind = ActKind.Seat, A = Thing.Id, B = -1 });
                 return;
             }
-            if (was >= 0 || !who.Alive || (who.Body - transform.position).sqrMagnitude > 36f) return;
+            if (was >= 0 || !who.Alive || (who.Body - transform.position).sqrMagnitude > Mathf.Max(36f, (Spec.Box.z + 4f) * (Spec.Box.z + 4f))) return;
             int best = _in[0] == null ? 0 : -1;
             float bestD = float.MaxValue;
             for (int i = 1; best != 0 && i < Seats; i++)
@@ -746,6 +746,17 @@ namespace Boscis
             return true;
         }
         public bool Carries(Actor a) => SeatOf(a) >= 0;
+        public bool Drives(Actor a) => SeatOf(a) == 0;
+        /// <summary>What somebody is sitting in, or null.</summary>
+        public static Car Of(Actor a)
+        {
+            foreach (var t in NetThing.All.Values)
+            {
+                var c = t != null ? t.GetComponent<Car>() : null;
+                if (c != null && c.Carries(a)) return c;
+            }
+            return null;
+        }
 
         // ---------------------------------------------------------------- how it looks
 

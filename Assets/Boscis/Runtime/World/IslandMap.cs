@@ -4,7 +4,7 @@ using Boscis.Core;
 
 namespace Boscis
 {
-    public enum JobKind { Carry, Rings, Gather, Taxi, Pins, Reach, Catch }
+    public enum JobKind { Carry, Rings, Gather, Taxi, Pins, Reach, Catch, Bus }
 
     /// <summary>A small job on Banana Island: who wants what, where to.</summary>
     public sealed class Job
@@ -22,7 +22,7 @@ namespace Boscis
 
     /// <summary>
     /// Banana Island: a harbour town, a farm, an airstrip, a volcano, a lighthouse and a beach, with a road round it all.
-    /// The Open World mode puts twenty jobs on it.
+    /// The Open World mode puts its jobs on it.
     /// </summary>
     public class IslandMap : GameMap
     {
@@ -163,7 +163,7 @@ namespace Boscis
         {
             var m = new Mason(Geo, "House", at, yaw) { Grime = 0.25f };
             float x = w * 0.5f, z = d * 0.5f, H = two ? h * 2f : h;
-            m.Box("Plank", -x, -0.6f, -z, x, 0.06f, z);
+            m.Box("Plank", -x, -3.2f, -z, x, 0.06f, z);
             m.Box(wall, -x, 0, -z, -x + 0.2f, H, z); m.Box(wall, x - 0.2f, 0, -z, x, H, z); m.Box(wall, -x, 0, -z, x, H, -z + 0.2f);
             // The front, towards +z: a door in the middle
             m.Box(wall, -x, 0, z - 0.2f, -x + 0.5f, h, z); m.Box(wall, x - 0.5f, 0, z - 0.2f, x, h, z);
@@ -196,7 +196,7 @@ namespace Boscis
             Prop("Fountain", G(4.5f, -66f, 0.05f), 0f);
             for (int i = 0; i < 6; i++) { Vector3 p = G(4.5f, -66f, 0.05f) + Quaternion.Euler(0, 30f + i * 60f, 0) * V(0, 0, 6.8f); Prop(i % 2 == 0 ? "Bench" : "Palm", p, 30f + i * 60f + 180f); }
             for (int i = 0; i < 8; i++) Prop("LampPost", G(-34f + i * 10f, -46.6f + (i % 2) * -9.4f), i % 2 == 0 ? 180f : 0f);
-            Prop("BusStop", G(14f, -45.6f), 180f); Prop("Mailbox", G(-15.5f, -41.8f), 180f); Prop("Hydrant", G(-24f, -58.2f), 0f); Prop("Dumpster", G(31f, -40f), 90f);
+            Halt(0, 14f, -45.6f); Halt(1, 53f, 14f); Halt(2, 62f, 62f); Halt(3, -47f, 40f); Halt(4, -46.5f, -28f); Leave(SpawnItem.Bus, G(22f, -51.2f, 0.1f), 93f); Prop("Mailbox", G(-15.5f, -41.8f), 180f); Prop("Hydrant", G(-24f, -58.2f), 0f); Prop("Dumpster", G(31f, -40f), 90f);
             Leave(SpawnItem.Car, G(-6f, -45f, 0.1f), 90f); Leave(SpawnItem.Jeep, G(21f, -59f, 0.1f), 90f); Leave(SpawnItem.Escooter, G(9f, -46f, 0.1f), 0f); Leave(SpawnItem.Ebike, G(-12f, -58f, 0.1f), 90f); Leave(SpawnItem.Skateboard, G(2f, -46f, 0.1f), 0f);
         }
 
@@ -342,6 +342,17 @@ namespace Boscis
             return w;
         }
 
+        /// <summary>A bus stop beside the road, somewhere near here, looking at the road.</summary>
+        void Halt(int n, float x, float z)
+        {
+            int best = 0; float d = 1e9f;
+            for (int i = 0; i < _road.P.Length; i++) { float a = _road.P[i].x - x, b = _road.P[i].z - z; if (a * a + b * b < d) { d = a * a + b * b; best = i; } }
+            Vector3 mid = _road.P[best], r = _road.Right(best); r.y = 0; r.Normalize();
+            float side = Vector3.Dot(V(x, 0, z) - V(mid.x, 0, mid.z), r) > 0f ? 1f : -1f;
+            Vector3 p = mid + r * side * 4.9f;
+            BusStop(G(p.x, p.z), Mathf.Atan2(-r.x * side, -r.z * side) * Mathf.Rad2Deg);
+        }
+
         static void Work()
         {
             Jobs.Clear();
@@ -368,6 +379,7 @@ namespace Boscis
             job("LAST BUS", "Take the farmer to town", JobKind.Taxi, SpawnItem.Car, G(55, 2, 0.1f), G(14, -48, 0.1f), 180, 45);
             job("STRIKE", "Ten pins on the pier. Knock them all down.", JobKind.Pins, SpawnItem.Pin, V(0, 0.05f, -92f), V(0, 0.05f, -106f), 60, 30);
             job("TOP OF THE LIGHT", "Climb the lighthouse and change the bulb", JobKind.Reach, SpawnItem.Lamp, G(77, -54, 0.1f), G(Light.x, Light.z, 17f), 120, 50);
+            job("BUS DRIVER", "Drop 3 people off around the map. The bus is down the road.", JobKind.Bus, SpawnItem.Bus, G(18, -56.5f, 0.1f), G(22, -51, 0.1f), 420, 90).Many = 3;
             var c = job("RUNAWAYS", "Four monkeys ran away from the camp. Catch them!", JobKind.Catch, SpawnItem.Monkey, G(52, 80, 0.1f), G(40, 60, 0.1f), 120, 45); c.Many = 4;
         }
     }

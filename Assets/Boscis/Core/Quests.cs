@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Boscis.Core
 {
-    public enum QuestKind { MineOre, SellCart, SurviveMonster, CatchMonkeys, WinAnyMode, KillInPvP, BeatWaves, CollectStoryItem, RipNoses, SpawnThings, PlayModes }
+    public enum QuestKind { MineOre, SellCart, SurviveMonster, CatchMonkeys, WinAnyMode, KillInPvP, BeatWaves, CollectStoryItem, RipNoses, SpawnThings, PlayModes, DriveBus }
 
     public sealed class Quest
     {
@@ -31,6 +31,7 @@ namespace Boscis.Core
             new Quest(QuestKind.RipNoses, "Rip off 3 noses", 3, 40),
             new Quest(QuestKind.SpawnThings, "Spawn 20 things in Sandbox", 20, 40),
             new Quest(QuestKind.PlayModes, "Play 4 rounds", 4, 60),
+            new Quest(QuestKind.DriveBus, "Bring 3 monkeys to another bus stop", 3, 70),
         };
 
         public static int DayNumber(DateTime utc) => (int)(utc.Date - new DateTime(2026, 1, 1)).TotalDays;
