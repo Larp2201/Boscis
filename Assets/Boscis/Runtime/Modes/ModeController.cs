@@ -212,6 +212,7 @@ namespace Boscis
             }
             if (a.Kind == ActKind.Smash)
             {
+                if (a.B == 2) { var siege = this as SiegeMode; if (siege != null) siege.Nail(who, a.A, (int)a.F); return; }
                 var gun = Weapons.Get((WeaponId)a.A);
                 if (a.B == 1) { if (gun != null && this is SiegeMode) WoodWall.Hit(Num.U(a.P), 0.14f + gun.Damage * gun.Pellets * 0.004f); return; }
                 if (gun != null && Wrecks.Now != null) Wrecks.Now.Hit(Num.U(a.P), Num.U(a.Q), Mathf.Clamp(0.24f + gun.Damage * gun.Pellets * 0.006f, 0.3f, 0.85f));

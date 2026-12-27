@@ -21,6 +21,7 @@ namespace Boscis
             if (_info == null || g == null) return;
             _next -= Time.deltaTime;
             if (_next <= 0f) { _next = 0.2f; Look(g); }
+            Knock(g);
             foreach (var kv in _signs)
             {
                 if (kv.Value == null) continue;
@@ -28,6 +29,30 @@ namespace Boscis
                 if (!Where(g, kv.Key, out at)) continue;
                 kv.Value.transform.position = at;
                 kv.Value.transform.localScale = Vector3.one * Mathf.Max(0.8f, (at - g.Player.HeadPosition).magnitude * 0.09f);
+            }
+        }
+
+        Vector3 _wasL, _wasR;
+        float _knock;
+
+        /// <summary>A defender's hand hits a gap in the boards: up goes a board.</summary>
+        void Knock(Game g)
+        {
+            _knock -= Time.deltaTime;
+            var me = g.InfoOf(g.MyId);
+            var rig = g.Player;
+            if (!me.HasValue || me.Value.Team != SiegeMode.Defenders || rig.Dead || _info.Stage == SiegeMode.Between) { _wasL = _wasR = Vector3.zero; return; }
+            foreach (bool left in new[] { true, false })
+            {
+                var hand = left ? rig.LeftHandVisual : rig.RightHandVisual;
+                if (hand == null) continue;
+                Vector3 now = hand.position, was = left ? _wasL : _wasR;
+                if (left) _wasL = now; else _wasR = now;
+                int wall, piece;
+                if (_knock > 0f || was == Vector3.zero || (now - was).magnitude / Mathf.Max(0.002f, Time.deltaTime) < 0.7f || !WoodWall.Gap(now, 0.13f, out wall, out piece)) continue;
+                _knock = 0.14f;
+                XRInputs.Buzz(Digits.Node(left), 0.6f, 0.05f);
+                g.Do(new NetAct { Kind = ActKind.Smash, A = wall, B = 2, F = piece });
             }
         }
 

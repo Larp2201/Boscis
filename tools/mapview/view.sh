@@ -16,7 +16,7 @@ e = s.index('        protected Bounds? Roam;'); f = s.index('        public void
 enum = re.search(r'public enum SpawnItem[^}]*\}', open(sys.argv[1].replace('World/GameMap', 'Things/Props')).read())[0]
 head = s[e:f].replace('public MapLights Lights { get; private set; }', 'public MapLights Lights;')
 open(sys.argv[2], 'w').write('''using System.Collections.Generic; using System.Linq; using Unity.AI.Navigation; using UnityEngine; using Boscis.Core;
-namespace Boscis { ''' + enum + ''' public abstract class GameMap : MonoBehaviour {
+namespace Boscis { ''' + enum + ''' public abstract partial class GameMap : MonoBehaviour {
 ''' + s[c:d] + head + '''
         protected abstract void BuildGeometry(); protected virtual void AfterBuild() { }
         public void Start0() { Lights = gameObject.AddComponent<MapLights>(); Geo = new GameObject("Geo").transform; Geo.SetParent(transform, false); Dynamic = new GameObject("Dynamic").transform; Dynamic.SetParent(transform, false); BuildGeometry(); AfterBuild(); }
@@ -29,6 +29,6 @@ FILE=${MAPVIEW_FILE:-$(grep -l "class $MAP " $W/*.cs | head -1)}
 # Of the lab: the hall, the west wing and the shopping centre (that stands round (230, 0, 0)).
 [ "$MAP" = HubMap ] && FILE="tools/mapview/Hub.cs $W/HubHall.cs $W/HubWing.cs $W/CentreMap.cs"
 CORE=$(ls Assets/Boscis/Core/*.cs)
-mcs -nologo -langversion:7.2 -nowarn:0649,0067,0169,0414,0436,1591,0660,0661,0659 -out:"$D/view.exe" -main:Boscis.View tools/mapview/MiniUnity.cs tools/mapview/Shell.cs "$D/GameMap.cs" $W/Mason.cs $W/CityKit.cs $W/Track.cs $W/Bulk.cs $FILE $EXTRA $CORE -r:System.Numerics.dll -r:System.Numerics.Vectors.dll
+mcs -nologo -langversion:7.2 -nowarn:0649,0067,0169,0414,0436,1591,0660,0661,0659 -out:"$D/view.exe" -main:Boscis.View tools/mapview/MiniUnity.cs tools/mapview/Shell.cs "$D/GameMap.cs" $W/Mason.cs $W/CityKit.cs $W/Track.cs $W/Bulk.cs $W/RoomKit.cs $FILE $EXTRA $CORE -r:System.Numerics.dll -r:System.Numerics.Vectors.dll
 LC_ALL=C mono "$D/view.exe" "$MAP" "$D/map.txt"
 ${PY:-python3} tools/mapview/draw.py "$D/map.txt" "$OUT" "$@"

@@ -189,7 +189,7 @@ namespace Boscis
                 a.Hud((attack ? "YOU ATTACK\n" : "YOU DEFEND\n") + (_job == Bomb
                     ? attack ? "Switch off both bombs: hold your hands on them" : "Keep them away from the bombs"
                     : attack ? "Find the hostage and bring them back here" : "Pick up the hostage and hide them. 30 seconds!")
-                    + (attack ? "\nA at a wall: climb it on a rope" : ""), 6f);
+                    + (attack ? "\nA at a wall: climb it on a rope" : "\nHit a gap in the boards to nail it up"), 6f);
             }
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 9, P = Num.N(G.Player.HeadPosition) });
             Dirty();
@@ -216,6 +216,37 @@ namespace Boscis
             WoodWall.Clear();
             WoodWall.Board(_start, _site, Rng);
             if (_job == Bomb) WoodWall.Board(_start, _bombs[1].At, Rng);
+            WoodWall.Around(_start, _site, Rng);
+            _nails.Clear();
+        }
+
+        // ---- nailing boards back up: defenders only, with your hands
+        const int Boards = 40;
+        readonly Dictionary<int, int> _nails = new Dictionary<int, int>();
+
+        public void Nail(Actor who, int wall, int piece)
+        {
+            if (who.Team != Defenders || !who.Alive || !Playing || Info.Stage == Between) return;
+            int n;
+            _nails.TryGetValue(who.Id, out n);
+            if (n >= Boards) { if (!who.IsBot) who.Hud("No boards left", 1.2f); return; }
+            if (wall < 0 || wall >= WoodWall.All.Count || WoodWall.All[wall] == null || (WoodWall.All[wall].Middle - who.Body).sqrMagnitude > 16f || !WoodWall.Nail(wall, piece, Actors)) return;
+            _nails[who.Id] = ++n;
+            if (!who.IsBot && n % 10 == 0) who.Hud(Boards - n + " boards left", 1f);
+        }
+
+        float _mend;
+        void BotsNail()
+        {
+            if ((_mend -= 0.12f) > 0f) return;
+            _mend = 0.35f;
+            foreach (var b in Bots)
+            {
+                int wall, piece;
+                if (b.Actor.Team != Defenders || !b.Actor.Alive || Rng.Next(3) != 0) continue;
+                Vector3 nose = b.transform.position + Vector3.up * (0.3f + (float)Rng.NextDouble() * 1.4f) + b.transform.forward * 0.6f;
+                if (WoodWall.Gap(nose, 0.75f, out wall, out piece)) Nail(b.Actor, wall, piece);
+            }
         }
 
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v.sqrMagnitude < 0.01f ? Vector3.forward : v; }
@@ -292,6 +323,7 @@ namespace Boscis
             {
                 _barge = 0.12f;
                 foreach (var b in Bots) if (b.Actor.Alive && b.Thing.Speed > 0.5f) WoodWall.Barge(b.transform.position);
+                BotsNail();
             }
             _think -= dt;
             if (_think > 0f || Info.Stage != Attack) return;

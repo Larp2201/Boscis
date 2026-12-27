@@ -7,7 +7,7 @@ using UnityEngine.AI;
 namespace Boscis
 {
     /// <summary>Base for maps built from code: spawn points, story spots, lighting mood and the bot NavMesh.</summary>
-    public abstract class GameMap : MonoBehaviour
+    public abstract partial class GameMap : MonoBehaviour
     {
         public string Id { get; protected set; }
         public Pose Spawn { get; protected set; }

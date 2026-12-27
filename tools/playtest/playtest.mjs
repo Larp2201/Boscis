@@ -1269,7 +1269,7 @@ await part('vrteams', async () => {
     await p.rest(1500); await p.shot(`siege-${kind}-start`);
     const attack = r.team === 0;
     console.log(`      you ${attack ? 'attack' : 'defend'}, ${r.boards} boards up`);
-    check('there are boards up', r.boards > 0, String(r.boards));
+    check('there are boards up, a lot of them', r.boards >= 8, String(r.boards));
     if (kind === 'hostage' && !attack) {
       await p.send('DevGo', 'siege'); await p.rest(900); await p.shot('siege-hostage');
     }
@@ -1281,6 +1281,10 @@ await part('vrteams', async () => {
     for (let i = 0; i < 5; i++) { await button('right', 'trigger', 1); await p.rest(350, 2); await button('right', 'trigger', 0); await p.rest(250, 1); }
     r = await p.report(); await p.shot(`siege-${kind}-shot`);
     check('shooting breaks the boards', r.broken > before, `${before} -> ${r.broken}`);
+    // Put your hands on the hole you made: a defender nails it up again, an attacker can't.
+    if (!attack) { const m0 = r.mended; await p.send('DevGo', 'wall'); await p.rest(600);
+      for (let i = 0; i < 10 && r.mended === m0; i++) { await pose(1.2, -0.3, 1.2 + (i % 3) * 0.12, -0.3); await p.rest(200, 1); await pose(1.2, -0.3, 1.2 + (i % 3) * 0.12, -0.75, 0.22 - (i % 4) * 0.12); await p.rest(250, 1); r = await p.report(); }
+      check('a defender nails boards back up', r.mended > m0, `${m0} -> ${r.mended}`); await p.shot(`siege-${kind}-mended`); }
     check('and nothing else on the map', r.bites === 0 && r.downs === 0, `${r.bites} ${r.downs}`);
     if (attack || kind === 'bomb') {
       if (attack) {
