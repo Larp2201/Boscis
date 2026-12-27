@@ -24,6 +24,7 @@ namespace Boscis
             public System.Func<AudioClip> Clip;
             public float Pitch = 1f, Volume = 1f, Flash, Rest;
             public Transform Glow;
+            public bool Wide;                    // a drum of the kit: with a stick, or the whole hand
         }
 
         sealed class Swinger
@@ -71,6 +72,59 @@ namespace Boscis
             var on = Spot("Bongos", at, yaw, scale);
             _pads.Add(new Pad { On = on, At = new Vector3(0.185f, 0.622f, 0), Half = new Vector2(0.16f, 0), Clip = () => Sfx.BongoLow, Glow = Lit(on, PrimitiveType.Cylinder, new Vector3(0.185f, 0.624f, 0), new Vector3(0.27f, 0.002f, 0.27f)) });
             _pads.Add(new Pad { On = on, At = new Vector3(-0.165f, 0.622f, 0), Half = new Vector2(0.135f, 0), Clip = () => Sfx.BongoHigh, Glow = Lit(on, PrimitiveType.Cylinder, new Vector3(-0.165f, 0.624f, 0), new Vector3(0.22f, 0.002f, 0.22f)) });
+        }
+
+        /// <summary>Drums and cymbals: where they are in the model (tools/blender/make_lab.py, DrumKit). Sit behind it, grip = sticks, trigger = the big one.</summary>
+        public void DrumKit(Vector3 at, float yaw)
+        {
+            var on = _kit = Spot("DrumKit", at, yaw, 1f);
+            System.Action<Vector3, float, System.Func<AudioClip>, float, float> pad = (p, r, clip, pitch, loud) =>
+                _pads.Add(new Pad { On = on, At = p, Half = new Vector2(r, 0), Clip = clip, Pitch = pitch, Volume = loud, Wide = true, Glow = Lit(on, PrimitiveType.Cylinder, p + Vector3.up * 0.008f, new Vector3(r * 1.9f, 0.002f, r * 1.9f)) });
+            pad(new Vector3(-0.30f, 0.52f, -0.22f), 0.165f, () => Sfx.Snare, 1f, 1f);
+            pad(new Vector3(0.36f, 0.50f, -0.24f), 0.20f, () => Sfx.Tom, 0.72f, 1f);
+            pad(new Vector3(-0.16f, 0.72f, 0.16f), 0.135f, () => Sfx.Tom, 1.35f, 1f);
+            pad(new Vector3(0.16f, 0.72f, 0.16f), 0.145f, () => Sfx.Tom, 1.05f, 1f);
+            pad(new Vector3(-0.52f, 0.78f, -0.02f), 0.165f, () => Sfx.Hat, 1f, 0.8f);
+            pad(new Vector3(-0.46f, 0.98f, 0.36f), 0.20f, () => Sfx.Crash, 1f, 0.9f);
+            pad(new Vector3(0.50f, 0.92f, 0.22f), 0.235f, () => Sfx.Ride, 1f, 0.8f);
+            for (int i = 0; i < 2; i++)
+            {
+                var s = _sticks[i] = Make.Shape(PrimitiveType.Cylinder, transform, "Stick", Vector3.zero, new Vector3(0.016f, StickLong * 0.5f, 0.016f), "Plank").transform;
+                s.gameObject.layer = Layers.Actor;
+                s.gameObject.SetActive(false);
+            }
+        }
+
+        Transform _kit;
+        readonly Transform[] _sticks = new Transform[2];
+        readonly bool[] _foot = new bool[2];
+        const float StickLong = 0.34f;
+
+        /// <summary>You're at the drums: the hands that squeeze hold sticks. True: this one does, and here's where its tip is.</summary>
+        bool Stick(PlayerRig rig, bool left, Transform hand, out Vector3 tip)
+        {
+            tip = Vector3.zero;
+            var s = _sticks[left ? 0 : 1];
+            if (s == null) return false;
+            var node = Digits.Node(left);
+            bool near = rig.InVR && !rig.Dead && hand != null && (rig.HeadPosition - _kit.TransformPoint(0, 0.95f, -0.75f)).sqrMagnitude < 1.1f * 1.1f && !rig.Tools.HandBusy(node);
+            bool foot = near && XRInputs.Trigger(node) > 0.5f;
+            if (foot && !_foot[left ? 0 : 1])
+            {
+                Sfx.Play(Sfx.Kick, _kit.position + Vector3.up * 0.3f, 1f);
+                XRInputs.Buzz(node, 0.5f, 0.05f);
+                Last = "DrumKit kick";
+            }
+            _foot[left ? 0 : 1] = foot;
+            bool held = near && XRInputs.Grip(node) > 0.5f;
+            if (s.gameObject.activeSelf != held) s.gameObject.SetActive(held);
+            if (!held) return false;
+            // Out of the thumb's side of your fist, forward.
+            Vector3 way = (hand.right * (left ? 0.62f : -0.62f) + hand.forward).normalized, from = hand.position + hand.forward * 0.03f - hand.up * 0.02f - way * 0.05f;
+            tip = from + way * StickLong;
+            s.position = from + way * StickLong * 0.5f;
+            s.rotation = Quaternion.FromToRotation(Vector3.up, way);
+            return true;
         }
 
         /// <summary>A bag to punch. How hard is on the sign: the last one, and the best one yet.</summary>
@@ -121,18 +175,15 @@ namespace Boscis
             Relayer(_robo.gameObject);
         }
 
-        Vector3 _rim;
-        bool _hoop;
-        int _points;
-        TextMesh _score;
+        sealed class Basket { public Vector3 Rim; public int Points; public TextMesh Score; }
+        readonly List<Basket> _hoops = new List<Basket>();
         readonly Dictionary<int, float> _ballWas = new Dictionary<int, float>();
         /// <summary>The middle of the rim, and where the count is.</summary>
         public void Hoop(Vector3 rim, Vector3 sign, float signYaw)
         {
-            _rim = rim;
-            _hoop = true;
-            _score = Make.Text(transform, "0", sign, 0.4f, new Color(1f, 0.55f, 0.15f));
-            _score.transform.localRotation = Quaternion.Euler(0, signYaw + 180f, 0);
+            var score = Make.Text(transform, "0", sign, 0.4f, new Color(1f, 0.55f, 0.15f));
+            score.transform.localRotation = Quaternion.Euler(0, signYaw + 180f, 0);
+            _hoops.Add(new Basket { Rim = rim, Score = score });
         }
 
         Transform Spot(string name, Vector3 at, float yaw, float scale)
@@ -183,7 +234,7 @@ namespace Boscis
             foreach (var s in _swings) Swing(s, dt);
             if (_radio != null) Listen(dt);
             if (_robo != null) Clean(me, dt);
-            if (_hoop) Watch();
+            Watch();
             if (_bubbles != null) Rise();
         }
 
@@ -198,6 +249,8 @@ namespace Boscis
                 foreach (bool left in new[] { true, false })
                 {
                     var hand = left ? rig.LeftHandVisual : rig.RightHandVisual;
+                    Vector3 end;
+                    if (_kit != null && Stick(rig, left, hand, out end)) { See(G.MyId, left, false, hand, end, dt); continue; }
                     if (!rig.Dabs(left)) { See(G.MyId, left, false, hand, PokeButton.Tip(hand, left ? rig.LeftFist : rig.RightFist), dt); continue; }
                     bool small = false;
                     for (int f = 0; f < 3; f++)
@@ -251,7 +304,8 @@ namespace Boscis
                 if (!tapped && !(p.Mine && p.Finger == 2) && !Struck(pad, p.WasTip, p.Tip, p.Mine ? Skin : 0.04f) && !(p.Finger == 0 && (!p.Mine || pad.Half.y <= 0f) && Struck(pad, p.Was, p.At, 0.04f))) continue;
                 var on = pad;
                 // A bot hits about the same spot every time. It means well: give it a tune.
-                if (p.Bot && pad.Half.y > 0f) { on = _pads[Random.Range(0, 8)]; if (on.Rest > 0f || on.Half.y <= 0f) on = pad; }
+                if (p.Bot && pad.Wide) { var kit = _pads.FindAll(x => x.Wide); on = kit[Random.Range(0, kit.Count)]; if (on.Rest > 0f) on = pad; }
+                else if (p.Bot && pad.Half.y > 0f) { on = _pads[Random.Range(0, 8)]; if (on.Rest > 0f || on.Half.y <= 0f) on = pad; }
                 on.Rest = 0.07f;
                 pad.Rest = Mathf.Max(pad.Rest, 0.07f);
                 float hard = tapped ? 0.7f : Mathf.Clamp(-p.V.y / 2.2f, 0.35f, 1f);
@@ -479,16 +533,21 @@ namespace Boscis
             foreach (var t in NetThing.All.Values)
             {
                 if (t == null || t.Kind != NetThing.Prop || t.Variant != (ushort)SpawnItem.Ball) continue;
-                Vector3 c = t.transform.TransformPoint(0, 0.25f, 0) - _rim;
+                Vector3 at = t.transform.TransformPoint(0, 0.25f, 0);
                 float was;
                 bool known = _ballWas.TryGetValue(t.Id, out was);
-                _ballWas[t.Id] = c.y;
-                if (!known || was <= 0f || c.y > 0f || was - c.y > 1.2f || new Vector2(c.x, c.z).sqrMagnitude > 0.11f) continue;
-                _score.text = (++_points).ToString();
-                Last = "Hoop " + _points;
-                Sfx.Play(Sfx.Bell, _rim, 0.8f);
-                Sfx.Play(Sfx.Monkey, _rim, 1f);
-                Gore.Dust(_rim + Vector3.down * 0.2f, Vector3.down, 24);
+                _ballWas[t.Id] = at.y;
+                foreach (var h in _hoops)
+                {
+                    Vector3 c = at - h.Rim;
+                    float before = was - h.Rim.y;
+                    if (!known || before <= 0f || c.y > 0f || before - c.y > 1.2f || new Vector2(c.x, c.z).sqrMagnitude > 0.11f) continue;
+                    h.Score.text = (++h.Points).ToString();
+                    Last = "Hoop " + h.Points;
+                    Sfx.Play(Sfx.Bell, h.Rim, 0.8f);
+                    Sfx.Play(Sfx.Monkey, h.Rim, 1f);
+                    Gore.Dust(h.Rim + Vector3.down * 0.2f, Vector3.down, 24);
+                }
             }
         }
     }

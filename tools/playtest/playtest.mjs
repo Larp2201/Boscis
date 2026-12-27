@@ -638,7 +638,7 @@ await part('shop', async () => {
 await part('life', async () => {
   const p = await getPc();
   await p.rest(1500);
-  for (const [n, at] of [['tree', '2.5,0,2,57'], ['drums', '-4.6,0,5.6,272'], ['bag', '-10.8,0,9.6,327'], ['tank', '-9.2,0,-2.5,270'], ['hoop', '9.4,0,8.4,105'], ['lounge', '-6.4,0,-6.4,300'], ['hall', '-1.5,0,-13,10'], ['robo', '-3,0,-10,0']]) {
+  for (const [n, at] of [['tree', '2.5,0,2,57'], ['drums', '-4.6,0,5.6,272'], ['bag', '10.6,0,-9.2,135'], ['tank', '-9.2,0,-2.5,270'], ['hoop', '9.4,0,8.4,105'], ['lounge', '-6.4,0,-6.4,300'], ['hall', '-1.5,0,-13,10'], ['wall', '3,0,-6,285'], ['arcade', '-17.4,0,-10,255'], ['tunnel', '-18,0,0.2,270'], ['music', '-20,0,9,275'], ['trophies', '-39.5,0,0.2,270'], ['robo', '-3,0,-10,0']]) {
     await p.send('DevTeleport', at); await p.rest(1200); await p.shot('life-' + n);
   }
   // Give them a minute: they have to find something to do by themselves, not only run around.
@@ -1034,8 +1034,8 @@ await part('vrplay', async () => {
   await p.send('DevMap', 'saloon'); await p.until('the saloon', (x) => x.map === 'saloon'); await p.send('DevTeleport', '-13.0,0,4.6,270'); await p.rest(1500);
   await hang(); await p.shot('piano');
   await p.send('DevHub'); await p.until('back in the hub', (x) => x.map === 'hub');
-  await p.send('DevTeleport', '-13.2,0,12.55,0'); await p.rest(1500);
-  { const r = await p.report(); await reach('right', r, [-13.2, 0.95, 12.95]); await p.rest(500, 2); await reach('right', r, [-13.2, 0.95, 13.4]); await p.rest(600, 2); toy = await p.report(); }
+  await p.send('DevTeleport', '13.1,0,-12.45,0'); await p.rest(1500);
+  { const r = await p.report(); await reach('right', r, [13.1, 0.95, -12.05]); await p.rest(500, 2); await reach('right', r, [13.1, 0.95, -11.6]); await p.rest(600, 2); toy = await p.report(); }
   check('the punch bag feels your fist', toy.toy === 'PunchBag', `${toy.toy} hand ${toy.right}`);
   await p.shot('toy-bag');
   // The tyre: grab it with your body next to it and you sit in it; the stick swings you, B throws you off.
@@ -1045,6 +1045,66 @@ await part('vrplay', async () => {
     let far = 0; for (let i = 0; i < 14; i++) { await p.page.evaluate((y) => xr.controllers.left.updateAxes('thumbstick', 0, y), i % 2 ? 1 : -1); await p.rest(700, 6); const h = (await p.report()).head; far = Math.max(far, Math.hypot(h[0] - sat[0], h[2] - sat[2])); if (i === 9) await p.shot('tyre-swinging'); }
     await p.page.evaluate(() => xr.controllers.left.updateAxes('thumbstick', 0, 0)); check('it swings with you in it', far > 0.25, far.toFixed(2));
     await button('right', 'b-button', 1); await p.rest(300, 3); await button('right', 'b-button', 0); await p.rest(1500, 8); r = await p.report(); check('and you can jump off', r.head[1] < 1.15, String(r.head)); }
+  await p.page.context().close();
+});
+
+// The west wing of the lab: arcade machines, the claw, the band, the tiny lab.
+await part('vrlab', async () => {
+  const [p, r0] = await putOnHeadset('vrn');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, reach, put, hang } = handsOf(p);
+  const find = async (what) => { await p.send('DevFind', 'obj ' + what); return (await p.report()).found; };
+  const stand = async (x, y, z) => { await hang(); await p.send('DevTeleport', `${x},${y},${z},0`); await p.rest(1300, 3); };
+  const wave = (q) => p.page.evaluate((q) => { window.swing = q; }, q);
+  // A game: take the stick, press, play a bit.
+  for (const [i, name] of [[0, 'BANANA RUN'], [1, 'MONSTER ROW']]) {
+    await stand(-20.2 - i * 1.7, 0, -18.05);
+    const ball = await find(`Cabinet ${i}/Lever/Ball`);
+    if (!check(`machine ${i} has a stick`, !!ball)) continue;
+    await put('right', ball); await button('right', 'squeeze', 1); await p.rest(400, 3);
+    await button('right', 'trigger', 1); await p.rest(300, 3); await button('right', 'trigger', 0); await p.rest(900, 8);
+    const r = await p.report();
+    check(`machine ${i} plays when you take the stick`, r.toy.startsWith(name), r.toy);
+    await p.send('DevTeleport', `${-20.2 - i * 1.7},0,-18.05,180`); await p.rest(500, 2); await p.shot('lab-machine' + i);
+    await button('right', 'squeeze', 0);
+  }
+  // The broken one wants a few slaps.
+  await stand(-25.3, 0, -18.05);
+  { const b = await find('Cabinet 3'); let r = null;
+    for (let i = 0; i < 8; i++) { r = await p.report(); if (r.toy === 'Slap 4') break; await reach('right', r, [b[0] + 0.55, 0.9, b[2] + 0.3]); await p.rest(400, 1); await reach('right', r, [b[0] + 0.15, 0.9, b[2] + 0.3]); await p.rest(300, 1); }
+    r = await p.report(); check('slapping the broken machine helps', r.toy.startsWith('Slap'), r.toy); await p.shot('lab-broken'); }
+  // The drums: a finger on the snare, the trigger for the big one, sticks in your fists.
+  const kit = await find('DrumKit');
+  if (check('there are drums', !!kit)) {
+    const at = (x, y, z) => [kit[0] + z, kit[1] + y, kit[2] - x]; // it's turned a quarter
+    const seat = at(0, 0, -0.78);
+    await stand(seat[0], seat[1], seat[2]);
+    let r = await p.report();
+    const over = at(-0.30, 0.86, -0.22), skin = at(-0.30, 0.44, -0.22);
+    await reach('right', r, over); await p.rest(400, 2); await reach('right', r, skin); await p.rest(500, 2);
+    r = await p.report(); check('the snare sounds', r.toy.startsWith('DrumKit'), `${r.toy} hand ${r.right}`);
+    await button('left', 'trigger', 1); await p.rest(300, 2); await button('left', 'trigger', 0);
+    r = await p.report(); check('the trigger is the big drum', r.toy === 'DrumKit kick', r.toy);
+    await p.send('DevTeleport', `${seat},90`); await hang(); await p.page.evaluate(() => { hand('left', -0.22, 1.2, -0.3, [0, 0, 0, 1]); hand('right', 0.22, 1.2, -0.3, [0, 0, 0, 1]); });
+    for (const h of ['left', 'right']) await button(h, 'squeeze', 1);
+    await p.rest(900, 3); await p.shot('lab-drums'); for (const h of ['left', 'right']) await button(h, 'squeeze', 0);
+  }
+  // The guitar: take it, left hand on the neck, right hand over the strings.
+  { const g = await find('Guitar/Guitar'), g2 = g || await find('Guitar'); await stand(g2[0] - 0.1, 0.36, g2[2] - 0.45);
+    await put('right', g2); await button('right', 'squeeze', 1); await p.rest(500, 3); await button('right', 'squeeze', 0);
+    let r = await p.report(); check('you can take the guitar', r.toy === 'Guitar taken', `${r.toy} hand ${r.right} guitar ${g2}`);
+    await p.page.evaluate(() => hand('left', -0.45, 1.25, -0.28, [0, 0, 0, 1])); await p.rest(600, 3);
+    for (let i = 0; i < 8; i++) { await p.page.evaluate((y) => hand('right', 0.06, y, -0.34, [0, 0, 0, 1]), i % 2 ? 1.28 : 0.92); await p.rest(160, 1); }
+    r = await p.report(); check('strumming plays a chord', /^Guitar \d/.test(r.toy), r.toy);
+    await p.shot('lab-guitar'); await stand(-34, 0, 3); }
+  // Hit a Gnash.
+  { const w = await find('Whack'); await stand(w[0], 0, w[2] - 0.75); let r;
+    for (let i = 0; i < 14; i++) { r = await p.report(); if (/^Whack \d/.test(r.toy)) break; const h = await find('Whack/Gnash ' + (i % 6)); await reach('right', r, [h[0], h[1] + 0.6, h[2]]); await p.rest(250, 1); await reach('right', r, [h[0], h[1] - 0.1, h[2]]); await p.rest(250, 1); }
+    check('Whack a Gnash feels your hand', /^Whack \d/.test(r.toy), r.toy); await p.send('DevTeleport', `${w[0]},0,${w[2] - 0.8},0`); await p.rest(500, 2); await p.shot('lab-whack'); }
+  { const c = await find('ClawMachine'); await stand(c[0], 0, c[2] - 1); await p.shot('lab-claw'); }
+  // The tiny lab with the tiny you in it.
+  { const t = await find('Trophies/TinyLab'); await stand(t[0], 0, t[2] - 0.75); await p.page.evaluate(() => { hand('left', -0.4, 1.1, 0.1, [0, 0, 0, 1]); hand('right', 0.4, 1.1, 0.1, [0, 0, 0, 1]); }); await p.rest(1200, 4); await p.shot('lab-tiny');
+    const me = await find('Trophies/TinyLab/Folk'); check('you are in the tiny lab too', !!me, `${me}`); }
   await p.page.context().close();
 });
 

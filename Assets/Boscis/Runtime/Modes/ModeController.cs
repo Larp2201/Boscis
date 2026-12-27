@@ -1019,22 +1019,26 @@ namespace Boscis
             gnash.Cares = a => a.Body.z < -32f && !a.IsBot;
         }
 
-        NetThing _ball;
+        static readonly Vector3[] BallHomes = { new Vector3(11.6f, 0.05f, 6.9f), new Vector3(-32.6f, 1.0f, -8.6f) };
+        readonly NetThing[] _balls = new NetThing[BallHomes.Length];
         float _ballCheck;
 
-        /// <summary>The ball by the hoop. Gone down the mine or into the shop for good? Then there's another one.</summary>
+        /// <summary>The balls by the hoops, in the hall and in the arcade. Gone down the mine or into the shop for good? Then there's another one.</summary>
         void Ball(float dt)
         {
             _ballCheck -= dt;
             if (_ballCheck > 0f) return;
             _ballCheck = 5f;
-            Vector3 home = new Vector3(11.6f, 0.05f, 6.9f);
-            if (_ball != null && (_ball.HeldBy >= 0 || _ball.transform.position.y > -2f && (_ball.transform.position - home).sqrMagnitude < 22f * 22f)) return;
-            if (_ball != null) Object.Destroy(_ball.gameObject);
-            var go = Props.Build(SpawnItem.Ball, home, 0f);
-            go.transform.SetParent(GameMap.Loose, true);
-            _ball = NetThing.Host(go, NetThing.Prop, (ushort)SpawnItem.Ball);
-            _ball.Body = go.GetComponent<Rigidbody>();
+            for (int i = 0; i < BallHomes.Length; i++)
+            {
+                var b = _balls[i];
+                if (b != null && (b.HeldBy >= 0 || b.transform.position.y > -2f && (b.transform.position - BallHomes[i]).sqrMagnitude < 22f * 22f)) continue;
+                if (b != null) Object.Destroy(b.gameObject);
+                var go = Props.Build(SpawnItem.Ball, BallHomes[i], 0f);
+                go.transform.SetParent(GameMap.Loose, true);
+                _balls[i] = b = NetThing.Host(go, NetThing.Prop, (ushort)SpawnItem.Ball);
+                b.Body = go.GetComponent<Rigidbody>();
+            }
         }
 
         void Caught(MonsterBot by, Actor who)

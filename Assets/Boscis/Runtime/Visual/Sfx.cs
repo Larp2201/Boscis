@@ -56,6 +56,35 @@ namespace Boscis
             return Get("piano" + octave, 2.2f, t => (Mathf.Sin(t * f * 6.283f) + 0.5f * Mathf.Sin(t * f * 2.001f * 6.283f) * Mathf.Exp(-t * fade) + 0.28f * Mathf.Sin(t * f * 3.004f * 6.283f) * Mathf.Exp(-t * fade * 1.8f) + 0.14f * Mathf.Sin(t * f * 4.01f * 6.283f) * Mathf.Exp(-t * fade * 2.6f)) * Mathf.Exp(-t * fade) * Mathf.Clamp01(t * 400f) * 0.3f);
         }
         public static AudioClip Marimba => Get("marimba", 0.9f, t => Mathf.Sin(t * 261.6f * 6.283f) * Mathf.Exp(-t * 5.5f) * 0.5f);
+        // ---- the band
+        public static AudioClip Kick => Get("drum_kick", 0.45f, t => Mathf.Sin((58f * t + 9f * (1f - Mathf.Exp(-t * 28f)) / 6.283f * 2.6f) * 6.283f) * Mathf.Exp(-t * 9f) * 0.95f + Noise() * 0.18f * Mathf.Exp(-t * 160f));
+        public static AudioClip Snare => Get("drum_snare", 0.32f, t => (Noise() - Low(0.25f)) * 0.75f * Mathf.Exp(-t * 17f) + (Mathf.Sin(t * 186f * 6.283f) + 0.6f * Mathf.Sin(t * 331f * 6.283f)) * 0.42f * Mathf.Exp(-t * 26f));
+        public static AudioClip Tom => Get("drum_tom", 0.6f, t => Mathf.Sin((112f * t + 0.9f * (1f - Mathf.Exp(-t * 16f))) * 6.283f) * Mathf.Exp(-t * 7.5f) * 0.8f + Noise() * 0.12f * Mathf.Exp(-t * 90f));
+        public static AudioClip Hat => Get("drum_hat", 0.12f, t => { float n = Noise(); return (n - Low(0.75f)) * 0.75f * Mathf.Exp(-t * 48f); });
+        public static AudioClip Crash => Get("drum_crash", 1.9f, t => { float n = Noise(); return (n - Low(0.6f)) * 0.62f * Mathf.Exp(-t * 2.4f) + Metal(t, 1f) * 0.10f * Mathf.Exp(-t * 2.8f); });
+        public static AudioClip Ride => Get("drum_ride", 1.3f, t => { float n = Noise(); return Metal(t, 1.6f) * 0.17f * Mathf.Exp(-t * 3.4f) + (n - Low(0.7f)) * 0.22f * Mathf.Exp(-t * 5f); });
+        static float Metal(float t, float k) => Mathf.Sin(t * 2093f * k * 6.283f) + Mathf.Sin(t * 2971f * k * 6.283f) + Mathf.Sin(t * 3767f * k * 6.283f) + Mathf.Sin(t * 4519f * k * 6.283f);
+        /// <summary>One string of an electric guitar, a low E, through an amp that's a bit too loud.</summary>
+        public static AudioClip Guitar
+        {
+            get
+            {
+                // A string is a wave going round in a loop that gets softer every time (Karplus and Strong).
+                var line = new float[Mathf.RoundToInt(Rate / 82.41f)];
+                int at = 0;
+                bool set = false;
+                return Get("guitar", 2.6f, t =>
+                {
+                    if (!set) { set = true; var r = new System.Random(4); for (int i = 0; i < line.Length; i++) line[i] = (float)r.NextDouble() * 2f - 1f; }
+                    int b = (at + 1) % line.Length;
+                    float s = line[at];
+                    line[at] = (line[at] + line[b]) * 0.4985f;
+                    at = b;
+                    float x = s * 3.2f;
+                    return x / (1f + Mathf.Abs(x)) * 0.62f;
+                });
+            }
+        }
         public static AudioClip Crickets => Loop("crickets", 2f, t => Mathf.Sin(t * 4400f * 6.283185f) * Mathf.Max(0f, Mathf.Sin(t * 30f * 6.283185f)) * 0.04f);
         public static AudioClip Brook => Loop("brook", 5f, t => { float n = Noise(); return (n - Low(0.35f)) * 0.12f * (0.75f + 0.25f * Mathf.Sin(t * 7f) * Mathf.Sin(t * 2.6f)) + Low(0.2f) * 0.18f; });
         public static AudioClip Radio => Loop("radio", 2f, t => Mathf.Sin(t * 220f * 6.283185f) * 0.1f);

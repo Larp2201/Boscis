@@ -179,6 +179,8 @@ namespace Boscis.Core
         public int QuestDay = -1;
         public int[] QuestProgress = new int[3];
         public bool[] QuestClaimed = new bool[3];
+        public int[] Arcade = new int[8];        // the best score on every machine (Hub/Arcade.cs; 4 = Whack a Gnash)
+        public int[] Tally = new int[16];        // how often you did what QuestKind says, ever: the cups in the trophy room
     }
 
     public enum BuyResult { Bought, AlreadyOwned, NotEnoughBananas, VipOnly, LevelTooLow, Unknown }
@@ -215,6 +217,8 @@ namespace Boscis.Core
             if (!Has(Slot.Monster, Data.Monster)) Data.Monster = (int)MonsterKind.Brute;
             if (Data.Guns == null) Data.Guns = new List<int>();
             Data.Guns.RemoveAll(g => !Has(Slot.Gun, g));
+            if (Data.Arcade == null || Data.Arcade.Length < 8) { var a = Data.Arcade ?? new int[0]; Array.Resize(ref a, 8); Data.Arcade = a; }
+            if (Data.Tally == null || Data.Tally.Length < 16) { var a = Data.Tally ?? new int[0]; Array.Resize(ref a, 16); Data.Tally = a; }
             if (!Owns(Data.Pickaxe)) Data.Pickaxe = "PickWood";
             if (!Owns(Data.Bag)) Data.Bag = "BagSmall";
         }
@@ -291,6 +295,15 @@ namespace Boscis.Core
             Data.Xp = Levels.XpFor(Levels.Max);
             Data.StoryUnlocked = 3;
             Changed?.Invoke();
+        }
+
+        /// <summary>A score on an arcade machine. True if it's your best one there.</summary>
+        public bool HighScore(int game, int score)
+        {
+            if (game < 0 || game >= Data.Arcade.Length || score <= Data.Arcade[game]) return false;
+            Data.Arcade[game] = score;
+            Changed?.Invoke();
+            return true;
         }
 
         public void AddBananas(int amount)
@@ -429,6 +442,7 @@ namespace Boscis.Core
         public List<Quest> QuestEvent(int day, QuestKind kind, int amount = 1)
         {
             var done = new List<Quest>();
+            if (amount > 0) { Data.Tally[(int)kind] = Math.Min(999999, Data.Tally[(int)kind] + amount); Changed?.Invoke(); }
             var quests = TodaysQuests(day);
             for (int i = 0; i < quests.Count; i++)
             {

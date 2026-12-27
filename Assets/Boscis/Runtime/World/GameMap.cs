@@ -546,13 +546,14 @@ namespace Boscis
             mod.ignoreFromBuild = true;
         }
 
-        public static void NoNav(GameObject go)
+        public static GameObject NoNav(GameObject go)
         {
             // Still blocks bots, but they never walk on top of it (wall tops, ceilings, roofs).
-            if (go.GetComponent<NavMeshModifier>() != null) return;
+            if (go.GetComponent<NavMeshModifier>() != null) return go;
             var mod = go.AddComponent<NavMeshModifier>();
             mod.overrideArea = true;
             mod.area = 1; // built-in "Not Walkable"
+            return go;
         }
 
         /// <summary>Wall along X (at fixed z) with door holes given as (centre x, width, height).</summary>

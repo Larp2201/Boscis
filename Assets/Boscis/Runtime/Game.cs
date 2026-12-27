@@ -725,6 +725,7 @@ namespace Boscis
             var t = FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Where(x => (text.EndsWith("*") ? x.text.StartsWith(text.Substring(0, text.Length - 1)) : x.text == text) && x.gameObject.activeInHierarchy).OrderBy(x => (x.transform.position - near).sqrMagnitude).FirstOrDefault();
             var knob = t != null ? t.GetComponentInParent<PokeButton>() : null; // the button itself: its words can sit right on the edge
             _found = t != null ? (knob != null ? knob.GetComponent<Collider>().bounds.center : t.GetComponent<Renderer>().bounds.center) : text.StartsWith("key ") && Keyboard.Here != null ? Keyboard.Here.Where(text.Substring(4)) : null;
+            if (text.StartsWith("obj ")) { var o = GameObject.Find(text.Substring(4)); if (o != null) _found = o.transform.position; } // 'obj Cabinet 0/Lever/Ball'
         }
         Vector3? _found;
         string DevMonsters(Func<Vector3, string> v) => string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Monster).Select(t => "[\"" + t.Beast + "\"," + v(t.transform.position) + "," + (int)t.Anim + "," + t.Look.Lost + "," + (t.Limp ? 1 : 0) + "]").ToArray());
