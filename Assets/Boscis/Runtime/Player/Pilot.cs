@@ -100,8 +100,7 @@ namespace Boscis
                 _screen.mainTexture = _seen;
                 _screen.SetColor("_BaseColor", Color.white);
             }
-            _remote.SetActive(true);
-            _drone = -1;
+            _remote.SetActive(true); // (whose drone it is, the host may have said already: when that's you, in the very same moment)
             _tookRemote = _droneSince = Time.time;
             _nextPicture = 0f;
             _droneAsked = Vector3.one * 9f;

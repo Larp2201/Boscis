@@ -1850,7 +1850,7 @@ await part('vrdrone', async () => {
   if (!check('VR starts', r0.vr)) return;
   const { button } = handsOf(p);
   const stick = (w, x, y) => p.page.evaluate(([w, x, y]) => xr.controllers[w].updateAxes('thumbstick', x, y), [w, x, y]);
-  await p.send('DevMode', 'PvP,town'); await p.until('PvP', (x) => x.map === 'town' && x.mode >= 0, 60000); await p.send('DevSkip'); await p.send('DevSafe', 1);
+  await p.send('DevMode', 'PvP,parkinglot'); await p.until('PvP', (x) => x.map === 'parkinglot' && x.mode >= 0, 60000); await p.send('DevSkip'); await p.send('DevSafe', 1);
   await p.send('DevTeleport', '-6,0.1,-12.6,30'); await p.rest(800);
   await p.page.evaluate(() => { hand('left', -0.12, 1.22, -0.32, [0, 0, 0, 1]); hand('right', 0.12, 1.22, -0.32, [0, 0, 0, 1]); });
   let r = await p.report(); const mine = r.firstPower + 11; // (after the Magnet)
@@ -2285,7 +2285,8 @@ await part('vrbeach', async () => {
     await p.send('DevTeleport', '9,0.2,-3.9,180'); await rest(); await p.rest(1500); r = await p.report();
     const c = r.mess.cone; await p.send('DevTeleport', `${c[0]},0.2,${c[2] + 0.45},180`); await p.rest(1200); r = await p.report();
     // (you look the other way: your right hand is at -x)
-    await p.page.evaluate(([y]) => hand('right', 0, y, -0.45, [0, 0, 0, 1]), [1.5 + r.mess.cone[1] - r.head[1]]); await p.rest(900); r = await p.report();
+    // (from above: between the crate and the van's side there's no room for a fist)
+    const over = r.mess.cone; await put('right', [over[0], over[1] + 0.3, over[2] + 0.12]); await put('right', [over[0], over[1] + 0.08, over[2] + 0.03]); r = await p.report();
     const off = Math.hypot(...[0, 1, 2].map((i) => r.right[i] - r.mess.cone[i]));
     await p.shot('beach-rack'); await button('right', 'squeeze', 1); r = await p.until('a cone in your hand', (x) => x.mess.has === 'IceCream', 20000);
     return check('you take a cone off the rack', r.mess.has === 'IceCream', `${r.mess.has}, hand ${off.toFixed(2)} m from it`);
