@@ -141,31 +141,25 @@ namespace Boscis
                 case "vault": case "open":
                 {
                     // A round steel door in a thick frame, shut or swung open.
-                    Bare(PrimitiveType.Cube, t.Root, new Vector3(0, 1.1f, -0.75f), new Vector3(2.5f, 2.2f, 0.9f), "Gunmetal");
+                    var box = Make.Model("VaultBox", t.Root);
+                    if (box != null) box.transform.localPosition = new Vector3(0, 0, -0.3f);
                     var hinge = new GameObject("Hinge").transform;
                     hinge.SetParent(t.Root, false);
-                    hinge.localPosition = new Vector3(-0.85f, 1.1f, -0.26f);
-                    hinge.localRotation = Quaternion.Euler(0, l == "open" ? 115f : 0f, 0);
-                    Bare(PrimitiveType.Cylinder, t.Root, new Vector3(0, 1.1f, -0.31f), new Vector3(1.75f, 0.02f, 1.75f), "Black").transform.localRotation = Quaternion.Euler(90f, 0, 0);
-                    Bare(PrimitiveType.Cylinder, hinge, new Vector3(0.85f, 0, 0), new Vector3(1.7f, 0.12f, 1.7f), "Zinc").transform.localRotation = Quaternion.Euler(90f, 0, 0);
-                    for (int i = 0; i < 3; i++) Bare(PrimitiveType.Cube, hinge, new Vector3(0.85f, 0, 0.17f), new Vector3(0.95f, 0.07f, 0.07f), "Gold").transform.localRotation = Quaternion.Euler(0, 0, i * 60f);
+                    hinge.localPosition = new Vector3(1.32f, 0, -0.2f);
+                    hinge.localRotation = Quaternion.Euler(0, l == "open" ? 112f : 0f, 0);
+                    Make.Model("VaultDoor", hinge);
                     if (l == "vault") Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 0.06f, new Vector3(6f, 0.06f, 6f), "Zone");
                     break;
                 }
                 case "bag":
                 {
-                    var m = Bare(PrimitiveType.Sphere, t.Spin, new Vector3(0, 0.24f, 0), new Vector3(0.46f, 0.46f, 0.4f), "Sack");
-                    Bare(PrimitiveType.Cylinder, t.Spin, new Vector3(0, 0.49f, 0), new Vector3(0.15f, 0.06f, 0.15f), "Sack");
-                    Bare(PrimitiveType.Cube, t.Spin, new Vector3(0, 0.25f, 0.2f), new Vector3(0.05f, 0.22f, 0.02f), "NeonGreen");
-                    foreach (float y in new[] { 0.17f, 0.25f, 0.33f }) Bare(PrimitiveType.Cube, t.Spin, new Vector3(0, y, 0.2f), new Vector3(0.15f, 0.035f, 0.02f), "NeonGreen");
+                    var m = Make.Model("MoneyBag", t.Spin);
+                    if (m != null) m.transform.localScale *= 1.3f;
                     break;
                 }
                 case "potato":
                 {
-                    Bare(PrimitiveType.Sphere, t.Spin, Vector3.zero, new Vector3(0.17f, 0.24f, 0.16f), "Bark");
-                    for (int i = 0; i < 5; i++) Bare(PrimitiveType.Sphere, t.Spin, Quaternion.Euler(i * 77f, i * 131f, 0) * new Vector3(0, 0, 0.077f), Vector3.one * 0.022f, "Black");
-                    Bare(PrimitiveType.Cylinder, t.Spin, new Vector3(0, 0.15f, 0), new Vector3(0.018f, 0.05f, 0.018f), "White");
-                    Bare(PrimitiveType.Sphere, t.Spin, new Vector3(0, 0.21f, 0), Vector3.one * 0.045f, "NeonOrange").name = "Spark";
+                    Make.Model("HotPotato", t.Spin);
                     break;
                 }
                 case "crown":

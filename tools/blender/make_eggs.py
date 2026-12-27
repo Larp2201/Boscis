@@ -129,7 +129,32 @@ def JuryBox():
         "Wood_Top": [box((0, -.95, 1.02), (3.52, .16, .05), bevel=.015)] + [box((s * 1.70, .04, 1.02), (.15, 2.02, .05), bevel=.015) for s in (1, -1)] + [box((0, -.35, .46), (3.2, .44, .05), bevel=.015), box((0, .62, .78), (3.2, .44, .05), bevel=.015)] + panels(-1.6, 1.6, -.995, .20, .86, 5)}
     out("JuryBox", g, ao=.6, dist=.25)
 
-ALL = [Duck, Gnome, Toaster, BananaMoon, SingingFish, BigButton, CoolerWall, ShopShelf, JudgeBench, JuryBox, Checkout]
+def VaultBox():
+    """What VaultDoor closes: a steel block 3.1 wide, its round hole to the front (r 1.2 at 1.25 m), money inside. Origin: the front, on the floor."""
+    reset(); m = Matrix.Translation((0, 0, 1.25)) @ Matrix.Rotation(math.radians(90), 4, "X")
+    frame = [lathe([(1.22, -1.0), (1.22, .02), (1.27, .06), (1.44, .06), (1.50, .0), (1.50, -.05), (1.23, -1.0)], 44)]; hole = [lathe([(1.22, -1.0), (0, -1.0)], 44)]
+    for o in frame + hole: o.data.transform(m)
+    sq = []; n = 44  # the front plate: from the ring out to the edge of a square
+    vs, fs = [], []
+    for i in range(n):
+        a = i / n * T; c, s = math.cos(a), math.sin(a); k = 1 / max(abs(c), abs(s)); vs += [(1.46 * c, -.02, 1.25 + 1.46 * s), (1.55 * k * c, -.02, max(.0, 1.25 + 1.55 * k * s))]
+    for i in range(n): j = (i + 1) % n; fs += [(2 * i, 2 * i + 1, 2 * j + 1, 2 * j), (2 * j, 2 * j + 1, 2 * i + 1, 2 * i)]
+    sq.append(mesh("plate", vs, fs)); sq += [box((s * 1.52, .52, 1.4), (.10, 1.08, 2.8), bevel=.02) for s in (1, -1)] + [box((0, .52, 2.76), (3.1, 1.08, .10), bevel=.02), box((0, 1.05, 1.4), (3.0, .06, 2.7))]
+    bolt = [ball((sx * 1.42, -.03, z), (.045, .025, .045), sub=2) for sx in (1, -1) for z in (.14, 2.4)]
+    shelf = [box((0, .55, .62), (2.0, .6, .04)), box((0, .55, 1.25), (2.25, .6, .04))]
+    gold = [box((x + (k % 2) * .06, .5, z + k * .075), (.20, .30, .07), bevel=.012) for x, z, h in ((-.7, .68, 4), (-.42, .68, 3), (.3, .68, 5), (.6, .68, 2), (-.1, 1.31, 3), (.75, 1.31, 4)) for k in range(h)]
+    cash = [box((x, .5, z + k * .05), (.26, .16, .045), (0, 0, (k * 37) % 11 - 5), bevel=.006) for x, z, h in ((-.05, .67, 5), (-.65, 1.30, 6), (.35, 1.30, 4)) for k in range(h)]
+    out("VaultBox", {"Metal_Frame": frame, "Gunmetal_Block": sq + shelf, "Black_Hole": hole, "Zinc_Bolts": bolt, "Gold_Bars": gold, "Green_Cash": cash}, ao=.6, dist=.2)
+
+def HotPotato():
+    """Hot. .26 long, with a fuse. LampLight_Spark sits at its end."""
+    reset(); R = random.Random(4); o = ball((0, 0, 0), (.083, .078, .125), sub=4)
+    for v in o.data.vertices: x, y, z = v.co; k = 1 + .07 * math.sin(x * 40 + z * 23) + .05 * math.cos(y * 47 - z * 31); v.co = (x * k + z * z * 1.1, y * k, z)
+    eye = [ball((.082 * math.cos(a) * math.sqrt(1 - (z / .125) ** 2) + z * z * 1.1, .078 * math.sin(a) * math.sqrt(1 - (z / .125) ** 2), z), (.010, .010, .007), sub=1) for a, z in [(R.random() * T, R.uniform(-.09, .08)) for _ in range(11)]]
+    glow = [tube([(.084 * math.cos(a) + z * z, .080 * math.sin(a), z), (.080 * math.cos(a + .25) + (z + .035) ** 2, .077 * math.sin(a + .25), z + .035), (.072 * math.cos(a + .1) + (z + .07) ** 2, .069 * math.sin(a + .1), z + .068)], [.002, .0045, .002], 5) for a, z in ((.4, -.04), (2.1, -.02), (3.6, -.05), (5.0, -.01))]
+    out("HotPotato", {"Bark_Potato": [o], "Black_Eyes": eye, "Lava_Cracks": glow, "White_Fuse": [tube([(.017, 0, .118), (.02, .01, .15), (.012, .02, .175), (.0, .012, .20)], [.008, .007, .007, .006], 7)], "LampLight_Spark": [ball((0, .012, .205), .019, sub=2)]}, {"LampLight_Spark": (0, .012, .205)}, ao=.4, dist=.05)
+
+ALL = [VaultBox, HotPotato, Duck, Gnome, Toaster, BananaMoon, SingingFish, BigButton, CoolerWall, ShopShelf, JudgeBench, JuryBox, Checkout]
 if __name__ == "__main__":
     want = sys.argv[1:]
     for f in ALL:
