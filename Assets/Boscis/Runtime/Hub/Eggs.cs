@@ -39,7 +39,7 @@ namespace Boscis
             e._map = map;
         }
 
-        void OnDestroy() { if (Now == this) Now = null; }
+        void OnDestroy() { if (Now == this) Now = null; if (_flush >= 0f && G != null && G.Player != null) G.Player.Frozen = false; }
 
         Transform Put(string model, Vector3 at, float yaw, float size = 1f)
         {
