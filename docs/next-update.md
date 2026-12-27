@@ -21,6 +21,12 @@ Saving and testing happen on the branch; `main` only gets what's ready to be rel
 12. **Open world, normal version: a quest line** (below). All islands two times bigger. The military base is a proper facility, and so is the PBI's.
 13. **No needless writing in the maps** ("he is behind you" on a mirror and so on): done.
 
+## Left over from v0.6 (published with these checks still failing)
+
+- **The Bacteria's stab** (`Grabber.Stab`): never seen to work in a test. The first test aimed wrong; that's fixed, so now it shows whether the move itself works.
+- **Jumping on skis on the endless run**: went wrong once (0.014 s in the air), fine in four builds before.
+- Harpoon, pirate chest and piano finisher: the tests were at fault and are fixed here, but haven't run since.
+
 ## The quest line
 
 The whole plan, mission by mission: `docs/story.md`.

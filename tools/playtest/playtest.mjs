@@ -2225,13 +2225,17 @@ await part('vrpaws', async () => {
     await p.send('DevTeleport', '0,0,14,0'); await p.rest(500); await p.shot('paws-' + kinds[n]);
   }
   // Skewers: stand in front of somebody, pull your hand back and push.
-  r = await be(kinds.indexOf('Bacteria')); await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBot', '0.2,0,16,180'); await p.rest(2000);
-  await p.send('DevPart', 'Chest'); r = await p.report(); const chest = r.found;
+  r = await be(kinds.indexOf('Bacteria')); await p.send('DevTeleport', '0,0,14,0'); let chest = null;
+  // Until somebody really stands there: they may all be dead just then, and the nearest one left is streets away.
+  const near = (c) => c && Math.hypot(c[0] - 0.2, c[2] - 16) < 1.5;
+  const stand = async () => { for (let i = 0; i < 12; i++) { await p.send('DevBot', '0.2,0,16,180'); await p.rest(1200, 4); await p.send('DevPart', 'Chest'); await p.rest(200, 2); r = await p.report(); chest = r.found; if (near(chest)) return; } };
+  await stand(); check('somebody to stab', near(chest), `${chest}`);
   check('nobody is on your fingers yet', r.botHeld < 0, `${r.botHeld}`);
   // From above: you're tall, they aren't, and a hand that touches the ground pushes you off it. Aim with the fingertip. And a push is a push
   // however slow this machine is: every picture counts as a thirtieth of a second.
   const down = [-0.383, 0, 0, 0.924];
   for (let i = 0; i < 4 && r.botHeld < 0; i++) {
+    if (i > 0) await stand();
     r = await put('right', [chest[0], chest[1] + 0.95, chest[2] - 0.95], down);
     const way = [0, 1, 2].map((c) => r.rightTip[c] - r.right[c]), long = Math.hypot(...way);
     const { aim } = await put('right', [0, 1, 2].map((c) => chest[c] - way[c] / long * 1.3), down); await p.shot('paws-stab-before');
