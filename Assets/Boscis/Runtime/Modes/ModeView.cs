@@ -32,6 +32,7 @@ namespace Boscis
         PirateView _pirates;
         CabinView _cabin;
         RoyaleView _royale;
+        WildsView _wilds;
         PoliceView _police;
         LoadsView _loads;
         readonly List<Transform> _marks = new List<Transform>();
@@ -48,6 +49,7 @@ namespace Boscis
             if (v._mode == GameMode.War) v._war = v.gameObject.AddComponent<WarView>();
             if (v._mode == GameMode.Band) v._band = v.gameObject.AddComponent<BandView>();
             if (v._mode == GameMode.Cabin) { v._cabin = v.gameObject.AddComponent<CabinView>(); v._loads = v.gameObject.AddComponent<LoadsView>(); }
+            if (v._mode == GameMode.Wilds) v._wilds = v.gameObject.AddComponent<WildsView>();
             if (v._mode == GameMode.Royale) v._royale = v.gameObject.AddComponent<RoyaleView>();
             if (v._mode == GameMode.Police) { v._police = v.gameObject.AddComponent<PoliceView>(); v._loads = v.gameObject.AddComponent<LoadsView>(); }
             if (v._mode == GameMode.Pirates) { v._pirates = v.gameObject.AddComponent<PirateView>(); v._loads = v.gameObject.AddComponent<LoadsView>(); }
@@ -68,6 +70,7 @@ namespace Boscis
             if (_pirates != null) _pirates.Hear(r);
             if (_cabin != null) _cabin.Hear(r);
             if (_royale != null) _royale.Hear(r);
+            if (_wilds != null) _wilds.Hear(r);
             if (_police != null) _police.Hear(r);
             if (_loads != null) _loads.Hear(r);
             if (_isle != null) _isle.Hear(r);

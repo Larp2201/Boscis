@@ -124,14 +124,73 @@ def SkyRock():
 def _ore(name, mat, seed, kind):
     reset(); r = random.Random(seed); o = _rock(.62, 3, .34, seed); o.data.transform(Matrix.Translation(V((0, 0, .34))) @ Matrix.Diagonal((1.15, 1, .85, 1))); g = []
     for i in range(16):
-        a = r.uniform(0, T); u = r.uniform(.15, .95); d = V((math.cos(a) * math.sqrt(1 - u * u), math.sin(a) * math.sqrt(1 - u * u), u)); p = V((0, 0, .34)) + V((d.x * .66, d.y * .57, d.z * .49))
+        a = r.uniform(0, T); u = r.uniform(.15, .95); d = V((math.cos(a) * math.sqrt(1 - u * u), math.sin(a) * math.sqrt(1 - u * u), u)); h = .62 * (1 + .34 * noise.noise(d * 1.7 + V((seed, 0, 0))) + .17 * noise.noise(d * 4.1 + V((0, seed, 0)))); p = V((0, 0, .29)) + V((d.x * h * 1.15, d.y * h, d.z * h * .85))
         if kind == "spike": g.append(cone(p - d * .06, p + d * r.uniform(.14, .34), r.uniform(.045, .085), 0, 6))
-        else: g.append(ball(p, (r.uniform(.06, .12),) * 3, (r.uniform(0, 90), r.uniform(0, 90), 0), 1))
+        else: g.append(ball(p, (r.uniform(.09, .15),) * 3, (r.uniform(0, 90), r.uniform(0, 90), 0), 1))
     out(name, {"WardenStone_Rock": [o], mat + "_Ore": g}, ao=.55, dist=.3)
 def OreAether(): _ore("OreAether", "AetherGlow", 5, "spike")
 def OreStar(): _ore("OreStar", "StarOre", 8, "nugget")
 
-def ALLS(): return [Medkit, PlateVest, SupplyCrate, WorkBench, CampFire, AetherGate, AetherTree, SkyRock, OreAether, OreStar]
+def OreCoal(): _ore("OreCoal", "Coal", 13, "nugget")
+def OreIron(): _ore("OreIron", "Copper", 17, "nugget")
+def OreGold(): _ore("OreGold", "Gold", 23, "nugget")
+
+def _log(p, q, r, seg=12): return cyl(p, q, r, seg=seg)
+def _caps(logs, r): return [cyl((s * (x + .001), y, z), (s * (x + .008), y, z), r * .86, seg=14) for x, y, z in logs for s in (1, -1)]
+
+def BuildWall():
+    """What you build with: 2 m of stacked logs, 2.2 high, two posts."""
+    reset(); r = random.Random(3); lg = [_log((-1.0, r.uniform(-.008, .008), .115 + i * .205), (1.0, r.uniform(-.008, .008), .115 + i * .205), .112 + r.uniform(-.006, .006)) for i in range(11)]
+    post = [cyl((s * .90, y, 0), (s * .90, y, 2.28), .055, .05, seg=10) for s in (1, -1) for y in (.145, -.145)]; rope = [ring((s * .90, 0, z), .205, .016, (0, 0, 0), 18, 6) for s in (1, -1) for z in (.55, 1.72)]
+    out("BuildWall", {"Bark_Logs": lg, "Plank_Ends": _caps([(1.0, 0, .115 + i * .205) for i in range(11)], .112), "Wood_Posts": post, "Rope_Ties": rope}, ao=.55, dist=.3)
+
+def BuildDoor():
+    """The same with a way through, 1.16 wide and 1.8 high."""
+    reset(); lg = [_log((s * .58, 0, .115 + i * .205), (s * 1.0, 0, .115 + i * .205), .112) for i in range(9) for s in (1, -1)] + [_log((-1.0, 0, .115 + i * .205), (1.0, 0, .115 + i * .205), .112) for i in (9, 10)]
+    fr = [box((s * .60, 0, .93), (.07, .30, 1.86), bevel=.012) for s in (1, -1)] + [box((0, 0, 1.87), (1.30, .30, .08), bevel=.012)]; post = [cyl((s * .93, y, 0), (s * .93, y, 2.28), .05, seg=10) for s in (1, -1) for y in (.145, -.145)]
+    lan = [tube([(.45, -.15, 1.99), (.45, -.30, 2.02), (.45, -.33, 1.95)], [.011] * 3, 6)]; glow = [ball((.45, -.33, 1.86), (.045, .045, .062), sub=2)]
+    out("BuildDoor", {"Bark_Logs": lg, "Plank_Ends": _caps([(1.0, 0, .115 + i * .205) for i in range(11)], .112), "Wood_Frame": fr + post, "Iron_Hook": lan, "LampLight_Lantern": glow}, ao=.55, dist=.3)
+
+def BuildFloor():
+    """2 by 2 m of planks on three beams, .16 high."""
+    reset(); r = random.Random(5); pl = [box((-.89 + i * .222, 0, .125), (.212, 2.0, .05 + r.uniform(-.004, .004)), (0, 0, r.uniform(-.3, .3)), .009) for i in range(9)]
+    be = [_log((-1.0, y, .055), (1.0, y, .055), .055, 10) for y in (-.8, 0, .8)]; nail = [ball((-.89 + i * .222 + s * .06, y, .152), (.009, .009, .004), sub=1) for i in range(9) for s in (1, -1) for y in (-.8, .8)]
+    out("BuildFloor", {"Plank_Boards": pl, "Bark_Beams": be, "Iron_Nails": nail}, ao=.4, dist=.2)
+
+def BuildRoof():
+    """2 by 2 m of straw on poles, from 0 at the front to 1.15 at the back."""
+    reset(); r = random.Random(8); pol = [cyl((x, -1.08, .02), (x, 1.02, 1.17), .045, seg=9) for x in (-.9, -.3, .3, .9)] + [cyl((-1.02, y, .10 + (y + 1) * .575), (1.02, y, .10 + (y + 1) * .575), .032, seg=8) for y in (-.85, -.2, .45, 1.0)]
+    st = []
+    for k in range(6):
+        y0 = -1.12 + k * .36; z0 = .10 + (y0 + 1.08) * .575
+        for i in range(17):
+            x = -1.02 + i * .1275 + r.uniform(-.02, .02); l = r.uniform(.46, .58); st.append(cone((x, y0 + l, z0 + l * .55 + .045), (x + r.uniform(-.03, .03), y0 - .06, z0 + .02), .040, .062, 6))
+    out("BuildRoof", {"Wood_Poles": pol, "Straw_Thatch": st}, ao=.5, dist=.25)
+
+def BuildSteps():
+    """Eleven steps up to 2.2 m, 2 wide, 2.2 long."""
+    reset(); tr = [box((0, -1.1 + (i + .5) * .2, .17 + i * .2), (1.9, .25, .06), bevel=.012) for i in range(11)]
+    side = [bar((s * .88, -1.16, .02), (s * .88, 1.08, 2.13), .07, .16) for s in (1, -1)]; leg = [cyl((s * .88, 1.0, 0), (s * .88, 1.0, 2.05), .055, seg=10) for s in (1, -1)] + [cyl((s * .88, .1, 0), (s * .88, .1, 1.15), .05, seg=10) for s in (1, -1)]
+    out("BuildSteps", {"Plank_Treads": tr, "Wood_Sides": side, "Bark_Legs": leg}, ao=.5, dist=.3)
+
+def BuildTorch():
+    """A torch on a pole, 1.5 high."""
+    reset(); pole = [cyl((0, 0, 0), (.02, 0, 1.25), .034, .028, seg=9)]; wrap = [cyl((.02, 0, 1.16), (.02, 0, 1.36), .058, .066, seg=12)]; tie = [ring((.02, 0, z), .062, .009, (0, 0, 0), 14, 5) for z in (1.19, 1.33)]
+    fl = [lathe([(0, 1.33), (.06, 1.37), (.075, 1.44), (.05, 1.55), (.02, 1.64), (0, 1.70)], 12)]; st = [ball((math.cos(a) * .09, math.sin(a) * .09, .03), (.055, .05, .045), sub=1) for a in [i / 6 * T for i in range(6)]]
+    out("BuildTorch", {"Wood_Pole": pole, "Rope_Wrap": wrap + tie, "Flame_Fire": fl, "Rock_Foot": st}, ao=.4, dist=.15)
+
+def BerryBush():
+    """A round bush full of red berries, 1.1 wide."""
+    reset(); r = random.Random(12); lf = []; be = []
+    for i in range(9):
+        a = i / 8 * T; k = .0 if i == 8 else .30; o = ball((math.cos(a) * k, math.sin(a) * k, .36 + (.18 if i == 8 else r.uniform(-.05, .08))), (.30, .30, .28), sub=3)
+        for v in o.data.vertices: q = (v.co - V((math.cos(a) * k, math.sin(a) * k, .4))).normalized(); v.co += q * noise.noise(v.co * 11) * .075
+        lf.append(o)
+    for i in range(34):
+        a = r.uniform(0, T); e = r.uniform(.1, 1.2); be.append(ball((math.cos(a) * math.cos(e) * .57, math.sin(a) * math.cos(e) * .57, .34 + math.sin(e) * .42), .034, sub=1))
+    out("BerryBush", {"Leaf_Bush": lf, "Red_Berries": be, "Bark_Stem": [cyl((0, 0, 0), (0, 0, .3), .06, .05, seg=8)]}, ao=.6, dist=.25)
+
+def ALLS(): return [OreCoal, OreIron, OreGold, BuildWall, BuildDoor, BuildFloor, BuildRoof, BuildSteps, BuildTorch, BerryBush, Medkit, PlateVest, SupplyCrate, WorkBench, CampFire, AetherGate, AetherTree, SkyRock, OreAether, OreStar]
 if __name__ == "__main__":
     want = sys.argv[1:]
     for f in ALLS():

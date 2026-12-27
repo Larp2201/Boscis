@@ -46,7 +46,7 @@ namespace Boscis.Core
                 case GameMode.Duel:
                 case GameMode.Ultras:            // the flag and a flare
                 case GameMode.LastMonkey:
-                case GameMode.Royale: case GameMode.Cabin: case GameMode.Pirates:           // a sword and a gun
+                case GameMode.Wilds: case GameMode.Royale: case GameMode.Cabin: case GameMode.Pirates:           // a sword and a gun
                 case GameMode.Agent: return 2;
                 case GameMode.HideAndSeek:       // you're a crate, or looking for one
                 case GameMode.Sumo:

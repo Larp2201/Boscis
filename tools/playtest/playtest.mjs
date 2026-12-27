@@ -1901,6 +1901,50 @@ await part('vrroyale', async () => {
   await p.send('DevSafe', 0);
 });
 
+// The Wilds: a tree, a pickaxe, a house, the night, the gate, the Aether and what lives there.
+await part('vrwilds', async () => {
+  const [p, r0] = await putOnHeadset('vrw');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, rest } = handsOf(p);
+  await rest();
+  const wild = (x) => { const s = x.cabin.split(' '); return { night: s[0] === '1', day: +s[1], best: +s[2], built: +s[3], gone: +s[4], gate: s[5] === '1', boss: s[6] === '1', lives: +s[7], won: s[8] === '1', have: (s[9] || '').split(',').map(Number), at: (s[10] || '').split(',').map(Number), heart: (s[11] || '').split(',').map(Number), view: (s[12] || '').split(',').map(Number) }; };
+  const go = async (what, ms = 1200) => { await p.send('DevCabin', what); await p.rest(ms); };
+  await p.send('DevMode', 'Wilds,wilds');
+  let r = await p.until('Wilds,wilds', (x) => x.map === 'wilds' && x.mode >= 0, 120000);
+  await p.send('DevSkip'); r = await p.until('it starts', (x) => x.phase === 'Playing', 60000); await p.send('DevSafe', 1);
+  check('nobody else is on the island', r.actors === 1, `${r.actors}`);
+  await p.shot('wilds-camp');
+  const yard = r.head;
+  for (const yaw of [90, 180, 270]) { await p.send('DevTeleport', `${yard[0]},${yard[1] - 0.9},${yard[2] - 1},${yaw}`); await p.rest(900); await p.shot('wilds-view' + yaw); }
+  // Fists on a tree: the nearest one
+  await p.send('DevCabin', 'tree'); await p.rest(1200); r = await p.report();
+  for (let i = 0; i < 24 && wild(r).have[0] === 0; i++) { await p.page.evaluate((i) => hand('right', 0.05, 1.3, i % 2 ? -0.62 : -0.15, [0, 0, 0, 1]), i); await p.rest(120, 1); if (i === 9) await p.shot('wilds-punch'); r = await p.report(); }
+  check('punching a tree gives wood', wild(r).have[0] > 0, r.cabin); await p.shot('wilds-felled');
+  // Make things
+  await p.send('DevTeleport', `0,${yard[1] - 0.9},1.2,0`); await go('rich', 1500); await p.shot('wilds-bench');
+  for (const what of ['pick1', 'pick2', 'pick3', 'vest', 'sword']) await go('make-' + what, 400);
+  r = await p.report(); check('an iron pickaxe', wild(r).best === 3, r.cabin); await rest(); await p.shot('wilds-pickaxe');
+  // Put a wall up yourself, then a hut
+  await p.send('DevTeleport', `9,${yard[1] - 0.6},-9,180`); await go('piece0', 1500); await p.shot('wilds-ghost');
+  await button('right', 'a-button', 1); await p.rest(300, 2); await button('right', 'a-button', 0); r = await p.until('A puts the wall down', (x) => wild(x).built > 0, 15000); check('A puts the wall down', wild(r).built > 0, r.cabin); await go('piece-1', 300);
+  await p.send('DevTeleport', `-9,${yard[1] - 0.6},-12,0`); await p.rest(800); await go('hut', 1500); r = await p.report(); check('a hut', wild(r).built >= 6, r.cabin); await p.shot('wilds-hut');
+  await go('night', 9000); r = await p.report(); check('it gets dark', wild(r).night, r.cabin); await p.shot('wilds-night');
+  r = await p.wait('something comes at night', (x) => x.monsters.length > 0, 90000); check('something comes at night', r.monsters.length > 0, `${r.monsters.length}`);
+  await go('night', 2500); r = await p.report(); check('day two', wild(r).day === 2 && r.monsters.length === 0, r.cabin);
+  // The gate
+  await go('make-gate', 2500); r = await p.report(); check('the gate is lit', wild(r).gate, r.cabin);
+  { const [x, y, z, yaw] = wild(r).at, s = Math.sin(yaw * Math.PI / 180), c = Math.cos(yaw * Math.PI / 180);
+    await p.send('DevTeleport', `${x + s * 5},${y + 0.3},${z + c * 5},${yaw + 180}`); await p.rest(2500); await p.shot('wilds-gate');
+    await p.send('DevTeleport', `${x},${y + 0.5},${z},${yaw}`); r = await p.until('through the gate', (g) => g.head[0] > 300, 20000); check('through the gate you are in the Aether', r.head[0] > 300, `${r.head}`); }
+  await p.rest(2000); await p.shot('wilds-aether');
+  const [hx, hy, hz] = wild(r).heart;
+  await p.send('DevTeleport', `${hx - 9},${hy + 0.4},${hz},90`); await p.rest(1800); await p.shot('wilds-heart');
+  await go('make-pick4', 400); await go('make-star', 800);
+  await go('wake', 1000); r = await p.until('the Warden wakes', (x) => wild(x).boss, 30000); check('the Warden wakes', wild(r).boss, r.cabin); await p.rest(1500); await p.shot('wilds-warden'); await p.rest(1500); await p.shot('wilds-warden2');
+  await go('beat', 1500); r = await p.until('the Warden falls', (x) => x.phase !== 'Playing', 30000); check('and falls', wild(r).won || r.phase !== 'Playing', `${r.phase} ${r.cabin}`); await p.shot('wilds-won');
+  await p.send('DevSafe', 0);
+});
+
 // What you can vote for: under water, through a camcorder, and the thing in the pipes.
 await part('vrstreet', async () => {
   const [p, r0] = await putOnHeadset('vrd');

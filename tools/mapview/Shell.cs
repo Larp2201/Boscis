@@ -97,7 +97,7 @@ namespace Boscis
         public const float Half = 1.6f, High = 2.7f;
         public static Lift Create(Transform parent, Transform geo, params KeyValuePair<string, Pose>[] floors) { foreach (var f in floors) { var g = new GameObject("Lift"); g.transform.SetParent(geo, false); g.transform.localPosition = f.Value.position; g.transform.localRotation = f.Value.rotation; Make.Box(g.transform, "Cabin", new Vector3(0, High / 2, 0), new Vector3(Half * 2, High, Half * 2), "Gunmetal"); } return new Lift(); }
     }
-    public sealed class Game { public static Game Instance = null; public GameMap Map; public Core.GameMode? Playing; public World_ World = new World_(); public class World_ { public int Mode = -1; } }
+    public sealed class Game { public static Game Instance = null; public GameMap Map; public Core.GameMode? Playing; public World_ World = new World_(); public class World_ { public int Mode = -1, Seed = 5; } public Me Player; public void ApplyMood() { } public class Me { public Vector3 HeadPosition; } }
 
     public static class View
     {

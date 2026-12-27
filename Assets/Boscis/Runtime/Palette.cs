@@ -295,6 +295,7 @@ namespace Boscis
             { "AetherBark", new Entry("#CFC7E6", texture: "bark", tile: 1.0f) },
             { "AetherLeaf", new Entry("#5B7BFF", smooth: 0.3f, glow: 0.35f) },
             { "AetherGrass", new Entry("#6E5BD6", texture: "grass", tile: 1.6f) },
+            { "Coal", new Entry("#1B1B20", smooth: 0.55f) },
             { "StarOre", new Entry("#FFE9A0", smooth: 0.8f, glow: 1.1f) },
             { "AetherGlow", new Entry("#8E5CFF", smooth: 0.5f, glow: 1.2f) },
             { "LakeIce", new Entry("#BFE3F5D8", Kind.Clear, smooth: 0.95f) },

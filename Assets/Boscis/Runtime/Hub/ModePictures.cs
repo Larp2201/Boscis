@@ -173,6 +173,12 @@ namespace Boscis
                     Armed(Monkey(Vector3.zero, 0, Brown), new Vector3(1.05f, 0, 1.35f), 215f, WeaponId.Pistol);
                     eye = new Vector3(-0.35f, 0.7f, -2.3f); look = new Vector3(0.25f, 0.75f, 0.4f);
                     break;
+                case GameMode.Wilds:
+                    _back = new Color(0.46f, 0.36f, 0.72f); Ground("Grass");
+                    Model("AetherGate", new Vector3(0.9f, 0, 2.3f), 195f, 0.72f); Model("Tree", new Vector3(-1.5f, 0, 1.7f), 0, 0.55f); Model("OreGold", new Vector3(1.15f, 0, 0.25f), 40f, 0.5f); Model("OreIron", new Vector3(-1.05f, 0, 0.2f), 80f, 0.45f);
+                    Armed(Monkey(Vector3.zero, 0, Brown), new Vector3(0, 0, -0.2f), 165f, WeaponId.WarHammer);
+                    eye = new Vector3(0.1f, 0.7f, -2.6f); look = new Vector3(0, 0.7f, 0.3f);
+                    break;
                 case GameMode.Royale:
                     _back = new Color(0.45f, 0.68f, 0.92f); Ground("Grass");
                     Model("SupplyCrate", new Vector3(0.95f, 0, 0.7f), 200f, 0.75f); Model("Parachute", new Vector3(-0.9f, 1.15f, 1.9f), 0, 0.42f); Model("Medkit", new Vector3(-0.75f, 0, -0.4f), 160f, 0.8f);

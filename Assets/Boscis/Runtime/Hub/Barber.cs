@@ -95,6 +95,7 @@ namespace Boscis
             var q = Quaternion.Euler(0, p.Yaw, 0);
             G.Player.Teleport(p.At + Vector3.up * SeatHigh, p.Yaw);
             G.Player.Frozen = true;
+            _high = G.Player.transform.position.y;
             // A real mirror, but only while somebody's in the chair: it draws everything twice.
             _mirror = Mirror.Create(transform, p.At + q * new Vector3(0, 1.47f, 1.27f), new Vector2(0.86f, 0.98f), p.Yaw + 180f, true);
             _stand = Beside(p, false);
@@ -114,12 +115,25 @@ namespace Boscis
                     float was = Mathf.SmoothStep(0f, High / 4f, t);
                     t = Mathf.Min(1f, t + Time.deltaTime / 0.28f);
                     Raise(p, Mathf.SmoothStep(0f, High / 4f, t) - was);
-                    G.Player.transform.position += Vector3.up * (Mathf.SmoothStep(0f, High / 4f, t) - was);
+                    _high += Mathf.SmoothStep(0f, High / 4f, t) - was;
                     yield return null;
                 }
                 yield return new WaitForSeconds(0.12f);
             }
         }
+        /// <summary>You sit on the seat, not on the floor under it.</summary>
+        void LateUpdate()
+        {
+            if (_in == null || G == null || G.Player == null) return;
+            var at = G.Player.transform.position;
+            if (Mathf.Abs(at.y - _high) < 0.001f) return;
+            at.y = _high;
+            G.Player.transform.position = at;
+            G.Player.Body.position = at;
+            G.Player.Body.linearVelocity = Vector3.zero;
+        }
+        float _high;
+
         const float High = 0.32f;
         float _raised;
         void Raise(Place p, float by) { _raised += by; foreach (var t in p.Seat) t.position += Vector3.up * by; }

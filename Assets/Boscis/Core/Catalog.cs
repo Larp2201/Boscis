@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police, Royale
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police, Royale, Wilds
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -66,6 +66,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.OpenWorld, "Open World", "Two islands: jobs, shops, a bank to rob, gangs and a plane.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Cabin, "Last Winter", "A cabin, five nights, no bots. Board up the windows. Krampus is coming", ModeGroup.Scary),
             new ModeInfo(GameMode.Police, "Nothing To See Here", "Hide it before the police come, and act normal", ModeGroup.Crazy),
+            new ModeInfo(GameMode.Wilds, "The Wilds", "Punch a tree. Build a house. Light the gate. A new island every time", ModeGroup.Crazy),
             new ModeInfo(GameMode.Royale, "Banana Royale", "25 monkeys jump out of a plane. One walks home", ModeGroup.Fights),
             new ModeInfo(GameMode.Pirates, "Pirates", "Your own ship. Something new every minute. How long do you last?", ModeGroup.Crazy),
             new ModeInfo(GameMode.HotPotato, "Hot Potato", "It's going to blow. Give it to somebody else.", ModeGroup.Crazy),
@@ -105,7 +106,7 @@ namespace Boscis.Core
 
         static readonly string[] BigOnes = { "island", "town", "glasgow", "newyork", "paris", "egypt", "airfield", "war_trench", "war_japan", "volcano" };
         /// <summary>Made for one mode only.</summary>
-        bool Own => Id == "club" || Id == "highseas" || Id == "cabin" || Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby";
+        bool Own => Id == "club" || Id == "highseas" || Id == "cabin" || Id == "wilds" || Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby";
 
         /// <summary>Empty list = every mode except the ones that have their own maps.</summary>
         public bool Fits(GameMode mode)
@@ -129,6 +130,7 @@ namespace Boscis.Core
                 case GameMode.OpenWorld:
                 case GameMode.Cheated:
                 case GameMode.Pirates:
+                case GameMode.Wilds:
                 case GameMode.Cabin:
                 case GameMode.Duel:
                 case GameMode.Sumo:
@@ -192,6 +194,7 @@ namespace Boscis.Core
             new MapInfo("arena_dojo", "Moon Dojo", true),
             new MapInfo("arena_pit", "The Pit", true),
             new MapInfo("arena_yard", "Container Yard", true),
+            new MapInfo("wilds", "The Wilds", true, GameMode.Wilds),
             new MapInfo("cabin", "The Cabin", true, GameMode.Cabin),
             new MapInfo("highseas", "The High Seas", true, GameMode.Pirates),
             new MapInfo("club", "The Basement Club", true, GameMode.Band),
