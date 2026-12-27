@@ -137,6 +137,7 @@ namespace Boscis
             float dt = Time.deltaTime;
             Fists();
             Films();
+            if (Map.Deadly) Fallen();
             Fires();
             if (Info.Phase != RoundPhase.None) Info.Time = Mathf.Max(0f, Info.Time - dt);
             if (Info.Phase == RoundPhase.Countdown)
@@ -818,6 +819,21 @@ namespace Boscis
                 if (by.Gone || !Hunts(by) || !a.Alive || Time.time < by.StunAt - 2.5f || Info.Phase == RoundPhase.Over) Free(null, a, Vector3.up * 2f);
                 else if (Time.time - a.SeizedAt > Slippery) { Free(null, a, (a.Body - by.Body).normalized * 7f + Vector3.up * 3f); a.Hud("You wriggled loose! RUN!", 1.5f); }
             }
+        }
+
+        /// <summary>A map high up: whoever comes down is dead. In a mode where nobody dies they're back on top after a moment.</summary>
+        void Fallen()
+        {
+            for (int i = Actors.Count - 1; i >= 0; i--)
+            {
+                var a = Actors[i];
+                if (!a.Alive || a.Gone || a.InFilm || a.Body.y > Map.FallY + 0.4f || Info.Phase == RoundPhase.Over) continue;
+                Kill(a.LastHitBy != null && Time.time < a.HurtAt + 6f ? a.LastHitBy : null, a);
+                if (Combat || Mortal) continue;
+                StartCoroutine(Later(4f, () => { if (a.Gone || a.Alive || a.Over) return; a.Revive(); Put(a, SafeSpot(a)); Dirty(); }));
+            }
+            foreach (var m in Monsters.ToArray())
+                if (m.transform.position.y < Map.FallY && !m.Dead) m.Place(Map.MonsterSpawns[Random.Range(0, Map.MonsterSpawns.Count)]);
         }
 
         /// <summary>No arms left, and nobody to help.</summary>

@@ -49,6 +49,19 @@ namespace Boscis
                     }
                 }
             }
+            // A map that only wants part of itself looked at (Roam): only that part, or the hills round it take for ever.
+            var roam = (Bounds?)typeof(GameMap).GetField("Roam", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(map);
+            var more = (Bounds?)typeof(GameMap).GetField("Roam2", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(map);
+            if (roam.HasValue && !more.HasValue)
+            {
+                Vector3 r0 = roam.Value.center - roam.Value.extents, r1 = roam.Value.center + roam.Value.extents; var some = new List<Vector3>();
+                for (int i = 0; i < tri.Count; i += 3)
+                {
+                    Vector3 a = Vector3.Min(tri[i], Vector3.Min(tri[i + 1], tri[i + 2])), b = Vector3.Max(tri[i], Vector3.Max(tri[i + 1], tri[i + 2]));
+                    if (a.x > r0.x && b.x < r1.x && a.z > r0.z && b.z < r1.z && b.y > r0.y && a.y < r1.y) { some.Add(tri[i]); some.Add(tri[i + 1]); some.Add(tri[i + 2]); }
+                }
+                if (some.Count * 2 > tri.Count) tri = some; // (big floors that stick out would be lost: then everything after all)
+            }
             _lo = tri[0]; var hi = _lo;
             foreach (var v in tri) { _lo = Vector3.Min(_lo, v); hi = Vector3.Max(hi, v); }
             _lo -= new Vector3(off * Cell, off * Step, off * Cell);

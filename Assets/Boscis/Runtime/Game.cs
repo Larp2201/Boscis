@@ -257,6 +257,14 @@ namespace Boscis
         /// <summary>Out of the map: back to where you last stood, or else to the nearest start point.</summary>
         public void Fell()
         {
+            // Here the ground is the end of you: the host sees you lying there. (Should it not, then after a while it's as anywhere else.)
+            if (Player.Dead) return;
+            if (Map.Deadly && World.Mode >= 0)
+            {
+                if (Time.time - _below > 3f) _hit = Time.time;
+                _below = Time.time;
+                if (Time.time - _hit < 2f) return;
+            }
             Vector3 at, me = Player.HeadPosition;
             bool again = Time.time - _fell < 4f; // straight down again: not there, then
             _fell = Time.time;
@@ -278,7 +286,7 @@ namespace Boscis
             Debug.Log($"[Boscis] fell out of {World.Map} at {me:F1}, back to {at:F1}");
             Player.Teleport(at + Vector3.up * 0.05f, Player.Camera.transform.eulerAngles.y);
         }
-        float _fell = -99f;
+        float _fell = -99f, _below = -99f, _hit;
 
         // ------------------------------------------------------------ who's who
 

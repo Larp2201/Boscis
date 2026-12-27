@@ -135,7 +135,7 @@ def Palisade():
     reset(); g = [b((0, .04, z), (4.0, .05, .06)) for z in (.4, 1.9)] + [b((-1.97, .06, 1.2), (.1, .1, 2.4))]
     for i in range(26):
         x = -1.95 + i * .156; v = [(x + dx, y, z) for dx, z in ((-.034, .08), (.034, .08), (.034, 2.2), (.017, 2.4), (0, 2.28), (-.017, 2.4), (-.034, 2.2)) for y in (-.012, .012)]; n = 7
-        g.append(mesh("p", v, [tuple(range(0, 14, 2)), tuple(range(1, 14, 2))[::-1]] + [(k * 2, k * 2 + 1, (k * 2 + 3) % 14, (k * 2 + 2) % 14) for k in range(n)]))
+        g.append(mesh("p", v, [tuple(range(0, 14, 2)), tuple(range(1, 14, 2))[::-1]])) # (thin steel: no sides, there are a lot of these)
     out("Palisade", {"FenceGreen_Fence": g}, dist=.4, ao=.35)
 def LongFlats():
     """A long low block of flats: 48 x 11, four floors, balconies, three stairways with their own doors. Seen from up high."""

@@ -110,6 +110,9 @@ namespace Boscis
                 case "chessboard":
                     Circling(6, mid + Vector3.up * 18f, 24f, 0.5f, 0.3f, "#E9E9F2", "#C9C9DA"); Butterflies(6, spots, 1.2f); Calls(() => Sfx.Chirp, 7f);
                     break;
+                case "watertowers":
+                    Pigeons(7); Circling(7, mid + Vector3.up * 9f, 34f, 0.5f, 0.34f, "#2A2A30", "#3A3840"); Bed(Sfx.Crickets, 0.05f);
+                    break;
                 case "rooftops":
                     Pigeons(9); Moths(); Bats(4, spots, 7f, 5f);
                     break;

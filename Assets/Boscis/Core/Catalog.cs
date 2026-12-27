@@ -175,6 +175,7 @@ namespace Boscis.Core
             new MapInfo("pirateship", "Pirate Ship", true, Tall),
             new MapInfo("town", "Town", true, GameMode.Sandbox),
             new MapInfo("chessboard", "Chess Board", true, GameMode.ChessBattle),
+            new MapInfo("watertowers", "Water Towers", true, Tall.Where(m => m != GameMode.DontSplash).ToArray()),
             new MapInfo("paris", "Eiffel Tower", true, Tall),
             new MapInfo("newyork", "New York", true, Tall),
             new MapInfo("glasgow", "Duke Street", true, Tall.Where(m => m != GameMode.DontSplash).ToArray()),

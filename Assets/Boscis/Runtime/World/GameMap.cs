@@ -54,6 +54,8 @@ namespace Boscis
         public Vector3 Centre { get; protected set; }
         /// <summary>Fall below this and you're put back on the map.</summary>
         public float FallY { get; protected set; } = -40f;
+        /// <summary>...or you aren't: here falling off kills you.</summary>
+        public bool Deadly { get; protected set; }
         /// <summary>How far a plane may go: a circle round the middle of the map, and how high over it.</summary>
         public Vector3 Middle { get; private set; }
         public float Wide { get; private set; } = 60f;
@@ -807,6 +809,7 @@ namespace Boscis
                 case "highseas": map = go.AddComponent<SeaMap>(); break;
                 case "sumo": map = go.AddComponent<SumoMap>(); break;
                 case "skycourse": map = go.AddComponent<SkyCourseMap>(); break;
+                case "watertowers": map = go.AddComponent<WaterTowersMap>(); break;
                 case "derby": map = go.AddComponent<DerbyMap>(); break;
                 case "saloon": map = go.AddComponent<SaloonMap>(); break;
                 default: map = go.AddComponent<HubMap>(); break;
