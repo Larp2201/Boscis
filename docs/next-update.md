@@ -72,3 +72,10 @@ Only what's already on the list, nothing invented on top (the only extra allowed
 Open world: don't flood the island with quests, just a couple of side missions here and there. The story shows one mission at a time.
 
 Scrapped by Larp (27 Dec): the ray tracing setting and the talent show.
+
+## Added by Larp, 27 Dec late evening
+23. A YouTube app on the flame stick (the TV).
+24. The third island is locked until you've beaten the story.
+25. Small interactions around the open world.
+26. A PC in every house you live in, with a desktop and a mouse you move. Programs with an icon and a name under it: `colour.exe` (paint brush: pick your colour), `mission-replay.exe` (play finished missions again), `cs2.exe` (says the file is corrupted, never opens). Wallpaper and the cs2 icon: the two pictures Larp sent.
+27. Anything else that fits, small.
