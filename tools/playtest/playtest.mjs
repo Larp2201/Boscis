@@ -2453,7 +2453,8 @@ await part('vrfilm', async () => {
   for (const name of mine) {
     const id = all.indexOf(name) + 1, first = name === mine[0];
     if (!first) { await p.send('DevMode', 'PvP,parkinglot'); await p.rest(1500); await p.until('a fresh round', (x) => x.mode >= 0 && x.phase === 'Countdown', 60000); await p.send('DevSkip'); await p.rest(1500); }
-    await p.send('DevMods', 0); await p.send('DevTeleport', '0,0,0,0'); await p.send('DevBot', '0.1,0,2,180'); await p.send('DevSafe', 1); await p.rest(900); // safe: or a bot shoots you after the film, and that's the next film
+    await p.send('DevSafe', 1); await p.until('alive for the film', (x) => !x.dead && x.phase === 'Playing', 60000); // (somebody may have shot you already)
+    await p.send('DevMods', 0); await p.send('DevTeleport', '0,0,0,0'); await p.send('DevBot', '0.1,0,2,180'); await p.rest(900); // safe: or a bot shoots you after the film, and that's the next film
     const before = await p.report();
     // The first one goes through the rules: a shot that would have killed. The others just start.
     await p.send('DevFrames', 80); // (slow enough for this machine to take its pictures)
