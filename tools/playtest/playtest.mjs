@@ -80,6 +80,11 @@ class Player {
     check(what, false, JSON.stringify(r));
     return r;
   }
+  /** The same for things that take a while: nothing's drawn meanwhile, or this slow machine gets through five seconds of the game in a minute. */
+  async wait(what, test, ms = 90000) {
+    await this.send('DevBlind', 1);
+    try { return await this.until(what, test, ms); } finally { await this.send('DevBlind', 0); }
+  }
   /** Walk up to a spot ("x,y,z"), look at the button that says this, and press it. */
   async press(text, spot) {
     const [x, y, z] = spot.split(',').map(Number);
@@ -1829,6 +1834,49 @@ await part('vrsea', async () => {
   await go('sink', 2500); r = await p.until('the end', (x) => x.phase !== 'Playing', 20000); check('a ship full of holes sinks', r.phase !== 'Playing', r.phase); await p.shot('sea-sunk');
 });
 
+// Last Winter (the cabin) and Nothing To See Here (the police).
+await part('vrcabin', async () => {
+  const [p, r0] = await putOnHeadset('vrk');
+  if (!check('VR starts', r0.vr)) return;
+  const { rest } = handsOf(p);
+  await rest();
+  const start = async (what) => { await p.send('DevMode', what); let r = await p.until(what, (x) => x.map === what.split(',')[1] && x.mode >= 0, 120000); await p.send('DevSkip'); r = await p.wait(what + ' starts', (x) => x.phase === 'Playing' && x.cabin !== '-', 60000); return r; };
+  const cabin = (x) => { const s = x.cabin.split(' '); return { now: s[0], night: +s[1], food: +s[2], water: +s[3], wood: +s[4], inside: s[5] === '1', boards: +s[6], stags: +s[7] }; };
+  const go = async (what, ms = 1200) => { await p.send('DevCabin', what); await p.rest(ms); };
+  let r = await start('Cabin,cabin');
+  check('nobody else is in the cabin', r.actors === 1, `${r.actors}`);
+  await p.send('DevSafe', 1);
+  for (const [n, at] of [['stove', '1.6,0.3,1.2,225'], ['pantry', '1.6,0.3,-0.6,140'], ['porch', '3,0.2,9,205'], ['well', '7,0.3,12,130'], ['road', '0,0.3,28,0'], ['town', '0,0.3,50,0'], ['house', '-10,0.4,56,270'], ['lake', '-22,0.6,28,315']]) { await p.send('DevTeleport', at); await p.rest(1500); await p.shot('cabin-' + n); }
+  // Boards over a window
+  await p.send('DevTeleport', '2.7,0.3,1.6,0'); await go('board', 1500); await p.shot('cabin-boards'); r = await p.report(); check('the windows are boarded up', cabin(r).boards >= 26, r.cabin);
+  // What you bring home is on the shelf
+  await p.send('DevTeleport', '0.4,0.3,6.2,180'); await go('load', 900); const food = cabin(await p.report()).food;
+  await p.send('DevCabin', 'pick'); r = await p.until('a tin in your hands', (x) => x.loads[1] === 1 || cabin(x).food > food, 15000);
+  await p.send('DevTeleport', '1,0.3,0,180'); r = await p.until('the tin is home', (x) => cabin(x).food > food, 20000); check('a tin you bring in is food', cabin(r).food > food, `${food} -> ${cabin(r).food}`);
+  // The night: it comes, tears the boards off, and gets in
+  await go('next', 2500); r = await p.report(); check('it gets dark', cabin(r).now === 'Night' && r.monsters.length === 2, `${r.cabin} ${r.monsters.length}`);
+  await p.send('DevTeleport', '-1.2,0.3,-1.4,40'); await p.rest(1500); await p.shot('cabin-night');
+  await p.send('DevTeleport', '2.6,0.3,0.6,0'); const had = cabin(await p.report()).boards; await go('come', 1500); await p.shot('cabin-window');
+  r = await p.wait('it tears a board off', (x) => cabin(x).boards < had, 90000); check('it tears the boards off', cabin(r).boards < had, `${had} -> ${cabin(r).boards}`); await p.shot('cabin-window-2');
+  await go('open', 300); await go('come', 500); r = await p.wait('it comes in', (x) => cabin(x).inside, 90000); check('with no boards left it comes in', cabin(r).inside, r.cabin); await p.shot('cabin-inside'); await p.rest(1500); await p.shot('cabin-inside-2');
+  // The morning
+  await go('next', 2500); r = await p.report(); check('and then it is day again', cabin(r).now === 'Day' && cabin(r).night === 2 && r.monsters.length === 0 && cabin(r).stags === 4, r.cabin);
+  await p.send('DevTeleport', '7,0.3,12,130'); await p.rest(1500); await p.shot('cabin-morning');
+
+  // Nothing To See Here
+  const law = (x) => { const s = x.cabin.split(' '); return { part: s[0], round: +s[1], boxes: +s[2], full: +s[3], cops: +s[4], nerves: +s[5], what: s[6], first: s[7].split(',').map(Number) }; };
+  r = await start('Police,glasgow'); await p.send('DevSafe', 1);
+  check('there are places to hide it', law(r).boxes >= 6, r.cabin); await p.shot('police-choose');
+  await go('bananas', 1500); r = await p.report(); check('you brought bananas', law(r).part === 'Hide' && law(r).what === 'bananas' && r.loads[0] > 0, r.cabin); await p.shot('police-goods');
+  await p.send('DevCabin', 'pick'); await p.rest(1200); await p.shot('police-carrying');
+  await go('hide', 1000); r = await p.report(); check('all of it is hidden', law(r).full > 1 && r.loads[0] === 0, `${r.cabin} ${r.loads}`);
+  { const f = law(r).first; await p.send('DevTeleport', `${f[0]},${f[1] + 0.2},${f[2] - 3},0`); await p.rest(1500); await p.shot('police-box'); }
+  await go('next', 4000); r = await p.report(); check('the police are here', law(r).part === 'Search' && law(r).cops >= 2, r.cabin); await p.shot('police-here');
+  await p.rest(6000); await p.shot('police-search');
+  await go('next', 2000); r = await p.report(); check('they leave, or they found it', law(r).part === 'Hide' && law(r).round === 2 || r.phase !== 'Playing', `${r.cabin} ${r.phase}`);
+  r = await start('Police,town'); await go('body', 1500); r = await p.report(); check('or a body', law(r).what === 'body', r.cabin); await p.shot('police-body');
+});
+
 // What you can vote for: under water, through a camcorder, and the thing in the pipes.
 await part('vrstreet', async () => {
   const [p, r0] = await putOnHeadset('vrd');
@@ -1848,33 +1896,33 @@ await part('vrstreet', async () => {
   r = await p.until('monkeys wait at the bus stop', (x) => x.busWait > 0 || x.busOn > 0, 60000);
   check('monkeys wait at the bus stop', r.busWait > 0 || r.busOn > 0, `${r.busWait} waiting, ${r.busOn} on`);
   await p.shot('bus-stop-waiting');
-  r = await p.until('they get on', (x) => x.busOn > 0, 90000); check('they get on when you stop', r.busOn > 0, `${r.busOn}`);
+  r = await p.wait('they get on', (x) => x.busOn > 0, 90000); check('they get on when you stop', r.busOn > 0, `${r.busOn}`);
   await p.shot('bus-stop-on');
   const coins = r.bananas;
-  await p.send('DevBus', '2'); r = await p.until('they get off at the next stop', (x) => x.busDone > 0, 90000);
+  await p.send('DevBus', '2'); r = await p.wait('they get off at the next stop', (x) => x.busDone > 0, 90000);
   check('they get off at another stop and pay', r.busDone > 0 && r.bananas > coins, `${r.busDone} brought, ${coins} -> ${r.bananas} coins`);
   await p.shot('bus-stop-off');
 
   // Ultras Clash: flares, flags and fists
   await p.send('DevMode', 'Ultras,glasgow'); r = await p.until('Ultras Clash', (x) => x.mode >= 0 && x.map === 'glasgow' && x.phase === 'Playing', 120000);
   await p.send('DevSafe', 1); await p.rest(2500); await p.shot('ultras-start');
-  r = await p.report();
+  r = await p.wait('they light up', (x) => x.pyros > 3 && x.flagBent > 0.05, 60000);
   check('twenty of you', r.actors >= 20, `${r.actors}`);
   check('flares burn', r.pyros > 3, `${r.pyros}`);
   check('the flag is cloth, not a board', r.flagBent > 0.05, `${r.flagBent}`);
   for (const [n, w] of [['flag', 'FlagBlue'], ['flag-green', 'FlagGreen'], ['pyro', 'PyroBlue'], ['pyro-red', 'PyroRed'], ['pyro-yellow', 'PyroYellow']]) { await p.send('DevGun', w); await p.rest(1800); await p.shot('ultras-' + n); }
   await p.rest(9000); await p.shot('ultras-fight'); await p.rest(6000); await p.shot('ultras-fight-2');
-  r = await p.until('somebody goes down', (x) => /[1-9]/.test(x.goal || ''), 90000);
+  r = await p.wait('somebody goes down', (x) => /[1-9]/.test(x.goal || ''), 90000);
   check('the sides knock each other out', /[1-9]/.test(r.goal || ''), r.goal);
 
   // Play Or Die: the band, and the one behind the curtain
   await p.send('DevMode', 'Band,club'); r = await p.until('the club', (x) => x.mode >= 0 && x.map === 'club' && x.phase === 'Playing', 120000);
   await p.shot('band-start');
   await p.send('DevBand', 25);
-  r = await p.until('notes come at you', (x) => x.bandNotes > 0, 60000); check('notes come at you', r.bandNotes > 0, `${r.bandNotes}`); await p.shot('band-notes');
-  r = await p.until('you play along', (x) => x.bandHits > 2, 60000); check('hitting a pad counts', r.bandHits > 2, `${r.bandHits} hit, ${r.bandMisses} missed`); await p.shot('band-playing');
+  r = await p.wait('notes come at you', (x) => x.bandNotes > 0, 60000); check('notes come at you', r.bandNotes > 0, `${r.bandNotes}`); await p.shot('band-notes');
+  r = await p.wait('you play along', (x) => x.bandHits > 2, 60000); check('hitting a pad counts', r.bandHits > 2, `${r.bandHits} hit, ${r.bandMisses} missed`); await p.shot('band-playing');
   await p.send('DevTeleport', '0.6,0.75,6.9,25'); await p.rest(1500); await p.shot('band-curtain');
-  r = await p.until('stop playing and he shoots', (x) => x.dead || x.phase === 'Over', 90000); check('stop playing and he shoots', r.dead || r.phase === 'Over', `${r.phase} missed ${r.bandMisses}`); await p.shot('band-over');
+  r = await p.wait('stop playing and he shoots', (x) => x.dead || x.phase === 'Over', 90000); check('stop playing and he shoots', r.dead || r.phase === 'Over', `${r.phase} missed ${r.bandMisses}`); await p.shot('band-over');
 });
 await part('vrscary', async () => {
   const [p, r0] = await putOnHeadset('vry');

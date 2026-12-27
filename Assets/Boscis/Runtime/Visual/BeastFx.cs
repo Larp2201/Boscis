@@ -250,4 +250,40 @@ namespace Boscis
             }
         }
     }
+
+    /// <summary>Krampus' tongue: out, round somebody's ankles, and back.</summary>
+    public class TongueFx : MonoBehaviour
+    {
+        Vector3 _from, _to; float _t, _time; readonly Transform[] _bits = new Transform[14];
+        public static void Show(Vector3 from, Vector3 to, float time)
+        {
+            var f = new GameObject("Tongue").AddComponent<TongueFx>();
+            f._from = from; f._to = to; f._time = Mathf.Max(0.2f, time);
+            for (int i = 0; i < f._bits.Length; i++)
+            {
+                var b = Make.Shape(PrimitiveType.Capsule, f.transform, "Bit", from, Vector3.one * 0.05f, "Oxblood");
+                b.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                f._bits[i] = b.transform;
+            }
+            Sfx.Play(Sfx.Splat, to, 0.7f);
+            f.Update();
+        }
+        void Update()
+        {
+            _t += Time.deltaTime / _time;
+            if (_t >= 1f) { Destroy(gameObject); return; }
+            float k = Mathf.Sin(_t * Mathf.PI);
+            Vector3 end = Vector3.Lerp(_from, _to, Mathf.Clamp01(k * 1.4f)), side = Vector3.Cross(Vector3.up, end - _from).normalized, was = _from;
+            for (int i = 0; i < _bits.Length; i++)
+            {
+                float q = (i + 1f) / _bits.Length;
+                Vector3 p = Vector3.Lerp(_from, end, q) + side * Mathf.Sin(q * 9f + _t * 22f) * 0.14f * q + Vector3.down * Mathf.Sin(q * Mathf.PI) * 0.25f, d = p - was;
+                float wide = Mathf.Lerp(0.11f, 0.045f, q);
+                _bits[i].position = (p + was) * 0.5f;
+                if (d.sqrMagnitude > 0.0001f) _bits[i].rotation = Quaternion.FromToRotation(Vector3.up, d);
+                _bits[i].localScale = new Vector3(wide, d.magnitude * 0.62f, wide * 0.6f);
+                was = p;
+            }
+        }
+    }
 }

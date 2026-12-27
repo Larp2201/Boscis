@@ -46,6 +46,8 @@ namespace Boscis
             var model = Make.Model(spec.Model, go.transform);
             if (spec.Auto) Shell(go);
             else if (!spec.Alive) Shapes.Fit(go, spec.Model);
+            // Its tracks lie on the ground, and they roll: without this they drag like a brake.
+            if (spec.Tracks) foreach (var c in go.GetComponentsInChildren<Collider>()) if (!c.isTrigger) c.sharedMaterial = GorillaMover.Ice;
             else
             {
                 var belly = go.AddComponent<CapsuleCollider>();

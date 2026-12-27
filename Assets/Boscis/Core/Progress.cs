@@ -217,7 +217,7 @@ namespace Boscis.Core
             Beast(MonsterKind.Wilt, 320, 3), Beast(MonsterKind.Swarm, 400, 3), Beast(MonsterKind.Statue, 550, 4),
             Beast(MonsterKind.Gnash, 850, 6), Beast(MonsterKind.Sporeback, 1000, 7), Beast(MonsterKind.Shard, 1200, 8), Beast(MonsterKind.Cinder, 1500, 9),
             Beast(MonsterKind.Stitches, 700, 5), Beast(MonsterKind.Partygoer, 800, 5), Beast(MonsterKind.Longneck, 900, 6), Beast(MonsterKind.Clown, 1000, 7), Beast(MonsterKind.Diver, 1100, 7),
-            Beast(MonsterKind.Conductor, 1300, 8), Beast(MonsterKind.Bacteria, 1400, 8), Beast(MonsterKind.Lurch, 1600, 9), Beast(MonsterKind.Wyrm, 2200, 11), Beast(MonsterKind.Warden, 4000, 14),
+            Beast(MonsterKind.Conductor, 1300, 8), Beast(MonsterKind.Bacteria, 1400, 8), Beast(MonsterKind.Lurch, 1600, 9), Beast(MonsterKind.Wyrm, 2200, 11), Beast(MonsterKind.Krampus, 2500, 11), Beast(MonsterKind.Wendigo, 2800, 12), Beast(MonsterKind.Warden, 4000, 14),
             Beast(MonsterKind.Umbra, 0, 1).Hidden(),
         }.Concat(Finishers.All.Select(f => new ShopItem("Finish" + (int)f.Id, f.Name, f.Price, Slot.Finisher, f.Level, tip: f.Tip, index: (int)f.Id))).ToArray();
         public static ShopItem For(Finisher f) => All.FirstOrDefault(i => i.Slot == Slot.Finisher && i.Index == (int)f);

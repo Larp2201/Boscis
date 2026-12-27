@@ -45,8 +45,27 @@ namespace Boscis
             int row = n / 2;
             // Somebody has the flag, four or so have a flare, the rest have their hands free.
             _brings[a.Id] = !a.IsBot ? WeaponId.None : row % 5 == 1 ? (green ? WeaponId.FlagGreen : WeaponId.FlagBlue) : row % 2 == 0 ? (green ? WeaponId.PyroGreen : WeaponId.PyroBlue) : WeaponId.None;
-            Put(a, Round(_home[a.Team], 4.5f), _home[1 - a.Team]);
+            Put(a, Open(_home[a.Team], 4.5f), _home[1 - a.Team]);
             Kit(a);
+        }
+
+        /// <summary>Somewhere round this place where nothing's in your face.</summary>
+        Vector3 Open(Vector3 at, float far)
+        {
+            Vector3 best = at;
+            float most = -1f;
+            for (int i = 0; i < 7; i++)
+            {
+                Vector3 p = Round(at, far);
+                float free = 3f;
+                for (int k = 0; k < 8; k++)
+                {
+                    RaycastHit hit;
+                    if (Physics.Raycast(p + Vector3.up * 0.9f, Quaternion.Euler(0, k * 45f, 0) * Vector3.forward, out hit, 3f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) free = Mathf.Min(free, hit.distance);
+                }
+                if (free > most) { most = free; best = p; }
+            }
+            return best;
         }
 
         void Kit(Actor a)

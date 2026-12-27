@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -64,6 +64,8 @@ namespace Boscis.Core
             new ModeInfo(GameMode.PipeDreams, "Don't Look Back", "Footsteps behind you. A hand round the corner. Then: HIDE.", ModeGroup.Scary),
             new ModeInfo(GameMode.Band, "Play Or Die", "You wake up on a stage. Somebody behind the curtain wants music.", ModeGroup.Scary),
             new ModeInfo(GameMode.OpenWorld, "Open World", "Two islands: jobs, shops, a bank to rob, gangs and a plane.", ModeGroup.Crazy),
+            new ModeInfo(GameMode.Cabin, "Last Winter", "A cabin, five nights, no bots. Board up the windows. Krampus is coming", ModeGroup.Scary),
+            new ModeInfo(GameMode.Police, "Nothing To See Here", "Hide it before the police come, and act normal", ModeGroup.Crazy),
             new ModeInfo(GameMode.Pirates, "Pirates", "Your own ship. Something new every minute. How long do you last?", ModeGroup.Crazy),
             new ModeInfo(GameMode.HotPotato, "Hot Potato", "It's going to blow. Give it to somebody else.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Heist, "Heist", "Crack the vault and fill the van.", ModeGroup.Crazy),
@@ -101,7 +103,7 @@ namespace Boscis.Core
         }
 
         /// <summary>Made for one mode only.</summary>
-        bool Own => Id == "club" || Id == "highseas" || Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby";
+        bool Own => Id == "club" || Id == "highseas" || Id == "cabin" || Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby";
 
         /// <summary>Empty list = every mode except the ones that have their own maps.</summary>
         public bool Fits(GameMode mode)
@@ -112,6 +114,7 @@ namespace Boscis.Core
             if (mode == GameMode.Agent) return Id == "town" || Fits(GameMode.BotIsMonster);
             if (mode == GameMode.Helper) return Fits(GameMode.BotIsMonster);
             if (mode == GameMode.Ultras) return Id == "stadium" || !Own && !War.Has(Id) && Fits(GameMode.CaptureBanana);
+            if (mode == GameMode.Police) return Id == "town" || Id == "glasgow" || Id == "newyork" || Id == "paris"; // somewhere with neighbours
             if (mode == GameMode.PipeDreams) return Id == "backrooms_pipes"; // it needs the doors
             if (_only.Length > 0) return Array.IndexOf(_only, mode) >= 0;
             switch (mode)
@@ -123,6 +126,7 @@ namespace Boscis.Core
                 case GameMode.OpenWorld:
                 case GameMode.Cheated:
                 case GameMode.Pirates:
+                case GameMode.Cabin:
                 case GameMode.Duel:
                 case GameMode.Sumo:
                 case GameMode.Parkour:
@@ -185,6 +189,7 @@ namespace Boscis.Core
             new MapInfo("arena_dojo", "Moon Dojo", true),
             new MapInfo("arena_pit", "The Pit", true),
             new MapInfo("arena_yard", "Container Yard", true),
+            new MapInfo("cabin", "The Cabin", true, GameMode.Cabin),
             new MapInfo("highseas", "The High Seas", true, GameMode.Pirates),
             new MapInfo("club", "The Basement Club", true, GameMode.Band),
             new MapInfo("sumo", "Sumo Lake", true, GameMode.Sumo),
@@ -240,7 +245,7 @@ namespace Boscis.Core
     }
 
     public enum MonsterKind { Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra, Sporeback, Shard, Cinder,
-        Stitches, Longneck, Clown, Diver, Conductor, Bacteria, Partygoer, Wyrm, Lurch, Warden }
+        Stitches, Longneck, Clown, Diver, Conductor, Bacteria, Partygoer, Wyrm, Lurch, Warden, Krampus, Wendigo }
 
     public sealed class MonsterInfo
     {
@@ -287,6 +292,8 @@ namespace Boscis.Core
             new MonsterInfo(MonsterKind.Wyrm, "Whispering Wyrm", 5.4f, 1.6f, 520, "Ten metres of it, and it never stops. It's blind: creep, and don't say a word.", "Whisper", "The lights go out all around you and everybody hears it", 12f),
             new MonsterInfo(MonsterKind.Lurch, "Lurch", 5.1f, 1.4f, 240, "Once it has seen you it keeps running. Get out of its sight and stay there.", "Sprint", "Run almost twice as fast for 4 seconds", 8f),
             new MonsterInfo(MonsterKind.Warden, "The Warden", 3.3f, 2.2f, 900, "It shuts the door behind you.", "Judgement", "Lightning strikes three spots around you. Everybody sees where", 9f),
+            new MonsterInfo(MonsterKind.Krampus, "Krampus", 3.9f, 1.8f, 480, "You've been on the list all year. He's got a sack.", "Tongue", "Catch whoever you look at by the ankles and pull them in", 7f),
+            new MonsterInfo(MonsterKind.Wendigo, "Wendigo", 5.2f, 1.6f, 320, "It was hungry before you were born. It smells people through walls.", "Howl", "See everybody near you through the walls, and freeze them for a moment", 11f),
         };
         public static MonsterInfo Get(MonsterKind k) => All.First(m => m.Kind == k);
         /// <summary>Monsters you can pick in Be the Monster (The Hollow only comes out of Bun-Bun, and the Ore Golem never leaves the mineshaft).</summary>
@@ -296,14 +303,14 @@ namespace Boscis.Core
             MonsterKind.Wilt, MonsterKind.Swarm, MonsterKind.BunBun, MonsterKind.Gnash, MonsterKind.Umbra,
             MonsterKind.Sporeback, MonsterKind.Shard, MonsterKind.Cinder,
             MonsterKind.Stitches, MonsterKind.Longneck, MonsterKind.Clown, MonsterKind.Diver, MonsterKind.Conductor,
-            MonsterKind.Bacteria, MonsterKind.Partygoer, MonsterKind.Wyrm, MonsterKind.Lurch, MonsterKind.Warden,
+            MonsterKind.Bacteria, MonsterKind.Partygoer, MonsterKind.Wyrm, MonsterKind.Lurch, MonsterKind.Warden, MonsterKind.Krampus, MonsterKind.Wendigo,
         };
         public static MonsterKind Clamp(int kind) => kind >= 0 && kind < All.Count ? (MonsterKind)kind : MonsterKind.Brute;
 
         /// <summary>Who comes out when the lights go off.</summary>
         public static MonsterKind ForBlackout(Random rng)
         {
-            var list = new[] { MonsterKind.Gnash, MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Hollow, MonsterKind.Longneck, MonsterKind.Stitches, MonsterKind.Lurch };
+            var list = new[] { MonsterKind.Gnash, MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Hollow, MonsterKind.Longneck, MonsterKind.Stitches, MonsterKind.Lurch, MonsterKind.Wendigo };
             return list[rng.Next(list.Length)];
         }
 
@@ -343,6 +350,8 @@ namespace Boscis.Core
                 case "train": case "station": return MonsterKind.Conductor;
                 case "airport": return MonsterKind.Longneck;
                 case "airfield": return MonsterKind.Lurch;
+                case "cabin": return rng.NextDouble() < 0.5 ? MonsterKind.Krampus : MonsterKind.Wendigo;
+                case "mountain": return MonsterKind.Krampus;
                 default: return rng.NextDouble() < 0.5 ? MonsterKind.Brute : MonsterKind.Crawler;
             }
         }

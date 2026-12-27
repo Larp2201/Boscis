@@ -207,6 +207,22 @@ namespace Boscis
                     if (u.Actor != null) u.Actor.Boost(1.8f, 4f); else u.Bot.Boost(1.5f, 4f);
                     return true;
 
+                case MonsterKind.Krampus:
+                {
+                    Sound(3, u.Eye);
+                    var who = Others(m, u, 11f).Where(a => Vector3.Dot((a.Body - u.Eye).normalized, aim) > 0.75f && !Physics.Linecast(u.Eye, a.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore)).OrderBy(a => (a.Body - u.Body).sqrMagnitude).FirstOrDefault();
+                    if (who == null) return false;
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 64, P = Num.N(u.Eye), Q = Num.N(who.Body), F = 0.7f });
+                    Vector3 pull = u.Body - who.Body;
+                    who.Push(pull.normalized * Mathf.Clamp(pull.magnitude * 1.2f, 3f, 9f) + Vector3.up * 2.5f);
+                    return true;
+                }
+
+                case MonsterKind.Wendigo:
+                    Sound(12, u.Eye);
+                    foreach (var a in Others(m, u, 20f)) { a.Boost(0.35f, 1.6f); G.Emit(new NetAct { Kind = ActKind.Fx, A = 51, P = Num.N(a.Feet), F = 1.6f }); }
+                    return true;
+
                 case MonsterKind.Warden:
                 {
                     Sound(17, u.Body);

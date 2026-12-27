@@ -37,7 +37,7 @@ namespace Boscis
             j._side = Random.value < 0.5f ? -1f : 1f;
             j._hold = j._way == Way.Stare ? 0.75f : 0f;
             j._eye = Eye(kind);
-            j._near = kind == MonsterKind.BunBun ? 0.5f : kind == MonsterKind.Brute || kind == MonsterKind.OreGolem || kind == MonsterKind.Gnash || kind == MonsterKind.Sporeback || kind == MonsterKind.Cinder || kind == MonsterKind.Clown || kind == MonsterKind.Diver || kind == MonsterKind.Wyrm || kind == MonsterKind.Warden || kind == MonsterKind.Lurch ? 1.05f : 0.85f;
+            j._near = kind == MonsterKind.BunBun ? 0.5f : kind == MonsterKind.Brute || kind == MonsterKind.OreGolem || kind == MonsterKind.Gnash || kind == MonsterKind.Sporeback || kind == MonsterKind.Cinder || kind == MonsterKind.Clown || kind == MonsterKind.Diver || kind == MonsterKind.Wyrm || kind == MonsterKind.Warden || kind == MonsterKind.Krampus || kind == MonsterKind.Wendigo || kind == MonsterKind.Lurch ? 1.05f : 0.85f;
             // The dark: the inside of a black ball around your head.
             var dark = new GameObject("Dark");
             dark.transform.SetParent(go.transform, false);
@@ -74,6 +74,8 @@ namespace Boscis
                 case MonsterKind.Partygoer: return 2.15f;
                 case MonsterKind.Wyrm: return 1.82f;
                 case MonsterKind.Lurch: return 1.92f;
+                case MonsterKind.Krampus: return 2.22f;
+                case MonsterKind.Wendigo: return 2.36f;
                 case MonsterKind.Warden: return 2.78f;
                 case MonsterKind.OreGolem: return 1.9f;
                 case MonsterKind.Crawler: return 0.7f;

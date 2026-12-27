@@ -16,6 +16,7 @@ namespace Boscis
                 case ActKind.Shot:
                     Gizmo.Hit(q);
                     PirateView.Hit(p, q, a.B, (WeaponId)a.A);
+                    CabinView.Hit(p, q, a.B, (WeaponId)a.A);
                     var flies = Weapons.Get((WeaponId)a.A);
                     if (flies != null && (flies.Thrown || flies.Id == WeaponId.BlackHole)) Lob.Fly(flies, p, q - p, a.F, a.B == g.MyId, a.B);
                     else if (flies != null && flies.Flies > 0f) Dart.Fly(flies, p, q - p, a.F > 0f ? a.F : 0f, a.B == g.MyId);
@@ -76,6 +77,7 @@ namespace Boscis
                     else if (a.A == 52) PipeDoor.Take(a);
                     else if (a.A == 57) { if (a.B != g.MyId) Sonar.Noise(p, a.F, true); }
                     else if (a.A == 58) BusSign.Take(a);
+                    else if (a.A == 64) TongueFx.Show(p, q, a.F);
                     else if (a.A == 63) PirateView.Show(a, p, q);
                     else if (a.A == 62) BandView.Heard(a.B, a.F, p);
                     else if (a.A == 61) { Sfx.Play(Sfx.Gulp, p, 0.7f); if (a.F <= 0f) Sfx.Play(Sfx.Burp, p, 0.9f); }

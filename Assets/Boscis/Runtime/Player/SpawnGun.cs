@@ -28,7 +28,7 @@ namespace Boscis
             SpawnItem.BowlingBall, SpawnItem.Pin, SpawnItem.Domino, SpawnItem.BeachBall, SpawnItem.JellyCube, SpawnItem.GlassPane, SpawnItem.BigDuck, SpawnItem.Snowman, SpawnItem.Piano, SpawnItem.Fridge, SpawnItem.Toilet, SpawnItem.Sofa, SpawnItem.Vending };
         static readonly SpawnItem[] Drive = { SpawnItem.Car, SpawnItem.Supercar, SpawnItem.Jeep, SpawnItem.GoKart, SpawnItem.Skateboard, SpawnItem.Ebike, SpawnItem.Escooter, SpawnItem.Plane, SpawnItem.Bomber, SpawnItem.Horse, SpawnItem.Tank, SpawnItem.MonsterTruck, SpawnItem.Quad, SpawnItem.Bus, SpawnItem.Ufo };
         static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Gnash, SpawnItem.Umbra, SpawnItem.Hollow, SpawnItem.Sporeback, SpawnItem.Shard, SpawnItem.Cinder,
-            SpawnItem.Stitches, SpawnItem.Longneck, SpawnItem.Clown, SpawnItem.Diver, SpawnItem.Conductor, SpawnItem.Bacteria, SpawnItem.Partygoer, SpawnItem.Wyrm, SpawnItem.Lurch, SpawnItem.Warden };
+            SpawnItem.Stitches, SpawnItem.Longneck, SpawnItem.Clown, SpawnItem.Diver, SpawnItem.Conductor, SpawnItem.Bacteria, SpawnItem.Partygoer, SpawnItem.Wyrm, SpawnItem.Lurch, SpawnItem.Warden, SpawnItem.Krampus, SpawnItem.Wendigo };
         static readonly SandTool[] ToolList = { SandTool.Weld, SandTool.Spin, SandTool.Freeze, SandTool.Lift, SandTool.Explode, SandTool.Remove, SandTool.Clear };
 
         public void Init(PlayerRig rig) { _rig = rig; }

@@ -117,6 +117,7 @@ namespace Boscis
             { "wood", new Kind { Model = "LogPile", Slow = 0.9f } },
             { "tin", new Kind { Model = "FoodTin", Slow = 1f, Hold = new Vector3(0, -0.05f, 0.06f) } },
             { "water", new Kind { Model = "WaterCan", Slow = 0.95f, Hold = new Vector3(0, -0.25f, 0.05f) } },
+            { "meat", new Kind { Model = "MeatLeg", Slow = 0.95f, Hold = new Vector3(0, -0.08f, 0.08f) } },
             { "nanas", new Kind { Model = "BlueBananas", Slow = 0.9f } },
             { "body", new Kind { Model = "RolledRug", Slow = 0.6f, Hold = new Vector3(0, 0f, 0.05f) } },
         };

@@ -164,6 +164,14 @@ namespace Boscis
             Pair(k, Limb.ArmL, "Lurch_Arm", V(-0.35f, 1.74f, 0.01f), V(-0.53f, 0.22f, 0.3f), V(-0.401f, 1.623f, -0.053f), V(-0.297f, -0.908f, -0.297f), 0.104f, 0.104f);
             Pair(k, Limb.LegL, "Lurch_Leg", V(-0.13f, 0.98f, -0.14f), V(-0.21f, 0.03f, 0.14f), V(-0.17f, 0.88f, -0.047f), V(-0.192f, -0.81f, 0.554f), 0.122f, 0.123f);
 
+            k = MonsterKind.Wendigo;
+            Head(k, V(0f, 2.07f, 0.03f), V(-0.008f, 2.48f, 0.17f), V(0f, 2.082f, 0.004f), V(0f, 0.912f, 0.41f), 0.11f, 0.10f, V(0f, 2.121f, 0.062f), V(0f, 0.912f, 0.41f), 0.071f, 0.073f, "Wendigo_Body", "Wendigo_Head", "Bone_Head");
+            Pair(k, Limb.ArmL, "Wendigo_Arm", V(-0.34f, 1.99f, -0.03f), V(-0.52f, 0.42f, 0.4f), V(-0.387f, 1.871f, -0.092f), V(-0.276f, -0.915f, -0.294f), 0.064f, 0.064f);
+            Pair(k, Limb.LegL, "Wendigo_Leg", V(-0.12f, 1.16f, -0.12f), V(-0.19f, 0.03f, 0.14f), V(-0.151f, 1.05f, -0.039f), V(-0.152f, -0.834f, 0.531f), 0.080f, 0.080f);
+            k = MonsterKind.Krampus;
+            Head(k, V(0f, 2f, 0.08f), V(0.033f, 2.376f, 0.107f), V(-0.007f, 2.001f, 0.076f), V(0f, 0.97f, 0.243f), 0.143f, 0.158f, V(0f, 2.062f, 0.08f), V(0f, 0.97f, 0.243f), 0.090f, 0.112f, "Krampus_Body", "Krampus_Head");
+            Pair(k, Limb.ArmL, "Krampus_Arm", V(-0.4f, 1.84f, -0.03f), V(-0.57f, 0.58f, 0.36f), V(-0.457f, 1.717f, -0.069f), V(-0.311f, -0.934f, -0.175f), 0.128f, 0.125f);
+            Pair(k, Limb.LegL, "Krampus_Leg", V(-0.17f, 1.02f, -0.07f), V(-0.23f, 0.05f, 0.04f), V(-0.205f, 0.908f, 0.008f), V(-0.156f, -0.845f, 0.511f), 0.165f, 0.160f);
             k = MonsterKind.Warden;
             Head(k, V(0f, 2.56f, 0.04f), V(-0.056f, 2.997f, 0.1f), V(-0.001f, 2.566f, 0.01f), V(0f, 0.981f, 0.196f), 0.113f, 0.114f, V(0.005f, 2.607f, 0.112f), V(0f, 0.981f, 0.196f), 0.116f, 0.189f, null);
             Pair(k, Limb.ArmL, null, V(-0.5f, 2.38f, -0.02f), V(-0.76f, 0.62f, 0.38f), V(-0.547f, 2.251f, -0.046f), V(-0.338f, -0.923f, -0.185f), 0.100f, 0.100f);
@@ -208,6 +216,8 @@ namespace Boscis
                 case MonsterKind.Bacteria: at = V(0, 1.62f, -0.04f); size = 0.06f; return;
                 case MonsterKind.Partygoer: at = V(0, 1.31f, 0.18f); size = 0.13f; return;
                 case MonsterKind.Lurch: at = V(0, 1.35f, -0.08f); size = 0.09f; return;
+                case MonsterKind.Krampus: at = V(0, 1.42f, 0.24f); size = 0.14f; return;
+                case MonsterKind.Wendigo: at = V(0, 1.5f, -0.02f); size = 0.07f; return;
                 case MonsterKind.Warden: at = V(0, 1.5f, 0.16f); size = 0.1f; return;
                 case MonsterKind.Crawler: at = V(0, 0.52f, -0.05f); outward = V(0, -1f, 0.1f).normalized; size = 0.1f; return;
                 default: at = V(0, 1.2f, 0.1f); size = 0.07f; return;

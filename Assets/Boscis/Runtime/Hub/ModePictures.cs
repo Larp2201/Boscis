@@ -173,6 +173,18 @@ namespace Boscis
                     Armed(Monkey(Vector3.zero, 0, Brown), new Vector3(1.05f, 0, 1.35f), 215f, WeaponId.Pistol);
                     eye = new Vector3(-0.35f, 0.7f, -2.3f); look = new Vector3(0.25f, 0.75f, 0.4f);
                     break;
+                case GameMode.Cabin:
+                    _back = new Color(0.05f, 0.07f, 0.12f); Ground("Snow");
+                    Model("LogCabin", new Vector3(1.6f, 0, 6.6f), 160f, 0.55f); Model("SnowPine", new Vector3(-2.4f, 0, 3.6f), 0, 0.42f);
+                    Model("Krampus", new Vector3(0.1f, 0, 0.5f), 172f, 0.62f);
+                    eye = new Vector3(-0.25f, 0.62f, -1.9f); look = new Vector3(0.1f, 0.88f, 0.5f);
+                    break;
+                case GameMode.Police:
+                    _back = new Color(0.10f, 0.12f, 0.20f); Ground("Asphalt");
+                    Model("PoliceCar", new Vector3(0.7f, 0, 2.0f), 205f, 0.62f); Model("WheelieBin", new Vector3(-0.95f, 0, 0.2f), 160f, 0.85f); Model("BlueBananas", new Vector3(0.85f, 0.05f, -0.45f), 20f, 0.8f);
+                    Monkey(new Vector3(0, 0, -0.1f), 178f, Brown);
+                    eye = new Vector3(0.05f, 0.8f, -2.5f); look = new Vector3(0, 0.6f, 0.3f);
+                    break;
                 case GameMode.Pirates:
                     _back = new Color(0.42f, 0.68f, 0.86f); Ground("Deck");
                     Model("ShipWheel", new Vector3(0, 0, 1.0f), 180f, 0.9f); Model("RumBarrel", new Vector3(-1.35f, 0, 0.6f), 0, 0.7f); Model("LootChest", new Vector3(0.75f, 0.21f, -0.55f), 200f, 1f);

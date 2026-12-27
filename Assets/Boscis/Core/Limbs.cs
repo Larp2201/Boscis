@@ -105,6 +105,8 @@ namespace Boscis.Core
                 case MonsterKind.Bacteria:
                 case MonsterKind.Partygoer:
                 case MonsterKind.Lurch:
+                case MonsterKind.Krampus:
+                case MonsterKind.Wendigo:
                 case MonsterKind.Warden:
                 case MonsterKind.Brute:
                 case MonsterKind.OreGolem:

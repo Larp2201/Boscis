@@ -142,7 +142,7 @@ namespace Boscis
         {
             Material mat;
             if (!Mats.TryGetValue(picture, out mat) || mat == null)
-                Mats[picture] = mat = new Material(Make.TextMaterial) { name = picture, mainTexture = Resources.Load<Texture2D>("Textures/" + picture) };
+                Mats[picture] = mat = new Material(Resources.Load<Shader>("Shaders/Cloth")) { name = picture, mainTexture = Resources.Load<Texture2D>("Textures/" + picture) };
             var go = new GameObject("Cloth") { layer = Layers.Actor };
             _cloth = go.transform;
             _cloth.SetParent(transform, false);

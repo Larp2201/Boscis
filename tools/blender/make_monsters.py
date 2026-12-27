@@ -446,6 +446,89 @@ def Warden():
     measure("Warden", (P, (0, -.2, 1), .06), core, head, sh, arms, A, hip, legs, L, .04)
 
 
+# ------------------------------------------------------------------ the two that come at night, out in the snow
+def Krampus():
+    """Half goat, half bad conscience: horns as long as an arm, a tongue as long as a scarf, a red coat that used to be somebody's, and a sack. ~2.7 m."""
+    reset(); r = random.Random(12)
+    body = fuse([ball((0, .06, 1.12), (.24, .21, .24)), ball((0, .05, 1.42), (.27, .22, .28)), ball((0, .04, 1.74), (.36, .25, .24)), both(ball((.30, .04, 1.86), (.17, .16, .15))), tube([(0, .02, 1.84), (0, -.10, 2.02)], [.17, .14]), both(ball((.12, .10, .98), (.15, .16, .15)))], "Krampus_Body", .0155, 2, 2300, .026, 11)
+    coat = fuse([tube([(0, .05, 1.92), (0, .06, 1.66), (0, .06, 1.38), (0, .07, 1.12)], [.33, .40, .345, .40]), both(ball((.30, .05, 1.86), (.20, .19, .17)))] + [tube([(.36 * math.cos(a), .07 + .32 * math.sin(a), 1.20), (.42 * math.cos(a), .07 + .37 * math.sin(a), .94 - r.uniform(0, .10)), (.44 * math.cos(a), .07 + .39 * math.sin(a), .72 - r.uniform(-.12, .16))], [.085, .075, .012]) for a in [i / 13 * math.tau for i in range(13)] if not -2.0 < a - math.pi * 1.5 + math.pi < -9], "RoyalRed_Coat", .0165, 2, 1500, .012, 9)
+    trimm = fuse([tube([(.41 * math.cos(a), .06 + .33 * math.sin(a), 1.93 + .02 * math.sin(a * 5)) for a in [i / 20 * math.tau for i in range(21)]], [.060] * 21), tube([(0, -.345, 1.86), (.01, -.365, 1.62), (0, -.345, 1.32), (.01, -.36, 1.12)], [.05, .055, .05, .045])], "White_Trim", .014, 1, 620, .020, 22)
+    belt = join([tube([(.385 * math.cos(a), .06 + .335 * math.sin(a), 1.30) for a in [i / 22 * math.tau for i in range(23)]], [.036] * 23, 6)], "Leather_Belt"); buck = join([box((0, -.335, 1.30), (.14, .03, .12), bevel=.012)], "OldGold_Buckle")
+    chain = join([ring((.30 * math.cos(a) * 1.18, .06 + .30 * math.sin(a) * 1.2, 1.22 - .05 * math.sin(a * 2)), .030, .008, (90 * (i % 2), 0, math.degrees(a)), 9, 4) for i, a in enumerate([k / 34 * math.tau for k in range(34)])], "Gunmetal_Chain")
+    sack = fuse([ball((.02, .47, 1.62), (.27, .21, .33)), ball((-.05, .52, 1.42), (.24, .17, .20)), ball((.05, .36, 1.97), (.09, .08, .10)), ball((.14, .50, 1.98), (.07, .07, .10))], "Sack_Bag", .017, 2, 620, .016, 9)
+    arm_out = fuse([tube([(-.05, .46, 1.92), (-.08, .43, 2.12), (-.05, .36, 2.22)], [.040, .032, .028]), ball((-.05, .34, 2.25), (.045, .04, .05))], "Fur_SackArm", .010, 1, 180)
+    P = (0, -.08, 2.00)
+    head = fuse([ball((0, -.12, 2.20), (.165, .185, .175)), tube([(0, -.20, 2.20), (0, -.34, 2.13), (0, -.42, 2.10)], [.13, .105, .080]), both(ball((.10, -.24, 2.20), (.060, .055, .050))), both(tube([(.03, -.29, 2.285), (.10, -.27, 2.31), (.165, -.19, 2.27)], [.032, .038, .026])), both(tube([(.15, -.08, 2.24), (.30, -.05, 2.22), (.385, -.06, 2.14)], [.045, .052, .010])), both(ball((.035, -.44, 2.125), (.034, .03, .028)))], "Krampus_Head", .0115, 2, 2000, .010, 15)
+    maw = fuse([tube([(0, -.24, 2.05), (0, -.37, 2.02)], [.085, .068])], "GnashMouth_Head", .010, 1, 240); jaw = fuse([tube([(-.09, -.18, 2.02), (-.075, -.33, 1.965), (0, -.40, 1.955), (.075, -.33, 1.965), (.09, -.18, 2.02)], [.042, .036, .036, .036, .042])], "Krampus_HeadJaw", .010, 2, 420, .006, 16)
+    beard = join([tube([(x, y, 1.965), (x * 1.1, y - .02, 1.86), (x * .7, y + .02, 1.74 - z)], [.024, .020, .002], 5) for x, y, z in ((0, -.40, .06), (.035, -.38, .02), (-.035, -.38, .03), (.065, -.33, -.02), (-.065, -.33, -.01), (.02, -.35, .05), (-.02, -.35, .0))], "Black_HeadBeard")
+    teeth = join([cone((x, y, 2.055), (x, y - .006, 1.995), .0125, .002, 5) for x, y in ((-.065, -.375), (-.035, -.405), (.0, -.415), (.035, -.405), (.065, -.375))] + [cone((s * .062, -.375, 1.975), (s * .070, -.395, 2.085), .016, .002, 6) for s in (1, -1)], "Tooth_Head")
+    tongue = join([tube([(0, -.32, 2.015), (.01, -.44, 1.995), (.03, -.475, 1.86), (-.03, -.46, 1.70), (.045, -.485, 1.53), (.02, -.515, 1.43)], [.026, .036, .036, .032, .024, .005], 9)], "Oxblood_HeadTongue")
+    eyes = join(both(ball((.078, -.293, 2.235), (.026, .018, .022), sub=2)), "Amber_HeadEyes"); pup = join([box((s * .080, -.311, 2.235), (.026, .006, .008), bevel=.002) for s in (1, -1)], "Black_HeadPupils")
+    horns = []
+    for s in (1, -1):
+        m = [V((s * x, y, z)) for x, y, z in ((.085, -.13, 2.33), (.15, -.08, 2.50), (.22, .06, 2.64), (.29, .24, 2.66), (.34, .38, 2.55), (.38, .43, 2.38), (.43, .38, 2.24))]; horns.append(tube(m, [.052, .048, .043, .036, .028, .018, .003], 12))
+        for i in range(17): # the rings a horn grows
+            q = i / 17 * 5.2; k = int(q); a = m[k].lerp(m[k + 1], q - k); d = (m[k + 1] - m[k]).normalized(); o = ring((0, 0, 0), .053 - .0066 * q, .0055, (0, 0, 0), 12, 4); o.data.transform(Matrix.Translation(a) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4()); horns.append(o)
+    horns = join(horns, "Leather_HeadHorns"); hood = join([tube([(x, -.10 + y, 2.36), (x * 1.6, .02 + y, 2.33), (x * 2.2, .10 + y * .5, 2.10), (x * 2.2, .10, 1.86 - .05 * (i % 3))], [.034, .036, .026, .003], 5) for i, (x, y) in enumerate(((0, .04), (.05, .02), (-.05, .02), (.09, 0), (-.09, 0), (.03, .08), (-.03, .08), (.075, .06), (-.075, .06)))], "Black_HeadMane")
+    for o in (head, maw, jaw, beard, teeth, tongue, eyes, pup, horns, hood): pivot(o, P)
+    out = [body, coat, trimm, belt, buck, chain, sack, arm_out, head, maw, jaw, beard, teeth, tongue, eyes, pup, horns, hood]
+    sh, hip = (.40, .03, 1.84), (.17, .07, 1.02); A = ((.56, .12, 1.36), (.57, -.16, .92), (.57, -.36, .58)); L = ((.24, -.16, .64), (.23, .14, .30), (.23, -.04, .05)); arms, legs = [], []
+    for s, side in ((1, "L"), (-1, "R")):
+        a = fuse([tube(SS(s, sh, (.50, .10, 1.60), A[0]), [.135, .115, .088]), tube(SS(s, A[0], (.58, .0, 1.12), A[1]), [.090, .092, .062]), ball(S(s, (.57, -.19, .84)), (.080, .06, .095))], "Krampus_Arm" + side, .0125, 2, 800, .022, 12)
+        f = fuse([fingers(s, S(s, (.57, -.20, .80)), 4, .046, .27, .024, bend=.35)], "BruteSkin_ArmHand" + side, .010, 2, 420, .004, 18); c = join([cone(S(s, (.57 + x * 1.5, -.27, .56)), S(s, (.57 + x * 1.7, -.33, .44)), .015, .002, 5) for x in (-.069, -.023, .023, .069)], "Claw_Arm" + side)
+        cuff = fuse([tube([V(S(s, (.575, -.06, 1.05))) + V((math.cos(t) * .105, math.sin(t) * .10, math.sin(t) * .03)) for t in [i / 12 * math.tau for i in range(13)]], [.036] * 13), tube(SS(s, (.49, .10, 1.62), (.565, .12, 1.36), (.58, .0, 1.10)), [.140, .118, .112])], "RoyalRed_ArmSleeve" + side, .015, 2, 420, .010, 12)
+        g = fuse([tube(SS(s, hip, (.23, -.06, .84), L[0]), [.165, .155, .100]), tube(SS(s, L[0], (.24, .04, .46), L[1]), [.100, .080, .056]), tube(SS(s, L[1], (.23, .06, .16), (.23, .0, .10)), [.058, .050, .060])], "Krampus_Leg" + side, .0135, 2, 800, .028, 11)
+        h = join([o for x in (-.034, .034) for o in [cyl_(S(s, (.23 + x, -.045, 0)), S(s, (.23 + x * .8, -.01, .125)), .052, .038)]], "Black_LegHoof" + side)
+        for o in (a, f, c, cuff): pivot(o, S(s, sh))
+        for o in (g, h): pivot(o, S(s, hip))
+        out += [a, f, c, cuff, g, h]; arms.append(a); legs.append(g)
+        if s == -1: # a bundle of birch twigs
+            t = join([tube([S(s, (.57, -.18, .70)), S(s, (.57 + x * .4, -.30 + y * .3, .82)), S(s, (.57 + x, -.62 + y, 1.16 + z))], [.010, .008, .002], 4) for x, y, z in [(r.uniform(-.13, .13), r.uniform(-.1, .1), r.uniform(-.1, .14)) for _ in range(20)]] + [ring(S(s, (.57, -.235, .765)), .045, .012, (40, 0, 0), 10, 4)], "Bark_ArmBirch"); pivot(t, S(s, sh)); out.append(t)
+    skins(out, "Krampus"); trim(out, 300, HeadHorns=1300, Chain=900, HeadMane=420, Coat=1500, Trim=620, Bag=620, ArmBirch=420, ArmHandL=420, ArmHandR=420)
+    def pelt(p, n): k = .72 + nz(V((p.x * 3, p.y * 3, p.z)), 13, 3) * .55; return mix((k, k * .96, k * .92), (1.5, 1.35, 1.15), step(.24, .55, nz(p + V((3, 1, 7)), 4)) * .35)
+    def dirty(p, n): k = .62 + nz(p, 7) * .5 - .4 * step(1.05, .70, p.z); return (k, k, k)
+    paints = {o.name: pelt for o in out if o.name.startswith("Krampus_")}; paints.update({o.name: dirty for o in out if o.name.startswith(("RoyalRed_", "White_", "Sack_"))})
+    shade(out, paints, ao=.65, dist=.26); export("Krampus", out)
+    measure("Krampus", (P, (0, -.25, 1), .06), body, head, sh, arms, A, hip, legs, L, .06, ())
+
+
+def Wendigo():
+    """It was a person once, and then a very long winter came. Skin over bones, a stag's skull for a face, and it's always hungry. ~2.8 m."""
+    reset(); r = random.Random(31)
+    body = fuse([tube([(0, .12, 1.18), (0, .20, 1.38), (0, .20, 1.62), (0, .10, 1.92), (0, -.02, 2.08)], [.125, .088, .10, .155, .10]), both(tube([(.03, .12, 1.98), (.20, .08, 2.05), (.35, .02, 2.00)], [.085, .080, .080])), both(ball((.11, .12, 1.15), (.10, .105, .12))), both(tube([(.05, .28, 1.95), (.17, .24, 1.84), (.12, .22, 1.66)], [.05, .055, .02]))]
+                + [both(tube([(.02, .245 - i * .004, 1.95 - i * .075), (.165 - .010 * abs(i - 2), .15, 1.92 - i * .082), (.150 - .010 * i, -.02 + .01 * i, 1.86 - i * .085), (.035, -.09 + .02 * i, 1.83 - i * .085)], [.015, .021, .019, .012])) for i in range(6)] + [ball((0, .29 + .02 * math.sin(i * .5) - max(0, i - 8) * .035, 1.20 + i * .078), (.030, .042, .030)) for i in range(11)], "Wendigo_Body", .0125, 2, 3000, .006, 17)
+    P = (0, -.03, 2.07)
+    neck = fuse([tube([(0, .0, 2.04), (0, -.10, 2.18), (0, -.14, 2.30)], [.082, .066, .075])], "Wendigo_Head", .011, 2, 420, .006, 16)
+    skull = fuse([ball((0, -.17, 2.37), (.118, .150, .115)), tube([(0, -.25, 2.36), (0, -.42, 2.27), (0, -.60, 2.19), (0, -.67, 2.165)], [.095, .070, .050, .042]), both(tube([(.085, -.24, 2.32), (.115, -.31, 2.30), (.072, -.42, 2.265)], [.030, .028, .020])), both(tube([(.03, -.27, 2.445), (.095, -.265, 2.435), (.125, -.19, 2.40)], [.022, .030, .022]))], "Bone_Head", .0095, 2, 1900, .003, 24)
+    hollow = join(both(ball((.096, -.285, 2.365), (.040, .044, .040), sub=2)) + both(ball((.020, -.655, 2.195), (.013, .036, .018), sub=2)), "Black_HeadHoles"); eyes = join(both(ball((.110, -.300, 2.365), .013, sub=2)), "White_HeadEyes")
+    jaw = fuse([both(tube([(.085, -.18, 2.28), (.080, -.30, 2.14), (.045, -.48, 2.075), (.018, -.60, 2.06)], [.024, .022, .018, .015]))], "Bone_HeadJaw", .0085, 1, 420)
+    teeth = join([cone((s * (.058 - i * .0062), -.36 - i * .038, 2.232 - i * .013), (s * (.058 - i * .0062), -.365 - i * .038, 2.180 - i * .013), .0095, .002, 5) for i in range(7) for s in (1, -1)] + [cone((s * (.056 - i * .006), -.38 - i * .038, 2.105 - i * .008), (s * (.056 - i * .006), -.385 - i * .038, 2.150 - i * .008), .0085, .002, 5) for i in range(6) for s in (1, -1)], "Teeth_Head")
+    ant = []
+    for s in (1, -1):
+        m = [(s * .07, -.13, 2.46), (s * .20, -.06, 2.60), (s * .38, .0, 2.68), (s * .52, -.04, 2.86), (s * .54, -.16, 3.06), (s * .46, -.26, 3.20)]; ant.append(tube(m, [.034, .030, .027, .022, .016, .003], 9))
+        for k, e in ((1, ((s * .20, -.20, 2.70), (s * .17, -.30, 2.86))), (2, ((s * .36, .06, 2.86), (s * .30, .06, 3.05))), (3, ((s * .66, .0, 2.96), (s * .74, -.04, 3.12))), (4, ((s * .64, -.22, 3.14), (s * .68, -.28, 3.28))), (3, ((s * .48, .10, 2.96), (s * .46, .14, 3.12)))): ant.append(tube([m[k], *e], [.020, .015, .002], 7))
+    ant = join(ant, "Antler_Head".replace("Antler", "Leather")); moss = join([tube([(x, y, z), (x + r.uniform(-.03, .03), y + r.uniform(-.02, .02), z - l * .5), (x + r.uniform(-.05, .05), y, z - l)], [.009, .008, .001], 4) for x, y, z, l in [(s * q, -.02, 2.60 + q * .32, r.uniform(.12, .34)) for q in (.24, .32, .40, .46) for s in (1, -1)]], "Moss_HeadStrands")
+    mane = join([tube([(x, .02 + y, 2.34 - i * .012), (x * 1.8, .14 + y, 2.28 - i * .02), (x * 2.6, .24 + y * .4, 2.02 - .07 * (i % 4)), (x * 2.4, .26, 1.78 - .08 * (i % 3))], [.026, .026, .018, .002], 5) for i, (x, y) in enumerate(((0, .0), (.04, -.01), (-.04, -.01), (.07, -.05), (-.07, -.05), (.02, .02), (-.02, .02), (.055, .0), (-.055, .0), (.085, -.08), (-.085, -.08)))], "Black_HeadMane")
+    for o in (neck, skull, hollow, eyes, jaw, teeth, ant, moss, mane): pivot(o, P)
+    rag = fuse([tube([(.17 * math.cos(a), .11 + .165 * math.sin(a), 1.22) for a in [i / 14 * math.tau for i in range(15)]], [.045] * 15)] + [tube([(.18 * math.cos(a), .11 + .17 * math.sin(a), 1.20), (.21 * math.cos(a), .11 + .20 * math.sin(a), 1.02), (.21 * math.cos(a), .11 + .20 * math.sin(a), .86 - l)], [.046, .042, .006]) for a, l in [(i / 11 * math.tau, r.uniform(-.08, .16)) for i in range(11)]], "Leather_Rags", .014, 1, 640, .012, 14)
+    out = [body, neck, skull, hollow, eyes, jaw, teeth, ant, moss, mane, rag]
+    sh, hip = (.34, .03, 1.99), (.12, .12, 1.16); A = ((.50, .20, 1.46), (.52, -.12, .90), (.52, -.40, .42)); L = ((.20, -.16, .72), (.19, .20, .34), (.19, -.14, .03)); arms, legs = [], []
+    for s, side in ((1, "L"), (-1, "R")):
+        a = fuse([tube(SS(s, sh, (.44, .16, 1.72), A[0]), [.075, .055, .050]), ball(S(s, A[0]), (.052, .056, .056)), tube(SS(s, A[0], (.53, .06, 1.18), A[1]), [.050, .052, .034]), ball(S(s, (.52, -.155, .83)), (.060, .042, .080)), fingers(s, S(s, (.52, -.165, .79)), 4, .038, .40, .020, bend=.32)], "Wendigo_Arm" + side, .0100, 2, 1200, .004, 18)
+        c = join([cone(S(s, (.52 + x * 1.5, -.29, .42)), S(s, (.52 + x * 1.8, -.36, .24)), .0125, .001, 6) for x in (-.057, -.019, .019, .057)], "Claw_Arm" + side)
+        g = fuse([tube(SS(s, hip, (.18, -.04, .94), L[0]), [.092, .072, .052]), ball(S(s, L[0]), (.056, .06, .06)), tube(SS(s, L[0], (.20, .06, .52), L[1]), [.050, .046, .032]), tube(SS(s, L[1], (.19, .10, .10), (.19, -.02, .035)), [.034, .032, .036]), [tube([S(s, (.19 + x, -.02, .035)), S(s, (.19 + x * 1.8, -.18, .018))], [.026, .006], 6) for x in (-.04, 0, .04)]], "Wendigo_Leg" + side, .0110, 2, 820, .004, 18)
+        for o in (a, c): pivot(o, S(s, sh))
+        pivot(g, S(s, hip)); out += [a, c, g]; arms.append(a); legs.append(g)
+    skins(out, "Wendigo", "Bone"); trim(out, 300, HeadMane=520, Leather_Head=1100, Rags=640, HeadStrands=300)
+    def frost(p, n): k = .80 + nz(p, 9) * .38; c = mix((k, k, k * 1.02), (.50, .34, .36), step(.16, .5, nz(p + V((5, 2, 0)), 4)) * .55); return mix(c, (.20, .17, .18), step(1.0, .35, p.z) * step(.42, .5, abs(p.x)) * .7)
+    def old(p, n): k = .86 + nz(p, 16) * .24; return mix((k, k * .95, k * .84), (.42, .30, .20), step(.12, .5, nz(p + V((1, 5, 0)), 7)) * .6)
+    paints = {o.name: frost for o in out if o.name.startswith("Wendigo_")}; paints.update({"Bone_Head": old, "Bone_HeadJaw": old}); shade(out, paints, ao=.7, dist=.22); export("Wendigo", out)
+    measure("Wendigo", (P, (0, -.45, 1), .06), body, neck, sh, arms, A, hip, legs, L, .045, ("Bone_Head",))
+
+
+def cyl_(a, c, r1, r2): return cone(a, c, r1, r2, 12)
+
+
 def GhostTrain():
     """What comes when the Conductor whistles."""
     reset()
@@ -458,7 +541,7 @@ def GhostTrain():
     export("GhostTrain", [body, lamp, win])
 
 
-ALL = [GhostTrain, Stitches, Longneck, Clown, Diver, Conductor, Bacteria, Partygoer, Lurch, Wyrm, Warden]
+ALL = [GhostTrain, Stitches, Longneck, Clown, Diver, Conductor, Bacteria, Partygoer, Lurch, Wyrm, Warden, Krampus, Wendigo]
 if __name__ == "__main__":
     want = sys.argv[1:]
     for f in ALL:

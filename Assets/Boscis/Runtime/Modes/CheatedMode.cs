@@ -18,7 +18,7 @@ namespace Boscis
         static readonly MonsterKind[] Horde =
         {
             MonsterKind.Brute, MonsterKind.Bacteria, MonsterKind.Crawler, MonsterKind.Hollow, MonsterKind.Partygoer, MonsterKind.Gnash, MonsterKind.Wyrm, MonsterKind.Longneck,
-            MonsterKind.Clown, MonsterKind.Stitches, MonsterKind.Lurch, MonsterKind.Wilt, MonsterKind.Conductor, MonsterKind.Diver, MonsterKind.Mimic, MonsterKind.Shard, MonsterKind.Cinder,
+            MonsterKind.Clown, MonsterKind.Stitches, MonsterKind.Lurch, MonsterKind.Wendigo, MonsterKind.Krampus, MonsterKind.Wilt, MonsterKind.Conductor, MonsterKind.Diver, MonsterKind.Mimic, MonsterKind.Shard, MonsterKind.Cinder,
         };
         const int Most = 9;
         readonly Dictionary<int, float> _at = new Dictionary<int, float>(), _run = new Dictionary<int, float>();

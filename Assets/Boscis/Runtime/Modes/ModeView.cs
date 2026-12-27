@@ -30,6 +30,8 @@ namespace Boscis
         IslandView _isle;
         BandView _band;
         PirateView _pirates;
+        CabinView _cabin;
+        PoliceView _police;
         LoadsView _loads;
         readonly List<Transform> _marks = new List<Transform>();
         readonly StringBuilder _sb = new StringBuilder();
@@ -44,6 +46,8 @@ namespace Boscis
             if (v._mode == GameMode.Siege) v._siege = v.gameObject.AddComponent<SiegeView>();
             if (v._mode == GameMode.War) v._war = v.gameObject.AddComponent<WarView>();
             if (v._mode == GameMode.Band) v._band = v.gameObject.AddComponent<BandView>();
+            if (v._mode == GameMode.Cabin) { v._cabin = v.gameObject.AddComponent<CabinView>(); v._loads = v.gameObject.AddComponent<LoadsView>(); }
+            if (v._mode == GameMode.Police) { v._police = v.gameObject.AddComponent<PoliceView>(); v._loads = v.gameObject.AddComponent<LoadsView>(); }
             if (v._mode == GameMode.Pirates) { v._pirates = v.gameObject.AddComponent<PirateView>(); v._loads = v.gameObject.AddComponent<LoadsView>(); }
             if (PartyView.Wants(v._mode)) v._party = PartyView.On(v, v._mode.Value);
             if (v._mode == GameMode.OpenWorld) v._isle = v.gameObject.AddComponent<IslandView>();
@@ -60,6 +64,8 @@ namespace Boscis
             _turnTime = r.Hazard;
             if (_band != null) _band.Hear(r);
             if (_pirates != null) _pirates.Hear(r);
+            if (_cabin != null) _cabin.Hear(r);
+            if (_police != null) _police.Hear(r);
             if (_loads != null) _loads.Hear(r);
             if (_isle != null) _isle.Hear(r);
             foreach (var a in r.Actors)

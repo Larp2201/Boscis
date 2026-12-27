@@ -461,6 +461,8 @@ namespace Boscis
                 case MonsterKind.Bacteria: return new Vector3(80f, 0f, -1.6f);
                 case MonsterKind.Partygoer: return new Vector3(76f, 0.14f, -1.25f);
                 case MonsterKind.Lurch: return new Vector3(78f, 0.02f, -1.35f);
+                case MonsterKind.Krampus: return new Vector3(76f, 0.14f, -1.45f);
+                case MonsterKind.Wendigo: return new Vector3(80f, 0.03f, -1.55f);
                 case MonsterKind.Warden: return new Vector3(74f, 0.12f, -1.9f);
                 default: return new Vector3(78f, 0.1f, -1.3f);
             }
@@ -637,7 +639,7 @@ namespace Boscis
             }
             _faced = transform.eulerAngles.y;
             // Now and then the thin ones twitch, as if somebody else moves them.
-            if (Kind == MonsterKind.Hollow || Kind == MonsterKind.Gnash || Kind == MonsterKind.Crawler || Kind == MonsterKind.Longneck || Kind == MonsterKind.Bacteria || Kind == MonsterKind.Lurch)
+            if (Kind == MonsterKind.Hollow || Kind == MonsterKind.Gnash || Kind == MonsterKind.Crawler || Kind == MonsterKind.Longneck || Kind == MonsterKind.Bacteria || Kind == MonsterKind.Lurch || Kind == MonsterKind.Wendigo)
             {
                 _jerkIn -= dt;
                 if (_jerkIn <= 0f) { bool on = _jerk == 0f; _jerk = on ? Random.Range(-28f, 28f) : 0f; _jerkZ = on ? Random.Range(-24f, 24f) : 0f; _jerkIn = on ? Random.Range(0.08f, 0.5f) : Random.Range(chasing ? 0.5f : 1.8f, chasing ? 1.8f : 6f); }
@@ -680,7 +682,7 @@ namespace Boscis
             {
                 var l = side == 0 ? Limb.ArmL : Limb.ArmR;
                 float s = Mathf.Sin(_phase + (side == 0 ? Mathf.PI : 0) - 0.35f); // the arms come a little after the legs
-                float reach = chasing ? (Kind == MonsterKind.Hollow || Kind == MonsterKind.Bacteria ? -62f : Kind == MonsterKind.Partygoer || Kind == MonsterKind.Lurch ? -70f : Kind == MonsterKind.Gnash ? -52f : -38f) : 0f;
+                float reach = chasing ? (Kind == MonsterKind.Hollow || Kind == MonsterKind.Bacteria || Kind == MonsterKind.Wendigo ? -62f : Kind == MonsterKind.Partygoer || Kind == MonsterKind.Lurch ? -70f : Kind == MonsterKind.Gnash ? -52f : -38f) : 0f;
                 float sway = Kind == MonsterKind.Wilt ? Mathf.Sin(_phase * 1.3f + side * 2f) * 12f : 0f;
                 reach *= _hunt;
                 // Hunting, it claws at the air: one arm, then the other.

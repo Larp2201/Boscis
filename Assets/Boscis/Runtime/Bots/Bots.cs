@@ -571,6 +571,15 @@ namespace Boscis
         public Vector3[] Route;
         public System.Func<Actor, bool> Cares;
         /// <summary>Lost interest for a while: it wanders off.</summary>
+        /// <summary>Somewhere else, from one moment to the next.</summary>
+        public void Place(Vector3 at)
+        {
+            Vector3 p;
+            if (!GameMap.NavPoint(at, 3f, out p)) p = at;
+            if (_agent.enabled && _agent.isOnNavMesh) _agent.Warp(p); else transform.position = p;
+            Mind = State.Patrol;
+            _home = p;
+        }
         public void Rest(float seconds) { _rest = seconds; Prey = null; Mind = State.Patrol; if (_agent.enabled && _agent.isOnNavMesh) _agent.ResetPath(); }
         float _rest;
         const float Ears = 4.5f, Comes = 18f, Smells = 45f;
@@ -688,6 +697,8 @@ namespace Boscis
                 case MonsterKind.Partygoer: radius = 0.5f; height = 2.1f; reach = 1.1f; break;
                 case MonsterKind.Wyrm: radius = 0.6f; height = 1.6f; reach = 0.9f; break;
                 case MonsterKind.Lurch: radius = 0.5f; height = 2.1f; reach = 1.1f; break;
+                case MonsterKind.Krampus: radius = 0.6f; height = 2.4f; reach = 1.2f; break;
+                case MonsterKind.Wendigo: radius = 0.5f; height = 2.4f; reach = 1.2f; break;
                 case MonsterKind.Warden: radius = 0.8f; height = 3.0f; reach = 1.4f; break;
                 case MonsterKind.BunBun: radius = 0.22f; height = 0.45f; reach = 0.3f; break;
                 case MonsterKind.Mimic: radius = 0.25f; height = 1.1f; reach = 0.6f; break;
@@ -1047,6 +1058,8 @@ namespace Boscis
                 case MonsterKind.Partygoer: Trick(mode, me, aim, dist < 7f, 12f); break;
                 case MonsterKind.Wyrm: Trick(mode, me, aim, dist < 16f, 16f); break;
                 case MonsterKind.Lurch: Trick(mode, me, aim, dist > 6f, 11f); break;
+                case MonsterKind.Krampus: Trick(mode, me, aim, clear && dist > 2.5f && dist < 9f, 7f); break;
+                case MonsterKind.Wendigo: Trick(mode, me, aim, dist < 14f, 13f); break;
                 case MonsterKind.Warden: Trick(mode, me, aim, dist < 22f, 7f); break;
                 default: _trick = 5f; break;
             }

@@ -44,6 +44,8 @@ namespace Boscis
             { MonsterKind.Partygoer, B(1.85f, 1.8f, "Partygoer", "Partygoer", "Partygoer", 1.9f, 2.2f) },
             { MonsterKind.Wyrm, B(1.75f, 1.7f, "Wyrm", "Wyrm", "Teeth", 1.0f, 1.5f) },
             { MonsterKind.Lurch, B(1.8f, 1.75f, "Lurch", "Lurch", "Claw", 1.5f, 2.2f) },
+            { MonsterKind.Krampus, B(1.95f, 1.85f, "Krampus", "BruteSkin", "Claw", 1.9f, 2.2f) },
+            { MonsterKind.Wendigo, B(2.1f, 2.0f, "Wendigo", "Wendigo", "Claw", 1.2f, 2.2f) },
             { MonsterKind.Warden, B(2.4f, 2.2f, "WardenStone", "WardenStone", "Gold", 2.4f, 2.9f) },
             { MonsterKind.Umbra, B(1.55f, 1.5f, "Shadow", "Shadow", "FogEye", 1.1f, 1.7f) },
         };

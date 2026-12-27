@@ -33,7 +33,7 @@ namespace Boscis
             var go = new GameObject("Lettering " + s.Name);
             go.transform.SetParent(Geo, false);
             go.transform.localPosition = On(m, at);
-            go.transform.localRotation = Quaternion.Euler(0, Faces(m), 0);
+            go.transform.localRotation = Quaternion.Euler(0, Faces(m) + 180f, 0); // like every text: readable from behind its back
             var mesh = new Mesh { name = "Lettering" };
             mesh.vertices = new[] { V(-w * 0.5f, -h * 0.5f, 0), V(-w * 0.5f, h * 0.5f, 0), V(w * 0.5f, h * 0.5f, 0), V(w * 0.5f, -h * 0.5f, 0) };
             mesh.uv = new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMin, r.yMax), new Vector2(r.xMax, r.yMax), new Vector2(r.xMax, r.yMin) };
