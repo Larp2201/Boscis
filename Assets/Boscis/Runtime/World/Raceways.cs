@@ -76,7 +76,7 @@ namespace Boscis
                 Vector3 to0 = V(0, 0, 0) - V(q.x, 0, q.y);
                 float yaw = Mathf.Round(Mathf.Atan2(to0.x, to0.z) * Mathf.Rad2Deg / 90f) * 90f;
                 Color c = new[] { new Color(1f, 0.35f, 0.7f), new Color(0.4f, 0.75f, 1f), new Color(0.5f, 1f, 0.6f) }[n % 3];
-                Sign(what[n % 7], V(q.x, h * 0.62f, q.y) + Quaternion.Euler(0, yaw, 0) * V(0, 0, w + 0.25f), yaw + 180f, 2.2f, c);
+                Sign(what[n % 7], V(q.x, h * 0.62f, q.y) + Quaternion.Euler(0, yaw, 0) * V(0, 0, w + 0.25f), yaw, 2.2f, c);
             }
             // Rings of light over the road
             int len = Road.P.Length;
@@ -115,7 +115,7 @@ namespace Boscis
                 if (Near(p, 7.5f)) continue;
                 float yaw = Quaternion.LookRotation(Road.Way(i)).eulerAngles.y;
                 BoxAt("Screen", p, V(5f, 2.6f, 0.12f), yaw, "Screen", false);
-                Sign(new[] { "DRIFT\nOR DIE", "GRIP TAPE CO", "FASTER", "NOSE OIL", "NO BRAKES", "BIG SNIFF" }[k], p - Road.Way(i) * 0.1f, yaw, 1.1f, k % 2 == 0 ? new Color(1f, 0.4f, 0.8f) : new Color(0.4f, 0.8f, 1f));
+                Sign(new[] { "DRIFT\nOR DIE", "GRIP TAPE CO", "FASTER", "NOSE OIL", "NO BRAKES", "BIG SNIFF" }[k], p - Road.Way(i) * 0.1f, yaw + 180f, 1.1f, k % 2 == 0 ? new Color(1f, 0.4f, 0.8f) : new Color(0.4f, 0.8f, 1f));
             }
         }
     }
