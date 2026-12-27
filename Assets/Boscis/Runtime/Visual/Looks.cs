@@ -164,13 +164,6 @@ namespace Boscis
                 case Core.Ability.Teleport:
                     for (int i = 0; i < 4; i++) Rod(t, new Vector3(0, -0.28f + i * 0.17f, 0), new Vector3(0.5f - i * 0.07f, 0.012f, 0.5f - i * 0.07f), i % 2 == 0 ? "NeonPurple" : "NeonPink", Quaternion.identity);
                     break;
-                case Core.Ability.SlowTime:
-                    Rod(t, Vector3.zero, new Vector3(0.6f, 0.03f, 0.6f), "Metal", Quaternion.Euler(90f, 0, 0));
-                    Rod(t, Vector3.forward * 0.012f, new Vector3(0.53f, 0.03f, 0.53f), "White", Quaternion.Euler(90f, 0, 0));
-                    for (int i = 0; i < 12; i++) Make.Box(t, "Hour", Quaternion.Euler(0, 0, i * 30f) * new Vector3(0, 0.22f, 0.045f), new Vector3(0.016f, i % 3 == 0 ? 0.06f : 0.03f, 0.01f), "Black", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, i * 30f);
-                    Make.Box(t, "Hand", new Vector3(0, 0.07f, 0.05f), new Vector3(0.025f, 0.15f, 0.01f), "Black", 0f, false);
-                    Make.Box(t, "Hand2", new Vector3(0.09f, 0, 0.05f), new Vector3(0.18f, 0.018f, 0.01f), "Red", 0f, false);
-                    break;
                 case Core.Ability.Clone:
                     for (int i = 0; i < 2; i++) { var m = Monkey(new Color(0.72f, 0.45f, 0.26f), 0.52f); m.transform.SetParent(t, false); m.transform.localPosition = new Vector3(i == 0 ? -0.17f : 0.17f, 0, i * -0.1f); }
                     break;

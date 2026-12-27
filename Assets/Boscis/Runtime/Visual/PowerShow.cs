@@ -97,35 +97,6 @@ namespace Boscis
         void OnDestroy() { GrappleLine g; if (_key != null && Now.TryGetValue(_key, out g) && g == this) Now.Remove(_key); }
     }
 
-    /// <summary>Slow time: a ring runs out over the floor, and everything in it goes blue and thick.</summary>
-    public class SlowBubble : MonoBehaviour
-    {
-        float _t, _long, _tick;
-        Transform _ring, _ring2;
-        public static void Open(Vector3 at, float seconds)
-        {
-            var b = Gadgets.New("SlowTime", at).AddComponent<SlowBubble>();
-            b._long = Mathf.Clamp(seconds, 0.5f, 10f);
-            b._ring = Gadgets.Bit(PrimitiveType.Cylinder, b.transform, Vector3.down * 0.25f, Vector3.zero, "ClearIce");
-            b._ring2 = Gadgets.Bit(PrimitiveType.Cylinder, b.transform, Vector3.down * 0.2f, Vector3.zero, "ClearIce");
-            Sfx.Play(Sfx.Charge, at);
-        }
-        void Update()
-        {
-            _t += Time.deltaTime;
-            if (_t > _long) { Destroy(gameObject); return; }
-            float o = 1f - Mathf.Pow(1f - Mathf.Clamp01(_t / 0.6f), 3f), c = Mathf.Clamp01((_long - _t) * 3f), wide = 28f * o * c;
-            _ring.localScale = new Vector3(wide, 0.01f, wide);
-            float k = Mathf.Repeat(_t * 0.4f, 1f) * wide;
-            _ring2.localScale = new Vector3(k, 0.012f, k);
-            _tick -= Time.deltaTime;
-            if (_tick > 0f) return;
-            _tick = 0.5f;
-            Sfx.Play(Sfx.Click, transform.position, 0.7f);
-            for (int i = 0; i < 10; i++) { Vector2 r = Random.insideUnitCircle * 9f; Gore.Flake(transform.position + new Vector3(r.x, Random.Range(0f, 1.6f), r.y), Vector3.up * 0.05f, 1.4f); }
-        }
-    }
-
     /// <summary>Somebody who looks just like you, running the other way. Nobody can touch it, and then it goes pop.</summary>
     public class Decoy : MonoBehaviour
     {

@@ -206,7 +206,6 @@ namespace Boscis.Core
             new ShopItem("AbilityTeleport", "Teleport", 420, Slot.Ability, 4, tip: "Point somewhere, and you are there", index: (int)Ability.Teleport),
             new ShopItem("AbilityMagnet", "Magnet", 300, Slot.Ability, 3, tip: "Everything loose flies to you", index: (int)Ability.Magnet),
             new ShopItem("AbilityGrapple", "Grapple", 480, Slot.Ability, 4, tip: "Triggers shoot a line: hang on and get pulled", index: (int)Ability.Grapple),
-            new ShopItem("AbilitySlowTime", "Slow Time", 560, Slot.Ability, 5, tip: "Everybody around you wades through syrup", index: (int)Ability.SlowTime),
             new ShopItem("AbilityWings", "Wings", 650, Slot.Ability, 5, tip: "Flap your arms. It really works", index: (int)Ability.Wings),
             new ShopItem("AbilityForceGrab", "Force Grab", 720, Slot.Ability, 6, tip: "Lift somebody up without touching them. Trigger throws", index: (int)Ability.ForceGrab),
             new ShopItem("AbilityGiant", "Giant", 850, Slot.Ability, 7, tip: "10 seconds of being more than twice as big", index: (int)Ability.Giant),

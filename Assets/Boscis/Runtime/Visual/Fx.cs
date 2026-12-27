@@ -58,7 +58,6 @@ namespace Boscis
                     else if (a.A == 33) Hole.Open(p, a.F);
                     else if (a.A == 34) GrappleLine.Show(a.B, p, a.F, a.S ?? "r");
                     else if (a.A == 35) PowerShow.Blink(p, q);
-                    else if (a.A == 36) SlowBubble.Open(p, a.F);
                     else if (a.A == 37) Decoy.Send(a.B, p, q, a.F);
                     else if (a.A == 38) PowerShow.Bolt(p, q, a.B == 1);
                     else if (a.A == 39) IceRink.Lay(p, a.F, a.B);

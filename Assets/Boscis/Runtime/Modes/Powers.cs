@@ -25,7 +25,6 @@ namespace Boscis
             way.Normalize();
             switch (a)
             {
-                case Ability.SlowTime: SlowDown(who); break;
                 case Ability.Clone:
                     who.DecoyUntil = Time.time + 5f;
                     G.Emit(new NetAct { Kind = ActKind.Fx, A = 37, B = who.Id, F = 5f, P = Num.N(who.Feet), Q = Num.N(who.Forward) });
@@ -40,17 +39,6 @@ namespace Boscis
                 default: return;
             }
             _powerAt[who.Id] = Time.time + 6f;
-        }
-
-        void SlowDown(Actor who)
-        {
-            const float Reach = 14f;
-            float seconds = Abilities.Duration(Ability.SlowTime);
-            G.Emit(new NetAct { Kind = ActKind.Fx, A = 36, B = who.Id, F = seconds, P = Num.N(who.Body) });
-            foreach (var a in Actors.ToList())
-                if (a != who && a.Alive && !a.InFilm && (a.Body - who.Body).magnitude < Reach && CanShove(who, a)) { a.Boost(0.3f, seconds); Caught++; }
-            foreach (var m in Monsters.ToList())
-                if (m != null && !m.Dead && (m.transform.position - who.Body).magnitude < Reach) { m.Boost(0.3f, seconds); Caught++; }
         }
 
         /// <summary>Whoever is closest to where you point, a bit of help included.</summary>

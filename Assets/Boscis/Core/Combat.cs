@@ -106,7 +106,7 @@ namespace Boscis.Core
         }
     }
 
-    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength, Jet, Ghost, Shockwave, IronBoscis, Getaway, Grapple, Teleport, SlowTime, Clone, ForceGrab, Giant, Tiny, Wings, Bubble, Lightning, IceFloor, Magnet }
+    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength, Jet, Ghost, Shockwave, IronBoscis, Getaway, Grapple, Teleport, Clone, ForceGrab, Giant, Tiny, Wings, Bubble, Lightning, IceFloor, Magnet }
 
     public static class Abilities
     {
@@ -126,7 +126,7 @@ namespace Boscis.Core
                 case Ability.IronBoscis: return 30f;
                 case Ability.Getaway: return 20f;
                 case Ability.Teleport: case Ability.Lightning: return 0.3f;
-                case Ability.Clone: case Ability.SlowTime: case Ability.Bubble: case Ability.Magnet: return 5f;
+                case Ability.Clone: case Ability.Bubble: case Ability.Magnet: return 5f;
                 case Ability.Grapple: case Ability.Wings: case Ability.Tiny: return 12f;
                 case Ability.Giant: return 10f;
                 default: return 4f;
@@ -147,7 +147,6 @@ namespace Boscis.Core
                 case Ability.Getaway: return "Getaway";
                 case Ability.Grapple: return "Grapple";
                 case Ability.Teleport: return "Teleport";
-                case Ability.SlowTime: return "Slow Time";
                 case Ability.Clone: return "Clone";
                 case Ability.ForceGrab: return "Force Grab";
                 case Ability.Giant: return "Giant";

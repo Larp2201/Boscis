@@ -41,7 +41,7 @@ While building: do double what's on the list (surprises are welcome), send lots 
 - Modes: 1v1, Open World, Gun Game, Juggernaut, Capture the Banana, Hot Potato, Heist, Sumo, Parkour Race, Boss Fight, Last Monkey Standing, Demolition Derby.
 - Monsters: Stitches, Longneck, the Clown, the Diver, the Conductor.
 - Weapons: chainsaw, flamethrower, freeze gun, railgun, black hole gun, harpoon, grenade, sticky bomb, war hammer, boomerang banana, double barrel, Gold Cannon.
-- Abilities: grapple, teleport, slow time, clone, force grab, giant, tiny, wings, bubble shield, lightning, ice floor, magnet.
+- Abilities: grapple, teleport, clone, force grab, giant, tiny, wings, bubble shield, lightning, ice floor, magnet.
 - Mods: big head, tiny, giant, ghost, super jump, sticky hands, endless ammo, exploding punches, slow motion, disco, rainbow, trails, spider climb, upside down.
 - Finishers: Spine Pull, Banana Split, Meteor, Piano Drop, Black Hole, Home Run, Woodchipper, Shark, Rocket Ride, Freeze and Shatter, Train, Thousand Punches.
 - Bundles (outfit + weapon + finisher): Samurai, Outlaw, Astronaut, Pirate King, Mafia.

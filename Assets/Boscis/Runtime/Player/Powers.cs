@@ -30,7 +30,7 @@ namespace Boscis
             switch (a)
             {
                 case Core.Ability.Teleport: Blink(); break;
-                case Core.Ability.SlowTime: case Core.Ability.Clone: case Core.Ability.ForceGrab: case Core.Ability.Lightning: case Core.Ability.Magnet:
+                case Core.Ability.Clone: case Core.Ability.ForceGrab: case Core.Ability.Lightning: case Core.Ability.Magnet:
                     Game.Instance.Do(new NetAct { Kind = ActKind.Power, A = (int)a, P = Num.N(HeadPosition), Q = Num.N(AimRay.direction) });
                     break;
                 case Core.Ability.IceFloor:

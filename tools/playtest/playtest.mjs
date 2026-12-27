@@ -2291,7 +2291,7 @@ await part('vrpowers', async () => {
   let m;
   const far = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
   if (which.includes('0')) {
-    const ABILITY = { Grapple: [0.9, 1500], Teleport: [0, 600], SlowTime: [0, 700], Clone: [0, 700], ForceGrab: [0.9, 900], Giant: [0, 1500], Tiny: [0, 1500], Wings: [0, 900], Bubble: [0, 700], Lightning: [0, 500], IceFloor: [0, 700], Magnet: [0, 900] };
+    const ABILITY = { Grapple: [0.9, 1500], Teleport: [0, 600], Clone: [0, 700], ForceGrab: [0.9, 900], Giant: [0, 1500], Tiny: [0, 1500], Wings: [0, 900], Bubble: [0, 700], Lightning: [0, 500], IceFloor: [0, 700], Magnet: [0, 900] };
     const names = Object.keys(ABILITY), first = (await p.report()).firstPower;
     for (const [i, name] of names.entries()) {
       await rest(); await p.send('DevTeleport', '0,0,14,0'); await p.rest(400); await p.send('DevBot', '0.1,0,18,180'); await p.rest(700);
@@ -2303,7 +2303,7 @@ await part('vrpowers', async () => {
       if (name === 'Giant') check('Giant makes you big', m.bulk > 1.3, String(m.bulk));
       if (name === 'Tiny') check('Tiny makes you small', m.bulk < 0.75, String(m.bulk));
       if (name === 'Teleport') check('Teleport takes you somewhere', far(m.head, was.head) > 1.5, far(m.head, was.head).toFixed(2));
-      if (['Lightning', 'ForceGrab', 'SlowTime'].includes(name)) check(`${name} gets somebody`, m.caught > was.caught, `${was.caught} -> ${m.caught}`);
+      if (['Lightning', 'ForceGrab'].includes(name)) check(`${name} gets somebody`, m.caught > was.caught, `${was.caught} -> ${m.caught}`);
       if (name === 'Wings' || name === 'Bubble') check(`${name} shows`, m.doing.includes(name), m.doing);
       await p.until(`${name} is over`, (x) => Math.abs(x.bulk - 1) < 0.03, 120000); // ten seconds in the game
     }
