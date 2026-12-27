@@ -8,6 +8,7 @@ using UnityEngine;
 
 namespace Boscis
 {
+    public class Turning : UnityEngine.MonoBehaviour { }
     public static class Make
     {
         public static readonly List<KeyValuePair<Transform, string>> Models = new List<KeyValuePair<Transform, string>>();

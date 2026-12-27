@@ -64,6 +64,17 @@ namespace Boscis
                 case GameMode.War: m = go.AddComponent<WarMode>(); break;
                 case GameMode.Helper: m = go.AddComponent<HelperMode>(); break;
                 case GameMode.Race: m = go.AddComponent<RaceMode>(); break;
+                case GameMode.Duel: m = go.AddComponent<DuelMode>(); break;
+                case GameMode.GunGame: m = go.AddComponent<GunGameMode>(); break;
+                case GameMode.Juggernaut: m = go.AddComponent<JuggernautMode>(); break;
+                case GameMode.CaptureBanana: m = go.AddComponent<CaptureMode>(); break;
+                case GameMode.HotPotato: m = go.AddComponent<PotatoMode>(); break;
+                case GameMode.Heist: m = go.AddComponent<HeistMode>(); break;
+                case GameMode.Sumo: m = go.AddComponent<SumoMode>(); break;
+                case GameMode.Parkour: m = go.AddComponent<ParkourMode>(); break;
+                case GameMode.BossFight: m = go.AddComponent<BossMode>(); break;
+                case GameMode.LastMonkey: m = go.AddComponent<LastMode>(); break;
+                case GameMode.Derby: m = go.AddComponent<DerbyMode>(); break;
                 case GameMode.Blackout: m = go.AddComponent<BlackoutMode>(); break;
                 default: m = go.AddComponent<FreeRoam>(); break;
             }
@@ -504,6 +515,7 @@ namespace Boscis
         {
             if (!target.Alive || target.InFilm) return;
             target.Hp = 0;
+            Kills++;
             G.Emit(new NetAct { Kind = ActKind.Kill, A = target.Id, B = by != null ? by.Id : -1, P = Num.N(target.Body) });
             target.LastHitBy = by;
             if (!target.IsBot) Carcass.Leave(target, by != null && by != target ? (target.Body - by.Body).normalized * 2.5f : Vector3.up);
@@ -561,7 +573,7 @@ namespace Boscis
         /// <summary>A big one, out of a bomber.</summary>
         public void Bombed(Actor by, Vector3 at) => Boom(by, at, 110, 7f);
         /// <summary>For the automatic playtest: how many explosions there were.</summary>
-        public static int Booms;
+        public static int Booms, Kills;
 
         static readonly Collider[] Near = new Collider[64];
         public void Explode(Actor by, Vector3 at, Weapon w, float delay) { if (w != null && w.Splash > 0f) StartCoroutine(ExplodeSoon(by, at, w.Damage, w.Splash, delay)); }

@@ -15,6 +15,12 @@ namespace Boscis
         /// <summary>Where the karts line up: the first one is right behind the line.</summary>
         public static Pose Grid(int i) => new Pose(new Vector3(StartX - 2.5f - i * 2.6f, 0.12f, StraightZ + (i % 2 == 0 ? 1.7f : -1.7f)), Quaternion.Euler(0, 90f, 0));
 
+        /// <summary>Where the road goes. Every track starts on the same straight past the pits.</summary>
+        protected virtual Vector3[] Way => Line;
+        protected virtual string Name1 => "BOSCIS RACEWAY";
+        protected virtual string RoadStuff => "Tarmac";
+        protected virtual string GroundStuff => "Grass";
+        protected virtual string Edge(int i) => i % 2 == 0 ? "Red" : "White";
         static readonly Vector3[] Line =
         {
             new Vector3(-34, 0, -44), new Vector3(8, 0, -44), new Vector3(46, 0, -44), new Vector3(70, 0, -33), new Vector3(66, 0.2f, -14), new Vector3(44, 1.6f, -5),
@@ -23,19 +29,14 @@ namespace Boscis
             new Vector3(0, 0, 6), new Vector3(-8, 0, -14), new Vector3(-30, 0, -20), new Vector3(-52, 0, -14), new Vector3(-70, 0, -24), new Vector3(-62, 0, -42),
         };
 
-        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+        protected static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         protected override void BuildGeometry()
         {
-            Id = "raceway";
-            Sky = new Color(0.36f, 0.62f, 0.95f);
-            Horizon = new Color(0.86f, 0.9f, 0.92f);
-            SunAngles = new Vector3(38f, -58f, 0f);
-            SunColor = new Color(1f, 0.93f, 0.8f);
-            Fog = true; FogColor = new Color(0.8f, 0.87f, 0.92f); FogStart = 90f; FogEnd = 300f;
-            Road = new Track(Line, true, 2f);
+            Look();
+            Road = new Track(Way, true, 2f);
 
-            Land((x, z) => Hills(x, z), -170, 170, -170, 170, 5f, "Grass", (x, z) => 0.86f + 0.14f * Mathf.PerlinNoise(x * 0.06f + 9f, z * 0.06f + 4f));
+            Land((x, z) => High(x, z), -170, 170, -170, 170, 5f, GroundStuff, (x, z) => 0.86f + 0.14f * Mathf.PerlinNoise(x * 0.06f + 9f, z * 0.06f + 4f));
             Fence(-112, 112, -96, 96, -2, 70);
             Tarmac();
             Kerbs();
@@ -45,7 +46,6 @@ namespace Boscis
             Stand(V(44f, 0, 50f), -45f, 18f);
             Start();
             Around();
-            Fans();
 
             Spawn = new Pose(V(-2f, 0.1f, -31.5f), Quaternion.Euler(0, 180f, 0));
             for (int i = 0; i < 10; i++) RunnerSpawns.Add(V(-22f + i * 4.4f, 0.1f, -33f));
@@ -56,7 +56,18 @@ namespace Boscis
             PlaneRoom = 50f;
         }
 
-        static float Hills(float x, float z)
+        protected virtual void Look()
+        {
+            Id = "raceway";
+            Sky = new Color(0.36f, 0.62f, 0.95f);
+            Horizon = new Color(0.86f, 0.9f, 0.92f);
+            SunAngles = new Vector3(38f, -58f, 0f);
+            SunColor = new Color(1f, 0.93f, 0.8f);
+            Fog = true; FogColor = new Color(0.8f, 0.87f, 0.92f); FogStart = 90f; FogEnd = 300f;
+        }
+
+        protected virtual float High(float x, float z) => Hills(x, z);
+        protected static float Hills(float x, float z)
         {
             float far = Mathf.Max(Mathf.Abs(x) - 92f, Mathf.Abs(z) - 78f);
             float h = -0.12f;
@@ -93,7 +104,7 @@ namespace Boscis
                     bt.AddRange(new[] { a + 2, a + 3, a + 7, a + 2, a + 7, a + 6 });
                     bt.AddRange(new[] { a, a + 4, a + 7, a, a + 7, a + 3 });
                 }
-                Piece("Road", v, t, "Tarmac", true, true);
+                Piece("Road", v, t, RoadStuff, true, true);
                 Piece("RoadSide", bv, bt, "Concrete", true, false);
             }
             // White lines along the edges, and dashes down the straight.
@@ -144,7 +155,7 @@ namespace Boscis
                 foreach (int s in new[] { -1, 1 })
                 {
                     Vector3 a0 = a + ra * s * (Half - 0.1f) + Vector3.up * 0.03f, a1 = a + ra * s * (Half + 0.75f) + Vector3.up * 0.1f, b0 = b + rb * s * (Half - 0.1f) + Vector3.up * 0.03f, b1 = b + rb * s * (Half + 0.75f) + Vector3.up * 0.1f;
-                    string mat = i % 2 == 0 ? "Red" : "White";
+                    string mat = Edge(i);
                     if (s > 0) m.Quad(mat, a0, b0, b1, a1); else m.Quad(mat, a1, b1, b0, a0);
                     Vector3 d = Vector3.down * 0.25f;
                     if (s > 0) m.Quad(mat, a1, b1, b1 + d, a1 + d); else m.Quad(mat, b1, a1, a1 + d, b1 + d);
@@ -186,7 +197,7 @@ namespace Boscis
         }
 
         /// <summary>Too near another part of the road at the same height for something to stand there?</summary>
-        static bool Crowded(Vector3 at, int i, float y)
+        protected static bool Crowded(Vector3 at, int i, float y)
         {
             int n = Road.P.Length;
             for (int k = 0; k < n; k++)
@@ -232,7 +243,7 @@ namespace Boscis
             m.Done();
             Leave(SpawnItem.Ebike, V(30f, 0.08f, -27f), 200f);
             Leave(SpawnItem.Skateboard, V(-27f, 0.08f, -28f), 90f);
-            Sign("BOSCIS RACEWAY", V(1f, 5.6f, -27.4f), 180f, 1.5f, new Color(1f, 0.85f, 0.2f));
+            Sign(Name1, V(1f, 5.6f, -27.4f), 180f, 1.5f, new Color(1f, 0.85f, 0.2f));
             Box("Board", V(-9.5f, 4.75f, -27.3f), V(11.5f, 6.5f, -27.1f), "Curtain", false);
             // A traffic island of tyres to practise round
             foreach (float x in new[] { -30f, 33f }) for (int k = 0; k < 3; k++) Prop("Cone", V(x, 0.04f, -36.6f + k * 5f), 0f);
@@ -400,8 +411,10 @@ namespace Boscis
             }
         }
 
-        void Around()
+        /// <summary>What stands along it.</summary>
+        protected virtual void Around()
         {
+            Fans();
             // Boards with adverts for things that don't exist
             string[] ads = { "NOSE OIL", "BANANA FUEL", "GRIP TAPE CO", "BIG SNIFF TYRES", "MONKEY MOTORS", "PEEL OUT", "HOOT & SONS" };
             string[] back = { "Red", "Blue", "Yellow", "Green", "Purple", "Orange", "Curtain" };
@@ -438,7 +451,7 @@ namespace Boscis
             for (int i = 0; i < 16; i++) { float a = i * Mathf.PI / 8f; Prop("Boulder", V(-34f + Mathf.Cos(a) * 7.2f, -0.15f, 0.5f + Mathf.Sin(a) * 7.2f), i * 71f).transform.localScale = Vector3.one * (0.3f + i % 3 * 0.1f); }
         }
 
-        static bool Near(Vector3 p, float d)
+        protected static bool Near(Vector3 p, float d)
         {
             foreach (var q in Road.P) { Vector3 o = q - p; if (o.x * o.x + o.z * o.z < d * d) return true; }
             return false;

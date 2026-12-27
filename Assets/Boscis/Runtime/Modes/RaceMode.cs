@@ -152,7 +152,7 @@ namespace Boscis
             float turn = Mathf.Atan2(local.x, Mathf.Max(0.5f, local.z)) * Mathf.Rad2Deg;
             float bend = 0f;
             for (int i = 2; i < 14; i++) bend = Mathf.Max(bend, Mathf.Abs(road.Bend(d.At + i)));
-            float fast = Mathf.Clamp(Mathf.Sqrt(15f * d.Skill / Mathf.Max(0.02f, bend * Mathf.Deg2Rad)), 7f, 23f * d.Skill);
+            float fast = Mathf.Clamp(Mathf.Sqrt(15f * (0.35f + 0.65f * Map.Slippery) * d.Skill / Mathf.Max(0.02f, bend * Mathf.Deg2Rad)), 7f, 23f * d.Skill);
             // Somebody right in front: go round.
             foreach (var o in _all)
             {

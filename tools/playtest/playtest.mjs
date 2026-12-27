@@ -528,12 +528,16 @@ await part('maps', async () => {
     paris: ['', '0,0.1,-72,0', '-14,0.1,-14,45', '9,19.1,-9,315', '0,78.1,-3,180', '-39,0.1,-60,20', '0,0.8,54,180'], newyork: ['', '0,0.2,-12,0', '-20,0.2,-30,30', '0,-5,-40,200', '14,0,0,270', '0,5.2,49,180'],
     glasgow: ['', '-30,0.1,1.5,82', '-74,0.1,0,75', '60,0.1,-1,262', '120,0.1,0,80', '-100,0.1,-4,130', '130,0.2,-16,180', '126.6,7.3,-15.4,278', '124.9,7.3,-13.2,20'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
     raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'], stadium: ['', '-22,0.1,-10,60', '0,0.1,14,180'], mountain: ['', '0,230.2,-396,0', '9,0.5,352,30', '-2,30,180,180', '0,3,346,0'],
+    raceway_neon: ['-24,1.2,-44,90', '36,7.6,9,290', '0,0,-31,180'], raceway_jungle: ['-24,1.2,-44,90', '70,1,-28,20', '36,5.4,29,230'], raceway_ice: ['-24,1.2,-44,90', '80,1,-34,20', '-70,1,-10,80'],
+    arena_dojo: ['-9.5,0.1,-6.5,52', '0,0.1,0,0'], arena_pit: ['0,0.1,-11.5,8', '0,0.1,8,180'], arena_yard: ['-14.5,0.1,-9.5,50', '3,0.1,5,200'], sumo: ['-4,0.1,-3,50', ''], skycourse: ['0,0.1,-2,8', ''], derby: ['0,0.3,-18,0', '12,0.3,-6,300'],
     war_japan: ['', '0,9,-40,0'], war_trench: ['', '-36,2,-13,340'], war_ancient: ['', '-34,4,-14,310'],
   };
   const photos = {
     school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['0,0.1,-14,0', -3]],
     pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['-6,0.1,-12.6,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]],
     paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-30,0.1,1.5,82', -6]], egypt: [['0,0.1,-46,15', -8]], raceway: [['-30,1,-46,40', -4]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
+    raceway_neon: [['36,7.6,9,290', -2]], raceway_jungle: [['70,1,-28,20', -2]], raceway_ice: [['-70,1,-10,80', -2]], arena_dojo: [['-9.5,0.6,-6.5,52', -4]], arena_pit: [['0,0.6,-11.5,8', 2]], arena_yard: [['-14.5,1.2,-9.5,50', -2]],
+    sumo: [['-4,0.9,-3.4,50', -8]], skycourse: [['0,0.6,-2,8', 4]], derby: [['0,1.4,-20,0', -2]],
     war_japan: [['0,9,-40,0', 6]], war_trench: [['-36,2,-13,340', 0]], war_ancient: [['-34,4,-14,310', -4]],
   };
   for (const [map, at] of share('maps', 4)(Object.entries(views))) {
@@ -1568,6 +1572,33 @@ await part('vrsport', async () => {
     await p.send('DevFrames', 0);
   }
   await p.page.context().close();
+});
+
+// The small modes (Modes/Parties.cs), each on a map it was made for, played by bots while you look on.
+await part('vrparty', async () => {
+  const [p, r0] = await putOnHeadset('vrq');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, put, rest } = handsOf(p);
+  await p.send('DevUnlock'); await rest();
+  const list = ['Duel,arena_dojo', 'Duel,arena_yard', 'GunGame,arena_pit', 'Juggernaut,town', 'CaptureBanana,school', 'HotPotato,arena_pit', 'Heist,mall', 'Sumo,sumo', 'Parkour,skycourse', 'BossFight,parkinglot', 'LastMonkey,saloon', 'Derby,derby', 'Race,raceway_neon', 'Race,raceway_jungle', 'Race,raceway_ice'];
+  for (const what of share('vrparty', 3)(list)) {
+    const [mode, map] = what.split(',');
+    await p.send('DevHub'); await p.rest(500); await p.send('DevMode', what);
+    let r = await p.until(`${mode} starts`, (x) => x.map === map && x.mode >= 0, 90000);
+    if (r.map !== map) continue;
+    await p.rest(1500); await p.send('DevSkip');
+    r = await p.until(`${mode} is on`, (x) => x.phase === 'Playing', 60000);
+    if (mode === 'Race' || mode === 'Derby') { r = await p.until('you sit in a car', (x) => x.driving, 40000); check(`${mode} (${map}): you sit in it`, !!r.driving, String(r.driving)); await button('right', 'trigger', 1); }
+    const from = r.head;
+    let most = 0;
+    for (let i = 0; i < 5; i++) { await p.rest(5000); r = await p.report(); most = Math.max(most, r.marks); await p.shot(`party-${mode}-${map}-${i}`); if (r.phase !== 'Playing') break; }
+    await button('right', 'trigger', 0);
+    console.log(`      ${mode} (${map}): ${r.phase} "${r.goal}" score ${r.score}, ${r.actors} monkeys, marks ${most}, fps ${r.fps}, ${from} -> ${r.head}`);
+    if (['Juggernaut', 'CaptureBanana', 'HotPotato', 'Heist', 'BossFight', 'LastMonkey'].includes(mode)) check(`${mode}: there's something to see in the world`, most > 0, `${most}`);
+    if (mode === 'Race' || mode === 'Derby') check(`${mode} (${map}): you drive`, Math.hypot(r.head[0] - from[0], r.head[2] - from[2]) > 4 || r.phase !== 'Playing', `${from} -> ${r.head}`);
+    if (mode === 'Sumo') check('Sumo: people get pushed off', (await p.report()).kills > 0, `${(await p.report()).kills}`);
+  }
+  await p.send('DevHub');
 });
 
 await part('vrpeople', async () => {

@@ -42,8 +42,14 @@ namespace Boscis.Core
                 case GameMode.PvP:
                 case GameMode.War:
                 case GameMode.Siege:
+                case GameMode.Duel:
+                case GameMode.LastMonkey:
                 case GameMode.Agent: return 2;
                 case GameMode.HideAndSeek:       // you're a crate, or looking for one
+                case GameMode.Sumo:
+                case GameMode.Parkour:
+                case GameMode.Derby:
+                case GameMode.HotPotato:
                 case GameMode.RussianRoulette:   // you're sitting at a table
                     return 0;
                 default: return 1;

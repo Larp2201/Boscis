@@ -9,7 +9,9 @@ namespace Boscis.Core
         BotIsMonster, BeTheMonster, Sandbox, PvP, PvE, DontSplash,
         RussianRoulette, ChessBattle, Infection, HideAndSeek, KingOfTheHill, Story, Blackout,
         Race, Football, Skiing, Siege, Agent, Helper,
-        War
+        War,
+        // The small ones (Modes/Parties.cs): all of them after Duel.
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -49,8 +51,19 @@ namespace Boscis.Core
             new ModeInfo(GameMode.KingOfTheHill, "King of the Hill", "Hold the glowing hill to score.", ModeGroup.Fights),
             new ModeInfo(GameMode.Siege, "Siege", "Attack or defend: two bombs, or a hostage.", ModeGroup.Fights),
             new ModeInfo(GameMode.War, "War", "Fifteen against fifteen. Take the flags, pick your class.", ModeGroup.Fights),
+            new ModeInfo(GameMode.Duel, "1v1", "Same gun for both. First to five.", ModeGroup.Fights),
+            new ModeInfo(GameMode.GunGame, "Gun Game", "Every kill, a new gun. The last one's a frying pan.", ModeGroup.Fights),
+            new ModeInfo(GameMode.Juggernaut, "Juggernaut", "One of you is huge. Bring it down and it's your turn.", ModeGroup.Fights),
+            new ModeInfo(GameMode.CaptureBanana, "Capture the Banana", "Two teams, two golden bananas. Steal theirs.", ModeGroup.Fights),
+            new ModeInfo(GameMode.LastMonkey, "Last Monkey Standing", "One life, guns on the ground, and the circle shrinks.", ModeGroup.Fights),
             new ModeInfo(GameMode.Agent, "Agent", "Blend in with the monkeys. Take out your targets, quietly.", ModeGroup.Scary),
             new ModeInfo(GameMode.Helper, "Monster's Helper", "One of the monkeys works for the monster.", ModeGroup.Scary),
+            new ModeInfo(GameMode.BossFight, "Boss Fight", "Everybody against one monster. It's a big one.", ModeGroup.Scary),
+            new ModeInfo(GameMode.HotPotato, "Hot Potato", "It's going to blow. Give it to somebody else.", ModeGroup.Crazy),
+            new ModeInfo(GameMode.Heist, "Heist", "Crack the vault and fill the van.", ModeGroup.Crazy),
+            new ModeInfo(GameMode.Derby, "Demolition Derby", "Ram them until only you still drive.", ModeGroup.Crazy),
+            new ModeInfo(GameMode.Sumo, "Sumo", "No guns, one ring. Push them off.", ModeGroup.Sport),
+            new ModeInfo(GameMode.Parkour, "Parkour Race", "Climb from block to block, high up in the sky.", ModeGroup.Sport),
             new ModeInfo(GameMode.Race, "Race", "Go-karts. Three laps, green arrows, no brakes.", ModeGroup.Sport),
             new ModeInfo(GameMode.Football, "Football", "Boots instead of hands. Five a side, first to 5.", ModeGroup.Sport),
             new ModeInfo(GameMode.Skiing, "Skiing", "Skis instead of hands, and far too fast.", ModeGroup.Sport),
@@ -81,11 +94,15 @@ namespace Boscis.Core
             Id = id; Name = name; Built = built; _only = only ?? new GameMode[0];
         }
 
+        /// <summary>Made for one mode only.</summary>
+        bool Own => Id == "sumo" || Id == "skycourse" || Id == "derby";
+
         /// <summary>Empty list = every mode except the ones that have their own maps.</summary>
         public bool Fits(GameMode mode)
         {
             if (mode == GameMode.Sandbox) return Id != "hub"; // you can build anywhere
-            if (mode == GameMode.Siege) return !War.Has(Id) && Id != "hub" && Id != "mountain" && Id != "chessboard"; // any map with doors, walls or something like it
+            if (Id.StartsWith("arena_")) return mode == GameMode.Duel || mode == GameMode.PvP || mode == GameMode.GunGame || mode == GameMode.HotPotato || mode == GameMode.Juggernaut;
+            if (mode == GameMode.Siege) return !Own && !War.Has(Id) && Id != "hub" && Id != "mountain" && Id != "chessboard" && !Id.StartsWith("raceway_"); // any map with doors, walls or something like it
             if (mode == GameMode.Agent) return Id == "town" || Fits(GameMode.BotIsMonster);
             if (mode == GameMode.Helper) return Fits(GameMode.BotIsMonster);
             if (_only.Length > 0) return Array.IndexOf(_only, mode) >= 0;
@@ -95,6 +112,10 @@ namespace Boscis.Core
                 case GameMode.Story:
                 case GameMode.RussianRoulette:
                 case GameMode.DontSplash:
+                case GameMode.Duel:
+                case GameMode.Sumo:
+                case GameMode.Parkour:
+                case GameMode.Derby:
                 case GameMode.Race:
                 case GameMode.Football:
                 case GameMode.War:
@@ -110,10 +131,11 @@ namespace Boscis.Core
         static readonly GameMode[] Tall =
         {
             GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.Infection, GameMode.PvP, GameMode.PvE,
-            GameMode.HideAndSeek, GameMode.KingOfTheHill, GameMode.DontSplash, GameMode.Blackout,
+            GameMode.HideAndSeek, GameMode.KingOfTheHill, GameMode.DontSplash, GameMode.Blackout, GameMode.GunGame, GameMode.Juggernaut,
+            GameMode.CaptureBanana, GameMode.HotPotato, GameMode.Heist, GameMode.BossFight, GameMode.LastMonkey,
         };
 
-        static readonly GameMode[] Battlefield = { GameMode.War, GameMode.PvP, GameMode.PvE, GameMode.KingOfTheHill };
+        static readonly GameMode[] Battlefield = { GameMode.War, GameMode.CaptureBanana, GameMode.LastMonkey, GameMode.PvP, GameMode.PvE, GameMode.KingOfTheHill };
 
         public static readonly IReadOnlyList<MapInfo> All = new[]
         {
@@ -136,6 +158,15 @@ namespace Boscis.Core
             new MapInfo("stadium", "Banana Stadium", true, GameMode.Football),
             new MapInfo("mountain", "Mount Nose", true, GameMode.Skiing),
             new MapInfo("raceway", "Raceway", true, GameMode.Race),
+            new MapInfo("arena_dojo", "Moon Dojo", true),
+            new MapInfo("arena_pit", "The Pit", true),
+            new MapInfo("arena_yard", "Container Yard", true),
+            new MapInfo("sumo", "Sumo Lake", true, GameMode.Sumo),
+            new MapInfo("skycourse", "Banana Climb", true, GameMode.Parkour),
+            new MapInfo("derby", "The Bowl", true, GameMode.Derby),
+            new MapInfo("raceway_neon", "Neon City", true, GameMode.Race),
+            new MapInfo("raceway_jungle", "Jungle Run", true, GameMode.Race),
+            new MapInfo("raceway_ice", "Ice Ring", true, GameMode.Race),
             new MapInfo("war_japan", "Frozen Shrine", true, Battlefield),
             new MapInfo("war_trench", "No Monkey's Land", true, Battlefield),
             new MapInfo("war_ancient", "Legion Fields", true, Battlefield),

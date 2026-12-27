@@ -217,6 +217,9 @@ namespace Boscis
         readonly Transform[] _door = new Transform[2];
         readonly BoxCollider[] _doorCol = new BoxCollider[2];
         public int Doors => _open;
+        /// <summary>Ice is slippery.</summary>
+        static float Hold => Game.Instance != null && Game.Instance.Map != null ? Game.Instance.Map.Slippery : 1f;
+
         /// <summary>For the automatic playtest: how far they stand open, in degrees.</summary>
         public float Swung => Mathf.Max(_swing[0], _swing[1]);
 
@@ -445,7 +448,7 @@ namespace Boscis
                 }
                 else if (_power < 0.05f && _brake > 0.05f) drive -= Mathf.Clamp(vf * 4f, -Spec.Stop, Spec.Stop);
                 if (_gas < 0.05f && _brake < 0.05f && _power < 0.05f) drive -= Mathf.Clamp(vf * (driver ? Spec.Drag : 5f), -9f, 9f);
-                Vector3 force = (fwd * drive - side * Mathf.Clamp(vs * 10f, -Spec.Grip, Spec.Grip)) * load;
+                Vector3 force = (fwd * drive - side * Mathf.Clamp(vs * 10f, -Spec.Grip * Hold, Spec.Grip * Hold)) * load;
                 // Pushing a bit above the ground keeps it from flipping in corners.
                 rb.AddForceAtPosition(force, hit.point + transform.up * (Kind == RideKind.Car ? 0.24f * Spec.Top / 0.75f : Spec.Centre.y));
             }
@@ -453,7 +456,7 @@ namespace Boscis
             float round = 0f;
             if (_ground >= (n + 1) / 2 && Mathf.Abs(along) > 0.4f)
             {
-                float most = Spec.Grip * 0.93f / Mathf.Abs(along);
+                float most = Spec.Grip * (0.4f + 0.6f * Hold) * 0.93f / Mathf.Abs(along);
                 round = Mathf.Clamp(along * Mathf.Tan(turn * Mathf.Deg2Rad) / Spec.Base, -most, most);
                 rb.AddTorque(transform.up * ((round - Vector3.Dot(rb.angularVelocity, transform.up)) * 7f), ForceMode.Acceleration);
             }

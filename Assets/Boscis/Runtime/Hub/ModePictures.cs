@@ -138,6 +138,80 @@ namespace Boscis
         {
             switch (m)
             {
+                case GameMode.Duel:
+                    _back = new Color(0.5f, 0.32f, 0.2f); Ground("Sand");
+                    Armed(Monkey(Vector3.zero, 0, Red), new Vector3(-0.85f, 0, 0), 90f, WeaponId.Revolver);
+                    Armed(Monkey(Vector3.zero, 0, Blue), new Vector3(0.85f, 0, 0), -90f, WeaponId.Revolver);
+                    eye = new Vector3(0, 0.6f, -2.6f); look = new Vector3(0, 0.5f, 0);
+                    break;
+                case GameMode.GunGame:
+                    _back = new Color(0.16f, 0.17f, 0.24f); Ground("Concrete");
+                    Armed(Monkey(Vector3.zero, 0, Gold), new Vector3(0, 0, -0.35f), 150f, WeaponId.FryingPan);
+                    Armed(Monkey(Vector3.zero, 0, Brown), new Vector3(-1.05f, 0, 0.6f), 120f, WeaponId.Minigun);
+                    Armed(Monkey(Vector3.zero, 0, Green), new Vector3(1.05f, 0, 0.6f), -130f, WeaponId.Launcher);
+                    eye = new Vector3(0.1f, 0.65f, -2.6f); look = new Vector3(0, 0.5f, 0);
+                    break;
+                case GameMode.Juggernaut:
+                    _back = new Color(0.4f, 0.1f, 0.08f); Ground("Tarmac");
+                    { var jug = new GameObject("Big").transform; jug.SetParent(_set, false); var big = Monkey(new Vector3(0, 0, 0.5f), 175f, Red, "HatCrown"); big.transform.localScale *= 1.6f; }
+                    Armed(Monkey(Vector3.zero, 0, Brown), new Vector3(-1.0f, 0, -0.35f), 60f, WeaponId.Rifle);
+                    Armed(Monkey(Vector3.zero, 0, Blue), new Vector3(1.0f, 0, -0.35f), -60f, WeaponId.Rifle);
+                    eye = new Vector3(0, 0.6f, -3f); look = new Vector3(0, 0.75f, 0);
+                    break;
+                case GameMode.CaptureBanana:
+                    _back = new Color(0.3f, 0.5f, 0.75f); Ground("Grass");
+                    Model("Banana", new Vector3(0, 0.55f, 0), 30f, 4f);
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Brown), CaptureMode.Coats[0]), new Vector3(-0.95f, 0, 0), 90f, WeaponId.Smg);
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Gold), CaptureMode.Coats[1]), new Vector3(0.95f, 0, 0), -90f, WeaponId.Smg);
+                    eye = new Vector3(0, 0.65f, -2.6f); look = new Vector3(0, 0.55f, 0);
+                    break;
+                case GameMode.HotPotato:
+                    _back = new Color(0.85f, 0.45f, 0.12f); Ground("Plank");
+                    Arms(Monkey(Vector3.zero, 0, Gold), Vector3.zero, 180f, new Vector3(-0.14f, 0.1f, 0.42f), new Vector3(0.14f, 0.1f, 0.42f), false);
+                    Make.Shape(PrimitiveType.Sphere, _set, "Potato", new Vector3(0, 0.62f, -0.5f), new Vector3(0.24f, 0.32f, 0.22f), "Bark");
+                    Make.Shape(PrimitiveType.Sphere, _set, "Spark", new Vector3(0, 0.83f, -0.5f), Vector3.one * 0.08f, "NeonOrange");
+                    Monkey(new Vector3(-1.1f, 0, 0.9f), 215f, Blue); Monkey(new Vector3(1.1f, 0, 0.9f), 145f, Green);
+                    eye = new Vector3(0, 0.75f, -2.5f); look = new Vector3(0, 0.55f, 0);
+                    break;
+                case GameMode.Heist:
+                    _back = new Color(0.1f, 0.12f, 0.16f); Ground("Concrete");
+                    Model("SnubVan", new Vector3(0.9f, 0, 1.6f), 200f, 0.6f);
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Brown), new Color(0.07f, 0.07f, 0.08f)), new Vector3(-0.7f, 0, -0.1f), 150f, WeaponId.Shotgun);
+                    for (int i = 0; i < 3; i++) Make.Shape(PrimitiveType.Sphere, _set, "Bag", new Vector3(0.1f + i * 0.42f, 0.2f, -0.35f + i % 2 * 0.25f), new Vector3(0.42f, 0.42f, 0.38f), "Sack");
+                    eye = new Vector3(0, 0.75f, -2.7f); look = new Vector3(0.1f, 0.5f, 0);
+                    break;
+                case GameMode.Sumo:
+                    _back = new Color(0.95f, 0.72f, 0.55f); Ground("Dirt");
+                    foreach (int s in new[] { -1, 1 }) Arms(Monkey(Vector3.zero, 0, s < 0 ? Brown : Gold), new Vector3(s * 0.42f, 0, 0), -s * 90f, new Vector3(-0.2f, 0.1f, 0.45f), new Vector3(0.2f, 0.1f, 0.45f), false);
+                    for (int i = -6; i <= 6; i++) Make.Box(_set, "Rope", new Vector3(i * 0.28f, 0.04f, 0.9f - i * i * 0.012f), new Vector3(0.28f, 0.09f, 0.09f), i % 3 == 0 ? "White" : "Straw", 0f, false);
+                    eye = new Vector3(0, 0.6f, -2.4f); look = new Vector3(0, 0.45f, 0);
+                    break;
+                case GameMode.Parkour:
+                    _back = new Color(0.4f, 0.68f, 0.98f);
+                    string[] step = { "Red", "Yellow", "Green", "Blue" };
+                    for (int i = 0; i < 4; i++) Make.Box(_set, "Block", new Vector3(-1.4f + i * 0.95f, -0.15f + i * 0.28f, i * 0.2f), new Vector3(0.62f, 0.3f, 0.62f), step[i], i * 14f, false);
+                    Arms(Monkey(Vector3.zero, 0, Brown), new Vector3(-0.15f, 0.45f, 0.1f), 70f, new Vector3(-0.35f, 0.3f, 0.35f), new Vector3(0.35f, 0.4f, 0.4f), false);
+                    Model("Banana", new Vector3(1.45f, 1.0f, 0.6f), 30f, 3f);
+                    eye = new Vector3(0, 0.9f, -2.8f); look = new Vector3(0, 0.55f, 0);
+                    break;
+                case GameMode.BossFight:
+                    _back = new Color(0.22f, 0.03f, 0.05f); Ground("Tarmac");
+                    Beast(MonsterKind.Brute, new Vector3(0, 0, 1.6f), 180f, 1.35f);
+                    foreach (int s in new[] { -1, 1 }) Armed(Monkey(Vector3.zero, 0, s < 0 ? Blue : Gold), new Vector3(s * 0.85f, 0, -0.45f), -s * 25f, WeaponId.Rifle);
+                    eye = new Vector3(0, 0.6f, -3.1f); look = new Vector3(0, 1.0f, 0);
+                    break;
+                case GameMode.LastMonkey:
+                    _back = new Color(0.4f, 0.16f, 0.6f); Ground("Grass");
+                    Armed(Monkey(Vector3.zero, 0, Brown, "HatMiner"), new Vector3(0, 0, -0.2f), 165f, WeaponId.Rifle);
+                    for (int i = 0; i < 9; i++) Make.Box(_set, "Wall", new Vector3(-2.4f + i * 0.6f, 1f, 1.7f), new Vector3(0.5f, 2.6f, 0.02f), "NeonPurple", 0f, false);
+                    eye = new Vector3(0.2f, 0.6f, -2.3f); look = new Vector3(0, 0.55f, 0);
+                    break;
+                case GameMode.Derby:
+                    _back = new Color(0.8f, 0.42f, 0.25f); Ground("Dirt");
+                    Model("Car", new Vector3(-0.85f, 0, 0.5f), 70f, 0.5f); Model("Car", new Vector3(0.85f, 0.05f, 0.6f), -100f, 0.5f);
+                    for (int i = 0; i < 7; i++) Make.Shape(PrimitiveType.Sphere, _set, "Spark", new Vector3(Mathf.Sin(i * 2.4f) * 0.25f, 0.4f + i * 0.06f, 0.3f), Vector3.one * (0.05f + i % 3 * 0.02f), "NeonOrange");
+                    eye = new Vector3(0, 0.9f, -2.9f); look = new Vector3(0, 0.4f, 0);
+                    break;
                 case GameMode.Race:
                     _back = new Color(0.35f, 0.6f, 0.85f);
                     Ground("Tarmac");

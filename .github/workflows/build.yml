@@ -223,7 +223,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: # side by side, so it's over sooner
-        part: ["pc", "page", "sandbox", "mine", "caves:0", "caves:1", "caves:2", "caves:3", "monsters", "vr", "vr:quest2", "vrplay", "vrlab", "vrbeasts:0", "vrbeasts:1", "vrbeasts:2", "vrbeasts:3", "vrbeasts:4", "vrwar:0", "vrwar:1", "vrwar:2", "vrroulette", "vrleap","vrpeople", "vrguns", "vrodd", "vrpowers:0", "vrpowers:1", "vrfilm:0", "vrfilm:1", "vrfilm:2", "vrfilm:3", "vrrides:0", "vrrides:1", "vrrides:2", "vrrides:3", "vrsport:0", "vrsport:1", "vrteams:0", "vrteams:1", "vrteams:2", "smash", "shop", "life", "online", "maps:0", "maps:1", "maps:2", "maps:3", "modes:0", "modes:1", "modes:2"]
+        part: ["pc", "page", "sandbox", "mine", "caves:0", "caves:1", "caves:2", "caves:3", "monsters", "vr", "vr:quest2", "vrplay", "vrlab", "vrbeasts:0", "vrbeasts:1", "vrbeasts:2", "vrbeasts:3", "vrbeasts:4", "vrwar:0", "vrwar:1", "vrwar:2", "vrroulette", "vrleap","vrpeople", "vrguns", "vrodd", "vrpowers:0", "vrpowers:1", "vrparty:0", "vrparty:1", "vrparty:2", "vrfilm:0", "vrfilm:1", "vrfilm:2", "vrfilm:3", "vrrides:0", "vrrides:1", "vrrides:2", "vrrides:3", "vrsport:0", "vrsport:1", "vrteams:0", "vrteams:1", "vrteams:2", "smash", "shop", "life", "online", "maps:0", "maps:1", "maps:2", "maps:3", "modes:0", "modes:1", "modes:2"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

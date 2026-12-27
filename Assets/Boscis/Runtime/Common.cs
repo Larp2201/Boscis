@@ -344,6 +344,7 @@ namespace Boscis
     /// <summary>Unity numbers &lt;-&gt; System.Numerics (what the network code uses).</summary>
     public static class Num
     {
+        public static string S(float f) => f.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         public static System.Numerics.Vector3 N(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
         public static Vector3 U(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
         public static System.Numerics.Quaternion N(Quaternion q) => new System.Numerics.Quaternion(q.x, q.y, q.z, q.w);

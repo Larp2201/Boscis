@@ -26,6 +26,7 @@ namespace Boscis
         BootWork _boots;
         SiegeView _siege;
         WarView _war;
+        PartyView _party;
         readonly List<Transform> _marks = new List<Transform>();
         readonly StringBuilder _sb = new StringBuilder();
 
@@ -38,6 +39,7 @@ namespace Boscis
             if (v._mode == GameMode.Football) v._boots = v.gameObject.AddComponent<BootWork>();
             if (v._mode == GameMode.Siege) v._siege = v.gameObject.AddComponent<SiegeView>();
             if (v._mode == GameMode.War) v._war = v.gameObject.AddComponent<WarView>();
+            if (PartyView.Wants(v._mode)) v._party = PartyView.On(v, v._mode.Value);
             MonkeyAvatar.Nameless = v._mode == GameMode.Agent;
             if (v._mode == GameMode.RussianRoulette) v._table = RouletteTable.Create(v.transform);
             return v;
@@ -67,6 +69,7 @@ namespace Boscis
             if (_table != null) _table.Hear(r);
             if (_siege != null) _siege.Hear(r);
             if (_war != null) _war.Hear(r);
+            if (_party != null) _party.Hear(r);
             if (_boots != null) { _boots.Hear(r); _boots.Heard(); }
             Marks();
             if (turn) _text = 0f;
@@ -88,6 +91,8 @@ namespace Boscis
                 av.Jacket("Puffer", SiegeMode.Coats[a.Team]);
             }
             else if (_mode == GameMode.Agent && (a.Flags & ActorFlags.Turn) != 0) { av.Jacket("Puffer", new Color(0.045f, 0.045f, 0.055f)); return; }
+            else if (_mode == GameMode.CaptureBanana) av.Jacket("Puffer", CaptureMode.Coats[a.Team & 1]);
+            else if (_mode == GameMode.Heist) av.Jacket("Puffer", a.Team == 0 ? new Color(0.07f, 0.07f, 0.08f) : new Color(0.25f, 0.36f, 0.6f));
             else if (_mode == GameMode.War) av.Issue(WarView.Wears(_world.Map, a.Team));
             else return;
             if (a.Id == G.MyId) _dressed = true;
@@ -181,13 +186,14 @@ namespace Boscis
                 }
                 if (dead) _sb.Append(_mode == GameMode.War ? "" : _mode == GameMode.Siege ? "You're out until the next round\n" : _mode == GameMode.Agent ? "" : "You're out. Float around and watch!\n");
                 else if ((m.Flags & ActorFlags.Infected) != 0) _sb.Append("You're INFECTED: touch the others\n");
+                else if (_mode == GameMode.Juggernaut && (m.Flags & ActorFlags.Seeker) != 0) _sb.Append("JUGGERNAUT  ").Append(m.Hp).Append('/').Append(m.MaxHp).Append('\n');
                 else if (fresh && (m.Flags & ActorFlags.Seeker) != 0) _sb.Append("You're SEEKING\n");
                 else if (fresh && (m.Flags & ActorFlags.Monster) != 0) _sb.Append("You're the MONSTER\n");
-                else if (_mode == GameMode.War || _mode == GameMode.Siege || _mode == GameMode.Agent || _mode == GameMode.PvP || _mode == GameMode.PvE || _mode == GameMode.ChessBattle) _sb.Append("Health ").Append(Mathf.Max(0, (int)m.Hp)).Append('/').Append(m.MaxHp).Append('\n');
+                else if (PartyView.Wants(_mode) && _mode != GameMode.HotPotato && _mode != GameMode.Sumo && _mode != GameMode.Parkour || _mode == GameMode.War || _mode == GameMode.Siege || _mode == GameMode.Agent || _mode == GameMode.PvP || _mode == GameMode.PvE || _mode == GameMode.ChessBattle) _sb.Append("Health ").Append(Mathf.Max(0, (int)m.Hp)).Append('/').Append(m.MaxHp).Append('\n');
                 if (_mode == GameMode.ChessBattle && _info.Phase == RoundPhase.Playing)
                     _sb.Append(_info.Extra == m.Team ? "YOUR TURN " : "Their turn, keep shooting ").Append(Mathf.Max(0, Mathf.CeilToInt(_turnTime))).Append('\n');
             }
-            if (_mode == GameMode.PvP || _mode == GameMode.KingOfTheHill || _mode == GameMode.PvE || _mode == GameMode.Skiing)
+            if (_mode == GameMode.PvP || _mode == GameMode.KingOfTheHill || _mode == GameMode.PvE || _mode == GameMode.Skiing || _mode == GameMode.GunGame || _mode == GameMode.Juggernaut || _mode == GameMode.Duel || _mode == GameMode.Sumo)
                 foreach (var a in _info.Actors.OrderByDescending(x => x.Score).Take(3)) _sb.Append(a.Score).Append("  ").Append(a.Name).Append(a.Id == G.MyId ? " (you)" : "").Append('\n');
             G.SetObjective(_sb.ToString());
         }
