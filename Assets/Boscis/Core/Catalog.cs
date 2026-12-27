@@ -162,6 +162,7 @@ namespace Boscis.Core
             new MapInfo("raceway", "Raceway", true, GameMode.Race),
             new MapInfo("hospital", "St. Nose Hospital", true),
             new MapInfo("train", "Banana Express", true, GameMode.PvP, GameMode.GunGame, GameMode.HotPotato, GameMode.LastMonkey, GameMode.Duel, GameMode.Juggernaut),
+            new MapInfo("volcano", "Volcano Temple", true),
             new MapInfo("airport", "Banana International", true),
             new MapInfo("airfield", "Dead Airfield", true),
             new MapInfo("island", "Banana Island", true, GameMode.OpenWorld, GameMode.PvP, GameMode.LastMonkey, GameMode.CaptureBanana, GameMode.HideAndSeek),
