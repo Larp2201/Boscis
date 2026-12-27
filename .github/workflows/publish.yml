@@ -58,10 +58,10 @@ jobs:
           NUMBER: ${{ steps.which.outputs.number }}
         run: |
           python3 - <<'PY'
-          import os, yaml
+          import os, re, yaml
           steps = yaml.safe_load(open('repo/.github/workflows/build.yml'))['jobs']['release']['steps']
           w = next(s['with'] for s in steps if 'action-gh-release' in s.get('uses', ''))
-          tag = w['tag_name'].replace('${{ github.run_number }}', os.environ['NUMBER'])
+          tag = re.sub(r'[$][{]+ *github[.]run_number *[}]+', os.environ['NUMBER'], w['tag_name'])
           assert '$' not in tag, tag
           open('notes.md', 'w').write(w['body'])
           open(os.environ['GITHUB_OUTPUT'], 'a').write('tag=%s\n' % tag)
