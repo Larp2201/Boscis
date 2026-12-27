@@ -38,6 +38,7 @@ namespace Boscis.Core
             if (!mode.HasValue) return Most;
             switch (mode.Value)
             {
+                case GameMode.OpenWorld:
                 case GameMode.Sandbox: return 4;
                 case GameMode.PvP:
                 case GameMode.War:

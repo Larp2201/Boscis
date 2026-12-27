@@ -158,6 +158,9 @@ namespace Boscis
             return k;
         }
         Quaternion _home;
+        /// <summary>Somebody points a gun at it.</summary>
+        public bool Afraid;
+        public MonkeyAvatar Avatar => _av;
 
         void Update()
         {
@@ -179,7 +182,7 @@ namespace Boscis
                 var all = new[] { Gesture.None, Gesture.None, Gesture.Nose, Gesture.Scratch, Gesture.Think, Gesture.Eat };
                 _does = all[Random.Range(0, all.Length)];
             }
-            _acts.Animate(_av, transform, 0f, false, false, _does);
+            _acts.Animate(_av, transform, 0f, false, false, Afraid ? Gesture.Beg : _does);
         }
     }
 }

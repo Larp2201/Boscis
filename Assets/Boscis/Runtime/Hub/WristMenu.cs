@@ -14,7 +14,17 @@ namespace Boscis
     public class WristMenu : MonoBehaviour
     {
         public static bool IsOpen { get; private set; }
-        public static readonly string[] Pages = { "MONSTER", "ABILITY", "QUESTS", "SETTINGS", "HAIR", "MODS" };
+        public static readonly string[] Pages = { "MONSTER", "ABILITY", "QUESTS", "SETTINGS", "HAIR", "MODS", "MAP" };
+        const int ModsAt = 5, MapAt = 6;
+        static bool Island => IslandView.Now != null;
+        /// <summary>The tabs there are now: a map only where there's something to find, mods only if you switched them on.</summary>
+        static List<int> Tabs()
+        {
+            var l = new List<int>();
+            if (Island) l.Add(MapAt);
+            for (int i = 0; i <= ModsAt; i++) if (i != ModsAt || Save.Data.ModMenu) l.Add(i);
+            return l;
+        }
         static readonly Color Soft = new Color(0.85f, 0.9f, 1f), Gold = new Color(1f, 0.85f, 0.3f);
         static Game G => Game.Instance;
 
@@ -86,11 +96,12 @@ namespace Boscis
             if (_refresh > 0f) return;
             _refresh = 0.25f;
             var s = Save.Data;
+            if (_page == MapAt && Island) { _refresh = 0.1f; if (IslandView.Now.Moved()) Fill(); return; }
             string now = s.Owned.Count + "|" + s.Ability + "|" + s.Monster + "|" + s.Xp + string.Join(",", s.QuestProgress.Select(q => q.ToString()).ToArray()) + s.ModMenu + s.StoryUnlocked;
             if (now != _shown) { _shown = now; Fill(); }
         }
 
-        public void Toggle() { if (IsOpen) Close(); else Open(_page); }
+        public void Toggle() { if (IsOpen) Close(); else Open(Island ? MapAt : _page); }
 
         public void Close()
         {
@@ -105,7 +116,7 @@ namespace Boscis
             Close();
             if (G.Player.Tools.MenuOpen) G.Player.Tools.CloseMenu();
             IsOpen = true;
-            _page = Mathf.Clamp(page, 0, Pages.Length - (Save.Data.ModMenu ? 1 : 2));
+            _page = page;
             _picked = "";
             _sheet = 0;
             var cam = G.Player.Camera.transform;
@@ -125,13 +136,14 @@ namespace Boscis
         {
             if (_menu == null) return;
             _menu.Clear();
-            int n = Pages.Length - (Save.Data.ModMenu ? 0 : 1);
-            if (_page >= n) _page = 0;
+            var tabs = Tabs();
+            int n = tabs.Count;
+            if (!tabs.Contains(_page)) _page = tabs[0];
             float w = 3.36f / n;
             for (int i = 0; i < n; i++)
             {
-                int p = i;
-                _menu.AddButton(Pages[i], new Vector2(-1.68f + w * (i + 0.5f), 1.02f), new Vector2(w - 0.04f, 0.24f), () => { _page = p; _picked = ""; _sheet = 0; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
+                int p = tabs[i];
+                _menu.AddButton(Pages[p], new Vector2(-1.68f + w * (i + 0.5f), 1.02f), new Vector2(w - 0.04f, 0.24f), () => { _page = p; _picked = ""; _sheet = 0; Fill(); }).SetStyle(p == _page ? "ButtonOn" : "ButtonOff");
             }
             _menu.AddButton("X", new Vector2(1.6f, -1.05f), new Vector2(0.24f, 0.2f), Close).SetStyle("ButtonRed");
             bool side = _page < 2 || _page == 4;
@@ -143,6 +155,7 @@ namespace Boscis
                 case 2: QuestPage(); break;
                 case 3: SettingsPage(); break;
                 case 4: HairPage(); break;
+                case MapAt: IslandView.Now.Page(_menu, Fill); break;
                 default: ModPage(); break;
             }
             // Both halves together in front of you.
@@ -393,6 +406,7 @@ namespace Boscis
             Mod(2, "LOW GRAVITY", Mods.LowGravity, () => Mods.LowGravity = !Mods.LowGravity);
             Mod(3, "PLATFORMS", Mods.Platforms, () => Mods.Platforms = !Mods.Platforms);
             Mod(4, "LONG ARMS (VR)", d.LongArms, () => d.LongArms = !d.LongArms);
+            _menu.AddButton("SPAWN CASH  +$5000", new Vector2(0.95f, -1.05f), new Vector2(1f, 0.22f), () => { Save.Profile.Cash(5000); Sfx.Play(Sfx.Coin, G.Player.HeadPosition); G.ShowHud("$" + d.Cash, 1.2f); }).SetStyle("ButtonOn");
             Mod(5, "CAN'T BE CAUGHT", Mods.Invincible, () => Mods.Invincible = !Mods.Invincible);
             _menu.ContentLabel($"Fly speed  {d.FlySpeed}", new Vector2(-0.95f, -0.32f), 0.08f, Color.white);
             _menu.AddButton("-", new Vector2(-1.52f, -0.32f), new Vector2(0.26f, 0.24f), () => Fly(-2));

@@ -276,6 +276,7 @@ namespace Boscis.Core
         public string Jacket = "";
         public List<int> Guns = new List<int>();  // the guns you carry around in the lab (WeaponId)
         public bool RideScooter;                 // the Getaway ability: an e-scooter instead of the e-bike
+        public int Cash = Underworld.Pocket;     // money on the islands (Open World)
         public bool Vip;
         public bool Gore = true;
         public bool Cheese;                      // everybody's made of cheese
@@ -561,6 +562,15 @@ namespace Boscis.Core
 
         /// <summary>For settings changed straight on Data.</summary>
         public void Touch() => Changed?.Invoke();
+
+        /// <summary>Cash in or out. False (and nothing happens) if there isn't enough.</summary>
+        public bool Cash(int by)
+        {
+            if (Data.Cash + by < 0) return false;
+            Data.Cash = Math.Min(Underworld.MostCash, Data.Cash + by);
+            Changed?.Invoke();
+            return true;
+        }
 
         // ---- daily quests
 

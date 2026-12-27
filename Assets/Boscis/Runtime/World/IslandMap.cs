@@ -38,6 +38,12 @@ namespace Boscis
             new Vector3(6, 0, 104), new Vector3(-28, 0, 92), new Vector3(-42, 0, 66), new Vector3(-45, 0, 40), new Vector3(-46, 0, 8), new Vector3(-46, 0, -24), new Vector3(-44, 0, -46), new Vector3(-22, 0, -54),
         };
         static readonly List<Track> _roads = new List<Track>();
+        /// <summary>For the map in your watch: how far inland a spot is, the houses, the tarmac.</summary>
+        public static float Coast(float x, float z) => Shore(x, z);
+        public static IList<Vector3> Built3 => _built;
+        public static IEnumerable<Vector3> Paved { get { foreach (var r in _roads) foreach (var p in r.P) yield return p; } }
+        /// <summary>Points along the roads: where cars, police and people turn up.</summary>
+        public static readonly List<Vector3> RoadPoints = new List<Vector3>();
         /// <summary>Everything, or (for the fights) only the first island?</summary>
         static bool Whole => Game.Instance == null || Garaged;
 
@@ -114,6 +120,8 @@ namespace Boscis
             Box("Sea", V(-460, -0.95f, -460), V(560, -0.85f, 780), "Water", false, false);
             Fence(-132, Whole ? 244 : 128, -128, Whole ? 446 : 128, -6, 90);
             foreach (var r in _roads) Road(r);
+            RoadPoints.Clear();
+            foreach (var r in _roads) for (int i = 4; i < r.P.Length - 4; i += 5) RoadPoints.Add(G(r.P[i].x, r.P[i].z, 0.05f));
             TownStreet();
             Harbour();
             Lighthouse();
@@ -261,7 +269,7 @@ namespace Boscis
             float x = Strip.x, z = Strip.z;
             var m = new Mason(Geo, "Runway", V(0, 0, 0), 0f) { Grime = 0.1f };
             m.Box("Tarmac", x - 5.5f, -0.4f, z - 34f, x + 5.5f, 0.09f, z + 34f);
-            m.Box("Concrete", x + 5.5f, -0.4f, z - 16f, x + 19f, 0.09f, z + 16f); m.Box("Concrete", x - 20f, -0.4f, z - 4f, x - 5.5f, 0.085f, z + 4f);
+            m.Box("Concrete", x + 5.5f, -0.4f, z - 16f, x + 19f, 0.09f, z + 16f); m.Box("Concrete", x - 20f, -0.4f, z - 4f, x - 5.5f, 0.085f, z + 14f);
             for (int i = 0; i < 9; i++) m.Quad("LineWhite", V(x - 0.2f, 0.1f, z - 28f + i * 6.4f), V(x - 0.2f, 0.1f, z - 25f + i * 6.4f), V(x + 0.2f, 0.1f, z - 25f + i * 6.4f), V(x + 0.2f, 0.1f, z - 28f + i * 6.4f), false);
             foreach (int e in new[] { -1, 1 }) for (int i = 0; i < 6; i++) { float a = x - 4.2f + i * 1.6f, b = z + e * 32f; m.Quad("LineWhite", V(a, 0.1f, b - 1.6f), V(a, 0.1f, b + 1.6f), V(a + 0.8f, 0.1f, b + 1.6f), V(a + 0.8f, 0.1f, b - 1.6f), false); }
             // A round hangar, open at both ends
@@ -272,7 +280,7 @@ namespace Boscis
             foreach (float e in new[] { z - 11f, z - 1f }) Box("HangarSign", V(x + 9.9f, 5f, e - 0.06f), V(x + 17.1f, 6.3f, e + 0.06f), "Gunmetal");
             Sign("BANANA AIR", V(x + 13.5f, 5.65f, z - 11.08f), 180f, 1.2f, new Color(1f, 0.85f, 0.2f));
             Prop("AirTerminal", G(x - 24f, z), 90f); Built(x - 24f, z, 9f); Prop("ControlTower", V(x + 14f, 0.05f, z + 15f), 200f);
-            Leave(SpawnItem.Plane, V(x, 0.2f, z + 14f), 0f); Leave(SpawnItem.Plane, V(x + 13.5f, 0.2f, z - 6f), 270f); Leave(SpawnItem.GoKart, V(x + 16f, 0.2f, z + 3f), 180f);
+            Leave(SpawnItem.Plane, V(x - 11.5f, 0.2f, z + 9f), 90f); Leave(SpawnItem.Plane, V(x + 13.5f, 0.2f, z - 6f), 270f); Leave(SpawnItem.GoKart, V(x + 16f, 0.2f, z + 3f), 180f);
         }
 
         void Crater()

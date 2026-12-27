@@ -31,13 +31,14 @@ namespace Boscis
             foreach (var o in r.Options)
             {
                 var p = o.Split(' ');
+                if (o.StartsWith("stat-")) continue;
                 int owner;
                 float x, y, z;
                 if (p.Length < 5 || !int.TryParse(p[1], out owner) || !Read(p[2], out x) || !Read(p[3], out y) || !Read(p[4], out z)) continue;
                 int n;
                 Count.TryGetValue(p[0], out n);
                 Count[p[0]] = n + 1;
-                string key = p[0].StartsWith("gun") || p[0] == "nana" ? p[0] + p[2] + p[4] : p[0] + n;
+                string key = p[0].StartsWith("gun") || p[0].StartsWith("loot") || p[0] == "nana" ? p[0] + p[2] + p[4] : p[0] + n;
                 Thing t;
                 if (!_things.TryGetValue(key, out t)) { t = new Thing { Look = p[0] }; Build(t); _things[key] = t; }
                 t.Seen = true;
@@ -66,6 +67,7 @@ namespace Boscis
             t.Spin = new GameObject("Spin").transform;
             t.Spin.SetParent(t.Root, false);
             string l = t.Look;
+            if (IslandView.Loot(l, t.Root, t.Spin)) return;
             if (l.StartsWith("gun"))
             {
                 int id;
@@ -81,9 +83,8 @@ namespace Boscis
                 if (nr >= IslandMap.Jobs.Count) return;
                 Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 0.05f, new Vector3(2.2f, 0.05f, 2.2f), "Zone");
                 Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 9f, new Vector3(0.18f, 7f, 0.18f), "Zone");
-                Bare(PrimitiveType.Cube, t.Spin, new Vector3(0, 0.22f, 0), new Vector3(0.14f, 0.5f, 0.14f), "LineYellow");
-                Bare(PrimitiveType.Cube, t.Spin, new Vector3(0, -0.16f, 0), new Vector3(0.14f, 0.14f, 0.14f), "LineYellow");
-                t.Spin.localPosition = Vector3.up * 1.75f;
+                IslandView.Icon("job", t.Spin, Vector3.zero, 0.8f);
+                t.Spin.localPosition = Vector3.up * 1.9f;
                 t.Label = Make.Text(t.Root, IslandMap.Jobs[nr].Name, Vector3.up * 2.5f, 0.24f, Color.white).transform;
                 return;
             }
@@ -196,7 +197,15 @@ namespace Boscis
                     bool near = to.sqrMagnitude < 26f * 26f;
                     if (th.Label.gameObject.activeSelf != near) th.Label.gameObject.SetActive(near);
                     if (near && to.sqrMagnitude > 0.1f) th.Label.rotation = Quaternion.LookRotation(to);
-                    th.Spin.localRotation = Quaternion.Euler(0, t * 90f, 0);
+                    if (to.sqrMagnitude > 0.1f) th.Spin.rotation = Quaternion.LookRotation(to);
+                }
+                if (th.Look.StartsWith("loot"))
+                {
+                    // Small things: only when you're about to see them.
+                    bool close = (th.At - g.Player.HeadPosition).sqrMagnitude < 40f * 40f;
+                    if (th.Root.gameObject.activeSelf != close) th.Root.gameObject.SetActive(close);
+                    th.Root.position = th.At;
+                    continue;
                 }
                 Vector3 at = th.At;
                 if (th.Look == "potato" && a != null) at = a.RightHand.position + Vector3.up * 0.1f;

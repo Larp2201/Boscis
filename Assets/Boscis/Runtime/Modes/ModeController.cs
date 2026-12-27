@@ -967,7 +967,7 @@ namespace Boscis
         /// <summary>Do bots hit back here? (Voted for in the lobby. Where everybody's fighting already they do anyway.)</summary>
         public bool FightBack => !Combat && ((World.Mode < 0 ? Info.Rules : World.Rules) & (ushort)LobbyRules.FightBack) != 0;
         /// <summary>Is this a round where bots have something better to do than mind their own business?</summary>
-        public bool AtWar => Combat && World.Mode >= 0;
+        public virtual bool AtWar => Combat && World.Mode >= 0;
         /// <summary>Monsters come apart too: you can shoot and tear limbs off them. Only in the Sandbox.</summary>
         public virtual bool Breakable => false;
         /// <summary>Losing your head or your bottom half kills you here, even though it isn't a fight (Sandbox).</summary>
@@ -991,6 +991,16 @@ namespace Boscis
         {
             var b = RunnerBot.Spawn(at, _look++ % 200).Actor;
             Actors.Add(b);
+            return b;
+        }
+
+        /// <summary>One in uniform: the number says what it wears (BotLook).</summary>
+        protected RunnerBot SpawnAs(Vector3 at, int look, WeaponId gun)
+        {
+            var b = RunnerBot.Spawn(at, look);
+            Actors.Add(b.Actor);
+            b.Weapon = b.Actor.Weapon = gun;
+            b.Tough = true;
             return b;
         }
 

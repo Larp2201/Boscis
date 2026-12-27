@@ -119,11 +119,12 @@ def HatFedora():
     band = squash(lathe([(.1205, -.022), (.124, -.021), (.119, .010), (.115, .009)], 34), lambda c: (c.x * .92, c.y * 1.06, c.z))
     done("HatFedora", [join([hat], "Paint_Felt"), join([band], "White_Band")], ao=.45)
 
-def HatCaptain():
+def HatPolice(): HatCaptain("HatPolice", "Uniform_Top", "Zinc_Badge")
+def HatCaptain(name="HatCaptain", top_="White_Top", badge_="Gold_Badge"):
     reset(); top = squash(lathe([(.125, -.03), (.126, .012), (.165, .045), (.163, .055), (.12, .064), (0, .068)], 30), lambda c: (c.x, c.y, c.z - .16 * c.y)); peak = squash(lathe([(0, 0), (.13, 0), (.13, .006), (0, .006)], 26), lambda c: (c.x * .92, -.075 + c.y * .75, -.030 + .35 * min(0, c.y + .02)))
     band = lathe([(.1262, -.03), (.129, -.028), (.129, .008), (.1262, .010)], 30); y = -.145
     badge = [cyl((0, -.133, .020), (0, -.142, .022), .020, seg=16, bevel=.002)] + [tube([(0, y, .034), (0, y, .006)], [.0028] * 2, 5), tube([(-.014, y, .014), (0, y - .001, .006), (.014, y, .014)], [.0028] * 3, 5)]; rope = tube([P(-math.pi / 2 + t, .131, -.012) for t in [j / 8 * 1.1 - .55 for j in range(9)]], [.004] * 9, 6)
-    done("HatCaptain", [join([top], "White_Top"), join([peak, band], "Black_Band"), join(badge[:1] + [rope], "Gold_Badge"), join(badge[1:], "Black_Anchor")], ao=.4)
+    done(name, [join([top], top_), join([peak, band], "Black_Band"), join(badge[:1] + [rope], badge_), join(badge[1:], "Black_Anchor")], ao=.4)
 
 def HatJester():
     reset(); L = []
@@ -320,7 +321,7 @@ def HiVis():
     st = [tube([_on(body, s * x, z, .003) for x, z in ((.075, -.165), (.078, -.22), (.075, -.30))], [.010] * 3, 6) for s in (1, -1)]; zip_ = tube([_on(body, 0, z, .002) for z in (-.17, -.25, -.33, -.41, -.49)], [.004] * 5, 5)
     done("HiVis", [join([body], "NeonGreen_Vest"), join(bands + st, "Silver_Bands"), join([zip_], "Black_Zip")], ao=.35)
 
-ALL = [Wing, HatChef, HatCap, HatBucket, HatSombrero, HatPirate, HatFez, HatHalo, HatHorns, HatBunnyEars, HatCone, HatDuck, HatBanana, HatPlant, SpaceHelmet, HatFedora, HatCaptain, HatJester, HatGrad, HatCheese, HatLamp, HatFin, HatCactus, HatAntenna, HatMushroom, HatToast,
+ALL = [Wing, HatChef, HatCap, HatBucket, HatSombrero, HatPirate, HatFez, HatHalo, HatHorns, HatBunnyEars, HatCone, HatDuck, HatBanana, HatPlant, SpaceHelmet, HatFedora, HatCaptain, HatPolice, HatJester, HatGrad, HatCheese, HatLamp, HatFin, HatCactus, HatAntenna, HatMushroom, HatToast,
        FaceMonocle, FaceMoustache, FaceBeard, FaceHearts, FaceStars, FaceClown, FaceSnorkel, FacePatch, FaceGas, Face3D, FacePixel, FaceGoggles, FaceCucumber, FaceLolly, Suit, Poncho, Hawaii, SpaceSuit, PirateCoat, Cape, Dungarees, HiVis]
 if __name__ == "__main__":
     for f in ALL:

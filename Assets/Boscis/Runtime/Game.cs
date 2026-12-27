@@ -465,6 +465,14 @@ namespace Boscis
                     Sfx.Play(Sfx.Coin, Player.HeadPosition, 0.8f);
                     ShowHud((string.IsNullOrEmpty(a.S) ? "" : a.S + "\n") + $"+{a.A} coins", 5f);
                     break;
+                case ActKind.Cash:
+                {
+                    int cash = a.F > 0f ? -Underworld.Bill(Save.Data.Cash) : a.A;
+                    Save.Profile.Cash(Mathf.Max(cash, -Save.Data.Cash));
+                    Sfx.Play(cash >= 0 ? Sfx.Coin : Sfx.Lose, Player.HeadPosition, 0.8f);
+                    ShowHud((string.IsNullOrEmpty(a.S) ? "" : a.S + "\n") + (cash >= 0 ? "+$" : "-$") + Mathf.Abs(cash), 3.5f);
+                    break;
+                }
                 case ActKind.QuestTick:
                     if (a.A >= 100) Save.Profile.CompleteStory(a.A - 100);
                     else Quest((QuestKind)a.A, a.B);

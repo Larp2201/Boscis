@@ -44,7 +44,8 @@ namespace Boscis
         {
             var spec = Rides.Get(item);
             var model = Make.Model(spec.Model, go.transform);
-            if (!spec.Alive) Shapes.Fit(go, spec.Model);
+            if (spec.Auto) Shell(go);
+            else if (!spec.Alive) Shapes.Fit(go, spec.Model);
             else
             {
                 var belly = go.AddComponent<CapsuleCollider>();
@@ -82,6 +83,22 @@ namespace Boscis
             car.Know(spec, model != null ? model.transform : null);
         }
 
+        /// <summary>A hull you can stand in, with a hole where the door is.</summary>
+        static void Shell(GameObject go)
+        {
+            float[,] b =
+            {
+                { 0, 0.84f, 1f, 1.15f, 0.05f, 4.7f }, { 1.3f, 1.8f, 1f, 0.05f, 0.95f, 4.7f }, { -1.3f, 1.8f, -0.05f, 0.05f, 0.95f, 3.55f }, { -1.3f, 1.8f, 5.05f, 0.05f, 0.95f, 0.65f }, { 0, 2.93f, 1f, 1.2f, 0.07f, 4.7f },
+                { 0, 1.8f, 5.75f, 1.2f, 1f, 0.1f }, { 0, 1.9f, -3.65f, 1.2f, 1f, 0.1f }, { 0, 1.7f, 6.6f, 0.8f, 0.7f, 0.8f }, { 0, 1.9f, -5.4f, 0.8f, 0.8f, 1.7f }, { -4.4f, 3f, 0.9f, 3.2f, 0.1f, 0.9f }, { 4.4f, 3f, 0.9f, 3.2f, 0.1f, 0.9f }, { 0, 3.9f, -7f, 0.08f, 1.2f, 0.8f },
+            };
+            for (int i = 0; i < b.GetLength(0); i++)
+            {
+                var c = go.AddComponent<BoxCollider>();
+                c.center = new Vector3(b[i, 0], b[i, 1], b[i, 2]);
+                c.size = new Vector3(b[i, 3], b[i, 4], b[i, 5]) * 2f;
+            }
+        }
+
         void Know(RideSpec spec, Transform model)
         {
             Spec = spec;
@@ -114,7 +131,7 @@ namespace Boscis
             if (Spec.Model == "Bus") BusSign.Put(this);
             if (spec.Alive && _model != null) _steed = Steed.Of(gameObject, _model);
             if (_model != null) _modelRest = _model.localRotation;
-            if (Kind == RideKind.Plane) _prop = new[] { Make.Find(transform, "Wood_Prop"), Make.Find(transform, "Yellow_PropTips") };
+            if (Kind == RideKind.Plane) _prop = new[] { Make.Find(transform, spec.Props[0]), Make.Find(transform, spec.Props[1]) };
         }
 
         void Start()
@@ -296,7 +313,7 @@ namespace Boscis
                 return;
             }
             if (was >= 0 || !who.Alive || (who.Body - transform.position).sqrMagnitude > Mathf.Max(36f, (Spec.Box.z + 4f) * (Spec.Box.z + 4f))) return;
-            int best = _in[0] == null ? 0 : -1;
+            int best = _in[0] == null && !Spec.Auto ? 0 : -1;
             float bestD = float.MaxValue;
             for (int i = 1; best != 0 && i < Seats; i++)
             {
@@ -313,6 +330,9 @@ namespace Boscis
 
         System.Collections.IEnumerator ShutSoon(int side) { yield return new WaitForSeconds(0.7f); for (int s = 0; s < 2; s++) Swing(s, false); }
 
+        /// <summary>How fast something else is moving it (Shuttle).</summary>
+        public float Drift;
+        public bool Anybody { get { foreach (var a in _in) if (a != null) return true; return false; } }
         /// <summary>Host: everybody off.</summary>
         public void Empty() { for (int i = 0; i < Seats; i++) if (_in[i] != null) Sit(_in[i], false, transform.position); }
 
@@ -409,6 +429,7 @@ namespace Boscis
             if (Held) _gas = _brake = _lift = 0f;
             Vector3 vel = rb.linearVelocity;
             Thing.Speed = vel.magnitude;
+            if (Spec.Auto) { Thing.Speed = Drift; return; }
             if (rb.isKinematic || rb.IsSleeping() && !driver) return;
             if (Slide(rb, dt)) return;
 

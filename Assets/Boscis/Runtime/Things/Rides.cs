@@ -33,6 +33,8 @@ namespace Boscis
         public bool Electric, Bombs;
         public bool Tracks, Gun, Beam;      // turns on the spot; a turret that shoots; a beam that pulls things up
         public Vector3 Turret, Breech;      // what the turret turns round, and where the gun sits on it
+        public bool Auto;                   // it flies itself: the first seat stays empty (Shuttle.cs)
+        public string[] Props = { "Wood_Prop", "Yellow_PropTips" };
         public bool Alive;                  // it has legs (Steed.cs), not wheels
         public Color? Paint;                // always this colour (none: every one gets another)
         public Vector3? Hinge;              // it has doors: the left one's hinge
@@ -150,6 +152,11 @@ namespace Boscis
                 Top = 1f, Sink = 0.1f, Shift = 0.08f, SteerAt = V(0.66f, 1.56f, 4.62f), SteerAxis = V(0, 0.77f, -0.64f), Rim = 0.21f, Reach = 0.42f, Lock = 150f,
                 Fast = 14f, Pull = 5f, Stop = 11f, Drag = 0.5f, Grip = 14f, Base = 5.6f, Wide1 = 40f, Wide2 = 12f, Mass = 520f, Spin = V(6200f, 6200f, 1300f), Centre = V(0, 0.45f, 0),
                 DoorAt = V(0, 1.7f, 0f), DoorSize = V(2.9f, 2.8f, 10.9f), Box = V(1.55f, 4.4f, 5.6f), Beside = 1.95f, PitchLow = 0.4f, PitchHigh = 1.05f, Loud = 0.55f } },
+            { SpawnItem.Airliner, new RideSpec {
+                Model = "Airliner", Name = "Banana Air", Tip = "It leaves by itself. Get in!", Kind = RideKind.Plane, Auto = true, Props = new[] { "Black_PropL", "Black_PropR" },
+                Eyes = new[] { V(0, 2.1f, 6.1f), V(-0.72f, 1.98f, 1.95f), V(0.72f, 1.98f, 1.95f), V(-0.72f, 1.98f, 0.6f), V(0.72f, 1.98f, 0.6f), V(-0.72f, 1.98f, -0.75f), V(0.72f, 1.98f, -0.75f), V(-0.72f, 1.98f, -2.1f), V(0.72f, 1.98f, -2.1f) },
+                Hubs = new Vector3[0], Wheels = new string[0], Radius = new float[0], Mass = 2000f, Spin = V(9000f, 9000f, 9000f), Fast = 45f,
+                DoorAt = V(0, 1.9f, 1f), DoorSize = V(2.9f, 2f, 7f), Box = V(1.4f, 2f, 7f), Beside = 2.6f, PitchLow = 0.45f, PitchHigh = 1.05f, Loud = 0.6f } },
             { SpawnItem.Ufo, new RideSpec {
                 Model = "Ufo", Name = "Flying saucer", Tip = "Left stick: go. Triggers: up and down. A: the beam!", Kind = RideKind.Saucer, Beam = true, Electric = true,
                 Eyes = new[] { V(0, 1.6f, -0.08f) },

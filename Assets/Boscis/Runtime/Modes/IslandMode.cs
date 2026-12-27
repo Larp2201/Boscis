@@ -6,14 +6,14 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>
-    /// Open World: Banana Island and its twenty jobs. Stand on a yellow sign for a moment and the job is yours. Everybody does their own,
+    /// Open World: Banana Island and its jobs. Stand on a yellow sign for a moment and the job is yours. Everybody does their own,
     /// or helps somebody else: a piano is carried better by two.
     /// </summary>
-    public class IslandMode : PartyMode
+    public partial class IslandMode : PartyMode
     {
         protected override int Fill => 9;
         protected override float CountdownTime => 3f;
-        protected override float Length => 1800f;
+        protected override float Length => 2700f;
 
         sealed class Task1
         {
@@ -42,8 +42,9 @@ namespace Boscis
                 Vector3 at;
                 if (j.Kind == JobKind.Carry && (!GameMap.NavPoint(j.To, 3f, out at) || new Vector2(at.x - j.To.x, at.z - j.To.z).magnitude > 2.2f)) Debug.LogError($"[Boscis] CUTOFF nobody can bring anything to {j.To} ({j.Name})");
             }
-            foreach (var a in Actors) { a.Give(WeaponId.None, true); a.Hud($"BANANA ISLAND\n{IslandMap.Jobs.Count} jobs. Stand on a yellow sign to take one.", 6f); }
+            foreach (var a in Actors) { a.Give(WeaponId.None, true); a.Hud($"BANANA ISLAND\nYour watch has a map: jobs, shops, and people\nyou shouldn't rob. X gives you a bag.", 7f); }
             foreach (var p in Map.Garage) Bring(p.Item, p.At.position, p.At.rotation.eulerAngles.y);
+            Begins();
             Show();
         }
 
@@ -75,6 +76,7 @@ namespace Boscis
                 else if (j.Kind == JobKind.Pins) Info.Options.Add(Mark("goal", me, j.To));
                 else if (j.Kind == JobKind.Catch) foreach (var b in t.Folk) if (b != null && !t.Got.Contains(b.Actor.Id)) Info.Options.Add(Mark("prey", me, b.transform.position));
             }
+            Life(Info.Options);
             Dirty();
         }
 
@@ -122,7 +124,8 @@ namespace Boscis
                 Finished++;
                 t.Who.Score++;
                 int extra = Mathf.RoundToInt(t.Job.Pay * 0.5f * Mathf.Clamp01(t.Left / t.Job.Seconds));
-                t.Who.Reward(t.Job.Pay + extra, $"{t.Job.Name}: done!");
+                t.Who.Pay(Underworld.Wages(t.Job.Pay), "");
+                t.Who.Reward(t.Job.Pay + extra, $"{t.Job.Name}: done!\n+${Underworld.Wages(t.Job.Pay)}");
                 foreach (var a in People) if (a != t.Who) a.Hud($"{t.Who.Name} did {t.Job.Name}", 1.8f);
                 G.Emit(new NetAct { Kind = ActKind.Sound, A = 13, P = Num.N(t.Who.Body) });
             }
@@ -154,6 +157,7 @@ namespace Boscis
         protected override void Tick(float dt)
         {
             _bus.Tick(dt, People);
+            Living(dt);
             foreach (var a in People.ToList())
             {
                 if (!a.Alive || _now.Any(t => t.Who == a)) { _stands[a] = 0f; continue; }
@@ -280,7 +284,8 @@ namespace Boscis
         protected override void OnKill(Actor by, Actor target)
         {
             foreach (var t in _now) t.Got.Remove(target.Id);
-            Return(target, 3f, () => target.IsBot ? SafeSpot(target) : Round(target.Body, 5f), a => a.Give(WeaponId.None, true));
+            if (Fell(by, target)) return;
+            Return(target, target.IsBot ? 12f : 4f, () => target.IsBot ? Street(People.FirstOrDefault(p => p.Alive)) : Hospital(target), a => a.Give(WeaponId.None, true));
         }
 
         protected override void OnJoin(Actor a) { a.Give(WeaponId.None, true); Put(a, Map.Spawn.position); a.Hud("BANANA ISLAND\nStand on a yellow sign to take a job", 5f); }

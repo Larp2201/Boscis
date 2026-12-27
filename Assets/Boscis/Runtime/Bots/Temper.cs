@@ -18,6 +18,8 @@ namespace Boscis
         /// <summary>It has a go at somebody, or it's begging: nothing else matters now.</summary>
         public bool Upset => _rage || _pleading > 0f;
         public bool Raging => _rage;
+        /// <summary>On duty (police, a gang, the army): doesn't beg, comes for whoever hurt it.</summary>
+        public bool Tough;
         /// <summary>Doesn't beg. Has a knife, and friends.</summary>
         public bool Street;
 
@@ -26,6 +28,7 @@ namespace Boscis
         {
             var mode = Game.Instance.Mode;
             if (by == null || mode == null || !Actor.Alive || Limp || mode.AtWar) return;
+            if (Tough) { if (Foe == null) Foe = by; return; }
             if (Frozen) { Say(Line.Ouch); return; }
             _bully = by;
             if (_rage) { _rageLeft = Mathf.Max(_rageLeft, 5f); return; }

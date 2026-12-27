@@ -98,6 +98,8 @@ namespace Boscis
         public void Freeze(bool on) => Command(new NetAct { Kind = ActKind.Freeze, A = on ? 1 : 0 });
         /// <summary>Hand them a gun (None takes it away). <paramref name="abilities"/>: may they use their ability?</summary>
         public void Give(WeaponId w, bool abilities = false) { if (Over) return; Weapon = w; Command(new NetAct { Kind = ActKind.Weapon, A = (int)w, B = abilities ? 1 : 0 }); }
+        /// <summary>Money on the islands.</summary>
+        public void Pay(int cash, string why) { if (!IsBot) Command(new NetAct { Kind = ActKind.Cash, A = cash, S = why }); }
         /// <summary>A second gun for the other slot (players only; bots stick to the one they have).</summary>
         public void Also(WeaponId w) { if (!IsBot) Command(new NetAct { Kind = ActKind.Weapon, A = (int)w, B = 3 }); }
         public void Push(Vector3 velocity) => Command(new NetAct { Kind = ActKind.Push, P = Num.N(velocity) });

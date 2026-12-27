@@ -192,6 +192,16 @@ namespace Boscis
             Changed();
         }
 
+        /// <summary>This gun is somebody else's now. False: you haven't got it.</summary>
+        public bool Drop(WeaponId w)
+        {
+            int i = Slots.Find(new Pocket(PocketKind.Gun, (int)w));
+            if (i < 0) return false;
+            Slots.TakeOut(i);
+            Changed();
+            return true;
+        }
+
         /// <summary>Puts a gun in this hand that isn't yours to keep. None: takes it back.</summary>
         public void Lend(WeaponId w, bool left)
         {

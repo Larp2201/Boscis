@@ -113,6 +113,12 @@ Shader "Boscis/Hologram"
                     half a = 0.86 * saturate(_Power);
                     return half4(light * power, a);
                 }
+                if (_Kind > 5.5)
+                {
+                    // An icon: its own shape, nothing else.
+                    half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
+                    return half4(c.rgb * c.a, c.a) * saturate(_Power);
+                }
                 if (_Kind > 4.5)
                 {
                     // The place you picked, big and dim behind the menu: it breathes, and it seems further away than the wall.

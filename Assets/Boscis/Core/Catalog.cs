@@ -63,7 +63,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.Cheated, "You Cheated", "A red hallway without an end, and all of them behind you.", ModeGroup.Scary),
             new ModeInfo(GameMode.PipeDreams, "Don't Look Back", "Footsteps behind you. A hand round the corner. Then: HIDE.", ModeGroup.Scary),
             new ModeInfo(GameMode.Band, "Play Or Die", "You wake up on a stage. Somebody behind the curtain wants music.", ModeGroup.Scary),
-            new ModeInfo(GameMode.OpenWorld, "Open World", "Banana Island: 20 jobs, cars, planes and a piano.", ModeGroup.Crazy),
+            new ModeInfo(GameMode.OpenWorld, "Open World", "Two islands: jobs, shops, a bank to rob, gangs and a plane.", ModeGroup.Crazy),
             new ModeInfo(GameMode.HotPotato, "Hot Potato", "It's going to blow. Give it to somebody else.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Heist, "Heist", "Crack the vault and fill the van.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Derby, "Demolition Derby", "Ram them until only you still drive.", ModeGroup.Crazy),

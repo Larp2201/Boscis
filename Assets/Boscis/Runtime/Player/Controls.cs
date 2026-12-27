@@ -55,6 +55,7 @@ namespace Boscis
         public static bool Torch => Key(KeyCode.T);
         /// <summary>The menu on your wrist.</summary>
         public static bool Wrist => Key(KeyCode.M);
+        public static bool Bag => KeyHeld(KeyCode.B);
         public static bool Hub => Key(KeyCode.H);
         public static int Number => Key(KeyCode.Alpha1) ? 1 : Key(KeyCode.Alpha2) ? 2 : Key(KeyCode.Alpha3) ? 3 : Key(KeyCode.Alpha4) ? 4 : 0;
     }

@@ -100,6 +100,14 @@ namespace Boscis
             }
             return m;
         }
+        /// <summary>The same with the picture's own shape round it.</summary>
+        public Material IconOf(Texture pic)
+        {
+            Material m;
+            if (!_icons.TryGetValue(pic, out m) || m == null) _icons[pic] = m = Holo.IconMat(pic);
+            return m;
+        }
+        readonly Dictionary<Texture, Material> _icons = new Dictionary<Texture, Material>();
         readonly Dictionary<Texture, Material> _pictures = new Dictionary<Texture, Material>();
 
         /// <summary>A card with a name and a picture that can go anywhere: it hangs from what this returns.</summary>
