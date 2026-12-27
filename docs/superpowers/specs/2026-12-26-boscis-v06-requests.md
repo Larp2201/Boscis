@@ -157,3 +157,4 @@ Order: test results and bugs first, then the five monsters that were already pro
 - Gang hideouts you can raid. In them glowing blue bananas that you can steal.
 - You sell them to a fence, like in GTA 6: a suspicious monkey you hand the bags to.
 - A button (X or something) gives you a duffel bag to put them in.
+- Watch: in the open world a new tab MAP that opens by itself when you open the watch: a map of the island you're on, icons on the places (green circle with a bank icon where the bank is, and so on for shops, fence, hideouts, airport, jobs, carnival, bus stops), and you can set waypoints (a marker you see in the world).
