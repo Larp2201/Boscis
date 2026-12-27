@@ -169,7 +169,7 @@ namespace Boscis
             }
             var w = _look < Weapons.All.Count ? Weapons.All[_look] : null;
             var id = w != null ? w.Id : WeaponId.None;
-            _side = SidePanel.Open(_menu, _side, w != null ? w.Name.ToUpperInvariant() : "NO GUNS", w == null ? "Empties your slots." : (w.Id == WeaponId.Vape ? "Put it to your mouth." : w.Thrown ? "Pull the trigger, throw, let go." : w.Id == WeaponId.Railgun ? "Hold the trigger until it goes." : w.Melee ? "Swing it. Faster hurts more." : w.Auto ? "Hold to keep shooting." : w.Id == WeaponId.Sniper ? "Grab the barrel to hold it still." : "One shot at a time.") + "\nDamage " + w.Damage, w != null ? Looks.Gun(id, 0.95f) : null,
+            _side = SidePanel.Open(_menu, _side, w != null ? w.Name.ToUpperInvariant() : "NO GUNS", w == null ? "Empties your slots." : (w.Id == WeaponId.Vape || w.Id == WeaponId.Beer ? "Put it to your mouth." : w.Thrown ? "Pull the trigger, throw, let go." : w.Id == WeaponId.Railgun ? "Hold the trigger until it goes." : w.Melee ? "Swing it. Faster hurts more." : w.Auto ? "Hold to keep shooting." : w.Id == WeaponId.Sniper ? "Grab the barrel to hold it still." : "One shot at a time.") + "\nDamage " + w.Damage, w != null ? Looks.Gun(id, 0.95f) : null,
                 w != null ? "TAKE IT" : "PUT THEM AWAY", "Yellow", () =>
                 {
                     CloseMenu();

@@ -72,6 +72,7 @@ Shader "Boscis/Surface"
         half _BoscisFlood;              // 1 = the map is under water
         float4 _SonarAt[8], _SonarHow[8]; // the Stalker's ears (Sonar.cs)
         float _SonarOn;
+        float _BoscisWoozy;             // 1 = too much beer (Woozy.cs)
         half _BoscisFine;               // 1 = this machine can afford bumps (Pace.cs)
 
         // Blind: only where a ring of sound goes through, and the rims of round things it just passed.
@@ -198,6 +199,13 @@ Shader "Boscis/Surface"
                 #endif
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                if (_BoscisWoozy > 0.0)
+                {
+                    // One pint too many: the world breathes, more the further away it is.
+                    float3 w = o.positionWS;
+                    float away = min(1.0, distance(w, GetCameraPositionWS()) * 0.16), tw = _Time.y;
+                    o.positionWS += float3(sin(w.y * 1.1 + w.z * 0.45 + tw * 1.3), sin(w.x * 0.55 + w.z * 0.4 - tw * 1.05) * 0.6, cos(w.x * 0.5 - w.y * 0.9 + tw * 1.15)) * 0.24 * away * _BoscisWoozy;
+                }
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.color = half4(FastSRGBToLinear(v.color.rgb), v.color.a);

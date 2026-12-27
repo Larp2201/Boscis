@@ -8,7 +8,7 @@ namespace Boscis.Core
     public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun, Smg, Rifle, Crossbow, Knife, Bat, Katana, Silenced, Taser,
         Bow, Spear, Sword, BoltRifle, Shuriken,
         Vape, Chainsaw, Flamer, FreezeGun, Railgun, BlackHole, Harpoon, Grenade, StickyBomb, WarHammer, Boomerang, DoubleBarrel, GoldCannon,
-        FryingPan, BigFish, RubberChicken, PlungerGun, Firework }
+        FryingPan, BigFish, RubberChicken, PlungerGun, Firework, Beer }
 
     public sealed class Weapon
     {
@@ -35,7 +35,7 @@ namespace Boscis.Core
         public bool Slices => Id == WeaponId.Katana || Id == WeaponId.Sword;
         /// <summary>A bullet: one in the head is enough, and it leaves a hole.</summary>
         public bool Bullet => !Melee && Splash <= 0f && !Thrown && Id != WeaponId.Launcher && Id != WeaponId.Chainsaw && Id != WeaponId.Flamer && Id != WeaponId.FreezeGun && Id != WeaponId.PlungerGun
-            && Id != WeaponId.BlackHole && Id != WeaponId.Harpoon && Id != WeaponId.Vape && Id != WeaponId.Taser;
+            && Id != WeaponId.BlackHole && Id != WeaponId.Harpoon && Id != WeaponId.Vape && Id != WeaponId.Beer && Id != WeaponId.Taser;
         /// <summary>How hard somebody flies when this hits them, on top of the pain.</summary>
         public float Shove => Id == WeaponId.WarHammer ? 9f : Id == WeaponId.RubberChicken ? 13f : Id == WeaponId.BigFish ? 7f : Id == WeaponId.FryingPan ? 5f : Id == WeaponId.DoubleBarrel ? 4f : 0f;
         public Weapon(WeaponId id, string name, int damage, float delay, float spread, float range, int pellets = 1, bool auto = false, float splash = 0f, float reach = 0f)
@@ -84,6 +84,7 @@ namespace Boscis.Core
             new Weapon(WeaponId.RubberChicken, "Rubber Chicken", 1, 0.35f, 0f, 2.2f, reach: 0.6f),
             new Weapon(WeaponId.PlungerGun, "Plunger Gun", 6, 0.45f, 0.8f, 40f),
             new Weapon(WeaponId.Firework, "Firework Box", 45, 0.75f, 1.4f, 60f, splash: 2.6f),
+            new Weapon(WeaponId.Beer, "Pint", 0, 0.5f, 0f, 1f),
         };
         public static Weapon Get(WeaponId id) => All.FirstOrDefault(w => w.Id == id);
 

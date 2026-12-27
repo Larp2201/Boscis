@@ -291,7 +291,19 @@ def Firework():
     done("Firework", grip(.028, "Red", "Black") + [join(tubes_, "PaintBlue_Tubes"), join(stripes, "White_Stripes"), join(noses, "Red_Noses"), join(frame, "RoyalRed_Frame"), join(stars, "Yellow_Stars"), join(fuse_, "Rope_Fuses")], dist=.03)
 
 
-GADGETS = [Vape, Chainsaw, Flamer, FreezeGun, Railgun, BlackHole, Harpoon, Grenade, StickyBomb, WarHammer, Boomerang, DoubleBarrel, GoldCannon, FryingPan, BigFish, RubberChicken, Plunger, PlungerGun, Firework]
+
+def Beer():
+    """A pint: a thick glass, what's in it and the foam on top. You hold it round the middle."""
+    reset()
+    glass = lathe([(0, -.075), (.030, -.075), (.0325, -.072), (.0330, -.040), (.0375, .020), (.0425, .055), (.0425, .072), (.0415, .095), (.0390, .095), (.0392, .072), (.0390, .055), (.0345, .020), (.0300, -.040), (.0290, -.062), (0, -.062)], 28)
+    beer = lathe([(0, -.0615), (.0284, -.0615), (.0294, -.040), (.0338, .020), (.0382, .055), (.0384, .072), (.0384, .0835), (0, .0835)], 26)
+    pivot(beer, (0, 0, -.0615))
+    foam = lathe([(0, .0830), (.0386, .0830), (.0388, .092), (.030, .101), (.015, .105), (0, .106)], 24)
+    pivot(foam, (0, 0, .0835))
+    done("Beer", [join([glass], "Glass_Pint"), join([beer], "Amber_Beer"), join([foam], "Foam_Head")], ao=.1, dist=.01)
+
+
+GADGETS = [Vape, Chainsaw, Flamer, FreezeGun, Railgun, BlackHole, Harpoon, Grenade, StickyBomb, WarHammer, Boomerang, DoubleBarrel, GoldCannon, FryingPan, BigFish, RubberChicken, Plunger, PlungerGun, Firework, Beer]
 if __name__ == "__main__":
     for g in GADGETS:
         if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]: g()

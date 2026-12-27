@@ -39,6 +39,7 @@ namespace Boscis
             }
             return s * 0.42f;
         });
+        public static AudioClip Burp => Get("burp", 0.75f, t => ((Mathf.Repeat(t * Mathf.Lerp(74f, 52f, t), 1f) < 0.4f ? 0.7f : -0.25f) + Low(0.3f) * 0.5f) * Mathf.Clamp01(t * 25f) * Mathf.Clamp01((0.75f - t) * 5f) * 0.6f);
         public static AudioClip Gulp => Get("gulp", 0.3f, t => Mathf.Sin(6.283f * (210f * t - 260f * t * t)) * Mathf.Exp(-t * 11f) * Mathf.Min(1f, t * 120f) * 0.6f);
         public static AudioClip Splash => Get("splash", 0.7f, t => Noise() * Mathf.Exp(-t * 5f) * (0.5f + 0.5f * Mathf.Sin(t * 60f)) * 0.7f);
         public static AudioClip Torch => Get("torch", 0.07f, t => (Mathf.Sin(t * 1700f * 6.283f) * 0.4f + Noise() * 0.4f) * Env(t, 0.02f + 0.05f * (t > 0.03f ? 1f : 0f)));

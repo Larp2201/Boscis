@@ -266,6 +266,43 @@ namespace Boscis
         }
         bool _rings;
 
+        float _pint = 1f, _gulp;
+        Transform _beer, _foam;
+        Vector3 _beerAt;
+        /// <summary>A pint: hold it to your mouth and it goes down. Empty? Give it a moment and it's full again.</summary>
+        void Sip(bool held)
+        {
+            if (_model == null) return;
+            if (_beer == null || !_beer.IsChildOf(_model.transform))
+            {
+                _beer = Make.Find(_model.transform, "Amber_Beer");
+                _foam = Make.Find(_model.transform, "Foam_Head");
+                if (_beer == null || _foam == null) return;
+                _beerAt = _beer.localScale;
+            }
+            Vector3 mouth, way;
+            bool there = _rig.InVR ? Gadgets.Mouth(Game.Instance.MyId, out mouth, out way) && (_model.transform.TransformPoint(new Vector3(0, 0.095f, 0)) - mouth).magnitude < 0.15f : held;
+            _gulp -= Time.deltaTime;
+            if (there && _pint > 0f)
+            {
+                _pint -= Time.deltaTime / 7f;
+                if (_gulp <= 0f)
+                {
+                    _gulp = 0.75f;
+                    XRInputs.Buzz(Node, 0.2f, 0.05f);
+                    Woozy.Drink(0.28f);
+                    Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 61, B = Game.Instance.MyId, P = Num.N(_rig.HeadPosition), F = _pint });
+                }
+                if (_pint <= 0f) _pint = -0.6f; // the last drop: a while with an empty glass
+            }
+            else if (!there && _pint < 1f) _pint = Mathf.Min(1f, _pint + Time.deltaTime * (_pint <= 0f ? 0.06f : 0.02f));
+            float full = Mathf.Clamp01(_pint);
+            _beer.localScale = new Vector3(_beerAt.x, _beerAt.y, _beerAt.z * Mathf.Max(0.02f, full));
+
+            _foam.position = _beer.TransformPoint(0, 0, 0) + _model.transform.up * (0.145f * full);
+            if (_foam.gameObject.activeSelf != full > 0.03f) _foam.gameObject.SetActive(full > 0.03f);
+        }
+
         void Exhale()
         {
             float much = _drawn;

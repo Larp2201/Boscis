@@ -135,6 +135,7 @@ namespace Boscis
         void Slip(ref Vector3 move)
         {
             Vector3 v = Body.linearVelocity;
+            if (Woozy.Now > 0f) move = Quaternion.Euler(0, Woozy.Sway * 17f, 0) * move * (1f - 0.22f * Woozy.Now); // you push, but not quite where you wanted
             if (!_icy) { Body.linearVelocity = Vector3.zero; return; }
             Body.linearVelocity = new Vector3(v.x + move.x * 1.6f, Mathf.Max(0f, v.y), v.z + move.z * 1.6f);
             move = new Vector3(move.x * 0.2f, move.y, move.z * 0.2f);

@@ -50,7 +50,7 @@ namespace Boscis
         /// <summary>It's in your left hand (VR only).</summary>
         public bool Left => _left && _rig.InVR;
         /// <summary>A pickaxe, a knife, a bat: held like a stick, not like a gun.</summary>
-        public bool OnStick => Current == ToolKind.Pickaxe || Current == ToolKind.Weapon && Weapons.Get(Shooting) != null && (Weapons.Get(Shooting).Melee || Shooting == WeaponId.Vape);
+        public bool OnStick => Current == ToolKind.Pickaxe || Current == ToolKind.Weapon && Weapons.Get(Shooting) != null && (Weapons.Get(Shooting).Melee || Shooting == WeaponId.Vape || Shooting == WeaponId.Beer);
 
         /// <summary>Your other hand is on the barrel (VR): the gun turns slowly and kicks less.</summary>
         public bool Braced { get; private set; }
@@ -497,6 +497,7 @@ namespace Boscis
                     break;
                 case ToolKind.Weapon:
                     if (Shooting == WeaponId.Vape) Puff(held);
+                    else if (Shooting == WeaponId.Beer) Sip(held);
                     else if (Loan == WeaponId.None && OnStick) { if (vr) Swing(); else if ((use || held) && _wait <= 0f) Stab(); }
                     else if (Loan == WeaponId.None) Shoot(use, held);
                     else if (use && Trigger != null) Trigger();

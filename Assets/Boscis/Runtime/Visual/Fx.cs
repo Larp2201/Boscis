@@ -75,6 +75,7 @@ namespace Boscis
                     else if (a.A == 52) PipeDoor.Take(a);
                     else if (a.A == 57) { if (a.B != g.MyId) Sonar.Noise(p, a.F, true); }
                     else if (a.A == 58) BusSign.Take(a);
+                    else if (a.A == 61) { Sfx.Play(Sfx.Gulp, p, 0.7f); if (a.F <= 0f) Sfx.Play(Sfx.Burp, p, 0.9f); }
                     else if (a.A == 60) Sfx.Play(Sfx.Knock, p, 0.3f);
                     else if (a.A == 59) { Sfx.Play(Sfx.Scream, p, 1f); Sfx.Play(Sfx.Roar, p, 0.8f); Shake(p, 14f); }
                     else if (a.A == 53) { Sonar.Noise(p, a.F > 1f ? 1.1f : 0.7f, false); Sfx.Play(Sfx.Step, p, a.F); if (a.F > 1f) { Sfx.Play(Sfx.Thud, p, 0.8f); Shake(p, 1.2f); } }
@@ -252,7 +253,7 @@ namespace Boscis
                 case WeaponId.Railgun: Beam.Show(from, to); return;
                 case WeaponId.Harpoon: Sfx.Play(Sfx.Twang, from); HarpoonLine.Show(from, to); return;
                 case WeaponId.Chainsaw: Gadgets.Sparks(to, (from - to).normalized); return;
-                case WeaponId.Vape: return;
+                case WeaponId.Vape: case WeaponId.Beer: return;
                 case WeaponId.BananaGun:
                     Sfx.Play(Sfx.Pew, from, 0.8f);
                     Rocket.Banana(from, to);

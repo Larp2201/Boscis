@@ -15,7 +15,7 @@ namespace Boscis
         public static int Burned, Frozen_, Pulled, Holed;
 
         /// <summary>Does this draw blood?</summary>
-        static bool Wet(WeaponId w) => w != WeaponId.Flamer && w != WeaponId.FreezeGun && w != WeaponId.Vape && w != WeaponId.RubberChicken && w != WeaponId.PlungerGun && w != WeaponId.BigFish && w != WeaponId.BlackHole;
+        static bool Wet(WeaponId w) => w != WeaponId.Flamer && w != WeaponId.FreezeGun && w != WeaponId.Vape && w != WeaponId.Beer && w != WeaponId.RubberChicken && w != WeaponId.PlungerGun && w != WeaponId.BigFish && w != WeaponId.BlackHole;
 
         /// <summary>Something else that happens when it hits.</summary>
         void After(WeaponId with, Actor by, MonsterBot beast, Actor target, Vector3 way)
