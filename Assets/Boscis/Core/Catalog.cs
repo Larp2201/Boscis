@@ -200,6 +200,9 @@ namespace Boscis.Core
         public static readonly string[] StoryLevels = { "school", "parkinglot", "backrooms" };
 
         /// <summary>Every built map that suits the mode.</summary>
+        /// <summary>Can you shoot holes in it? (Sandbox.) The pipes go on for ever: there's nothing behind their walls.</summary>
+        public static bool Breaks(string map) => map != "backrooms_pipes" && map != "backrooms_run" && map != "hub";
+
         public static List<MapInfo> AllFor(GameMode mode) => All.Where(m => m.Built && m.Id != "hub" && m.Fits(mode)).ToList();
 
         /// <summary>Up to <paramref name="count"/> random built maps that suit the mode.</summary>
@@ -295,6 +298,22 @@ namespace Boscis.Core
         {
             var list = new[] { MonsterKind.Gnash, MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Hollow, MonsterKind.Longneck, MonsterKind.Stitches, MonsterKind.Lurch };
             return list[rng.Next(list.Length)];
+        }
+
+        /// <summary>Some places have a monster of their own: whoever is the monster there, is that one, whatever they picked.</summary>
+        public static MonsterKind? Lair(string map)
+        {
+            switch (map)
+            {
+                case "backrooms_pipes": return MonsterKind.Bacteria; // and it stalks (StalkerMode)
+                case "backrooms_party": return MonsterKind.Partygoer;
+                case "backrooms_pool": return MonsterKind.Wyrm;
+                case "hospital": return MonsterKind.Stitches;
+                case "themepark": return MonsterKind.Clown;
+                case "waterpark": return MonsterKind.Diver;
+                case "train": return MonsterKind.Conductor;
+                default: return null;
+            }
         }
 
         /// <summary>The bot monster a map uses when nobody picks one.</summary>

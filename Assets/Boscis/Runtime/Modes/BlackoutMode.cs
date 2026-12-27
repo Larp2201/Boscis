@@ -73,7 +73,7 @@ namespace Boscis
             if (_votes.Player(Rng) && Actors.Count > 1 && people.Count > 0)
             {
                 _beast = people[Rng.Next(people.Count)];
-                _kind = _beast.Monster == MonsterKind.BunBun ? MonsterKind.Hollow : _beast.Monster;
+                _kind = Core.Monsters.Lair(World.Map) ?? (_beast.Monster == MonsterKind.BunBun ? MonsterKind.Hollow : _beast.Monster);
                 _beast.Set(ActorFlags.Monster, true);
                 _beast.Look = (byte)(1 + (int)_kind);
                 _beast.PerkAt = Time.time + Head;

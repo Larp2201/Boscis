@@ -239,24 +239,31 @@ await part('pc', async () => {
   }
   // Pick a mode and a map on the big screen, no bots, START.
   // Several switches say OFF: the bots' is the one nearest to the word BOTS.
-  await p.send('DevTeleport', '7.7,0,13,0'); await p.rest(600); await p.send('DevFind', 'BOTS>OFF');
+  await p.send('DevTeleport', '7.7,0,13,0'); await p.rest(600); await p.send('DevFind', 'BOTS>ON');
   const off = (await p.report()).found;
   await p.send('DevTeleport', `7.7,0,13,${Math.atan2(off[0] - 7.7, off[2] - 13) * 180 / Math.PI}`); await p.rest(700);
   { const h = (await p.report()).head; await p.send('DevLook', Math.atan2(h[1] - off[1], Math.hypot(off[0] - h[0], off[2] - h[2])) * 180 / Math.PI); await p.rest(500); }
   await p.key('KeyE'); await p.rest(900);
   let g = await p.report();
   check('the board switches bots off', (g.rules & 1) === 0, String(g.rules));
-  // The tabs, then a card on each wheel; what isn't in sight comes round with the arrow.
-  await p.press('SPORT', '-3.6,0,12.4'); await p.rest(1200); await p.send('DevTeleport', '0,0,10.4,0'); await p.rest(700); await p.shot('lobby-sport');
-  await p.press('FIGHTS', '-3.6,0,12.4'); await p.rest(1200);
-  const roll = async (name, below) => {
-    for (let i = 0; i < 40; i++) {
-      await p.send('DevFind', name); if ((await p.report()).found) { await p.press(name, '0,0,12.2'); return; }
-      await p.press(below + '>>', '2.6,0,12.4'); await p.rest(400);
+  // A shelf of covers: first the mode, then its maps; what isn't in sight comes round with the arrow.
+  const roll = async (name) => {
+    for (let i = 0; i < 60; i++) {
+      await p.send('DevFind', name); if ((await p.report()).found) { await p.press(name, '0,0,12.0'); return; }
+      await p.press('>', '2.6,0,12.2'); await p.rest(300);
     }
   };
-  await roll('King of the Hill', 'FIGHTS'); await p.rest(1500);
-  await roll('Abandoned Mall', 'START'); await p.rest(1200); await p.send('DevTeleport', '0,0,10.4,0'); await p.rest(700); await p.shot('lobby-picked');
+  const look = async (name) => { await p.send('DevTeleport', '0,0,10.4,0'); await p.rest(900); await p.shot(name); };
+  await look('covers-all');
+  await p.press('SPORT', '0,0,12.2'); await p.rest(900); await look('covers-sport');
+  await roll('Race'); await p.rest(900);
+  await p.press('2  MAP', '0,0,12.2'); await p.rest(1200); await look('covers-race');
+  g = await p.report(); check('racing only shows the race tracks', g.covers > 2 && g.covers < 9, `${g.covers}`);
+  await p.press('1  MODE', '0,0,12.2'); await p.rest(900);
+  await p.press('FIGHTS', '0,0,12.2'); await p.rest(900);
+  await roll('King of the Hill'); await p.rest(1200); await look('covers-hill');
+  await p.press('2  MAP', '0,0,12.2'); await p.rest(1200);
+  await roll('Abandoned Mall'); await p.rest(1200); await look('lobby-picked');
   await p.press('START', '0,0,12.4');
   for (let i = 0; i < 6; i++) { await p.shot('portal-' + i); await p.rest(120, 1); }
   g = await p.until('START starts what you picked', (x) => x.map === 'mall' && x.mode >= 0);
@@ -278,6 +285,13 @@ await part('sandbox', async () => {
   let r = await p.report();
   check('sandbox gives you a gun', r.tool === 'Weapon' && r.gun !== 'None', `${r.tool} ${r.gun}`);
   await p.shot('gun');
+  // A sword goes right through somebody.
+  await p.send('DevGun', 'Katana'); await p.rest(500);
+  for (let i = 0; i < 4 && r.cuts < 2; i++) {
+    await p.send('DevTeleport', '20,0,-14,0'); await p.send('DevBot', '20,0,-12.9,180'); await p.rest(900); await p.send('DevLook', 12); await p.rest(300);
+    await p.key('KeyE'); await p.rest(150, 2); await p.shot('sword-' + i); await p.rest(900); r = await p.report();
+  }
+  check('a sword cuts through people', r.cuts > 0, `${r.cuts} ${r.bot}`);
   await p.send('DevGun', 0); await p.rest(400);
   await p.key('KeyX'); await p.rest(900);
   r = await p.report();
@@ -1725,6 +1739,14 @@ await part('vrscary', async () => {
   check('it does not get in', !r.dead && r.monsters.length === 1, `dead ${r.dead}, ${r.monsters.length} there`);
   r = await p.until('and then it is gone', (x) => x.monsters.length === 0, 60000);
   check('you hid from it', r.monsters.length === 0 && !r.dead, `hunts ${r.hunts}`);
+  // Be the Monster in here: you're the Stalker, whatever you picked.
+  await back(); await p.send('DevMonster', 0);
+  await start('BeTheMonster,backrooms_pipes'); r = await p.report();
+  check('in the pipes you are the Stalker', r.look === 19 && r.hunger >= 0, `${r.look} ${r.hunger}`);
+  for (let i = 0; i < 25 && r.hunger < 0.05; i++) { await p.send('DevBot', '0,0,8,0'); await p.send('DevTeleport', '0,0.1,0,0'); await p.rest(900); r = await p.report(); }
+  check('behind somebody you get hungry', r.hunger > 0.02, `${r.hunger}`); await p.shot('stalker-behind');
+  await p.send('DevHide'); r = await p.until('HIDE', (x) => x.goal === 'HIDE', 5000); check('they hear HIDE', r.goal === 'HIDE', r.goal);
+  await p.rest(5000); await p.shot('stalker-hunt');
   await p.send('DevHub');
 });
 

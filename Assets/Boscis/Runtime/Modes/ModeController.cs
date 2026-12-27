@@ -59,7 +59,7 @@ namespace Boscis
             switch (w.Mode < 0 ? (GameMode?)null : (GameMode)w.Mode)
             {
                 case GameMode.BotIsMonster: m = go.AddComponent<MonsterMode>(); break;
-                case GameMode.BeTheMonster: m = go.AddComponent<BeMonsterMode>(); break;
+                case GameMode.BeTheMonster: m = w.Map == "backrooms_pipes" ? go.AddComponent<StalkerMode>() : go.AddComponent<BeMonsterMode>(); break;
                 case GameMode.Infection: m = go.AddComponent<InfectionMode>(); break;
                 case GameMode.HideAndSeek: m = go.AddComponent<HideMode>(); break;
                 case GameMode.KingOfTheHill: m = go.AddComponent<HillMode>(); break;
@@ -271,8 +271,9 @@ namespace Boscis
 
         protected virtual bool CanHurt(Actor by, Actor target) => Combat && Playing && by != target;
 
+        /// <param name="slice">A sword at speed: 1 = across, 2 = from top to bottom. It goes through whatever is there.</param>
         /// <summary>Somebody shot somebody (or a monster).</summary>
-        public void Hit(Actor by, int targetId, int damage, Vector3 at, WeaponId with, int limb = -1, string holes = null)
+        public void Hit(Actor by, int targetId, int damage, Vector3 at, WeaponId with, int limb = -1, string holes = null, int slice = 0)
         {
             if (damage <= 0) return;
             var thing = NetThing.Get(targetId);
@@ -284,6 +285,7 @@ namespace Boscis
                 if (Wet(with)) Bleed(thing, at, -way);
                 After(with, by, monster, null, way);
                 if (limb == (int)Limb.Head && Bullet(with)) damage = Mathf.RoundToInt(damage * 2.5f);
+                if (slice > 0 && Breakable && monster.Sliced(limb, damage, by, way * 2.5f)) { Cuts++; return; }
                 monster.Hurt(damage, by, limb, way * Mathf.Min(6f, 1.5f + damage * 0.05f));
                 return;
             }
@@ -291,7 +293,12 @@ namespace Boscis
             {
                 if (!Pierce(targetId, with, holes)) Bleed(thing, at, -way);
                 var body = thing.GetComponent<Carcass>();
-                if (body != null) body.Shot(damage, limb, at, way);
+                if (slice > 0 && Breakable && thing.Avatar != null)
+                {
+                    var cut = Under(thing.Avatar, at, slice);
+                    if (thing.Avatar.Has(cut)) { RipBody(by, thing, cut, at); return; }
+                }
+                if (body != null) body.Shot(slice > 0 ? 9999 : damage, limb, at, way);
                 return;
             }
             var target = G.FindActor(targetId);
@@ -334,9 +341,25 @@ namespace Boscis
                 if (Filmable(by, target, by.Finisher) == Finisher.None) G.Emit(new NetAct { Kind = ActKind.Fx, A = 12, B = target.Id, F = w != null && (w.Pellets > 1 || w.Damage >= 45) ? 1f : 0f, P = Num.N(target.Head), Q = Num.N(way) });
             }
             bool was = target.Alive;
+            BodyPart? off = null;
+            if (slice > 0 && by != target && target.Avatar != null && !Perks.IsMonster(target))
+            {
+                off = Under(target.Avatar, at, slice);
+                bool deep = off == BodyPart.Head || off == BodyPart.Half || off == BodyPart.Side;
+                // In the Sandbox a sword goes through anybody. In a fight you have to weaken them first; an arm always comes off.
+                if (!target.Avatar.Has(off.Value) || deep && !Breakable && target.Hp > damage * 1.6f) off = null;
+                else if (deep) damage = Mathf.Max(damage, target.Hp);
+            }
             Hurt(by, target, damage);
             After(with, by, null, target, way);
-            if (was && !target.InFilm && Weapons.Get(with) != null && Weapons.Get(with).Sharp && target.Avatar != null && !Perks.IsMonster(target)) Cut(target, with, at, way);
+            if (was && off.HasValue && !target.InFilm)
+            {
+                Cuts++;
+                if (target.Avatar.Has(off.Value)) TearOff(target, off.Value, at, way * 1.6f + Vector3.up * 1.6f + Random.insideUnitSphere * 0.5f);
+                Blood(at, Vector3.up);
+                if (target.IsBot && target.Alive) ((BotActor)target).Bot.Agony();
+            }
+            else if (was && !target.InFilm && Weapons.Get(with) != null && Weapons.Get(with).Sharp && target.Avatar != null && !Perks.IsMonster(target)) Cut(target, with, at, way);
             var bot = target as BotActor;
             if (bot != null && by != null && !by.IsBot) bot.Bot.Provoke(by, with != WeaponId.None);
         }
@@ -379,6 +402,23 @@ namespace Boscis
             }
             if (best > (who.Alive ? 0.09f : 0.6f)) return;
             TearOff(who, part, at, way * 2f + Vector3.up * 2f);
+        }
+        /// <summary>What the sword is going through: an arm if it's there, otherwise the neck, the waist, or all of them from top to bottom.</summary>
+        static BodyPart Under(MonkeyAvatar av, Vector3 at, int slice)
+        {
+            Vector3 p = av.Body.InverseTransformPoint(at);
+            foreach (bool left in new[] { true, false })
+            {
+                var arm = left ? BodyPart.LeftArm : BodyPart.RightArm;
+                var hand = left ? BodyPart.LeftHand : BodyPart.RightHand;
+                if (!av.Has(arm)) continue;
+                Vector3 a = av.PartPosition(arm), h = av.PartPosition(hand), d = h - a;
+                float t = Mathf.Clamp01(Vector3.Dot(at - a, d) / Mathf.Max(0.0001f, d.sqrMagnitude));
+                if ((a + d * t - at).magnitude > 0.1f || t < 0.3f && Mathf.Abs(p.x) < 0.17f) continue;
+                return t > 0.82f && av.Has(hand) ? hand : arm;
+            }
+            if (slice == 2 && av.Has(BodyPart.Side)) return BodyPart.Side;
+            return p.y > BodySlicer.Neck - 0.05f ? BodyPart.Head : BodyPart.Half;
         }
         static readonly BodyPart[] Arms = { BodyPart.LeftHand, BodyPart.RightHand, BodyPart.LeftArm, BodyPart.RightArm }, Pieces = { BodyPart.LeftArm, BodyPart.RightArm, BodyPart.Head, BodyPart.Half };
 
@@ -591,7 +631,7 @@ namespace Boscis
         /// <summary>A big one, out of a bomber.</summary>
         public void Bombed(Actor by, Vector3 at) => Boom(by, at, 110, 7f);
         /// <summary>For the automatic playtest: how many explosions there were.</summary>
-        public static int Booms, Kills;
+        public static int Booms, Kills, Cuts;
 
         static readonly Collider[] Near = new Collider[64];
         public void Explode(Actor by, Vector3 at, Weapon w, float delay) { if (w != null && w.Splash > 0f) StartCoroutine(ExplodeSoon(by, at, w.Damage, w.Splash, delay)); }
@@ -934,6 +974,13 @@ namespace Boscis
         // ---------------------------------------------------------------- helpers
 
         protected IEnumerable<Actor> People => Actors.Where(a => !a.IsBot);
+        protected Vector3 Round(Vector3 at, float far)
+        {
+            Vector3 p;
+            for (int i = 0; i < 8; i++)
+                if (GameMap.NavPoint(at + Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward * Random.Range(far * 0.4f, far), 1.5f, out p) && Mathf.Abs(p.y - at.y) < 2f) return p;
+            return at;
+        }
         public IEnumerable<RunnerBot> BotsHere => Bots;
         public IEnumerable<RunnerBot> Bots => Actors.OfType<BotActor>().Where(b => !b.Gone).Select(b => b.Bot);
         protected List<T> Shuffled<T>(IEnumerable<T> list) => list.OrderBy(_ => Rng.Next()).ToList();

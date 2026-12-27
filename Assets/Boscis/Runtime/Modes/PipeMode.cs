@@ -163,31 +163,8 @@ namespace Boscis
             _it.Frozen = true;
             _it.Cares = a => !_map.Safe(a.Body);
             foreach (var s in _shadows.Values) { s.Trail.Clear(); s.Walk = 0f; }
-            Rooms();
+            PipeBots.Run(_map, Bots, _spot);
             Dirty();
-        }
-
-        /// <summary>Every bot runs for a room of its own.</summary>
-        void Rooms()
-        {
-            _spot.Clear();
-            var taken = new HashSet<int>();
-            foreach (var b in Bots)
-            {
-                PipesMap.Leaf? to = null;
-                float best = float.MaxValue;
-                foreach (var l in _map.Leaves)
-                {
-                    float d = (l.At - b.transform.position).sqrMagnitude;
-                    if (d >= best || taken.Contains(l.Id) || _map.DoorOf(l.Id, l.At).State == DoorState.Locked) continue;
-                    best = d; to = l;
-                }
-                if (!to.HasValue) continue;
-                taken.Add(to.Value.Id);
-                _spot[b.Actor.Id] = to.Value.Id;
-                b.Goal = to.Value.At + to.Value.In * 2f;
-                b.SpeedScale = 1.35f;
-            }
         }
 
         void Hunting(float dt)
@@ -202,13 +179,7 @@ namespace Boscis
                 _stomp = 0.24f;
                 G.Emit(new NetAct { Kind = ActKind.Fx, A = 53, P = Num.N(_it.transform.position), F = 2.2f });
             }
-            foreach (var b in Bots)
-            {
-                int id;
-                if (!b.Actor.Alive || !_spot.TryGetValue(b.Actor.Id, out id) || _map.PlaceAt(b.transform.position) != id) continue;
-                var d = _map.DoorOf(id, b.transform.position);
-                if (d.State != DoorState.Locked && Vector3.Dot(b.transform.position - d.Middle, d.In) > 0.9f) PipeDoor.Ask(id, DoorState.Locked);
-            }
+            PipeBots.Lock(_map, Bots, _spot);
             // Everybody's locked in? Then it goes from door to door, and you hear which one it's at.
             var hidden = Actors.Where(a => a.Alive && _map.Safe(a.Body)).ToList();
             if (hidden.Count > 0 && _it.Prey == null)
@@ -226,8 +197,7 @@ namespace Boscis
             G.Emit(new NetAct { Kind = ActKind.Fx, A = 55, P = Num.N(_it.transform.position), F = 0.7f });
             Remove(_it);
             _it = null;
-            foreach (var b in Bots) { b.SpeedScale = 1f; b.Goal = null; }
-            foreach (var pair in _spot) PipeDoor.Ask(pair.Value, DoorState.Open);
+            PipeBots.Out(Bots, _spot);
             foreach (var p in People) if (p.Alive) { p.Score++; p.Reward(8); }
             _calm = Random.Range(14f, 26f) - Mathf.Min(8f, _times * 2f);
             Info.Goal = "It's gone. Isn't it?";

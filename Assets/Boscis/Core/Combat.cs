@@ -31,6 +31,8 @@ namespace Boscis.Core
         public bool Thrown => Id == WeaponId.Grenade || Id == WeaponId.StickyBomb || Id == WeaponId.Boomerang;
         public bool Blunt => Id == WeaponId.Bat || Id == WeaponId.WarHammer || Id == WeaponId.FryingPan || Id == WeaponId.BigFish || Id == WeaponId.RubberChicken;
         public bool Sharp => Melee && !Blunt || Id == WeaponId.Chainsaw;
+        /// <summary>A real sword: swing it hard enough and it goes right through.</summary>
+        public bool Slices => Id == WeaponId.Katana || Id == WeaponId.Sword;
         /// <summary>A bullet: one in the head is enough, and it leaves a hole.</summary>
         public bool Bullet => !Melee && Splash <= 0f && !Thrown && Id != WeaponId.Launcher && Id != WeaponId.Chainsaw && Id != WeaponId.Flamer && Id != WeaponId.FreezeGun && Id != WeaponId.PlungerGun
             && Id != WeaponId.BlackHole && Id != WeaponId.Harpoon && Id != WeaponId.Vape && Id != WeaponId.Taser;

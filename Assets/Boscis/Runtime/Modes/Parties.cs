@@ -50,13 +50,6 @@ namespace Boscis
         }
 
         /// <summary>A place to stand somewhere round this one.</summary>
-        protected Vector3 Round(Vector3 at, float far)
-        {
-            Vector3 p;
-            for (int i = 0; i < 8; i++)
-                if (GameMap.NavPoint(at + Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward * Random.Range(far * 0.4f, far), 1.5f, out p) && Mathf.Abs(p.y - at.y) < 2f) return p;
-            return at;
-        }
     }
 
     /// <summary>1v1: one against one, the same gun for both, first to five. More people? The loser goes to the back of the queue.</summary>

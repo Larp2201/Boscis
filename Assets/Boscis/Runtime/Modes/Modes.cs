@@ -77,7 +77,7 @@ namespace Boscis
         {
             var people = People.ToList();
             _hunter = people[Rng.Next(people.Count)];
-            _kind = _hunter.Monster;
+            _kind = Core.Monsters.Lair(World.Map) ?? _hunter.Monster;
             _hunter.Set(ActorFlags.Monster, true);
             Put(_hunter, Map.MonsterSpawns[0]);
             _hunter.Freeze(true);

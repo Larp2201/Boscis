@@ -737,6 +737,19 @@ namespace Boscis
             if (Hp <= 0) Die(by, push);
         }
 
+        /// <summary>A sword goes through it. False: not something you can cut like that.</summary>
+        public bool Sliced(int limb, int damage, Actor by, Vector3 push)
+        {
+            if (Dead || limb < 0 || limb >= _shot.Length || Kind == MonsterKind.Swarm || Kind == MonsterKind.BunBun || !Thing.Look.Has((Limb)limb)) return false;
+            if (limb == (int)Limb.Body && Hp > damage * 2) return false; // through the middle only when it's nearly done for
+            _asleep = false;
+            if (by != null) _lastSeen = by.Body;
+            Hp -= limb == (int)Limb.Body ? Hp : Mathf.CeilToInt(Limbs.Share(Kind, (Limb)limb) * _info.Hp);
+            Lose((Limb)limb, by, null, push + Vector3.up);
+            if (Hp <= 0) Die(by, push);
+            return true;
+        }
+
         /// <summary>Somebody tears this limb off it with their bare hands.</summary>
         public void Torn(Limb l, Actor by, Vector3 hand, Vector3 push)
         {

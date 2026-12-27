@@ -643,22 +643,32 @@ namespace Boscis
             if (Mods.Boom) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, A = 1, P = Num.N(at) });
         }
 
-        Transform _dot;
-        /// <summary>VR: a light dot on the button you're pointing at.</summary>
+        Transform _dot, _beam;
+        /// <summary>VR: point at a board and a thin line runs from your hand to it, with a ring where you are. It fills up on something you can press.</summary>
         void Dot()
         {
             RaycastHit hit;
-            bool on = Physics.Raycast(_rig.AimRay, out hit, 7f, Layers.AllButPlayer, QueryTriggerInteraction.Collide) && (hit.collider.GetComponent<PokeButton>() != null || hit.collider.GetComponent<Keyboard>() != null);
-            if (on) { PokeButton.Aimed = hit.collider.GetComponent<PokeButton>(); PokeButton.AimedAt = Time.frameCount; }
+            var ray = _rig.AimRay;
+            bool on = Physics.Raycast(ray, out hit, 7f, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
+            var button = on ? hit.collider.GetComponent<PokeButton>() : null;
+            bool press = on && (button != null && button.enabled || hit.collider.GetComponent<Keyboard>() != null);
+            on = press || on && hit.collider.GetComponentInParent<WorldBoard>() != null;
+            if (press && button != null) { PokeButton.Aimed = button; PokeButton.AimedAt = Time.frameCount; }
             if (_dot == null)
             {
                 if (!on) return;
                 _dot = Make.Shape(PrimitiveType.Sphere, null, "Pointer", Vector3.zero, Vector3.one * 0.03f, "Glow").transform;
-                DontDestroyOnLoad(_dot.gameObject);
-                _dot.gameObject.layer = Layers.Player;
+                _beam = Make.Shape(PrimitiveType.Cylinder, null, "PointerLine", Vector3.zero, Vector3.one * 0.003f, "PointerLine").transform;
+                foreach (var t in new[] { _dot, _beam }) { DontDestroyOnLoad(t.gameObject); t.gameObject.layer = Layers.Player; }
             }
-            if (_dot.gameObject.activeSelf != on) _dot.gameObject.SetActive(on);
-            if (on) { _dot.position = hit.point; _dot.localScale = Vector3.one * (0.018f + hit.distance * 0.007f); }
+            if (_dot.gameObject.activeSelf != on) { _dot.gameObject.SetActive(on); _beam.gameObject.SetActive(on); }
+            if (!on) return;
+            _dot.position = hit.point;
+            _dot.localScale = Vector3.one * ((press ? 0.02f : 0.011f) + hit.distance * (press ? 0.008f : 0.004f));
+            Vector3 way = hit.point - ray.origin;
+            _beam.position = ray.origin + way * 0.5f;
+            _beam.rotation = Quaternion.FromToRotation(Vector3.up, way);
+            _beam.localScale = new Vector3(press ? 0.005f : 0.003f, way.magnitude * 0.5f, press ? 0.005f : 0.003f);
         }
 
         /// <summary>PC: click/E on a board button you're looking at.</summary>
@@ -698,7 +708,7 @@ namespace Boscis
             Sfx.Play(Sfx.Swish, _rig.HeadPosition, 0.5f);
             RaycastHit hit;
             if (!Physics.SphereCast(_rig.AimRay, 0.08f, out hit, w.Range, Layers.AllButPlayer, QueryTriggerInteraction.Collide)) return;
-            Strike(w, hit.collider, hit.point, 6f);
+            Strike(w, hit.collider, hit.point, 6f, w.Slices ? _across = 3 - _across : 0);
         }
 
         /// <summary>VR: the blade itself does it. The faster it goes, the harder.</summary>
@@ -713,6 +723,7 @@ namespace Boscis
             if (w.Id == WeaponId.WarHammer && Pounds(tip, vel)) return;
             if (_wait > 0f || vel.magnitude < (w.Sharp ? 1.6f : 2.4f)) return;
             int n = Physics.OverlapCapsuleNonAlloc(root, tip, w.Sharp ? 0.045f : 0.07f, Near, Layers.ActorMask, QueryTriggerInteraction.Collide);
+            if (w.Slices && vel.magnitude > 3.2f) { Slice(w, root, tip, vel, n); return; }
             for (int i = 0; i < n; i++)
             {
                 int id = TargetOf(Near[i]);
@@ -723,14 +734,31 @@ namespace Boscis
             }
         }
         float _swished;
+        int _across = 1;
+        readonly Dictionary<int, float> _cut = new Dictionary<int, float>();
 
-        void Strike(Weapon w, Collider c, Vector3 at, float speed)
+        /// <summary>A sword doesn't stop at the first thing it meets: everybody on its way gets it, once a swing.</summary>
+        void Slice(Weapon w, Vector3 root, Vector3 tip, Vector3 vel, int n)
+        {
+            Vector3 plane = Vector3.Cross((tip - root).normalized, vel.normalized);
+            int slice = plane.magnitude < 0.35f ? 0 : Mathf.Abs(plane.normalized.y) > 0.6f ? 1 : 2; // along the blade: a stab
+            for (int i = 0; i < n; i++)
+            {
+                int id = TargetOf(Near[i]);
+                float last;
+                if (id < 0 || id == Game.Instance.MyId || _cut.TryGetValue(id, out last) && Time.time - last < (Game.Instance.Mode.Breakable ? 0.16f : w.Delay)) continue;
+                _cut[id] = Time.time;
+                Strike(w, Near[i], Near[i].ClosestPoint((root + tip * 2f) / 3f), vel.magnitude, slice);
+            }
+        }
+
+        void Strike(Weapon w, Collider c, Vector3 at, float speed, int slice = 0)
         {
             int id = TargetOf(c);
             if (id < 0 || id == Game.Instance.MyId) { Sfx.Play(w.Sharp ? Sfx.Clink : w.Blunt && w.Id != WeaponId.Bat ? Sfx.ByIndex(SoundOf(w)) : Sfx.Knock, at, 0.5f); if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) c.attachedRigidbody.AddForceAtPosition(_rig.AimRay.direction * 3f, at, ForceMode.Impulse); return; }
             XRInputs.Buzz(Node, 0.9f, 0.1f);
             Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = SoundOf(w), P = Num.N(at) });
-            Game.Instance.Do(new NetAct { Kind = ActKind.Hit, A = id, B = Mathf.RoundToInt(w.Damage * Mathf.Clamp(speed / 5f, 0.6f, 1f)), P = Num.N(at), Q = Limb(LimbAt(c)), F = (int)w.Id });
+            Game.Instance.Do(new NetAct { Kind = ActKind.Hit, A = id, B = Mathf.RoundToInt(w.Damage * Mathf.Clamp(speed / 5f, 0.6f, 1f)), P = Num.N(at), Q = Limb(LimbAt(c)) + new System.Numerics.Vector3(0, slice, 0), F = (int)w.Id });
         }
 
         void PickaxeSwingVR()

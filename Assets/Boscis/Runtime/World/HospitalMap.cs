@@ -200,7 +200,7 @@ namespace Boscis
             float a = z - Long * 0.5f, b = z + Long * 0.5f;
             m.Box("Gunmetal", -1.9f, Deck - 0.45f, a, 1.9f, Deck - 0.12f, b, true, Mason.Side.None); m.Box("Plank", -2f, Deck - 0.12f, a, 2f, Deck, b);
             foreach (float w in new[] { a + 1.6f, a + 3f, b - 3f, b - 1.6f }) foreach (int s in new[] { -1, 1 }) Wheel(s * 1.35f, w);
-            if (i < 7) { m.Box("Metal", -0.9f, Deck - 0.2f, b, 0.9f, Deck - 0.05f, b + Step - Long); foreach (int s in new[] { -1, 1 }) m.Beam("Metal", V(s * 0.9f, Deck + 0.9f, b - 0.1f), V(s * 0.9f, Deck + 0.9f, b + Step - Long + 0.1f), 0.06f); }
+            if (i < 7) { m.Box("Metal", -1.35f, Deck - 0.2f, b, 1.35f, Deck - 0.02f, b + Step - Long); foreach (int s in new[] { -1, 1 }) m.Beam("Metal", V(s * 1.35f, Deck + 0.9f, b - 0.1f), V(s * 1.35f, Deck + 0.9f, b + Step - Long + 0.1f), 0.06f); }
             switch (i)
             {
                 case 0: // The last one: a balcony
@@ -214,8 +214,8 @@ namespace Boscis
                     break;
                 case 2: Cabin(a, b, "Green", "Wood", false); for (int k = 0; k < 7; k++) foreach (int s in new[] { -1, 1 }) Prop("CinemaSeat", V(s * 1.35f, Deck, a + 1.9f + k * 1.5f), k % 2 == 0 ? 0f : 180f); Lamp(V(0, Deck + 2.3f, z), new Color(1f, 0.8f, 0.5f), 9f, 1.3f); break;
                 case 3: // A tank: along it, or over it
-                    for (int k = 0; k < 14; k++) { float t0 = k * Mathf.PI * 2f / 14f, t1 = (k + 1) * Mathf.PI * 2f / 14f; Vector3 p = V(-0.75f + Mathf.Cos(t0) * 1.15f, Deck + 1.4f + Mathf.Sin(t0) * 1.15f, 0), q = V(-0.75f + Mathf.Cos(t1) * 1.15f, Deck + 1.4f + Mathf.Sin(t1) * 1.15f, 0), c = V(-0.75f, Deck + 1.4f, 0); m.Quad(k % 7 < 5 ? "Yellow" : "Black", q + V(0, 0, a + 1f), q + V(0, 0, b - 1f), p + V(0, 0, b - 1f), p + V(0, 0, a + 1f)); m.Tri("Yellow", c + V(0, 0, b - 1f), p + V(0, 0, b - 1f), q + V(0, 0, b - 1f)); m.Tri("Yellow", c + V(0, 0, a + 1f), q + V(0, 0, a + 1f), p + V(0, 0, a + 1f)); }
-                    m.Round("Gunmetal", V(-0.75f, Deck + 2.45f, z), 0.6f, 0.6f, 0.45f, 12); foreach (float w in new[] { a + 2f, z, b - 2f }) m.Box("Gunmetal", -1.7f, Deck, w - 0.2f, 0.2f, Deck + 0.5f, w + 0.2f); foreach (int s in new[] { -1, 1 }) { m.Beam("Metal", V(s * 1.95f, Deck + 0.9f, a), V(s * 1.95f, Deck + 0.9f, b), 0.08f); Sign("BANANA OIL", V(-0.75f + s * 1.2f, Deck + 1.45f, z), s * 90f, 1f, Color.black); }
+                    for (int k = 0; k < 14; k++) { float t0 = k * Mathf.PI * 2f / 14f, t1 = (k + 1) * Mathf.PI * 2f / 14f; Vector3 p = V(-0.85f + Mathf.Cos(t0) * 1.15f, Deck + 1.4f + Mathf.Sin(t0) * 1.15f, 0), q = V(-0.85f + Mathf.Cos(t1) * 1.15f, Deck + 1.4f + Mathf.Sin(t1) * 1.15f, 0), c = V(-0.85f, Deck + 1.4f, 0); m.Quad(k % 7 < 5 ? "Yellow" : "Black", q + V(0, 0, a + 1f), q + V(0, 0, b - 1f), p + V(0, 0, b - 1f), p + V(0, 0, a + 1f)); m.Tri("Yellow", c + V(0, 0, b - 1f), p + V(0, 0, b - 1f), q + V(0, 0, b - 1f)); m.Tri("Yellow", c + V(0, 0, a + 1f), q + V(0, 0, a + 1f), p + V(0, 0, a + 1f)); }
+                    m.Round("Gunmetal", V(-0.85f, Deck + 2.45f, z), 0.6f, 0.6f, 0.45f, 12); foreach (float w in new[] { a + 2f, z, b - 2f }) m.Box("Gunmetal", -1.7f, Deck, w - 0.2f, 0.1f, Deck + 0.5f, w + 0.2f); foreach (int s in new[] { -1, 1 }) { m.Beam("Metal", V(s * 1.95f, Deck + 0.9f, a), V(s * 1.95f, Deck + 0.9f, b), 0.08f); Sign("BANANA OIL", V(-0.85f + s * 1.2f, Deck + 1.45f, z), s * 90f, 1f, Color.black); }
                     break;
                 case 4: // An empty boxcar with its doors open: the ring of this place
                     m.Box("RustPaint", -2f, Deck, a, -1.85f, Deck + 2.9f, z - 2.2f); m.Box("RustPaint", -2f, Deck, z + 2.2f, -1.85f, Deck + 2.9f, b); m.Box("RustPaint", 1.85f, Deck, a, 2f, Deck + 2.9f, z - 2.2f); m.Box("RustPaint", 1.85f, Deck, z + 2.2f, 2f, Deck + 2.9f, b);
@@ -240,7 +240,7 @@ namespace Boscis
 
         void Ends(float a, float b, string mat, float high)
         {
-            foreach (float z in new[] { a, b - 0.15f }) { _m.Box(mat, -2f, Deck, z, -0.75f, Deck + high, z + 0.15f); _m.Box(mat, 0.75f, Deck, z, 2f, Deck + high, z + 0.15f); _m.Box(mat, -0.75f, Deck + 2.2f, z, 0.75f, Deck + high, z + 0.15f); }
+            foreach (float z in new[] { a, b - 0.15f }) { _m.Box(mat, -2f, Deck, z, -0.95f, Deck + high, z + 0.15f); _m.Box(mat, 0.95f, Deck, z, 2f, Deck + high, z + 0.15f); _m.Box(mat, -0.95f, Deck + 2.2f, z, 0.95f, Deck + high, z + 0.15f); }
         }
 
         /// <summary>A carriage with windows and a door at both ends.</summary>

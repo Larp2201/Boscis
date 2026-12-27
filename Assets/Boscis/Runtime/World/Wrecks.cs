@@ -424,6 +424,7 @@ namespace Boscis
             if (b.Fixed >= 0) return b.Fixed == 1;
             b.Fixed = 0;
             if (b.T.name == "Land") b.Fixed = 1;
+            else if (_map.Loops) return false;
             else if (b.Box.size.x * b.Box.size.z > 25f)
             {
                 if (b.Box.size.y < 0.9f)

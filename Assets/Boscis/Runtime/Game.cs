@@ -200,7 +200,7 @@ namespace Boscis
             World = info;
             _serial = info.Serial;
             Round = new RoundInfo();
-            Stills.Keep = info.Mode == (int)GameMode.Sandbox && (info.Rules & (ushort)LobbyRules.Destroy) != 0;
+            Stills.Keep = info.Mode == (int)GameMode.Sandbox && (info.Rules & (ushort)LobbyRules.Destroy) != 0 && MapCatalog.Breaks(info.Map);
             Flood.Expect(Voted(LobbyRules.Flood) && Flood.Suits(info.Mode));
             if (same) { }
             else if (_ready != null && info.Map == "hub") Map = _ready;
@@ -266,6 +266,11 @@ namespace Boscis
                     float d = (new Vector2(s.x - me.x, s.z - me.z)).sqrMagnitude;
                     if (d < best) { best = d; at = s; }
                 }
+            }
+            if (Map.Loops && Map.RunnerSpawns.Count > 0)
+            {
+                // Under the floor is the ceiling of another room.
+                at = Map.RunnerSpawns[UnityEngine.Random.Range(0, Map.RunnerSpawns.Count)] + Vector3.up * 1.1f;
             }
             Debug.Log($"[Boscis] fell out of {World.Map} at {me:F1}, back to {at:F1}");
             Player.Teleport(at + Vector3.up * 0.05f, Player.Camera.transform.eulerAngles.y);
@@ -410,7 +415,7 @@ namespace Boscis
                 {
                     var w = Weapons.Get((WeaponId)(int)a.F);
                     if (w == null || !who.Alive) return;
-                    Mode.Hit(who, a.A, Mathf.Clamp(a.B, 0, w.Damage * w.Pellets), Num.U(a.P), w.Id, (int)a.Q.X - 1, a.S);
+                    Mode.Hit(who, a.A, Mathf.Clamp(a.B, 0, w.Damage * w.Pellets), Num.U(a.P), w.Id, (int)a.Q.X - 1, a.S, w.Slices ? Mathf.Clamp((int)a.Q.Y, 0, 2) : 0);
                     return;
                 }
                 case ActKind.Punch: if (who.Alive) Mode.Punch(who, a.A, Mathf.Clamp(a.F, 0f, 9f), (int)a.Q.X - 1); return;
@@ -771,7 +776,7 @@ namespace Boscis
             Vector3 near = Player.HeadPosition;
             int by = text.IndexOf('>');
             if (by > 0) { DevFind(text.Substring(0, by)); if (_found.HasValue) near = _found.Value; text = text.Substring(by + 1); }
-            var t = FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Where(x => (text.EndsWith("*") ? x.text.StartsWith(text.Substring(0, text.Length - 1)) : x.text == text) && x.gameObject.activeInHierarchy).OrderBy(x => (x.transform.position - near).sqrMagnitude).FirstOrDefault();
+            var t = FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Where(x => (text.EndsWith("*") ? x.text.StartsWith(text.Substring(0, text.Length - 1)) : x.text == text || x.text.Replace('\n', ' ') == text) && x.gameObject.activeInHierarchy).OrderBy(x => (x.transform.position - near).sqrMagnitude).FirstOrDefault();
             var knob = t != null ? t.GetComponentInParent<PokeButton>() : null; // the button itself: its words can sit right on the edge
             _found = t != null ? (knob != null ? knob.GetComponent<Collider>().bounds.center : t.GetComponent<Renderer>().bounds.center) : text.StartsWith("key ") && Keyboard.Here != null ? Keyboard.Here.Where(text.Substring(4)) : null;
             if (text.StartsWith("obj ")) // 'obj Cabinet 0/Lever/Ball': the nearest one with that name
@@ -806,7 +811,7 @@ namespace Boscis
             return best == null ? "null" : "{\"at\":" + v(best.Middle) + ",\"in\":" + v(best.In) + ",\"wheel\":" + v(best.Wheel) + ",\"state\":" + best.State + ",\"safe\":" + (m.Safe(me) ? "true" : "false") + "}";
         }
         /// <summary>Pipe Dreams: it comes now.</summary>
-        public void DevHide(string _) { var m = Mode as PipeMode; if (m != null) m.DevHide(); }
+        public void DevHide(string _) { var m = Mode as PipeMode; if (m != null) m.DevHide(); var s = Mode as StalkerMode; if (s != null) s.Go(); }
 
         /// <summary>One line about everything, for the automatic playtest.</summary>
         public void DevReport(string tag)
@@ -817,7 +822,7 @@ namespace Boscis
                 + ",\"rules\":" + Round.Rules + ",\"stage\":" + Round.Stage + ",\"goal\":\"" + (Round.Goal ?? "").Replace("\n", " ").Replace("\"", "'") + "\",\"color\":[" + Save.Profile.ColorLevel(0) + "," + Save.Profile.ColorLevel(1) + "," + Save.Profile.ColorLevel(2) + "],\"name\":\"" + Save.Data.Name + "\",\"monsters\":[" + DevMonsters(v) + "]"
                 + ",\"booms\":" + ModeController.Booms + ",\"door\":" + (_devRide != null ? _devRide.Swung : 0f).ToString("0", CultureInfo.InvariantCulture) + ",\"tv\":\"" + (Telly.Here != null ? Telly.Here.State : "") + "\",\"music\":\"" + Music.Now + "\",\"said\":\"" + string.Join(" ", Speech.Said.Select(x => x.ToString()).ToArray()) + "\",\"boards\":" + WoodWall.All.Count + ",\"mended\":" + WoodWall.Mended + ",\"broken\":" + WoodWall.Broken + ",\"roping\":" + (p.Roping ? "true" : "false") + ",\"team\":" + (InfoOf(MyId).HasValue ? InfoOf(MyId).Value.Team : 0) + ",\"bites\":" + Wrecks.Bites + ",\"downs\":" + Wrecks.Downs + ",\"wreckMs\":" + (int)Wrecks.Worst + ",\"roadmen\":" + Nightlife.Out.Count + ",\"roadAt\":" + (Nightlife.Out.Count > 0 ? v(Nightlife.Out[0].transform.position) : "null") + ",\"ride\":" + DevRiding(v) + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
                 + ",\"flood\":" + (Flood.On ? "true" : "false") + ",\"bubbles\":" + Flood.Blown + ",\"breath\":" + F(Flood.Breath) + ",\"hush\":" + (Flood.Holding ? "true" : "false") + ",\"reefs\":" + Map.Reefs.Count + ",\"tape\":" + (Tape.On ? "true" : "false")
-                + ",\"steps\":" + PipeMode.Heard + ",\"hands\":" + PeekHand.Shown + ",\"hunts\":" + PipeMode.Hunts + ",\"pipe\":" + DevPipe(v)
+                + ",\"steps\":" + PipeMode.Heard + ",\"hands\":" + PeekHand.Shown + ",\"hunts\":" + PipeMode.Hunts + ",\"cuts\":" + ModeController.Cuts + ",\"hunger\":" + F(Mode is StalkerMode ? ((StalkerMode)Mode).Hunger : -1f) + ",\"covers\":" + Covers.Shown + ",\"pipe\":" + DevPipe(v)
                 + ",\"othersShod\":" + Net.Shod + ",\"jobs\":" + IslandMode.Finished + ",\"taken\":" + IslandMode.Taken + ",\"marks\":" + PartyView.Shown + ",\"kills\":" + ModeController.Kills + ",\"stunts\":" + PlayerRig.Stunts + ",\"farthest\":" + F(PlayerRig.Farthest) + ",\"slide\":" + (Avalanche.Now != null ? F(Avalanche.Now.S) : "-1") + ",\"worked\":" + Gizmo.Worked + ",\"firstPower\":" + (int)Ability.Grapple + ",\"wears\":\"" + Save.Data.Hat + "," + Save.Data.Face + "," + Save.Data.Jacket + "\"" + ",\"odd\":[" + ModeController.Burned + "," + ModeController.Frozen_ + "," + ModeController.Pulled + "," + ModeController.Holed + "],\"caught\":" + ModeController.Caught + ",\"bulk\":" + p.Avatar.transform.localScale.x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ",\"puffs\":" + Vapour.Count + ",\"drawn\":" + p.Tools.Drawn_.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ",\"pinch\":" + v((p.Fingertip(false, 0) + p.Fingertip(false, 2)) * 0.5f) + ",\"botFingers\":" + (DevNearest == null ? 6 : Enumerable.Range(0, 6).Count(i => DevNearest.Actor.Avatar.Has(FingerPart.Of(i < 3, i % 3)))) + ",\"film\":\"" + Film.Now + "\",\"job\":\"" + DevRound + "\",\"map\":\"" + World.Map + "\",\"mode\":" + World.Mode + ",\"phase\":\"" + Round.Phase + "\",\"time\":" + Round.Time.ToString("0.0", CultureInfo.InvariantCulture)
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"topSpeed\":" + p.Mover.maxJumpSpeed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)

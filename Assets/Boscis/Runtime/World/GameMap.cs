@@ -96,6 +96,9 @@ namespace Boscis
         /// <summary>Holes in the walls, but nothing here ever comes down (New York).</summary>
         public virtual bool Stands => false;
 
+        /// <summary>The floor breaks too, and whoever falls through it comes out of the ceiling somewhere else.</summary>
+        public virtual bool Loops => false;
+
         public void Build() { foreach (var step in Steps()) { } }
 
         /// <summary>The same, one thing after another: gives back how far it is, 0 to 1.</summary>
