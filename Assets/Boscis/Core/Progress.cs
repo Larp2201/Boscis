@@ -286,6 +286,8 @@ namespace Boscis.Core
         public bool BotVoices = true;
         public bool Music = true;
         public bool Comfort = true;              // darker edges when you go really fast
+        public int WayOut;                       // THE WAY OUT: the level you wake up in (Core.WayOut)
+        public int WayOuts;                      // how often you got all the way out
         public int StoryUnlocked = 1;            // highest story level you can play (1..3)
         public int StoryCompleted;               // highest finished
         public int MiningXp;                     // from before levels came from quests; counted once (see Profile)
@@ -563,6 +565,14 @@ namespace Boscis.Core
         {
             Data.StoryCompleted = Math.Max(Data.StoryCompleted, level);
             Data.StoryUnlocked = Math.Max(Data.StoryUnlocked, Math.Min(3, level + 1));
+            Changed?.Invoke();
+        }
+
+        /// <summary>You got out of a level of the Backrooms: this is where you wake up next time. Past the last one: out, and back to the start.</summary>
+        public void WayTo(int level)
+        {
+            if (level >= WayOut.Stops.Count) { Data.WayOut = 0; Data.WayOuts++; }
+            else Data.WayOut = Math.Max(WayOut.Clamp(Data.WayOut), WayOut.Clamp(level));
             Changed?.Invoke();
         }
 

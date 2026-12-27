@@ -133,22 +133,27 @@ namespace Boscis
             StartCoroutine(Leave(mode, mapId));
         }
 
-        System.Collections.IEnumerator Leave(GameMode mode, string mapId)
+        System.Collections.IEnumerator Leave(GameMode mode, string mapId, int level = -1)
         {
             _leaving = true;
             byte from = _serial;
             Emit(new NetAct { Kind = ActKind.Fx, A = 26, S = mapId });
             yield return new WaitForSeconds(Portal.Swallow);
             _leaving = false;
-            if (_serial == from && IsHost) StartMode(mode, mapId);
+            if (_serial == from && IsHost) { if (mode == GameMode.Backrooms && level >= 0) StartBackrooms(level); else StartMode(mode, mapId); }
             else Portal.Arrive();
         }
+
+        /// <summary>THE WAY OUT: everybody falls into this level.</summary>
+        public void Deeper(int level) { if (!_leaving && IsHost) StartCoroutine(Leave(GameMode.Backrooms, WayOut.At(level).Map, level)); }
+        public void StartBackrooms(int level) { level = WayOut.Clamp(level); StartWorld(WayOut.At(level).Map, (int)GameMode.Backrooms, level); }
 
         public void GoHub() => StartWorld("hub", -1, 0);
 
         public void StartMode(GameMode mode, string mapId)
         {
             if (mode == GameMode.Story) { StartStory(Mathf.Clamp(Save.Data.StoryUnlocked, 1, 3)); return; }
+            if (mode == GameMode.Backrooms) { StartBackrooms(Save.Data.WayOut); return; }
             if (!MapCatalog.Exists(mapId) || !MapCatalog.Get(mapId).Fits(mode)) mapId = MapCatalog.CandidatesFor(mode, new System.Random())[0].Id;
             StartWorld(mapId, (int)mode, 0);
         }
@@ -487,7 +492,8 @@ namespace Boscis
                     break;
                 }
                 case ActKind.QuestTick:
-                    if (a.A >= 100) Save.Profile.CompleteStory(a.A - 100);
+                    if (a.A >= 200) Save.Profile.WayTo(a.A - 200);
+                    else if (a.A >= 100) Save.Profile.CompleteStory(a.A - 100);
                     else Quest((QuestKind)a.A, a.B);
                     break;
             }
@@ -704,6 +710,8 @@ namespace Boscis
         /// <summary>For the automatic playtest: play along in the band for so many seconds.</summary>
         public void DevBand(string seconds) => StartCoroutine(Along(Floats(seconds)[0]));
         System.Collections.IEnumerator Along(float left) { while ((left -= Time.deltaTime) > 0f) { BandView.Cheat(); yield return null; } }
+        /// <summary>THE WAY OUT: a number = that level; 'out', 'all', 'item', 'drink', 'calm'.</summary>
+        public void DevWay(string what) { int n; if (int.TryParse(what, out n)) StartBackrooms(n); else { var m = Mode as BackroomsMode; if (m != null) { m.DevWay(what); Debug.Log("[Boscis] " + m.DevState); } } }
         public void DevJob(string n) { var m = Mode as IslandMode; if (m != null) m.DevJob((int)Floats(n)[0]); }
         /// <summary>The camera: 'here', 'shutter', 'press SELFIE' goes through DevIsle.</summary>
         public void DevCam(string what) { if (what == "here") PeelCam.Spawn(); else if (what == "shutter" && PeelCam.Here != null) PeelCam.Here.Shutter(); }
@@ -953,7 +961,7 @@ namespace Boscis
                 + ",\"booms\":" + ModeController.Booms + ",\"door\":" + (_devRide != null ? _devRide.Swung : 0f).ToString("0", CultureInfo.InvariantCulture) + ",\"tv\":\"" + (Telly.Here != null ? Telly.Here.State : "") + "\",\"music\":\"" + Music.Now + "\",\"said\":\"" + string.Join(" ", Speech.Said.Select(x => x.ToString()).ToArray()) + "\",\"boards\":" + WoodWall.All.Count + ",\"mended\":" + WoodWall.Mended + ",\"broken\":" + WoodWall.Broken + ",\"roping\":" + (p.Roping ? "true" : "false") + ",\"team\":" + (InfoOf(MyId).HasValue ? InfoOf(MyId).Value.Team : 0) + ",\"bites\":" + Wrecks.Bites + ",\"downs\":" + Wrecks.Downs + ",\"wreckMs\":" + (int)Wrecks.Worst + ",\"roadmen\":" + Nightlife.Out.Count + ",\"roadAt\":" + (Nightlife.Out.Count > 0 ? v(Nightlife.Out[0].transform.position) : "null") + ",\"ride\":" + DevRiding(v) + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
                 + ",\"flood\":" + (Flood.On ? "true" : "false") + ",\"bubbles\":" + Flood.Blown + ",\"breath\":" + F(Flood.Breath) + ",\"hush\":" + (Flood.Holding ? "true" : "false") + ",\"reefs\":" + Map.Reefs.Count + ",\"tape\":" + (Tape.On ? "true" : "false")
                 + ",\"front\":\"" + Covers.Front + "\",\"steps\":" + PipeMode.Heard + ",\"hands\":" + PeekHand.Shown + ",\"hunts\":" + PipeMode.Hunts + ",\"cuts\":" + ModeController.Cuts + ",\"rings\":" + Sonar.Rings + ",\"edges\":" + Sonar.Edges + ",\"eyes\":" + Sonar.State + ",\"burst\":" + PipeDoor.Bursts + ",\"shells\":" + Car.Shells + ",\"lifted\":" + Car.Lifted + ",\"bus\":\"" + BusSign.Last + "\",\"hunger\":" + F(Mode is StalkerMode ? ((StalkerMode)Mode).Hunger : -1f) + ",\"covers\":" + Covers.Shown + ",\"pipe\":" + DevPipe(v)
-                + ",\"paws\":\"" + p.Avatar.PawsOf + "\",\"party\":[" + PartyBalloon.Up + "," + PartyBalloon.Popped + "]" + ",\"othersShod\":" + Net.Shod + ",\"othersHold\":\"" + Net.Holds + "\"" + ",\"eggs\":\"" + Eggs.Report + "\"" + ",\"drone\":" + (p.Drone != null ? v(p.Drone.transform.position) : "null") + ",\"drones\":" + ModeController.Drones + ",\"sea\":\"" + (PirateView.Now != null ? PirateView.Now.Report : "-") + "\",\"balls\":" + PirateView.Shots + ",\"cabin\":\"" + (Mode is CabinMode ? ((CabinMode)Mode).State : Mode is PoliceMode ? ((PoliceMode)Mode).State : Mode is RoyaleMode ? ((RoyaleMode)Mode).State : Mode is WildsMode ? ((WildsMode)Mode).State : "-") + "\",\"loads\":[" + LoadsView.Count + "," + LoadsView.Mine + "," + LoadsView.Boards + "]" + ",\"talent\":[" + TalentMode.Turns + "," + TalentMode.LastAct + "," + TalentView.Cards + "," + (TalentView.RabbitOut ? 1 : 0) + "," + (TalentView.Listening ? 1 : 0) + "]"
+                + ",\"paws\":\"" + p.Avatar.PawsOf + "\",\"party\":[" + PartyBalloon.Up + "," + PartyBalloon.Popped + "]" + ",\"othersShod\":" + Net.Shod + ",\"othersHold\":\"" + Net.Holds + "\"" + ",\"way\":\"" + (Mode is BackroomsMode ? ((BackroomsMode)Mode).DevState : "") + "\",\"wayDoors\":" + WayView.Doors + ",\"wayLevers\":" + WayView.Levers + ",\"wayOut\":" + Save.Data.WayOut + ",\"eggs\":\"" + Eggs.Report + "\"" + ",\"drone\":" + (p.Drone != null ? v(p.Drone.transform.position) : "null") + ",\"drones\":" + ModeController.Drones + ",\"sea\":\"" + (PirateView.Now != null ? PirateView.Now.Report : "-") + "\",\"balls\":" + PirateView.Shots + ",\"cabin\":\"" + (Mode is CabinMode ? ((CabinMode)Mode).State : Mode is PoliceMode ? ((PoliceMode)Mode).State : Mode is RoyaleMode ? ((RoyaleMode)Mode).State : Mode is WildsMode ? ((WildsMode)Mode).State : "-") + "\",\"loads\":[" + LoadsView.Count + "," + LoadsView.Mine + "," + LoadsView.Boards + "]" + ",\"talent\":[" + TalentMode.Turns + "," + TalentMode.LastAct + "," + TalentView.Cards + "," + (TalentView.RabbitOut ? 1 : 0) + "," + (TalentView.Listening ? 1 : 0) + "]"
                 + ",\"hat\":[" + F(TheatreMap.Hat.x) + "," + F(TheatreMap.Hat.y) + "," + F(TheatreMap.Hat.z) + "]"
                 + ",\"tube\":[" + ModeController.Fired + "," + ModeController.Changed + "," + ModeController.Blown + "," + (int)p.Changed + "]"
                 + ",\"mess\":{\"on\":" + Smear.OnThem + ",\"stuck\":" + Smear.Stuck + ",\"fell\":" + Smear.Fell + ",\"stayed\":" + F(Smear.Stayed) + ",\"lobs\":" + ToolBelt.Lobs + ",\"licks\":" + ToolBelt.Licks + ",\"men\":" + SnowballMode.Snowmen + ",\"suits\":" + SnowSuit.Now + ",\"has\":\"" + p.Tools.Loan + "\",\"cone\":" + (Pint.Nearest(p.HeadPosition).HasValue ? v(Pint.Nearest(p.HeadPosition).Value) : "null") + "}"

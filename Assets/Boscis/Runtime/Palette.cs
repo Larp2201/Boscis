@@ -167,6 +167,7 @@ namespace Boscis
             // Outside / town / parking
             { "Grass", new Entry("#5F9034", texture: "grass", tile: 3.2f, smooth: 0.02f) },
             { "GrassBlade", new Entry("#6E9F3E", smooth: 0.05f) },
+            { "WheatStalk", new Entry("#E0B45C", smooth: 0.05f) },
             { "Asphalt", new Entry("#4A4A50", texture: "asphalt", tile: 4f, smooth: 0.1f) },
             { "Concrete", new Entry("#9C9A95", texture: "concrete", tile: 4f) },
             { "Sidewalk", new Entry("#B9B6AE", texture: "paving", tile: 2.4f) },
@@ -211,6 +212,10 @@ namespace Boscis
             { "Sand", new Entry("#DCC58C", texture: "sand", tile: 2.4f, smooth: 0.02f) },
 
             // Backrooms
+            { "OfficeCarpet", new Entry("#6E7A84", texture: "carpet", tile: 1.0f, smooth: 0.02f) },
+            { "HotelWall", new Entry("#5F8068", texture: "wallpaper", tile: 1.6f) },
+            { "WheatField", new Entry("#C79A4A", texture: "grass", tile: 3.4f, smooth: 0.02f) },
+            { "DarkSea", new Entry("#0E2A3AE0", Kind.Water, smooth: 0.9f) },
             { "Wallpaper", new Entry("#D8C77A", texture: "wallpaper", tile: 2.4f) },
             { "Carpet", new Entry("#B6A15A", texture: "carpet", tile: 1.1f, smooth: 0.02f) },
             { "WallpaperOld", new Entry("#7E7142", texture: "wallpaper", tile: 2.4f) },

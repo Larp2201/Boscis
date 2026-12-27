@@ -366,6 +366,7 @@ namespace Boscis
         void MoreSettings(SaveData d)
         {
             _menu.AddButton("SPAWN THE CAMERA", Spot(0), Small, () => { Close(); PeelCam.Spawn(); }).SetStyle("Button");
+            if (d.WayOut > 0) _menu.AddButton($"THE WAY OUT: {WayOut.At(d.WayOut).Level}\nSTART OVER", Spot(2), Small, () => { d.WayOut = 0; Save.Profile.Touch(); Fill(); }).SetStyle("ButtonOff");
             if (PeelCam.Recording) _menu.AddButton("STOP RECORDING", Spot(1), Small, () => { PeelCam.StopNow(); Fill(); }).SetStyle("ButtonRed");
             _menu.ContentLabel("The camera: squeeze a grip to hold it, let go and it floats.\nThe trigger of the hand that holds it takes the picture..", new Vector2(0, -0.1f), 0.066f, Soft);
         }

@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police, Royale, Wilds, Snowball, Talent
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police, Royale, Wilds, Snowball, Talent, Backrooms
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -61,6 +61,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.Helper, "Monster's Helper", "One of the monkeys works for the monster.", ModeGroup.Scary),
             new ModeInfo(GameMode.BossFight, "Boss Fight", "Everybody against one monster. It's a big one.", ModeGroup.Scary),
             new ModeInfo(GameMode.Cheated, "You Cheated", "A red hallway without an end, and all of them behind you.", ModeGroup.Scary),
+            new ModeInfo(GameMode.Backrooms, "The Way Out", "You wake up in Level 0. Find the way out. Then the next one. It remembers how far you got.", ModeGroup.Scary),
             new ModeInfo(GameMode.PipeDreams, "Don't Look Back", "Footsteps behind you. A hand round the corner. Then: HIDE.", ModeGroup.Scary),
             new ModeInfo(GameMode.Band, "Play Or Die", "You wake up on a stage. Somebody behind the curtain wants music.", ModeGroup.Scary),
             new ModeInfo(GameMode.OpenWorld, "Open World", "Two islands: jobs, shops, a bank to rob, gangs and a plane.", ModeGroup.Crazy),
@@ -108,12 +109,13 @@ namespace Boscis.Core
 
         static readonly string[] BigOnes = { "island", "town", "glasgow", "newyork", "paris", "egypt", "airfield", "war_trench", "war_japan", "volcano" };
         /// <summary>Made for one mode only.</summary>
-        bool Own => Id == "club" || Id == "highseas" || Id == "cabin" || Id == "wilds" || Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby";
+        bool Own => Id == "club" || Id == "highseas" || Id == "cabin" || Id == "wilds" || Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby" || Id == "backrooms_ocean";
 
         /// <summary>Empty list = every mode except the ones that have their own maps.</summary>
         public bool Fits(GameMode mode)
         {
             if (mode == GameMode.Sandbox) return Id != "hub"; // you can build anywhere
+            if (mode == GameMode.Backrooms) return Id == "backrooms"; // it starts there and goes on by itself (WayOut)
             if (Id.StartsWith("arena_")) return mode == GameMode.Duel || mode == GameMode.PvP || mode == GameMode.GunGame || mode == GameMode.HotPotato || mode == GameMode.Juggernaut;
             if (mode == GameMode.Siege) return !Own && !War.Has(Id) && Id != "hub" && Id != "mountain" && Id != "chessboard" && Id != "island" && !Id.StartsWith("raceway_"); // any map with doors, walls or something like it
             if (mode == GameMode.Agent) return Id == "town" || Fits(GameMode.BotIsMonster);
@@ -169,6 +171,14 @@ namespace Boscis.Core
             new MapInfo("backrooms_pool", "The Pools", true),
             new MapInfo("backrooms_pipes", "Pipe Dreams", true),
             new MapInfo("backrooms_party", "The Party", true),
+            new MapInfo("backrooms_zone", "Level 1", true),
+            new MapInfo("backrooms_power", "Electrical Station", true),
+            new MapInfo("backrooms_office", "Abandoned Office", true),
+            new MapInfo("backrooms_hotel", "Terror Hotel", true),
+            new MapInfo("backrooms_dark", "Lights Out", true, GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.Infection, GameMode.HideAndSeek, GameMode.Blackout),
+            new MapInfo("backrooms_ocean", "The Dark Sea", true, GameMode.Backrooms),
+            new MapInfo("backrooms_suburbs", "The Suburbs", true),
+            new MapInfo("backrooms_wheat", "Field of Wheat", true),
             new MapInfo("backrooms_run", "You Cheated", true, GameMode.Cheated),
             new MapInfo("mineshaft", "Mineshaft", true),
             new MapInfo("mall", "Abandoned Mall", true),
@@ -354,6 +364,12 @@ namespace Boscis.Core
                 case "backrooms_pool": return MonsterKind.Wyrm;
                 case "backrooms_pipes": return MonsterKind.Bacteria;
                 case "backrooms_party": return MonsterKind.Partygoer;
+                case "backrooms_zone": return MonsterKind.Crawler;
+                case "backrooms_power": case "backrooms_dark": return MonsterKind.Gnash;
+                case "backrooms_office": return MonsterKind.Mimic;
+                case "backrooms_hotel": return MonsterKind.Longneck;
+                case "backrooms_suburbs": return MonsterKind.Wendigo;
+                case "backrooms_wheat": return MonsterKind.Stitches;
                 case "mineshaft": return MonsterKind.OreGolem;
                 case "treehouse": return MonsterKind.Wilt;
                 case "mall": return MonsterKind.BunBun;

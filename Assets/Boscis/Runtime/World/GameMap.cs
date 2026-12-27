@@ -18,6 +18,12 @@ namespace Boscis
         public readonly List<Vector3> ItemSpots = new List<Vector3>();
         /// <summary>The story exit (a door/car/sign you reach at the end).</summary>
         public Pose Exit { get; protected set; }
+        /// <summary>Backrooms mode: a wall that isn't there, instead of a door.</summary>
+        public Pose? Hole { get; protected set; }
+        /// <summary>Backrooms mode: big switches on the walls you have to pull (PowerMap).</summary>
+        public readonly List<Pose> Levers = new List<Pose>();
+        /// <summary>What grows here instead of grass (Meadow.cs): the name of the model, or nothing.</summary>
+        public string Crop { get; protected set; }
         public readonly Dictionary<string, Pose> BoardSpots = new Dictionary<string, Pose>();
         public bool AllowPickaxe { get; protected set; }
         /// <summary>King of the Hill moves between these.</summary>
@@ -798,6 +804,14 @@ namespace Boscis
                 case "backrooms_pipes": map = go.AddComponent<PipesMap>(); break;
                 case "backrooms_party": map = go.AddComponent<PartyLevelMap>(); break;
                 case "backrooms_run": map = go.AddComponent<CheatedMap>(); break;
+                case "backrooms_zone": map = go.AddComponent<ZoneMap>(); break;
+                case "backrooms_power": map = go.AddComponent<PowerMap>(); break;
+                case "backrooms_office": map = go.AddComponent<OfficeMap>(); break;
+                case "backrooms_hotel": map = go.AddComponent<HotelMap>(); break;
+                case "backrooms_dark": map = go.AddComponent<LightsOutMap>(); break;
+                case "backrooms_ocean": map = go.AddComponent<DarkSeaMap>(); break;
+                case "backrooms_suburbs": map = go.AddComponent<SuburbsMap>(); break;
+                case "backrooms_wheat": map = go.AddComponent<WheatMap>(); break;
                 case "town": map = go.AddComponent<TownMap>(); break;
                 case "mineshaft": map = go.AddComponent<MineshaftMap>(); break;
                 case "mall": map = go.AddComponent<MallMap>(); break;

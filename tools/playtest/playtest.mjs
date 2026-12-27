@@ -2413,6 +2413,33 @@ await part('vrtalent', async () => {
   r = await p.wait('the show ends', (x) => x.phase === 'Over', 240000); check('somebody wins', r.phase === 'Over', r.talent.join()); await p.shot('talent-end');
 });
 
+// ---------------------------------------------------------------- THE WAY OUT: through the levels of the Backrooms, one after the other
+const WAYS = ['backrooms', 'backrooms_zone', 'backrooms_pipes', 'backrooms_power', 'backrooms_office', 'backrooms_hotel', 'backrooms_dark', 'backrooms_ocean', 'backrooms_suburbs', 'backrooms_wheat', 'backrooms_pool', 'backrooms_party', 'backrooms_run'];
+for (const half of [0, 1]) await part(`vrway:${half}`, async () => {
+  const [p, r0] = await putOnHeadset(`vrwy${half}`);
+  if (!check('VR starts', r0.vr)) return;
+  const { rest } = handsOf(p), from = half ? 7 : 0, to = half ? 12 : 6;
+  if (half) await p.send('DevWay', from); else await p.send('DevMode', 'Backrooms,backrooms');
+  for (let n = from; n <= to; n++) {
+    let r = await p.until(`level ${n}`, (x) => x.map === WAYS[n] && x.mode >= 0 && x.way.startsWith(`way ${n} `), 120000);
+    if (!check(`you're in ${WAYS[n]}`, r.map === WAYS[n], `${r.map} ${r.way}`)) return;
+    await rest(); await p.send('DevSkip'); r = await p.until('it begins', (x) => x.phase === 'Playing', 30000); await p.send('DevWay', 'calm'); await p.rest(1200); await p.shot(`way-${n}`);
+    check('you stand on something', r.head[1] > 0.4, `${r.head}`);
+    if (n !== 0) check('there is a door', r.wayDoors === 1); if (n === 3) check('there are four switches', r.wayLevers === 4, r.wayLevers);
+    if (n === 1 || n === 5) {
+      await p.send('DevWay', 'item'); r = await p.until('you have one', (x) => /got [1-9]/.test(x.way), 20000); check('you pick up what you need', /got [1-9]/.test(r.way), r.way);
+      await p.send('DevWay', 'drink'); r = await p.until('you have a bottle', (x) => /drinks [1-9]/.test(x.way), 20000); check('almond water', /drinks [1-9]/.test(r.way), r.way);
+    }
+    if (/open 0/.test(r.way)) { await p.send('DevWay', 'all'); r = await p.until('the door opens', (x) => /open [12]/.test(x.way), 15000); check('the door opens', /open [12]/.test(r.way), r.way); }
+    if (n === 12) break;
+    await p.send('DevWay', 'out');
+    r = await p.until('and out', (x) => x.wayOut > n, 60000); check('it remembers how far you got', r.wayOut === n + 1, r.wayOut);
+  }
+  if (!half) return;
+  await p.send('DevWay', 'out'); const r = await p.until("you're out", (x) => x.phase === 'Over', 30000); check("you're out", r.phase === 'Over'); await p.shot('way-out');
+  check('next time it starts again', r.wayOut === 0, r.wayOut);
+});
+
 // ---------------------------------------------------------------- The accelerator: in the tunnel when it fires, and too near the collision
 await part('vrtube', async () => {
   const [p, r0] = await putOnHeadset('vrtu');

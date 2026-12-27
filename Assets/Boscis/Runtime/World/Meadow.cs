@@ -46,17 +46,18 @@ namespace Boscis
             _looks.Clear();
             for (byte k = 0; k < 2; k++)
             {
-                var prefab = Resources.Load<GameObject>("Models/" + (low ? "MeadowLow" : k == 0 ? "MeadowA" : "MeadowB"));
+                bool crop = !string.IsNullOrEmpty(_map.Crop);
+                var prefab = Resources.Load<GameObject>("Models/" + (crop ? _map.Crop + (low ? "Low" : "") : low ? "MeadowLow" : k == 0 ? "MeadowA" : "MeadowB"));
                 if (prefab == null) return;
                 foreach (var f in prefab.GetComponentsInChildren<MeshFilter>())
                 {
-                    var mat = new Material(Palette.Mat(f.name.StartsWith("GrassBlade") ? "GrassBlade" : "White")) { enableInstancing = true };
+                    var mat = new Material(Palette.Mat(crop ? "WheatStalk" : f.name.StartsWith("GrassBlade") ? "GrassBlade" : "White")) { enableInstancing = true };
                     mat.SetFloat("_Tri", 0f);
                     mat.SetTexture("_BaseMap", null);
                     mat.SetFloat("_Gain", 1f);
                     mat.SetFloat("_Bump", 0f);
                     mat.SetFloat("_Rim", 0f);
-                    mat.SetFloat("_Sway", 0.05f);
+                    mat.SetFloat("_Sway", crop ? 0.13f : 0.05f);
                     _looks.Add(new Look { Mesh = f.sharedMesh, Mat = mat, In = f.transform.localToWorldMatrix, Kind = k });
                 }
             }

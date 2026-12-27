@@ -514,6 +514,8 @@ namespace Boscis
             }
         }
         static Material _blue;
+        /// <summary>Light you see right through the walls.</summary>
+        public static Material Blue { get { if (_blue == null) _blue = new Material(Resources.Load<Shader>("Shaders/Ping")) { name = "Ping", renderQueue = 3900 }; return _blue; } }
         /// <summary>Blackout: every half a minute everybody can see where the others are, right through the walls.</summary>
         public static void Ping(string ids, float seconds)
         {
@@ -538,7 +540,6 @@ namespace Boscis
         /// <summary>A monkey made of blue light.</summary>
         static Transform Shape(Transform on)
         {
-            if (_blue == null) _blue = new Material(Resources.Load<Shader>("Shaders/Ping")) { name = "Ping", renderQueue = 3900 };
             var body = new GameObject("Shape").transform;
             body.SetParent(on, false);
             var m = Make.Model("ProboscisMonkey", body);
@@ -546,11 +547,11 @@ namespace Boscis
             {
                 if (!r.name.StartsWith("Fur") && r.name != "Nose") { Destroy(r.gameObject); continue; }
                 var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++) mats[i] = _blue;
+                for (int i = 0; i < mats.Length; i++) mats[i] = Blue;
                 r.sharedMaterials = mats;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            foreach (float x in new[] { -0.24f, 0.24f }) Make.Shape(PrimitiveType.Capsule, body, "Arm", new Vector3(x, -0.38f, 0.04f), new Vector3(0.1f, 0.24f, 0.1f), "White").GetComponent<Renderer>().sharedMaterial = _blue;
+            foreach (float x in new[] { -0.24f, 0.24f }) Make.Shape(PrimitiveType.Capsule, body, "Arm", new Vector3(x, -0.38f, 0.04f), new Vector3(0.1f, 0.24f, 0.1f), "White").GetComponent<Renderer>().sharedMaterial = Blue;
             Layers.SetRecursive(body.gameObject, Layers.Actor);
             return body;
         }

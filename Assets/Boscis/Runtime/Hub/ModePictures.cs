@@ -265,6 +265,15 @@ namespace Boscis
                     foreach (int s in new[] { -1, 1 }) Armed(Monkey(Vector3.zero, 0, s < 0 ? Blue : Gold), new Vector3(s * 0.85f, 0, -0.45f), -s * 25f, WeaponId.Rifle);
                     eye = new Vector3(0, 0.6f, -3.1f); look = new Vector3(0, 1.0f, 0);
                     break;
+                case GameMode.Backrooms:
+                    _back = new Color(0.46f, 0.42f, 0.22f); Ground("Carpet");
+                    foreach (int s in new[] { -1, 1 }) Make.Box(_set, "Wall", new Vector3(s * 1.7f, 1.3f, 1.2f), new Vector3(0.1f, 2.8f, 7f), "Wallpaper", 0f, false);
+                    Make.Box(_set, "Back", new Vector3(0, 1.3f, 3.4f), new Vector3(3.6f, 2.8f, 0.1f), "Wallpaper", 0f, false);
+                    for (int i = 0; i < 3; i++) Make.Box(_set, "Light", new Vector3(0, 2.5f, 0.2f + i * 1.3f), new Vector3(1.0f, 0.05f, 0.5f), "Light", 0f, false);
+                    Model("WayDoor", new Vector3(0.1f, 0, 2.7f), 180f, 1f); Beast(MonsterKind.Statue, new Vector3(-1.0f, 0, 2.2f), 165f, 0.9f);
+                    Monkey(new Vector3(0.25f, 0, 0.1f), 180f, Gold);
+                    eye = new Vector3(0, 0.75f, -2.4f); look = new Vector3(0, 0.9f, 0.8f);
+                    break;
                 case GameMode.Cheated:
                     _back = new Color(0.10f, 0.01f, 0.01f); Ground("RedCarpet");
                     foreach (int s in new[] { -1, 1 }) Make.Box(_set, "Wall", new Vector3(s * 1.7f, 1.3f, 1.2f), new Vector3(0.1f, 2.8f, 7f), "RedWall", 0f, false);

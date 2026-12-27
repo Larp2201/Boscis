@@ -397,7 +397,7 @@ namespace Boscis
         }
         readonly ButtonEdge _torchButton = new ButtonEdge();
         static bool InBlackout => Game.Instance != null && Game.Instance.Playing == GameMode.Blackout;
-        public bool TorchAllowed => Game.Instance == null || !Game.Instance.Playing.HasValue || InBlackout || Game.Instance.Voted(LobbyRules.Dark) || (Game.Instance.World.Rules & (ushort)LobbyRules.Torches) != 0;
+        public bool TorchAllowed => Game.Instance == null || Game.Instance.Playing == GameMode.Backrooms || !Game.Instance.Playing.HasValue || InBlackout || Game.Instance.Voted(LobbyRules.Dark) || (Game.Instance.World.Rules & (ushort)LobbyRules.Torches) != 0;
 
         /// <summary>One arm: half as fast. None: you're not going anywhere.</summary>
         float Pace => (_boostLeft > 0f ? _boost : 1f) * (Dead || AsMonster.HasValue || Mods.Fly || Flying ? 1f : Avatar.Arms == 2 ? 1f : Avatar.Arms == 1 ? 0.5f : 0f);

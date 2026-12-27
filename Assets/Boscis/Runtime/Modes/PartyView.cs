@@ -31,7 +31,7 @@ namespace Boscis
             foreach (var o in r.Options)
             {
                 var p = o.Split(' ');
-                if (o.StartsWith("stat-") || o.StartsWith("load-") || o.StartsWith("knock-")) continue;
+                if (o.StartsWith("stat-") || o.StartsWith("load-") || o.StartsWith("knock-") || o.StartsWith("way-")) continue;
                 int owner;
                 float x, y, z;
                 if (p.Length < 5 || !int.TryParse(p[1], out owner) || !Read(p[2], out x) || !Read(p[3], out y) || !Read(p[4], out z)) continue;

@@ -146,7 +146,9 @@ namespace Boscis
     /// <summary>A glowing story item. You collect it by touching it or walking into it.</summary>
     public class StoryItem : MonoBehaviour
     {
-        public const byte Page = 0, Key = 1, GasCan = 2, Battery = 3, Bottle = 4, Fuse = 5, BombA = 6, BombB = 7, BombOff = 8;
+        public const byte Page = 0, Key = 1, GasCan = 2, Battery = 3, Bottle = 4, Fuse = 5, BombA = 6, BombB = 7, BombOff = 8, Card = WayOut.Card, HotelKey = WayOut.HotelKey, Invite = WayOut.Invite;
+        static readonly string[] Models = { "TornPage", "RoomKey", "GasCan", "CarBattery", "AlmondWater", "BigFuse", "RaidBomb", "RaidBomb", "RaidBomb", "KeyCard", "RoomKey", "Invitation" };
+        static readonly float[] Sizes = { 1f, 1.7f, 0.9f, 1f, 1.35f, 1.25f, 1f, 1f, 1f, 2.2f, 1.7f, 1.5f };
         Transform _look;
 
         public static GameObject Model(byte kind)
@@ -162,45 +164,16 @@ namespace Boscis
             }
             var look = new GameObject("Look").transform;
             look.SetParent(go.transform, false);
-            switch (kind)
+            var what = Make.Model(Models[Mathf.Min(kind, Models.Length - 1)], look);
+            if (what != null)
             {
-                case Page:
-                    Make.Box(look, "Page", Vector3.zero, new Vector3(0.21f, 0.3f, 0.012f), "PaintWhite", 0, false);
-                    for (int i = 0; i < 5; i++) Make.Box(look, "Line", new Vector3(0, 0.09f - i * 0.045f, 0.008f), new Vector3(0.15f, 0.008f, 0.004f), "Trim", 0, false);
-                    break;
-                case Key:
-                    for (int i = 0; i < 10; i++)
-                    {
-                        float a = i / 10f * Mathf.PI * 2f;
-                        Make.Shape(PrimitiveType.Sphere, look, "Ring", new Vector3(Mathf.Cos(a) * 0.045f, 0.09f + Mathf.Sin(a) * 0.045f, 0), Vector3.one * 0.032f, "Gold");
-                    }
-                    Make.Box(look, "Blade", new Vector3(0, -0.05f, 0), new Vector3(0.024f, 0.2f, 0.016f), "Gold", 0, false);
-                    Make.Box(look, "Tooth", new Vector3(0.025f, -0.13f, 0), new Vector3(0.04f, 0.02f, 0.016f), "Gold", 0, false);
-                    Make.Box(look, "Tooth", new Vector3(0.022f, -0.095f, 0), new Vector3(0.03f, 0.02f, 0.016f), "Gold", 0, false);
-                    break;
-                case GasCan:
-                    Make.Box(look, "Can", Vector3.zero, new Vector3(0.27f, 0.3f, 0.15f), "Red", 0, false, 0.03f);
-                    Make.Box(look, "Handle", new Vector3(-0.04f, 0.2f, 0), new Vector3(0.14f, 0.03f, 0.04f), "Red", 0, false);
-                    Make.Box(look, "Post", new Vector3(-0.1f, 0.17f, 0), new Vector3(0.03f, 0.07f, 0.04f), "Red", 0, false);
-                    Make.Shape(PrimitiveType.Cylinder, look, "Spout", new Vector3(0.1f, 0.2f, 0), new Vector3(0.05f, 0.06f, 0.05f), "Yellow").transform.localRotation = Quaternion.Euler(0, 0, -35f);
-                    break;
-                case Fuse:
-                    Make.Shape(PrimitiveType.Cylinder, look, "Glass", Vector3.zero, new Vector3(0.09f, 0.1f, 0.09f), "Glass");
-                    Make.Shape(PrimitiveType.Cylinder, look, "Wire", Vector3.zero, new Vector3(0.018f, 0.1f, 0.018f), "Glow");
-                    foreach (float y in new[] { -0.12f, 0.12f }) Make.Shape(PrimitiveType.Cylinder, look, "Cap", new Vector3(0, y, 0), new Vector3(0.1f, 0.035f, 0.1f), "Gold");
-                    break;
-                case Battery:
-                    Make.Box(look, "Battery", Vector3.zero, new Vector3(0.3f, 0.19f, 0.18f), "Black", 0, false, 0.015f);
-                    Make.Box(look, "Stripe", new Vector3(0, 0.03f, 0), new Vector3(0.305f, 0.06f, 0.185f), "Yellow", 0, false, 0.01f);
-                    Make.Shape(PrimitiveType.Cylinder, look, "Plus", new Vector3(0.09f, 0.11f, 0), new Vector3(0.05f, 0.02f, 0.05f), "Red");
-                    Make.Shape(PrimitiveType.Cylinder, look, "Minus", new Vector3(-0.09f, 0.11f, 0), new Vector3(0.05f, 0.02f, 0.05f), "Metal");
-                    break;
-                default:
-                    Make.Shape(PrimitiveType.Cylinder, look, "Bottle", Vector3.zero, new Vector3(0.11f, 0.12f, 0.11f), "Glass");
-                    Make.Shape(PrimitiveType.Cylinder, look, "Milk", new Vector3(0, -0.02f, 0), new Vector3(0.095f, 0.095f, 0.095f), "PaintWhite");
-                    Make.Shape(PrimitiveType.Cylinder, look, "Label", Vector3.zero, new Vector3(0.113f, 0.04f, 0.113f), "Blue");
-                    Make.Shape(PrimitiveType.Cylinder, look, "Cap", new Vector3(0, 0.14f, 0), new Vector3(0.05f, 0.025f, 0.05f), "Red");
-                    break;
+                // The middle of it in the middle, and big enough to see from a few steps away.
+                foreach (var c in what.GetComponentsInChildren<Collider>()) Destroy(c);
+                what.transform.localScale *= Sizes[Mathf.Min(kind, Sizes.Length - 1)];
+                Bounds box = new Bounds(look.position, Vector3.zero);
+                bool any = false;
+                foreach (var r in what.GetComponentsInChildren<Renderer>()) { if (any) box.Encapsulate(r.bounds); else { box = r.bounds; any = true; } }
+                what.transform.position += look.position - box.center;
             }
             var ring = Make.Shape(PrimitiveType.Cylinder, go.transform, "Glow", new Vector3(0, -0.33f, 0), new Vector3(0.6f, 0.004f, 0.6f), "Zone");
             ring.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
