@@ -10,6 +10,8 @@ namespace Boscis
 {
     public class Turning : UnityEngine.MonoBehaviour { }
     public class Rolling : UnityEngine.MonoBehaviour { public float Speed, Half; }
+    public class BigTurn : UnityEngine.MonoBehaviour { public UnityEngine.Vector3 Axis; public float Speed; public bool Upright; }
+    public static class GorillaMover { public static UnityEngine.PhysicsMaterial Ice; }
     public static class Make
     {
         public static readonly List<KeyValuePair<Transform, string>> Models = new List<KeyValuePair<Transform, string>>();

@@ -689,6 +689,9 @@ namespace Boscis
                 case "hospital": map = go.AddComponent<HospitalMap>(); break;
                 case "train": map = go.AddComponent<TrainMap>(); break;
                 case "volcano": map = go.AddComponent<TempleMap>(); break;
+                case "waterpark": map = go.AddComponent<WaterParkMap>(); break;
+                case "themepark": map = go.AddComponent<ThemeParkMap>(); break;
+                case "station": map = go.AddComponent<StationMap>(); break;
                 case "airport": map = go.AddComponent<AirportMap>(); break;
                 case "airfield": map = go.AddComponent<AirfieldMap>(); break;
                 case "island": map = go.AddComponent<IslandMap>(); break;
