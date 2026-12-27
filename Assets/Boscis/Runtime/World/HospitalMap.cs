@@ -50,7 +50,7 @@ namespace Boscis
                     bool broken = (i * 5 + f * 3 + (s > 0 ? 2 : 0)) % 7 == 0;
                     m.Box("Brick", a, y, z0, b, y + 1f, z1); m.Box("Brick", a, y + 2.5f, z0, b, y + H, z1); m.Box("Brick", a, y + 1f, z0, a + 1.2f, y + 2.5f, z1); m.Box("Brick", b - 1.2f, y + 1f, z0, b, y + 2.5f, z1);
                     m.Beam("White", V((a + b) / 2f, y + 1f, z0 + 0.12f), V((a + b) / 2f, y + 2.5f, z0 + 0.12f), 0.08f);
-                    if (!broken) m.Box("Window", a + 1.2f, y + 1f, z0 + 0.1f, b - 1.2f, y + 2.5f, z0 + 0.14f, true, Mason.Side.None);
+                    if (!broken) m.Box("Glass", a + 1.2f, y + 1f, z0 + 0.1f, b - 1.2f, y + 2.5f, z0 + 0.14f, true, Mason.Side.None);
                 }
             }
             foreach (float x in new[] { -X, X - 0.25f }) m.Box("Brick", x, 0, -Z, x + 0.25f, H * 2f, Z);
@@ -115,15 +115,15 @@ namespace Boscis
         {
             // Reception
             var m = new Mason(Geo, "Reception", Vector3.zero, 0f) { Grime = 0.4f };
-            m.Box("White", -3f, 0, -5.4f, 3f, 1.05f, -4.6f); m.Box("Wood", -3.1f, 1.05f, -5.6f, 3.1f, 1.14f, -4.5f); m.Box("Red", -0.4f, 1.9f, -2.75f, 0.4f, 3.1f, -2.65f, false, Mason.Side.None);
+            m.Box("White", -3f, 0, -5.4f, 3f, 1.05f, -4.6f); m.Box("Wood", -3.1f, 1.05f, -5.6f, 3.1f, 1.14f, -4.5f); m.Box("Red", -0.4f, 1.9f, -2.75f, 0.4f, 3.1f, -2.65f, false, Mason.Side.None); m.Box("Red", -1f, 2.2f, -2.76f, 1f, 2.8f, -2.64f, false, Mason.Side.None); foreach (int s in new[] { -1, 1 }) m.Beam("Metal", V(s * 0.3f, 3.1f, -2.7f), V(s * 0.3f, H, -2.7f), 0.04f);
             // The morgue: drawers in the wall, one pulled out
             for (int r = 0; r < 3; r++) for (int i = 0; i < 6; i++) { float a = 25.6f + i * 1.45f, b = 0.15f + r * 0.95f; m.Box("Zinc", a, b, 13.1f, a + 1.35f, b + 0.88f, 13.7f); m.Box("Gunmetal", a + 0.5f, b + 0.6f, 13.02f, a + 0.85f, b + 0.68f, 13.1f, false); if (r == 1 && i == 3 || r == 0 && i == 1) { m.Box("Zinc", a + 0.1f, b + 0.05f, 11f, a + 1.25f, b + 0.13f, 13.1f); m.Box("White", a + 0.35f, b + 0.13f, 11.2f, a + 1f, b + 0.42f, 13f); } }
             // Operating theatre
-            m.Box("Zinc", 14f, 0, 7.4f, 16f, 0.95f, 8.3f); m.Box("Blood", 14.2f, 0.96f, 7.5f, 15.4f, 0.965f, 8.1f, false); m.Round("White", V(15f, 2.5f, 7.9f), 0.9f, 0.5f, 0.3f, 16); m.Beam("Metal", V(15f, 2.8f, 7.9f), V(15f, H, 7.9f), 0.1f); m.Round("Light", V(15f, 2.47f, 7.9f), 0.75f, 0.75f, 0.03f, 16, false);
+            m.Box("Zinc", 9f, 0, 7.4f, 11f, 0.95f, 8.3f); m.Box("Blood", 9.2f, 0.96f, 7.5f, 10.4f, 0.965f, 8.1f, false); m.Round("White", V(10f, 2.5f, 7.9f), 0.9f, 0.5f, 0.3f, 16); m.Beam("Metal", V(10f, 2.8f, 7.9f), V(10f, H, 7.9f), 0.1f); m.Round("Light", V(10f, 2.47f, 7.9f), 0.75f, 0.75f, 0.03f, 16, false);
             m.Done();
-            Sign("ST. NOSE", V(0, 5.6f, -Z - 0.08f), 180f, 1.7f, new Color(0.75f, 0.12f, 0.1f));
+            Sign("ST. NOSE", V(0, 7.92f, -Z - 0.08f), 180f, 1.5f, new Color(0.75f, 0.12f, 0.1f));
             Sign("MORGUE", V(30f, 2.75f, 2.26f), 180f, 0.34f, new Color(0.7f, 0.1f, 0.08f)); Sign("THEATRE", V(10f, 2.75f, 2.26f), 180f, 0.34f, new Color(0.2f, 0.3f, 0.3f)); Sign("DO NOT WAKE THEM", V(-20f, 1.7f, 13.72f), 180f, 0.6f, new Color(0.5f, 0.04f, 0.04f));
-            Lamp(V(0, 2.8f, -8f), new Color(1f, 0.9f, 0.7f), 12f, 1.4f); Lamp(V(15f, 2.3f, 7.9f), new Color(0.9f, 1f, 1f), 7f, 1.6f); Lamp(V(30f, 2.6f, 9f), new Color(0.45f, 0.7f, 1f), 9f, 1.1f); Lamp(V(-20f, 2.6f, 8f), new Color(1f, 0.25f, 0.15f), 9f, 1.2f);
+            Lamp(V(0, 2.8f, -8f), new Color(1f, 0.9f, 0.7f), 12f, 1.4f); Lamp(V(10f, 2.3f, 7.9f), new Color(0.9f, 1f, 1f), 7f, 1.6f); Lamp(V(30f, 2.6f, 9f), new Color(0.45f, 0.7f, 1f), 9f, 1.1f); Lamp(V(-20f, 2.6f, 8f), new Color(1f, 0.25f, 0.15f), 9f, 1.2f);
             for (int i = 0; i < 6; i++) Prop("Bench", V(-4.2f + i % 2 * 8.4f, 0.06f, -11.5f + i / 2 * 2f), i % 2 == 0 ? 90f : 270f);
             Ward(-30f, -8f, 0, -1); Ward(-20f, -8f, 0, -1); Ward(-20f, 8f, 0, 1); Ward(-10f, 8f, 0, 1); Ward(20f, -8f, 0, -1);
             for (int i = 0; i < 4; i++) { Prop("Toilet", V(-33.4f + i * 1.9f, 0.06f, 13f), 180f); if (i > 0) Box("Stall", V(-34.4f + i * 1.9f, 0.2f, 11.6f), V(-34.32f + i * 1.9f, 2.2f, 13.7f), "Laminate"); } Prop("Sink", V(-28f, 0.06f, 3f), 0f);
@@ -211,7 +211,7 @@ namespace Boscis
                 case 1: // Crates and barrels on a flat car
                     for (int k = 0; k < 12; k++) { float s = 0.7f + k % 3 * 0.25f; Prop(k % 4 == 3 ? "Barrel" : "Crate", V(-1.2f + k % 3 * 1.2f, Deck, a + 1.5f + k * 0.92f), k * 33f).transform.localScale = Vector3.one * (k % 4 == 3 ? 1f : 1.4f + s); }
                     break;
-                case 2: Cabin(a, b, "Green", "Wood", false); for (int k = 0; k < 7; k++) foreach (int s in new[] { -1, 1 }) Prop("DinerSeat", V(s * 1.25f, Deck, a + 1.9f + k * 1.5f), k % 2 == 0 ? 0f : 180f); Lamp(V(0, Deck + 2.3f, z), new Color(1f, 0.8f, 0.5f), 9f, 1.3f); break;
+                case 2: Cabin(a, b, "Green", "Wood", false); for (int k = 0; k < 7; k++) foreach (int s in new[] { -1, 1 }) Prop("CinemaSeat", V(s * 1.35f, Deck, a + 1.9f + k * 1.5f), k % 2 == 0 ? 0f : 180f); Lamp(V(0, Deck + 2.3f, z), new Color(1f, 0.8f, 0.5f), 9f, 1.3f); break;
                 case 3: // A tank to run over
                     for (int k = 0; k < 14; k++) { float t0 = k * Mathf.PI * 2f / 14f, t1 = (k + 1) * Mathf.PI * 2f / 14f; Vector3 p = V(Mathf.Cos(t0) * 1.5f, Deck + 1.75f + Mathf.Sin(t0) * 1.5f, 0), q = V(Mathf.Cos(t1) * 1.5f, Deck + 1.75f + Mathf.Sin(t1) * 1.5f, 0), c = V(0, Deck + 1.75f, 0); m.Quad(k % 7 < 5 ? "Yellow" : "Black", q + V(0, 0, a + 1f), q + V(0, 0, b - 1f), p + V(0, 0, b - 1f), p + V(0, 0, a + 1f)); m.Tri("Yellow", c + V(0, 0, b - 1f), p + V(0, 0, b - 1f), q + V(0, 0, b - 1f)); m.Tri("Yellow", c + V(0, 0, a + 1f), q + V(0, 0, a + 1f), p + V(0, 0, a + 1f)); }
                     m.Round("Gunmetal", V(0, Deck + 3.15f, z), 0.7f, 0.7f, 0.5f, 12); foreach (int s in new[] { -1, 1 }) { m.Beam("Metal", V(s * 1.8f, Deck + 0.5f, a), V(s * 1.8f, Deck + 0.5f, b), 0.08f); Sign("BANANA OIL", V(s * 1.56f, Deck + 1.9f, z), s * 90f, 1f, Color.black); }
