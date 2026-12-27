@@ -119,20 +119,28 @@ namespace Boscis
 
         static Vector2 At(int i, float row = 0.25f) => new Vector2(-0.92f + (i % 3) * 0.92f, 0.48f - (i / 3) * row);
 
+        int _sheet;
+
         /// <summary>Take any gun you like: it goes in a free slot and into your hand.</summary>
         void FillGuns()
         {
             if (_look < 0 || _look > Weapons.All.Count) _look = 0;
-            for (int i = 0; i <= Weapons.All.Count; i++)
+            const int per = 15;
+            int pages = (Weapons.All.Count + per) / per;
+            _sheet = (_sheet + pages) % pages;
+            _menu.AddButton("<", new Vector2(-0.92f, -0.92f), new Vector2(0.84f, 0.2f), () => { _sheet--; Fill(); }).SetStyle("Yellow");
+            _menu.ContentLabel($"{_sheet + 1} / {pages}", new Vector2(0, -0.92f), 0.08f, Color.white);
+            _menu.AddButton(">", new Vector2(0.92f, -0.92f), new Vector2(0.84f, 0.2f), () => { _sheet++; Fill(); }).SetStyle("Yellow");
+            for (int i = _sheet * per; i <= Mathf.Min(Weapons.All.Count, _sheet * per + per - 1); i++)
             {
                 int index = i;
                 var g = i < Weapons.All.Count ? Weapons.All[i] : null;
-                _menu.AddButton(g != null ? g.Name : "No guns", At(i, 0.29f), new Vector2(0.84f, 0.25f), () => { _look = index; Fill(); })
+                _menu.AddButton(g != null ? g.Name : "No guns", At(i % per, 0.27f), new Vector2(0.84f, 0.24f), () => { _look = index; Fill(); })
                     .SetStyle(i == _look ? "Yellow" : g == null ? "ButtonRed" : _rig.Tools.Slots.Find(new Pocket(PocketKind.Gun, (int)g.Id)) >= 0 ? "ButtonOn" : "Button");
             }
             var w = _look < Weapons.All.Count ? Weapons.All[_look] : null;
             var id = w != null ? w.Id : WeaponId.None;
-            _side = SidePanel.Open(_menu, _side, w != null ? w.Name.ToUpperInvariant() : "NO GUNS", w == null ? "Empties your slots." : (w.Melee ? "Swing it. Faster hurts more." : w.Auto ? "Hold to keep shooting." : w.Id == WeaponId.Sniper ? "Grab the barrel to hold it still." : "One shot at a time.") + "\nDamage " + w.Damage, w != null ? Looks.Gun(id, 0.95f) : null,
+            _side = SidePanel.Open(_menu, _side, w != null ? w.Name.ToUpperInvariant() : "NO GUNS", w == null ? "Empties your slots." : (w.Id == WeaponId.Vape ? "Put it to your mouth." : w.Thrown ? "Pull the trigger, throw, let go." : w.Id == WeaponId.Railgun ? "Hold the trigger until it goes." : w.Melee ? "Swing it. Faster hurts more." : w.Auto ? "Hold to keep shooting." : w.Id == WeaponId.Sniper ? "Grab the barrel to hold it still." : "One shot at a time.") + "\nDamage " + w.Damage, w != null ? Looks.Gun(id, 0.95f) : null,
                 w != null ? "TAKE IT" : "PUT THEM AWAY", "Yellow", () =>
                 {
                     CloseMenu();

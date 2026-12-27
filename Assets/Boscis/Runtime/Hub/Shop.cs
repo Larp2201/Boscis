@@ -12,7 +12,7 @@ namespace Boscis
     public class Shop : MonoBehaviour
     {
         const float Cell = 0.98f;
-        sealed class Shelf { public WorldBoard Board; public List<ShopItem> Items; public Transform Models; public float See; }
+        sealed class Shelf { public WorldBoard Board; public List<ShopItem> All, Items; public Transform Models; public float See; public int Per, Page; public int Pages => (All.Count + Per - 1) / Per; }
 
         readonly List<Shelf> _shelves = new List<Shelf>();
         WorldBoard _desk;
@@ -26,12 +26,15 @@ namespace Boscis
             var go = new GameObject("Shop");
             go.transform.SetParent(parent, false);
             var s = go.AddComponent<Shop>();
+            var guns = ShopCatalog.Of(Slot.Gun).Where(i => !ShopCatalog.Odd.Contains((WeaponId)i.Index) && !ShopCatalog.Heavy.Contains((WeaponId)i.Index)).ToList();
             s.Add(map, "hats", "HATS", ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle == null).Take(8));
             s.Add(map, "hats2", "THE GOOD ONES", ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle == null).Skip(8).Concat(ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle != null)));
             s.Add(map, "masks", "MASKS + GLASSES", ShopCatalog.Of(Slot.Face));
             s.Add(map, "jackets", "JACKETS + SHIRTS", ShopCatalog.Of(Slot.Jacket));
-            s.Add(map, "guns", "GUNS: YOURS IN THE LAB", ShopCatalog.Of(Slot.Gun).Skip(4));
-            s.Add(map, "guns2", "SMALL STUFF", ShopCatalog.Of(Slot.Gun).Take(4));
+            s.Add(map, "guns", "GUNS: YOURS IN THE LAB", guns.Skip(4));
+            s.Add(map, "guns2", "SMALL STUFF", guns.Take(4));
+            s.Add(map, "odd", "NOTHING NORMAL", ShopCatalog.Odd.Select(ShopCatalog.For));
+            s.Add(map, "heavy", "THINGS TO SWING AND THROW", ShopCatalog.Heavy.Select(ShopCatalog.For));
             s.Add(map, "pickaxes", "PICKAXES", ShopCatalog.Of(Slot.Pickaxe));
             s.Add(map, "pickaxes2", "ORE BAGS", ShopCatalog.Of(Slot.Bag));
             s.Add(map, "abilityshop", "ABILITIES", ShopCatalog.Of(Slot.Ability));
@@ -53,14 +56,33 @@ namespace Boscis
 
         void Add(GameMap map, string spot, string title, IEnumerable<ShopItem> what, float see = 13f)
         {
-            var items = what.Where(i => !i.Secret).ToList();
-            var shelf = new Shelf { Items = items, See = see };
-            shelf.Board = WorldBoard.Create(map.BoardSpots[spot], new Vector2(items.Count * Cell + 0.1f, 2.5f), title, true, transform);
+            // The wall at the back is wide enough for eight things, the one at the side for five: more than that goes on the next page.
+            var all = what.Where(i => !i.Secret).ToList();
+            var shelf = new Shelf { All = all, See = see, Per = Mathf.Min(all.Count, spot.EndsWith("2") ? 5 : 8) };
+            int cells = shelf.Per;
+            shelf.Board = WorldBoard.Create(map.BoardSpots[spot], new Vector2(cells * Cell + 0.1f, 2.5f), title, true, transform);
             var at = shelf.Board.transform;
-            Make.Box(at, "Shelf", new Vector3(0, -0.12f, 0.26f), new Vector3(items.Count * Cell, 0.05f, 0.42f), "Glass", 0f, false);
-            Make.Box(at, "ShelfGlow", new Vector3(0, -0.16f, 0.46f), new Vector3(items.Count * Cell, 0.03f, 0.03f), "Glow", 0f, false);
+            Make.Box(at, "Shelf", new Vector3(0, -0.12f, 0.26f), new Vector3(cells * Cell, 0.05f, 0.42f), "Glass", 0f, false);
+            Make.Box(at, "ShelfGlow", new Vector3(0, -0.16f, 0.46f), new Vector3(cells * Cell, 0.03f, 0.03f), "Glow", 0f, false);
+            Fill(shelf);
+            _shelves.Add(shelf);
+        }
+
+        void Turn(Shelf shelf, int by)
+        {
+            shelf.Page = (shelf.Page + by + shelf.Pages) % shelf.Pages;
+            Sfx.Play(Sfx.Whirr, shelf.Board.transform.position, 0.4f);
+            Fill(shelf);
+            Refresh();
+        }
+
+        /// <summary>Puts this page's things on the shelf.</summary>
+        void Fill(Shelf shelf)
+        {
+            if (shelf.Models != null) Destroy(shelf.Models.gameObject);
+            var items = shelf.Items = shelf.All.Skip(shelf.Page * shelf.Per).Take(shelf.Per).ToList();
             shelf.Models = new GameObject("Models").transform;
-            shelf.Models.SetParent(at, false);
+            shelf.Models.SetParent(shelf.Board.transform, false);
             for (int i = 0; i < items.Count; i++)
             {
                 var m = Looks.Of(items[i]);
@@ -69,7 +91,6 @@ namespace Boscis
                 m.transform.localPosition = new Vector3(-X(i, items.Count), 0.24f, 0.27f);
                 m.transform.localRotation = Quaternion.Euler(0, items[i].Slot == Slot.Hat || items[i].Slot == Slot.Face || items[i].Slot == Slot.Monster || items[i].Slot == Slot.Jacket ? -14f : items[i].Slot == Slot.Gun ? 82f : 60f, 0);
             }
-            _shelves.Add(shelf);
         }
 
         static float X(int i, int count) => (i - (count - 1) * 0.5f) * Cell;
@@ -81,6 +102,14 @@ namespace Boscis
             foreach (var s in _shelves)
             {
                 s.Board.Clear();
+                if (s.Pages > 1)
+                {
+                    var shelf = s;
+                    float side = s.Per * Cell * 0.5f - 0.3f;
+                    s.Board.AddButton("<", new Vector2(-side, 0.98f), new Vector2(0.42f, 0.24f), () => Turn(shelf, -1)).SetStyle("Yellow");
+                    s.Board.AddButton(">", new Vector2(side, 0.98f), new Vector2(0.42f, 0.24f), () => Turn(shelf, 1)).SetStyle("Yellow");
+                    s.Board.ContentLabel($"{s.Page + 1} / {s.Pages}", new Vector2(side - 0.5f, 0.98f), 0.07f, Soft);
+                }
                 for (int i = 0; i < s.Items.Count; i++)
                 {
                     var item = s.Items[i];

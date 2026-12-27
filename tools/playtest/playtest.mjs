@@ -1606,10 +1606,11 @@ await part('vrpeople', async () => {
   await rest(); await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox for fingers', (x) => x.mode >= 0 && x.map === 'town' && x.look !== 0); await p.send('DevSkip'); await p.rest(1200);
   await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBot', '0.1,0,14.75,180'); await p.rest(1500);
   await p.send('DevPart', '8'); // the first finger of its left hand
-  let f = (await p.report()).found, r = await put('right', f);
+  let f = (await p.report()).found, r = await put('right', [f[0], f[1] + 0.2, f[2]]); // not into the ground: that pushes you away
   const off = [0, 1, 2].map((c) => r.pinch[c] - r.right[c]);
   await p.send('DevPart', '8'); f = (await p.report()).found;
-  await put('right', [0, 1, 2].map((c) => f[c] - off[c])); await p.shot('finger-near');
+  // Its hand lies on the ground, and yours can't go through that: a little higher, where the finger starts.
+  await put('right', [0, 1, 2].map((c) => f[c] - off[c] + (c === 1 ? 0.06 : 0))); await p.shot('finger-near');
   await button('right', 'trigger', 1); await p.rest(500); await p.shot('finger-pinch');
   const h = (await p.report()).right;
   for (let i = 1; i <= 5; i++) { r = await put('right', [h[0] + 0.02 * i, h[1] + 0.05 * i, h[2] - 0.05 * i]); if (i === 2) await p.shot('finger-pull'); if (r.botFingers < 6) break; }
@@ -1626,15 +1627,15 @@ await part('vrfilm', async () => {
   const all = ['SpinePull', 'BananaSplit', 'Meteor', 'PianoDrop', 'BlackHole', 'HomeRun', 'Woodchipper', 'Shark', 'RocketRide', 'FreezeShatter', 'Train', 'ThousandPunches'];
   const mine = share('vrfilm', 4)(all), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   await p.send('DevUnlock'); await p.rest(400);
-  await p.send('DevMode', 'PvP,town'); await p.until('PvP for the finishers', (x) => x.mode >= 0 && x.map === 'town' && x.look !== 0); await p.send('DevSkip'); await p.rest(1500);
+  await p.send('DevMode', 'PvP,parkinglot'); await p.until('PvP for the finishers', (x) => x.mode >= 0 && x.map === 'parkinglot' && x.look !== 0); await p.send('DevSkip'); await p.rest(1500);
   await p.page.evaluate(() => { hand('left', -0.24, 1.0, -0.2, [0, 0, 0, 1]); hand('right', 0.24, 1.0, -0.2, [0, 0, 0, 1]); });
   for (const name of mine) {
     const id = all.indexOf(name) + 1, first = name === mine[0];
-    await p.send('DevMods', 0); await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBot', '0.1,0,16,180'); await p.rest(900);
+    await p.send('DevMods', 0); await p.send('DevTeleport', '0,0,0,0'); await p.send('DevBot', '0.1,0,2,180'); await p.rest(900);
     const before = await p.report();
     // The first one goes through the rules: a shot that would have killed. The others just start.
-    await p.send(first ? 'DevFinish' : 'DevFilm', id);
     await p.send('DevFrames', 26);
+    await p.send(first ? 'DevFinish' : 'DevFilm', id);
     let r = await p.until(`${name} starts`, (x) => x.film === name, 20000);
     check(`${name}: the film starts`, r.film === name, r.film);
     check(`${name}: you're somewhere else`, r.head[1] > 300, r.head);
@@ -1699,6 +1700,68 @@ await part('vrguns', async () => {
   const hit = await fire();
   m = await p.report(); await p.shot('scope-shot');
   check('what is in the cross gets hit', hit > 0, `${hit} holes, bot at ${m.botAt}`);
+  await p.page.context().close();
+});
+
+// The odd shop upstairs: things you hold down, throw, charge, hang on or put to your mouth.
+await part('vrodd', async () => {
+  const [p, r0] = await putOnHeadset('vro');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, put, rest } = handsOf(p);
+  await p.send('DevUnlock'); await rest();
+  await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox for odd things', (x) => x.mode >= 0 && x.map === 'town' && x.look !== 0); await p.send('DevSkip'); await p.rest(1200);
+  let m;
+  /** Somebody in front of you, this in your hand, pointed at their chest. */
+  const ready = async (gun, away = 1.6, y = 0.42) => {
+    await rest(); await button('right', 'trigger', 0);
+    await p.send('DevTeleport', '0,0,14,0'); await p.rest(500);
+    for (let i = 0; i < 4; i++) { await p.send('DevBot', `0.1,0,${14 + away},180`); await p.rest(500); m = await p.report(); if (m.botAlive && Math.hypot(m.botAt[0] - 0.1, m.botAt[2] - 14 - away) < 0.4) break; }
+    await p.send('DevGun', gun); await p.rest(700);
+    m = await p.report();
+    await put('right', [m.botAt[0] + 0.01, y, m.head[2] + 0.3]);
+    m = await p.report();
+  };
+  const pull = async (ms) => { await button('right', 'trigger', 1); await p.rest(ms); };
+  const odd = async () => (await p.report()).odd;
+
+  await ready('Flamer', 2.2); let was = m.odd[0];
+  await pull(900); await p.shot('odd-flamer'); await button('right', 'trigger', 0); await p.rest(500); await p.shot('odd-burning');
+  check('fire sets people on fire', (await odd())[0] > was, `${was} -> ${await odd()}`);
+
+  await ready('FreezeGun', 2.4); was = m.odd[1];
+  await pull(250); await p.shot('odd-freeze'); await button('right', 'trigger', 0); await p.rest(300); await p.shot('odd-frozen');
+  check('the freeze gun freezes', (await odd())[1] > was, `${was} -> ${await odd()}`);
+
+  await ready('Harpoon', 5); was = m.odd[2];
+  await pull(200); await p.shot('odd-harpoon'); await button('right', 'trigger', 0); await p.rest(500);
+  check('the harpoon pulls them over', (await odd())[2] > was, `${was} -> ${await odd()}`);
+
+  await ready('Railgun', 4);
+  await pull(700); await p.shot('odd-charge'); await p.rest(700); await p.shot('odd-rail'); await button('right', 'trigger', 0); await p.rest(500);
+  m = await p.report(); check('the railgun goes through somebody', !m.botAlive || m.allHoles > 0, `alive ${m.botAlive}, ${m.allHoles} holes`);
+
+  await ready('BlackHole', 6); was = m.odd[3];
+  await pull(200); await button('right', 'trigger', 0); await p.rest(1100); await p.shot('odd-hole'); await p.rest(900); await p.shot('odd-hole-2');
+  check('a black hole opens', (await odd())[3] > was, `${was} -> ${await odd()}`); await p.rest(3500);
+
+  for (const [gun, ms] of [['Grenade', 3200], ['StickyBomb', 3600], ['Boomerang', 1700]]) {
+    await ready(gun, 3); m = await p.report(); const h = m.right;
+    await button('right', 'trigger', 1); await p.rest(250); await p.shot(`odd-${gun}`);
+    await put('right', [h[0], h[1] + 0.12, h[2] + 0.15]); await button('right', 'trigger', 0); await p.rest(350); await p.shot(`odd-${gun}-flies`);
+    await p.rest(ms); await p.shot(`odd-${gun}-after`);
+  }
+  for (const gun of ['PlungerGun', 'Firework', 'DoubleBarrel', 'GoldCannon', 'Chainsaw']) {
+    await ready(gun, gun === 'Chainsaw' ? 0.9 : gun === 'GoldCannon' ? 9 : 4);
+    await pull(180); await p.shot(`odd-${gun}`); await p.rest(gun === 'Chainsaw' ? 1500 : 200); await button('right', 'trigger', 0); await p.rest(400); await p.shot(`odd-${gun}-after`);
+  }
+  for (const gun of ['WarHammer', 'FryingPan', 'BigFish', 'RubberChicken']) { await ready(gun, 1.1, 0.7); await p.shot(`odd-${gun}`); await put('right', [m.botAt[0], 0.35, m.head[2] + 0.55]); await p.shot(`odd-${gun}-hit`); }
+
+  // And the "Weapon" (not weapon): to your mouth, and away again.
+  await ready('Vape'); was = m.puffs; await p.shot('odd-vape');
+  let v; for (const y of [0.17, 0.2, 0.14]) { m = await p.report(); v = await put('right', [m.head[0], m.head[1] - y, m.head[2] + 0.13]); await p.rest(900); v = await p.report(); if (v.drawn > 0.2) break; }
+  check('put it to your mouth and you breathe in', v.drawn > 0.2, `${v.drawn} s, head ${v.head} right ${v.right}`);
+  await rest(); await p.rest(700); await p.shot('odd-vape-cloud'); m = await p.report();
+  check('take it away and a cloud comes out', m.puffs > was, `${was} -> ${m.puffs}`);
   await p.page.context().close();
 });
 

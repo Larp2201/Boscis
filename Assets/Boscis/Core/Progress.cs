@@ -77,6 +77,20 @@ namespace Boscis.Core
             Gun(WeaponId.Rifle, 520, 3, "Far and fast"), Gun(WeaponId.Katana, 600, 3, "Cuts right through"),
             Gun(WeaponId.Sniper, 700, 4, "From the other side of the map"), Gun(WeaponId.Launcher, 950, 5, "Boom"),
             Gun(WeaponId.Minigun, 1200, 6, "Brrrrrrrr"),
+            Gun(WeaponId.DoubleBarrel, 640, 4, "Two goes. It throws you back"), Gun(WeaponId.BoltRifle, 480, 3, "Old, slow, and it doesn't miss"),
+            Gun(WeaponId.GoldCannon, 9000, 10, "Why? Because you can"),
+            // what the odd shop upstairs sells
+            Gun(WeaponId.Vape, 45, 1, "Zero damage. Put it to your mouth"), Gun(WeaponId.PlungerGun, 150, 1, "It sticks. To anything"),
+            Gun(WeaponId.Boomerang, 300, 2, "Throw it. It comes back"), Gun(WeaponId.Grenade, 350, 2, "Pull, throw, look away"),
+            Gun(WeaponId.StickyBomb, 460, 3, "It stays where you put it"), Gun(WeaponId.Harpoon, 520, 3, "Pulls them to you, or you to the wall"),
+            Gun(WeaponId.Firework, 560, 3, "Every night is a party"), Gun(WeaponId.FreezeGun, 620, 4, "Three seconds of being an ice lolly"),
+            Gun(WeaponId.Flamer, 780, 5, "Close, and very warm"), Gun(WeaponId.Chainsaw, 820, 5, "Hold the trigger. Lean in"),
+            Gun(WeaponId.Railgun, 1300, 7, "Hold to charge. Goes through walls"), Gun(WeaponId.BlackHole, 1800, 8, "Everything goes to the middle"),
+            // and the one next to it
+            Gun(WeaponId.RubberChicken, 60, 1, "One damage. They fly, though"), Gun(WeaponId.FryingPan, 110, 1, "Bong"),
+            Gun(WeaponId.BigFish, 140, 1, "Slap somebody with a fish"), Gun(WeaponId.Shuriken, 240, 2, "A whole handful"),
+            Gun(WeaponId.Spear, 280, 2, "Longer than their arms"), Gun(WeaponId.Bow, 380, 2, "Pull it back with your other hand"),
+            Gun(WeaponId.Sword, 440, 3, "Two thousand years old, still sharp"), Gun(WeaponId.WarHammer, 760, 4, "Hit the ground with it"),
             new ShopItem("PickWood", "Old Pickaxe", 0, Slot.Pickaxe, tip: "Hits for 1", index: 1),
             new ShopItem("PickIron", "Iron Pickaxe", 150, Slot.Pickaxe, tip: "Hits for 2", index: 2),
             new ShopItem("PickGold", "Gold Pickaxe", 400, Slot.Pickaxe, 3, tip: "Hits for 3", index: 3),
@@ -99,6 +113,10 @@ namespace Boscis.Core
         }.Concat(Finishers.All.Select(f => new ShopItem("Finish" + (int)f.Id, f.Name, f.Price, Slot.Finisher, f.Level, tip: f.Tip, index: (int)f.Id))).ToArray();
         public static ShopItem For(Finisher f) => All.FirstOrDefault(i => i.Slot == Slot.Finisher && i.Index == (int)f);
 
+        /// <summary>Which shop has it: the one with proper guns, the odd one or the one for things you swing and throw.</summary>
+        public static readonly WeaponId[] Odd = { WeaponId.Vape, WeaponId.PlungerGun, WeaponId.Boomerang, WeaponId.Grenade, WeaponId.StickyBomb, WeaponId.Harpoon, WeaponId.Firework, WeaponId.FreezeGun,
+            WeaponId.Flamer, WeaponId.Chainsaw, WeaponId.Railgun, WeaponId.BlackHole };
+        public static readonly WeaponId[] Heavy = { WeaponId.RubberChicken, WeaponId.FryingPan, WeaponId.BigFish, WeaponId.Shuriken, WeaponId.Spear, WeaponId.Bow, WeaponId.Sword, WeaponId.WarHammer };
         static ShopItem Gun(WeaponId w, int price, int level, string tip) => new ShopItem("Gun" + w, Weapons.Get(w).Name, price, Slot.Gun, level, tip: tip, index: (int)w);
         public static ShopItem For(WeaponId w) => All.FirstOrDefault(i => i.Slot == Slot.Gun && i.Index == (int)w);
         public static IEnumerable<ShopItem> InBundle(string bundle) => All.Where(i => i.Bundle == bundle);

@@ -228,6 +228,14 @@ namespace Boscis
             public float Yaw { set => At.localRotation = Quaternion.Euler(0, value, 0); }
             public Vector3 Head => M.Body.position;
 
+            float _sit;
+            /// <summary>Without legs: with both hands in the air it sits on the ground, or it would float.</summary>
+            void Sit(bool stands)
+            {
+                bool down = stands && At.InverseTransformPoint(M.LeftHand.position).y > 0.24f - _sit && At.InverseTransformPoint(M.RightHand.position).y > 0.24f - _sit;
+                _sit = Mathf.MoveTowards(_sit, down ? 0.17f : 0f, Dt * 1.1f);
+            }
+
             public void Tick()
             {
                 if (M == null || !M.gameObject.activeSelf) return;
@@ -242,7 +250,17 @@ namespace Boscis
                     _own = false;
                     return;
                 }
-                if (!Want.HasValue) { _own = false; _act.Animate(M, At, Speed, false, false, Do); return; }
+                if (!Want.HasValue)
+                {
+                    Sit(Speed < 0.1f && Mathf.Abs(At.localPosition.y) < 0.02f);
+                    _own = false;
+                    Vector3 feet = At.localPosition;
+                    At.localPosition = feet + Vector3.down * _sit;
+                    _act.Animate(M, At, Speed, false, false, Do);
+                    At.localPosition = feet;
+                    return;
+                }
+                Sit(Want.Value.Head.y > 0.52f && Want.Value.Head.y < 0.85f && Mathf.Abs(At.localPosition.y) < 0.02f);
                 if (!_own)
                 {
                     _own = true;
@@ -252,7 +270,7 @@ namespace Boscis
                 }
                 _now = Stance.Lerp(_now, Want.Value, 1f - Mathf.Exp(-Rate * Dt));
                 Quaternion r = At.rotation;
-                M.Pose(At.TransformPoint(_now.Head), r * _now.Look, At.TransformPoint(_now.Left), r * _now.LeftRot, At.TransformPoint(_now.Right), r * _now.RightRot, _now.LeftCurl, _now.RightCurl);
+                M.Pose(At.TransformPoint(_now.Head + Vector3.down * _sit), r * _now.Look, At.TransformPoint(_now.Left), r * _now.LeftRot, At.TransformPoint(_now.Right), r * _now.RightRot, _now.LeftCurl, _now.RightCurl);
             }
 
             /// <summary>Limp from now on, from exactly where it is.</summary>

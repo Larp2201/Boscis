@@ -120,6 +120,9 @@ namespace Boscis
 
             Unit("THE LAST WORD", -1, 1, "Banner", "NeonRed", new Color(1f, 0.25f, 0.2f), "finishers", 8, Up);
 
+            Unit("ODDS & ENDS", 1, 0, "HullDark", "NeonBlue", new Color(0.45f, 0.8f, 1f), "odd", 8, Up);
+            Unit("HEAVY HANDED", 1, 1, "Brick", "NeonOrange", new Color(1f, 0.6f, 0.2f), "heavy", 8, Up);
+
             // The information desk, right in front of you when the doors open: your coins and your level.
             Box("Desk", M(-5.4f, 0, -9.9f), M(-2.4f, 0.75f, -9.0f), "HullDark");
             Deco("DeskTop", M(-3.9f, 0.77f, -9.45f), new Vector3(3.2f, 0.06f, 1.05f), "Yellow");
@@ -227,6 +230,14 @@ namespace Boscis
                         block(x, 0.62f, 0.3f, h); put(hats[i], x, top + h, 0.62f, 180f + i * 23 % 40 - 20, 1.25f);
                     }
                     break;
+                case "odd":
+                    string[] odd = { "Flamer", "BlackHole", "Harpoon", "PlungerGun", "Firework", "Chainsaw" };
+                    for (int i = 0; i < 6; i++) { float x = (i < 3 ? -3.75f : 2.0f) + i % 3 * 0.86f, h = 0.2f + i * 5 % 3 * 0.22f; block(x, 0.6f, 0.34f, h); put(odd[i], x, top + h + 0.2f, 0.6f, 90f + i * 31 % 50 - 25, 1.3f); }
+                    break;
+                case "heavy":
+                    string[] heavy = { "FryingPan", "BigFish", "WarHammer", "RubberChicken", "Sword", "Shuriken" };
+                    for (int i = 0; i < 6; i++) { float x = (i < 3 ? -3.75f : 2.0f) + i % 3 * 0.86f, h = 0.2f + i * 5 % 3 * 0.22f; block(x, 0.6f, 0.34f, h); put(heavy[i], x, top + h + 0.15f, 0.6f, 180f + i * 31 % 50 - 25, 1.2f); }
+                    break;
                 case "masks":
                     string[] masks = { "MaskTiki", "MaskSkull", "MaskHockey", "MaskRobot", "MaskTiki", "MaskSkull" };
                     for (int i = 0; i < 6; i++)
@@ -315,7 +326,7 @@ namespace Boscis
         }
 
         /// <summary>Which shops upstairs have their shutters up.</summary>
-        static bool IsOpen(int side, int place) => side < 0 && place == 1;
+        static bool IsOpen(int side, int place) => side < 0 ? place == 1 : place < 2;
 
         static readonly string[] Shut = { "COMING SOON", "NOSE & CO", "TAIL SPIN", "KNUCKLES", "GRIP TAPE", "PEEL" };
 

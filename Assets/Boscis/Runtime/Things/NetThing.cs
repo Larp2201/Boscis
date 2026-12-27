@@ -504,7 +504,7 @@ namespace Boscis
                 var r = Hits[i].GetComponent<RipSpot>();
                 if (r == null || r.TargetId == me || r.Part != BodyPart.LeftHand && r.Part != BodyPart.RightHand) continue;
                 var av = Game.Instance.AvatarOf(r.TargetId);
-                var f = av != null ? av.FingerAt(r.Part == BodyPart.LeftHand, at, 0.055f) : null;
+                var f = av != null ? av.FingerAt(r.Part == BodyPart.LeftHand, at, 0.085f) : null;
                 if (!f.HasValue) continue;
                 Tie(r.TargetId, f, r.transform, at);
                 return true;

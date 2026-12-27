@@ -235,8 +235,7 @@ def BigFish():
     fins = [slab([(.075, .30), (.135, .26), (.120, .40), (.080, .46)], .006, bevel=.002), slab([(-.075, .28), (-.115, .24), (-.105, .34), (-.080, .38)], .006, bevel=.002)] + [both(box((.056, -.01, .46), (.006, .075, .045), (30, 24, 0), .002))]
     eyes = [both(ball((.034, -.020, .585), (.008, .013, .013), sub=2))]; pup = [both(ball((.040, -.022, .586), (.004, .0075, .0075), sub=2))]
     lips = [ring((0, 0, .662), .011, .0050, (0, 0, 0), 14, 6)]
-    stripe = [both(box((.0465, .036, .22 + k * .055), (.006, .05, .012), (0, 0, 0), .002)) for k in range(5)]
-    done("BigFish", [join([body], "Silver_Body"), join([tail] + fins, "PaintBlue_Fins"), join(eyes, "EyeWhite_Eyes"), join(pup, "Black_Pupils"), join(lips, "Pink_Lips"), join(stripe, "PaintBlue_Stripes")], {"Silver_Body": speck(.18, 60, (.8, .92, 1))}, ao=.3, dist=.04, sharp=False)
+    done("BigFish", [join([body], "Silver_Body"), join([tail] + fins, "PaintBlue_Fins"), join(eyes, "EyeWhite_Eyes"), join(pup, "Black_Pupils"), join(lips, "Pink_Lips")], {"Silver_Body": speck(.18, 60, (.8, .92, 1))}, ao=.3, dist=.04, sharp=False)
 
 
 def RubberChicken():

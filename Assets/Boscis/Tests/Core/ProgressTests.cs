@@ -11,6 +11,23 @@ namespace Boscis.Tests
         static Profile Fresh(int bananas = 100) => new Profile(new SaveData { Bananas = bananas });
 
         [Test]
+        public void EveryWeaponInTheShopsUpstairsHasItsOwnPlace()
+        {
+            foreach (var w in ShopCatalog.Odd.Concat(ShopCatalog.Heavy)) { var i = ShopCatalog.For(w); Assert.IsNotNull(i, w.ToString()); Assert.Greater(i.Price, 0, w.ToString()); Assert.LessOrEqual(i.Id.Length, 16, i.Id); }
+            Assert.AreEqual(ShopCatalog.All.Count, ShopCatalog.All.Select(i => i.Id).Distinct().Count());
+            Assert.IsEmpty(ShopCatalog.Odd.Intersect(ShopCatalog.Heavy));
+        }
+
+        [Test]
+        public void TheWeaponThatIsntAWeaponDoesNothing()
+        {
+            var w = Weapons.Get(WeaponId.Vape);
+            Assert.AreEqual(0, w.Damage);
+            Assert.AreEqual("\"Weapon\" (not weapon)", ShopCatalog.For(WeaponId.Vape).Name);
+            Assert.IsFalse(w.Bullet || w.Sharp || w.Melee);
+        }
+
+        [Test]
         public void BuyingTakesBananasAndOwnsTheItem()
         {
             var p = Fresh(100);

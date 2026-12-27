@@ -462,7 +462,7 @@ namespace Boscis
         /// <summary>One lick of fire: it grows and goes out.</summary>
         public static void Flame(Vector3 from, Vector3 way, float seconds, float size)
         {
-            if (_flames == null) { _flames = MakeSystem("Blast", -0.12f, 1f, 2f, Chips(), false, 2f); Calm(_flames, 0.8f, true); }
+            if (_flames == null) { _flames = MakeSystem("Blast", -0.12f, 1f, 2f, Lick(), false, 2f); Calm(_flames, 0.8f, true); }
             _flames.Emit(new ParticleSystem.EmitParams { position = from, velocity = way, startSize = size, startLifetime = seconds }, 1);
         }
 
@@ -509,6 +509,44 @@ namespace Boscis
         }
 
         /// <summary>A crumb of stone.</summary>
+        /// <summary>A lick of fire: a round lump, never quite the same from two sides.</summary>
+        static Mesh Lick()
+        {
+            if (_lick != null) return _lick;
+            const int rings = 6, around = 9;
+            var v = new Vector3[rings * around + 2];
+            var n = new Vector3[v.Length];
+            for (int i = 0; i < rings; i++)
+                for (int k = 0; k < around; k++)
+                {
+                    float a = (i + 1f) / (rings + 1f) * Mathf.PI, b = k * Mathf.PI * 2f / around;
+                    n[i * around + k] = new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b));
+                    v[i * around + k] = n[i * around + k] * (0.36f + 0.06f * Mathf.Sin(b * 2f + a * 3f) + 0.05f * Mathf.Sin(b * 3f - a * 2f));
+                }
+            int top = rings * around, low = top + 1;
+            n[top] = Vector3.up; n[low] = Vector3.down;
+            v[top] = Vector3.up * 0.46f; v[low] = Vector3.down * 0.32f;
+            var t = new List<int>();
+            for (int k = 0; k < around; k++)
+            {
+                int j = (k + 1) % around;
+                t.Add(top); t.Add(j); t.Add(k);
+                for (int i = 0; i < rings - 1; i++)
+                {
+                    int a = i * around + k, b = i * around + j, c = a + around, d = b + around;
+                    t.Add(a); t.Add(b); t.Add(c); t.Add(b); t.Add(d); t.Add(c);
+                }
+                t.Add(low); t.Add((rings - 1) * around + k); t.Add((rings - 1) * around + j);
+            }
+            _lick = new Mesh { name = "Lick", vertices = v, normals = n };
+            var white = new Color32[v.Length];
+            for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);
+            _lick.colors32 = white;
+            _lick.SetTriangles(t, 0);
+            return _lick;
+        }
+        static Mesh _lick;
+
         static Mesh Chips()
         {
             if (_chips != null) return _chips;

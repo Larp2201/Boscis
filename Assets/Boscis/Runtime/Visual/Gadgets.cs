@@ -425,12 +425,15 @@ namespace Boscis
         int _who, _out;
         float _t, _every;
         static Mesh _ring;
+        /// <summary>For the automatic playtest.</summary>
+        public static int Count;
 
         public static void Blow(int who, Vector3 at, Vector3 way, float drawn, bool rings)
         {
             var go = Gadgets.New("Vapour", Vector3.zero);
             var v = go.AddComponent<Vapour>();
             drawn = Mathf.Clamp(drawn, 0.2f, 4f);
+            Count++;
             v._who = who;
             v._puffs = new Puff[rings ? 4 : Mathf.RoundToInt(6 + drawn * 4f)];
             v._every = rings ? 0.42f : 0.075f;
