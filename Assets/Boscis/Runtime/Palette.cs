@@ -292,6 +292,10 @@ namespace Boscis
             { "Lurch", new Entry("#5C5A60", texture: "hide", tile: 0.5f, smooth: 0.6f) },
             { "Wyrm", new Entry("#CDBDB4", texture: "hide", tile: 0.6f, smooth: 0.5f) },
             { "WardenStone", new Entry("#2B2636", texture: "rock", tile: 1.1f, smooth: 0.5f) },
+            { "AetherBark", new Entry("#CFC7E6", texture: "bark", tile: 1.0f) },
+            { "AetherLeaf", new Entry("#5B7BFF", smooth: 0.3f, glow: 0.35f) },
+            { "AetherGrass", new Entry("#6E5BD6", texture: "grass", tile: 1.6f) },
+            { "StarOre", new Entry("#FFE9A0", smooth: 0.8f, glow: 1.1f) },
             { "AetherGlow", new Entry("#8E5CFF", smooth: 0.5f, glow: 1.2f) },
             { "LakeIce", new Entry("#BFE3F5D8", Kind.Clear, smooth: 0.95f) },
             { "ClearIce", new Entry("#A9DCF570", Kind.Clear, smooth: 0.95f) },
@@ -305,7 +309,6 @@ namespace Boscis
             { "Sapphire", new Entry("#2A62FF", smooth: 0.95f, glow: 0.45f) },
             { "Obsidian", new Entry("#17131F", smooth: 0.97f) },
             { "Ruby", new Entry("#FF1F3D", smooth: 0.95f, glow: 0.45f) },
-            { "StarOre", new Entry("#FFE9A0", smooth: 0.8f, glow: 1.1f) },
 
             // UI
             { "Board", new Entry("#1D2430", smooth: 0.3f) },

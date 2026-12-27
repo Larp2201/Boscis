@@ -38,7 +38,7 @@ namespace Boscis
                 int n;
                 Count.TryGetValue(p[0], out n);
                 Count[p[0]] = n + 1;
-                string key = p[0].StartsWith("gun") || p[0].StartsWith("loot") || p[0] == "nana" ? p[0] + p[2] + p[4] : p[0] + n;
+                string key = p[0].StartsWith("gun") || p[0].StartsWith("royale") || p[0].StartsWith("loot") || p[0] == "nana" ? p[0] + p[2] + p[4] : p[0] + n;
                 Thing t;
                 if (!_things.TryGetValue(key, out t)) { t = new Thing { Look = p[0] }; Build(t); _things[key] = t; }
                 t.Seen = true;
@@ -68,6 +68,15 @@ namespace Boscis
             t.Spin.SetParent(t.Root, false);
             string l = t.Look;
             if (IslandView.Loot(l, t.Root, t.Spin)) return;
+            if (l.StartsWith("royale"))
+            {
+                string w = l.Substring(6);
+                var m = Make.Model(w == "chest" ? "LootChest" : w == "crate" ? "SupplyCrate" : w == "med" ? "Medkit" : "PlateVest", t.Spin);
+                if (m != null && w == "chest") { m.transform.localPosition = Vector3.up * 0.3f; m.transform.localScale *= 1.4f; }
+                if (w == "crate" || w == "chest") Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 5f, new Vector3(0.09f, 5f, 0.09f), "Zone").GetComponent<Renderer>().sharedMaterial = Palette.Tinted("Zone", w == "crate" ? new Color(1f, 0.4f, 0.2f, 0.5f) : new Color(1f, 0.85f, 0.3f, 0.35f));
+                Layers.SetRecursive(t.Root.gameObject, Layers.Actor);
+                return;
+            }
             if (l.StartsWith("gun"))
             {
                 int id;
@@ -222,7 +231,7 @@ namespace Boscis
                 foreach (var th in _things.Values) if (th.Look == "potato") th.Spin.localScale = Vector3.one * (1f + 0.35f * Mathf.Clamp01(1f - _fuse / 6f) * Mathf.Abs(Mathf.Sin(t * 12f)));
                 if (_tick <= 0f) { _tick = Mathf.Clamp(_fuse * 0.07f, 0.09f, 0.9f); foreach (var th in _things.Values) Sfx.Play(Sfx.Click, th.Root.position, 0.8f); }
             }
-            if (_mode == GameMode.LastMonkey) Storm();
+            if (_mode == GameMode.LastMonkey || _mode == GameMode.Royale) Storm();
             if (_mode == GameMode.Parkour) Gates();
         }
 
@@ -254,8 +263,9 @@ namespace Boscis
                 _wall = go.transform;
             }
             _wide = _wide < 0f ? _info.Hazard : Mathf.MoveTowards(_wide, _info.Hazard, Time.deltaTime * Mathf.Max(0.5f, Mathf.Abs(_info.Hazard - _wide) * 2f));
-            _wall.position = Num.U(_info.Spot) + Vector3.down * 14f;
-            _wall.localScale = new Vector3(_wide, 60f, _wide);
+            Vector3 mid = Num.U(_info.Spot) + Vector3.down * 14f;
+            _wall.position = (_wall.position - mid).sqrMagnitude > 400f ? mid : Vector3.Lerp(_wall.position, mid, 1f - Mathf.Exp(-4f * Time.deltaTime));
+            _wall.localScale = new Vector3(_wide, _mode == GameMode.Royale ? 95f : 60f, _wide);
         }
 
         /// <summary>Your next gate: a ring of light.</summary>

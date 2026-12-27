@@ -902,6 +902,19 @@ namespace Boscis
             Buzz(0.8f, 0.2f);
         }
 
+        /// <summary>Out of the plane: a bit of falling first, then the parachute, and it steers better than the one in your seat.</summary>
+        public void Jump(Vector3 from, Vector3 way)
+        {
+            Teleport(from, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg);
+            Body.linearVelocity = way.normalized * 9f + Vector3.down * 2f;
+            _chuteReady = Time.time + 1.9f;
+            _mayChute = true;
+            _far = 11f;
+            Sfx.Play(Sfx.Swish, HeadPosition, 0.8f);
+            Buzz(0.8f, 0.3f);
+        }
+        float _far = 5f;
+
         bool _chute, _mayChute;
         float _chuteReady;
         /// <summary>You hang on a parachute.</summary>
@@ -924,9 +937,9 @@ namespace Boscis
                 Buzz(0.7f, 0.15f);
                 return;
             }
-            if (near || Grounded() || InVR && (Mover.LeftTouching || Mover.RightTouching)) { _chute = false; return; }
+            if (near || Grounded() || InVR && (Mover.LeftTouching || Mover.RightTouching)) { _chute = false; _far = 5f; return; }
             Vector2 st = InVR ? XRInputs.Stick(XRNode.LeftHand) : Controls.Move;
-            Vector3 go = Quaternion.Euler(0, _head.eulerAngles.y, 0) * new Vector3(st.x, 0, st.y) * 5f, v = Body.linearVelocity;
+            Vector3 go = Quaternion.Euler(0, _head.eulerAngles.y, 0) * new Vector3(st.x, 0, st.y) * _far, v = Body.linearVelocity;
             float k = 1f - Mathf.Exp(-2.5f * Time.fixedDeltaTime);
             Body.linearVelocity = new Vector3(Mathf.Lerp(v.x, go.x, k), Mathf.Lerp(v.y, -2.6f, 1f - Mathf.Exp(-5f * Time.fixedDeltaTime)), Mathf.Lerp(v.z, go.z, k));
         }

@@ -115,6 +115,8 @@ namespace Boscis
         public void Boost(float scale, float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 4, F = scale, P = new System.Numerics.Vector3(seconds, 0, 0) });
         /// <summary>How the Stalker's eyes are: Sonar.Snow, Dusk, Hunt.</summary>
         public void Eyes(int state, float seconds = 0f) => Command(new NetAct { Kind = ActKind.Buzz, A = 9, B = state, F = seconds });
+        /// <summary>Out of a plane: you start up there, and your parachute opens by itself.</summary>
+        public void Drop(Vector3 from, Vector3 way) => Command(new NetAct { Kind = ActKind.Buzz, A = 10, P = Num.N(from), Q = Num.N(way) });
         public void Stun(float seconds) => Command(new NetAct { Kind = ActKind.Buzz, A = 5, F = seconds });
         /// <summary>You're in this one's fist now (null: free again, and off you fly).</summary>
         public void Seize(Actor by, bool left, Vector3 push) => Command(new NetAct { Kind = ActKind.Buzz, A = 7, B = by != null ? by.Id : -1, F = left ? 1f : 0f, P = Num.N(push) });

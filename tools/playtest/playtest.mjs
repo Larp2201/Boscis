@@ -2103,7 +2103,7 @@ await part('vrfilm', async () => {
     await p.send('DevMods', 0); await p.send('DevTeleport', '0,0,0,0'); await p.send('DevBot', '0.1,0,2,180'); await p.rest(900);
     const before = await p.report();
     // The first one goes through the rules: a shot that would have killed. The others just start.
-    await p.send('DevFrames', 40);
+    await p.send('DevFrames', 80); // (slow enough for this machine to take its pictures)
     await p.send(first ? 'DevFinish' : 'DevFilm', id);
     let r = await p.until(`${name} starts`, (x) => x.film === name, 20000);
     check(`${name}: the film starts`, r.film === name, r.film);
