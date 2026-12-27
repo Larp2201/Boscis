@@ -96,6 +96,36 @@ The first island gets twice as big. The new part in the south has a harbour town
 - **One more: Gold.** Go back to the first island and take the **gold car** and the golden e-bike back from Rust. That's the end of Rust.
 - No honour system. You can play the choice again and take the other ending.
 
+## Respect and side missions
+
+Little things people ask you for in the street. Somebody waves, walks up to you or shouts after you: help, or walk on. They're different every day and on every island.
+
+- **"Got a sandwich?"** Somebody stops you. Take them along to the shop, buy them one, hand it over. The same with a **vape**, a pint, a pizza or an ice cream.
+- **Lift home.** Somebody missed the last bus.
+- **My bike!** Somebody's bike just got stolen. Chase the thief and bring it back.
+- **Walk with me.** Get somebody past the gang on the corner.
+- **Lost pet.** A chicken on a roof. Climb up and carry it down.
+- **Flat tyre.** Lift the car while they change the wheel.
+- **Bad hair.** They want the haircut you've got. Take them to the barber.
+- **Bet you can't.** A race, a climb or an arm wrestle against somebody who's sure of themselves.
+- **Five-a-side.** They're one short.
+- **Cover for me.** Mind the shop for two minutes, somebody will try to steal something.
+
+What respect does:
+
+| Respect | What you get |
+|---|---|
+| **Nobody** | Normal prices |
+| **Known** | 5% off in every shop, people nod at you |
+| **Liked** | 10% off, the fence pays a bit more |
+| **Respected** | 15% off, people warn you when the police are near |
+| **Legend** | 25% off, free food, somebody helps you when you're in a fight |
+
+- You see it on the watch, and a little "+5 RESPECT" when you get some.
+- Robbing a shop or hurting people who did nothing costs a bit of it. The shop you robbed charges you full price for a day.
+- It's **not** an honour system: it only changes prices and how people treat you, never the story. Both endings are always open.
+- Every player has their own.
+
 ## Friends
 
 - Friends play **as the gang members**, each with what that one is good at: Socket's cars are faster, Moth climbs and sneaks, Dial opens safes faster, Fuse carries more bombs, Wings flies.

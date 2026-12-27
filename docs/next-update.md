@@ -25,5 +25,6 @@ Saving and testing happen on the branch; `main` only gets what's ready to be rel
 The whole plan, mission by mission: `docs/story.md`.
 
 Larp has gone over it: `docs/story.md` counts. 32 missions, two endings, no honour system, friends play the gang members you've found.
+Side missions (somebody asks for a sandwich or a vape: take them to the shop and buy one) give respect, and respect makes the shops cheaper.
 
 Standing rules still count: bots make monkey noises, no voices (the line is text), nothing corny.
