@@ -279,6 +279,7 @@ namespace Boscis
                     for (int i = 0; i < 5; i++) Gore.Dust(to + Random.insideUnitSphere * len * 0.08f, (from - to).normalized, 2);
                     break;
                 case WeaponId.Sniper:
+                case WeaponId.LeverGun: case WeaponId.HandCannon: Sfx.Play(Sfx.BigShot, from, 0.9f); break;
                 case WeaponId.BoltRifle: Sfx.Play(Sfx.BigShot, from); break;
                 case WeaponId.Crossbow: Sfx.Play(Sfx.Twang, from); Bolt.Fly(from, to); return;
                 default: Sfx.Play(w == WeaponId.Minigun ? Sfx.Rattle : w == WeaponId.Revolver ? Sfx.Revolver : Sfx.Shot, from, w == WeaponId.Minigun ? 0.55f : 1f); break;

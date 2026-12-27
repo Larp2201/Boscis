@@ -71,6 +71,8 @@ namespace Boscis
                 case WeaponId.Minigun: return new Vector2(0.10f, 0.40f);
                 case WeaponId.Launcher: return new Vector2(0.12f, 0.36f);
                 case WeaponId.Crossbow: return new Vector2(0.14f, 0.34f);
+                case WeaponId.DrumGun: return new Vector2(0.16f, 0.36f);
+                case WeaponId.LeverGun: return new Vector2(0.16f, 0.46f);
                 case WeaponId.Smg: return new Vector2(0.12f, 0.24f);
                 case WeaponId.Railgun: return new Vector2(0.16f, 0.6f);
                 case WeaponId.Harpoon: return new Vector2(0.15f, 0.44f);
@@ -429,6 +431,9 @@ namespace Boscis
                 case WeaponId.Sniper: return new Vector3(0, 0.056f, 0.88f);
                 case WeaponId.Minigun: return new Vector3(0, 0.062f, 0.66f);
                 case WeaponId.Launcher: return new Vector3(0, 0.128f, 0.53f);
+                case WeaponId.DrumGun: return new Vector3(0, 0.056f, 0.455f);
+                case WeaponId.HandCannon: return new Vector3(0, 0.064f, 0.28f);
+                case WeaponId.LeverGun: return new Vector3(0, 0.072f, 0.562f);
                 case WeaponId.Smg: return new Vector3(0, 0.052f, 0.34f);
                 case WeaponId.Rifle: return new Vector3(0, 0.056f, 0.62f);
                 case WeaponId.BoltRifle: return new Vector3(0, 0.06f, 0.71f);

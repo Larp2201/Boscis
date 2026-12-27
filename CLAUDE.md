@@ -70,6 +70,8 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
   Drone: `Player/Pilot.cs`. Hijacking the plane: hold A in the air. New Blender scripts: make_towers, make_drone, make_beach, make_collider, make_airport.
 - The Backrooms as a way out (`Core/WayOut.cs`: the levels in order, `Modes/BackroomsMode.cs` + `WayView`; maps on `World/LevelMap.cs`: `BackroomsLevels.cs`, `DreamMap.cs` with Dream Core (nights: `DreamClock`) and the car park; models: make_levels). Playtest `vrway`, console `DevWay`.
 - The General (`Core/Realm.cs` rules, `Modes/GeneralMode.cs` + `GeneralView`, `WarRoomMap`): a war on a table; battles are the War mode with `World.Level` 1. New war maps: `World/WarMaps2.cs`, models: make_realm. Playtest `vrgeneral`, console `DevGeneral`.
+- The open world's story: Core `Tale` (every mission and its steps, `Respect`), `Modes/TaleMode.cs` (runs it, for the host), `TaleView` (the gang, your next step), `Visual/FilmTale.cs` (four films); places by name: `World/IslandSouth.cs` (`Spots`; also the south, the west, the woods and the third island). One mission at a time, only a few job signs at once (`Offered`). Models: make_isles. Playtest `vrtale`, console `DevTale`.
+- Newest weapons: make_moreguns.
 - VIDEO page: `Core/Looks.cs`, `Visual/Shine.cs` (EPIC), `Visual/Rain.cs`. No ray tracing and no talent show: Larp scrapped both.
 - Furniture from BlenderKit (CC0 only): `tools/blender/make_kit.py` → `Kit…` models with one shared picture per batch (`KitA`, `KitB`), drawn with the mesh's own uv (`Palette.Dress`). Credit them in `CREDITS.md`. Hanging ones have their origin at the top.
 - No creepy writing on walls ("he is behind you"): only signs that would really be there.

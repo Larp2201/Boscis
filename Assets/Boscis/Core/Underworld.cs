@@ -19,7 +19,7 @@ namespace Boscis.Core
         public static readonly Ware[] Guns =
         {
             W("Knife", 35, WeaponId.Knife), W("Pistol", 90, WeaponId.Pistol), W("Revolver", 130, WeaponId.Revolver), W("Shotgun", 250, WeaponId.Shotgun), W("SMG", 290, WeaponId.Smg), W("Rifle", 420, WeaponId.Rifle),
-            W("Crossbow", 155, WeaponId.Crossbow), W("Sniper", 570, WeaponId.Sniper), W("Katana", 230, WeaponId.Katana), W("Banana Launcher", 1440, WeaponId.Launcher),
+            W("Cleaver", 70, WeaponId.Cleaver), W("Drum Gun", 330, WeaponId.DrumGun), W("Lever Rifle", 280, WeaponId.LeverGun), W("Hand Cannon", 400, WeaponId.HandCannon), W("Crossbow", 155, WeaponId.Crossbow), W("Sniper", 570, WeaponId.Sniper), W("Katana", 230, WeaponId.Katana), W("Banana Launcher", 1440, WeaponId.Launcher),
         };
         static Ware W(string name, int cost, WeaponId id) => new Ware { Name = name, Cost = cost, Item = (int)id };
 

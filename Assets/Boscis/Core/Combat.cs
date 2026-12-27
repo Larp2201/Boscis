@@ -11,7 +11,8 @@ namespace Boscis.Core
         FryingPan, BigFish, RubberChicken, PlungerGun, Firework, Beer, PyroBlue, PyroGreen, PyroRed, PyroYellow, FlagBlue, FlagGreen,
         GoldPistol, GoldSmg, GoldRifle,
         IceCream, Snowball,
-        Flashlight }
+        Flashlight,
+        DrumGun, HandCannon, LeverGun, Cleaver }
 
     public sealed class Weapon
     {
@@ -58,6 +59,10 @@ namespace Boscis.Core
         public static bool Gold(WeaponId id) => id >= WeaponId.GoldPistol && id <= WeaponId.GoldRifle;
         public static readonly IReadOnlyList<Weapon> All = new[]
         {
+            new Weapon(WeaponId.DrumGun, "Drum Gun", 13, 0.095f, 3f, 45f, auto: true),
+            new Weapon(WeaponId.HandCannon, "Hand Cannon", 60, 0.75f, 0.8f, 75f),
+            new Weapon(WeaponId.LeverGun, "Lever Rifle", 48, 0.7f, 0.35f, 120f),
+            new Weapon(WeaponId.Cleaver, "Cleaver", 42, 0.42f, 0f, 2.1f, reach: 0.27f),
             new Weapon(WeaponId.Pistol, "Pistol", 20, 0.28f, 1.0f, 60f),
             new Weapon(WeaponId.Revolver, "Revolver", 45, 0.6f, 0.6f, 70f),
             new Weapon(WeaponId.Shotgun, "Shotgun", 12, 0.9f, 6f, 22f, pellets: 8),

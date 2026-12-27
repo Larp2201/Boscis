@@ -13,6 +13,7 @@ namespace Boscis
     {
         /// <summary>For the automatic playtest: missions done, the mission and the step you're on.</summary>
         public static int TaleDone, TaleAt, TaleStep;
+        public static bool TaleOn => (Game.Instance.Mode as IslandMode)?._on ?? false;
         int _step, _hits;
         bool _on, _failed;
         float _left, _still, _beatFor, _again;

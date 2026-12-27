@@ -1717,7 +1717,7 @@ await part('vrparty', async () => {
     if (['Juggernaut', 'CaptureBanana', 'HotPotato', 'Heist', 'BossFight', 'LastMonkey'].includes(mode)) check(`${mode}: there's something to see in the world`, most > 0, `${most}`);
     if (mode === 'Race' || mode === 'Derby') check(`${mode} (${map}): you drive`, Math.hypot(r.head[0] - from[0], r.head[2] - from[2]) > 4 || r.phase !== 'Playing', `${from} -> ${r.head}`);
     if (mode === 'OpenWorld') {
-      check('Banana Island: the job signs stand there', most >= 20, `${most}`);
+      check('Banana Island: the job signs stand there', most >= 6, `${most}`);
       await p.send('DevTeleport', '-27,0.3,-42.5,0');
       r = await p.until('you take the pizza job', (x) => x.taken > 0, 30000);
       check('Banana Island: standing on a sign gives you the job', r.taken > 0, `${r.taken}`);
@@ -2398,6 +2398,37 @@ await part('vrgeneral', async () => {
   r = await p.until('back at the table', (x) => x.map === 'warroom' && x.phase === 'Playing', 90000); check('and it counts on the table', at(r).red === 4 && at(r).fight === 0, r.job);
   await p.send('DevGeneral', 'end'); r = await p.wait('the blues are done', (x) => at(x).turn === 2 && at(x).side === 0 || at(x).fight === 1, 120000); check('the blues have a turn', at(r).turn === 2 || at(r).fight === 1, r.job); await p.shot('general-turn');
 });
+
+// ---------------------------------------------------------------- The open world's story: a mission from start to end, the bigger islands, the films
+await part('vrtale', async () => { for (const which of share('vrtale', 2)(['a', 'b'])) {
+  const [p, r0] = await putOnHeadset('vrta' + which);
+  if (!check('VR starts', r0.vr)) return;
+  const tale = (r) => { const t = (r.isle || {}).tale || []; return { done: t[0], at: t[1], step: t[2], end: t[3], crew: t[4], favours: t[5], respect: t[6] }; };
+  await p.send('DevMode', 'OpenWorld,island'); let r = await p.until('the Open World', (x) => x.map === 'island', 120000); if (!check('the Open World opens', r.map === 'island')) return;
+  await p.send('DevSkip'); await p.until('it starts', (x) => x.phase === 'Playing' && x.isle, 60000); await p.send('DevSafe', 1);
+  if (which === 'a') {
+    for (const [name, at] of [['south', '140,3,-170,0'], ['motel', '134,1.2,-152,20'], ['harbour', '152,2,-178,180'], ['bureau', '-172,1.5,52,180'], ['bureauin', '-172,1.2,26,180'], ['facility', '122,1.6,346,0'], ['facilityin', '122,1.2,368,0'], ['camp', '136,1.4,306,90'], ['villa', '-230,1.5,350,180'], ['villain', '-226,1.2,322,270'], ['bank3', '-276,1.5,352,20'], ['club', '-230,1.2,358,0']]) {
+      await p.send('DevTeleport', at); await p.rest(1800); await p.shot('tale-' + name);
+    }
+    r = await p.report(); check('the islands run', r.fps > 0, `${r.fps} fps`); console.log('      fps on the rich island ' + r.fps);
+    for (const film of ['caught', 'dial', 'gang', 'alone']) { await p.send('DevTale', 'film ' + film); await p.rest(1500); await p.shot('film-' + film + '-1'); await p.rest(4500); await p.shot('film-' + film + '-2'); await p.rest(film === 'alone' ? 3500 : 2000); await p.shot('film-' + film + '-3'); await p.rest(film === 'alone' ? 9000 : 5000); }
+    continue;
+  }
+  await p.send('DevTale', 'at 3'); r = await p.until('mission 3 is next', (x) => tale(x).at === 3, 20000); check('the story knows where you are', tale(r).at === 3, JSON.stringify(tale(r)));
+  await p.send('DevTale', 'spot'); await p.rest(1500); await p.shot('tale-crew'); r = await p.report(); check('the gang you have found stands there', tale(r).crew === 2, `${tale(r).crew}`);
+  r = await p.until('standing with them starts it', (x) => (x.goal || '').length >= 0 && tale(x).step >= 0 && tale(x).at === 3 && x.isle.taleOn, 12000); check('the mission starts', !!r.isle.taleOn);
+  await p.shot('tale-mission'); await p.send('DevTale', 'step'); r = await p.until('second step', (x) => tale(x).step === 1, 12000); check('one step after the other', tale(r).step === 1);
+  await p.send('DevTale', 'spot'); await p.rest(1200); await p.shot('tale-take');
+  await p.send('DevTale', 'step'); await p.until('third step', (x) => tale(x).step === 2, 12000);
+  await p.send('DevTale', 'spot'); r = await p.until('it is finished', (x) => tale(x).done === 3, 25000); check('getting there finishes the mission', tale(r).done === 3, JSON.stringify(tale(r)));
+  // One of every other kind: they all have to be startable, and to end when told to.
+  for (const n of [1, 5, 8, 14, 16, 25, 31, 32, 33]) {
+    await p.send('DevTale', 'at ' + n); await p.rest(600); await p.send('DevTale', 'start'); await p.until('mission ' + n, (x) => x.isle.taleOn, 12000); await p.rest(1500); await p.send('DevTale', 'spot'); await p.rest(2500); await p.shot('tale-m' + n);
+    for (let k = 0; k < 9; k++) { r = await p.report(); if (!r.isle.taleOn) break; await p.send('DevTale', 'step'); await p.rest(700); }
+    r = await p.report(); check(`mission ${n} can be finished`, tale(r).done >= n, JSON.stringify(tale(r))); if (n === 1 || n === 8 || n === 16) await p.rest(9000);
+    if (n === 32) await p.rest(12000);
+  }
+} });
 
 // ---------------------------------------------------------------- THE WAY OUT: through the levels of the Backrooms, one after the other
 const WAYS = ['backrooms', 'backrooms_zone', 'backrooms_pipes', 'backrooms_power', 'backrooms_office', 'backrooms_hotel', 'backrooms_dark', 'backrooms_ocean', 'backrooms_suburbs', 'backrooms_wheat', 'backrooms_dream', 'backrooms_garage', 'backrooms_pool', 'backrooms_party', 'backrooms_run'];

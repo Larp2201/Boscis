@@ -188,11 +188,12 @@ namespace Boscis
             else foreach (var r in Garage) list.Add(new Ware { Name = Rides.Get(r).Name, Item = (int)r, Cost = Price(r) });
             // People who respect you ask less.
             for (int i = 0; i < list.Count; i++) { var o = list[i]; list[i] = new Ware { Name = o.Name, Item = o.Item, Say = o.Say, Cost = Respect.Price(o.Cost, Save.Data.Respect) }; }
+            float step = Mathf.Min(0.29f, 1.42f / Mathf.Max(1, (list.Count + 1) / 2 - 1));
             for (int i = 0; i < list.Count; i++)
             {
                 var w = list[i];
                 bool can = Save.Data.Cash >= w.Cost;
-                s.Board.AddButton(w.Name + "   $" + w.Cost, new Vector2(i % 2 == 0 ? -0.74f : 0.74f, 0.47f - i / 2 * 0.29f), new Vector2(1.42f, 0.25f), () => Buy(s, w)).SetStyle(can ? "Button" : "ButtonOff");
+                s.Board.AddButton(w.Name + "   $" + w.Cost, new Vector2(i % 2 == 0 ? -0.74f : 0.74f, 0.47f - i / 2 * step), new Vector2(1.42f, Mathf.Min(0.25f, step - 0.03f)), () => Buy(s, w)).SetStyle(can ? "Button" : "ButtonOff");
             }
             Layers.SetRecursive(s.Board.gameObject, Layers.Actor);
         }

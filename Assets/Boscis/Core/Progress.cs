@@ -169,6 +169,7 @@ namespace Boscis.Core
             Gun(WeaponId.Rifle, 520, 3, "Far and fast"), Gun(WeaponId.Katana, 600, 3, "Cuts right through"),
             Gun(WeaponId.Sniper, 700, 4, "From the other side of the map"), Gun(WeaponId.Launcher, 950, 5, "Boom"),
             Gun(WeaponId.Minigun, 1200, 6, "Brrrrrrrr"),
+            Gun(WeaponId.DrumGun, 560, 3, "A hundred in the drum"), Gun(WeaponId.HandCannon, 680, 4, "Two hands. Seriously"), Gun(WeaponId.LeverGun, 430, 2, "Yeehaw"), Gun(WeaponId.Cleaver, 180, 1, "From the butcher's"),
             Gun(WeaponId.DoubleBarrel, 640, 4, "Two goes. It throws you back"), Gun(WeaponId.BoltRifle, 480, 3, "Old, slow, and it doesn't miss"),
             Gun(WeaponId.GoldCannon, 9000, 10, "Why? Because you can"),
             // what the odd shop upstairs sells
@@ -227,7 +228,7 @@ namespace Boscis.Core
         public static readonly WeaponId[] Odd = { WeaponId.Vape, WeaponId.PlungerGun, WeaponId.Boomerang, WeaponId.Grenade, WeaponId.StickyBomb, WeaponId.Harpoon, WeaponId.Firework, WeaponId.FreezeGun,
             WeaponId.Flamer, WeaponId.Chainsaw, WeaponId.Railgun, WeaponId.BlackHole, WeaponId.Beer, WeaponId.IceCream, WeaponId.Flashlight,
             WeaponId.PyroBlue, WeaponId.PyroGreen, WeaponId.PyroRed, WeaponId.PyroYellow, WeaponId.FlagBlue, WeaponId.FlagGreen };
-        public static readonly WeaponId[] Heavy = { WeaponId.RubberChicken, WeaponId.FryingPan, WeaponId.BigFish, WeaponId.Shuriken, WeaponId.Snowball, WeaponId.Spear, WeaponId.Bow, WeaponId.Sword, WeaponId.WarHammer };
+        public static readonly WeaponId[] Heavy = { WeaponId.RubberChicken, WeaponId.FryingPan, WeaponId.Cleaver, WeaponId.BigFish, WeaponId.Shuriken, WeaponId.Snowball, WeaponId.Spear, WeaponId.Bow, WeaponId.Sword, WeaponId.WarHammer };
         static ShopItem Gun(WeaponId w, int price, int level, string tip) => new ShopItem("Gun" + w, Weapons.Get(w).Name, price, Slot.Gun, level, tip: tip, index: (int)w);
         public static ShopItem For(WeaponId w) => All.FirstOrDefault(i => i.Slot == Slot.Gun && i.Index == (int)w);
         public static IEnumerable<ShopItem> InBundle(string bundle) => All.Where(i => i.Bundle == bundle);

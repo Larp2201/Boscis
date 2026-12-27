@@ -101,7 +101,7 @@ namespace Boscis
         public bool Limp => _ragdoll != null;
         /// <summary>It sits on a horse (War): faster, and higher up.</summary>
         public bool Horse;
-        static Gesture Swings(WeaponId w) => w == WeaponId.Spear || w == WeaponId.Knife ? Gesture.Thrust : w == WeaponId.Sword || w == WeaponId.Katana || w == WeaponId.Bat ? Gesture.Slash : Gesture.Punch;
+        static Gesture Swings(WeaponId w) => w == WeaponId.Spear || w == WeaponId.Knife ? Gesture.Thrust : w == WeaponId.Sword || w == WeaponId.Cleaver || w == WeaponId.Katana || w == WeaponId.Bat ? Gesture.Slash : Gesture.Punch;
         /// <summary>How steady its hand is: 1 = a decent player. Everyone's a bit different.</summary>
         public float Skill = 1f;
         float _seen, _lost = 9f, _burst;

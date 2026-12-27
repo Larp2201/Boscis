@@ -223,7 +223,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: # side by side, so it's over sooner
-        part: ["pc", "page", "sandbox", "mine", "caves:0", "caves:1", "caves:2", "caves:3", "monsters", "vr", "vr:quest2", "vrplay", "vrlab", "vrbeasts:0", "vrbeasts:1", "vrbeasts:2", "vrbeasts:3", "vrbeasts:4", "vrwar:0", "vrwar:1", "vrwar:2", "vrwar:3", "vrwar:4", "vrwar:5", "vrgeneral", "vrroulette", "vrleap","vrpeople", "vrpaws", "vrtowers", "vrhijack", "vrdrone", "vrbeach", "vrsnow", "vrtube", "vrdrive:0", "vrdrive:1", "vrdrive:2", "vrbelt", "friends", "vrlook", "vrway:0", "vrway:1", "vrguns", "vrodd", "vrscary", "vrstreet", "vrisle", "vrsea", "vrcabin", "vrroyale", "vrwilds", "vregg", "vrpowers:0", "vrpowers:1", "vrparty:0", "vrparty:1", "vrparty:2", "vrfilm:0", "vrfilm:1", "vrfilm:2", "vrfilm:3", "vrrides:0", "vrrides:1", "vrrides:2", "vrrides:3", "vrrides:4", "vrrides:5", "vrsport:0", "vrsport:1", "vrteams:0", "vrteams:1", "vrteams:2", "smash", "shop", "life", "online", "maps:0", "maps:1", "maps:2", "maps:3", "modes:0", "modes:1", "modes:2"]
+        part: ["pc", "page", "sandbox", "mine", "caves:0", "caves:1", "caves:2", "caves:3", "monsters", "vr", "vr:quest2", "vrplay", "vrlab", "vrbeasts:0", "vrbeasts:1", "vrbeasts:2", "vrbeasts:3", "vrbeasts:4", "vrwar:0", "vrwar:1", "vrwar:2", "vrwar:3", "vrwar:4", "vrwar:5", "vrgeneral", "vrtale:0", "vrtale:1", "vrroulette", "vrleap","vrpeople", "vrpaws", "vrtowers", "vrhijack", "vrdrone", "vrbeach", "vrsnow", "vrtube", "vrdrive:0", "vrdrive:1", "vrdrive:2", "vrbelt", "friends", "vrlook", "vrway:0", "vrway:1", "vrguns", "vrodd", "vrscary", "vrstreet", "vrisle", "vrsea", "vrcabin", "vrroyale", "vrwilds", "vregg", "vrpowers:0", "vrpowers:1", "vrparty:0", "vrparty:1", "vrparty:2", "vrfilm:0", "vrfilm:1", "vrfilm:2", "vrfilm:3", "vrrides:0", "vrrides:1", "vrrides:2", "vrrides:3", "vrrides:4", "vrrides:5", "vrsport:0", "vrsport:1", "vrteams:0", "vrteams:1", "vrteams:2", "smash", "shop", "life", "online", "maps:0", "maps:1", "maps:2", "maps:3", "modes:0", "modes:1", "modes:2"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -297,6 +297,12 @@ jobs:
             Boscis for Meta Quest 2 / 3.
 
             **What's new in v0.7**
+            - **The open world has a story**: 32 missions, one at a time, a gang, a choice and two endings. The islands are twice as big, there's a third one for the rich, and you can earn respect.
+            - **The Way Out**: fifteen Backrooms levels one after the other, with Dream Core and the car park.
+            - **The General**: a war on a table. Move your armies, fight the battles yourself. Three new war maps.
+            - **Video settings**: say which headset you have, or pick PERFORMANCE, PRETTY, EPIC or your own.
+            - Boats you can drive, real grass, better planes, a flashlight for the caves, four new weapons, cheaper shops.
+            - Fixed: instruments playing by themselves, the dark lab, holes in the cave, haircuts, bundles you couldn't take off, the plane leaving without you.
             - **Water Towers**: you start on top of one. Don't fall off.
             - **The beach**, with ice cream that sticks to people, and a **snowball fight** between two forts.
             - **The particle accelerator**: every 20 seconds it fires. Be in the tube and something happens to you. Be in the wrong spot and you go off.
