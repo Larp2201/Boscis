@@ -125,6 +125,7 @@ namespace Boscis
         public static AudioClip Hoof => Get("hoof", 0.14f, t => (Low(0.22f) * 2.2f * Mathf.Exp(-t * 55f) + Mathf.Sin(t * 210f * 6.283f) * Mathf.Exp(-t * 48f) * 0.6f));
         public static AudioClip Neigh => Get("neigh", 1.1f, t => { float f = Mathf.Lerp(1350f, 520f, t / 1.1f) + 130f * Mathf.Sin(t * 75f); return (Mathf.Sin(t * f * 6.283f) * 0.5f + Mathf.Sin(t * f * 12.566f) * 0.25f + Noise() * 0.12f) * Mathf.Sin(Mathf.Clamp01(t / 1.1f) * Mathf.PI) * 0.7f; });
         /// <summary>An arrow that hits wood, and the string being pulled.</summary>
+        public static AudioClip Snip => Get("snip", 0.55f, t => { float k = t % 0.18f; return (Low(0.7f) * Mathf.Exp(-k * 70f) + Mathf.Sin(t * 5200f * 6.283f) * Mathf.Exp(-k * 45f) * 0.25f) * 0.8f; });
         public static AudioClip Stuck => Get("stuck", 0.3f, t => Low(0.4f) * 2f * Mathf.Exp(-t * 60f) + Mathf.Sin(t * 130f * 6.283f) * Mathf.Exp(-t * 14f) * 0.4f);
         public static AudioClip String => Get("string", 0.4f, t => (Mathf.Repeat(t * 38f, 1f) < 0.12f ? 0.5f : 0f) * Noise() * (0.3f + t));
         /// <summary>A horn over the whole field.</summary>

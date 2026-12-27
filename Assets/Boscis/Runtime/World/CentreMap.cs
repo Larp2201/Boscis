@@ -118,6 +118,7 @@ namespace Boscis
             Unit("PET MONSTERS", 1, 2, "Brick", "NeonPink", new Color(1f, 0.5f, 0.8f), "monstershop", 8);
             Unit("DIG DEEP", 0, 0, "Slate", "NeonOrange", new Color(1f, 0.65f, 0.25f), "pickaxes", 6);
 
+            Unit("A CUT ABOVE", -1, 2, "White", "NeonRed", new Color(1f, 0.92f, 0.86f), "barber", 8, Up);
             Unit("THE LAST WORD", -1, 1, "Banner", "NeonRed", new Color(1f, 0.25f, 0.2f), "finishers", 8, Up);
 
             Unit("ODDS & ENDS", 1, 0, "HullDark", "NeonBlue", new Color(0.45f, 0.8f, 1f), "odd", 8, Up);
@@ -231,6 +232,21 @@ namespace Boscis
                         block(x, 0.62f, 0.3f, h); put(hats[i], x, top + h, 0.62f, 180f + i * 23 % 40 - 20, 1.25f);
                     }
                     break;
+                case "barber":
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        // Two chairs in front of a round mirror, and the pole by the door
+                        float x = s * 2.9f - 0.2f;
+                        Deco("ChairFoot", at(x, 0.05f, 3.1f), new Vector3(0.62f, 0.1f, 0.62f), "Metal", yaw); Deco("ChairPost", at(x, 0.26f, 3.1f), new Vector3(0.12f, 0.34f, 0.12f), "Metal", yaw);
+                        Deco("ChairSeat", at(x, 0.48f, 3.1f), new Vector3(0.62f, 0.13f, 0.6f), "Red", yaw); Deco("ChairBack", at(x, 0.88f, 3.38f), new Vector3(0.56f, 0.7f, 0.12f), "Red", yaw); Deco("ChairHead", at(x, 1.34f, 3.42f), new Vector3(0.3f, 0.18f, 0.1f), "Red", yaw);
+                        foreach (int e in new[] { -1, 1 }) { Deco("ChairArm", at(x + e * 0.36f, 0.72f, 3.06f), new Vector3(0.08f, 0.06f, 0.52f), "Black", yaw); Deco("ChairArmPost", at(x + e * 0.36f, 0.6f, 2.9f), new Vector3(0.05f, 0.22f, 0.05f), "Metal", yaw); }
+                        Deco("Step", at(x, 0.2f, 2.62f), new Vector3(0.4f, 0.04f, 0.24f), "Metal", yaw);
+                        for (int i = 0; i < 9; i++) Deco("Pole", at(s * 1.6f, 1.12f + i * 0.14f, -0.32f), new Vector3(0.17f, 0.14f, 0.17f), i % 3 == 0 ? "Red" : i % 3 == 1 ? "White" : "Blue", yaw + i * 12f);
+                        foreach (float y in new[] { 1.02f, 2.36f }) Deco("PoleCap", at(s * 1.6f, y, -0.32f), new Vector3(0.24f, 0.08f, 0.24f), "Metal", yaw);
+                    }
+                    string[] cut = { "HairMohawk", "HairAfro", "HairQuiff", "HairMullet", "HairDreads", "HairSpikes" };
+                    for (int i = 0; i < 6; i++) { float x = (i < 3 ? -3.85f : 2.0f) + i % 3 * 0.92f, h = 0.3f + i * 5 % 3 * 0.22f; block(x, 0.62f, 0.3f, h); put(cut[i], x, top + h + 0.05f, 0.62f, 180f, 1.25f); }
+                    break;
                 case "odd":
                     string[] odd = { "Flamer", "BlackHole", "Harpoon", "PlungerGun", "Firework", "Chainsaw" };
                     for (int i = 0; i < 6; i++) { float x = (i < 3 ? -3.75f : 2.0f) + i % 3 * 0.86f, h = 0.2f + i * 5 % 3 * 0.22f; block(x, 0.6f, 0.34f, h); put(odd[i], x, top + h + 0.2f, 0.6f, 90f + i * 31 % 50 - 25, 1.3f); }
@@ -338,7 +354,7 @@ namespace Boscis
         }
 
         /// <summary>Which shops upstairs have their shutters up.</summary>
-        static bool IsOpen(int side, int place) => side > 0 || place == 1;
+        static bool IsOpen(int side, int place) => side > 0 || place >= 1;
 
         static readonly string[] Shut = { "COMING SOON", "NOSE & CO", "TAIL SPIN", "KNUCKLES", "GRIP TAPE", "PEEL" };
 

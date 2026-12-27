@@ -14,7 +14,7 @@ namespace Boscis
     public class WristMenu : MonoBehaviour
     {
         public static bool IsOpen { get; private set; }
-        public static readonly string[] Pages = { "MONSTER", "ABILITY", "QUESTS", "SETTINGS", "MODS" };
+        public static readonly string[] Pages = { "MONSTER", "ABILITY", "QUESTS", "SETTINGS", "HAIR", "MODS" };
         static readonly Color Soft = new Color(0.85f, 0.9f, 1f), Gold = new Color(1f, 0.85f, 0.3f);
         static Game G => Game.Instance;
 
@@ -134,7 +134,7 @@ namespace Boscis
                 _menu.AddButton(Pages[i], new Vector2(-1.68f + w * (i + 0.5f), 1.02f), new Vector2(w - 0.04f, 0.24f), () => { _page = p; _picked = ""; _sheet = 0; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
             }
             _menu.AddButton("X", new Vector2(1.6f, -1.05f), new Vector2(0.24f, 0.2f), Close).SetStyle("ButtonRed");
-            bool side = _page < 2;
+            bool side = _page < 2 || _page == 4;
             if (!side && _side != null) { Destroy(_side.gameObject); _side = null; }
             switch (_page)
             {
@@ -142,6 +142,7 @@ namespace Boscis
                 case 1: AbilityPage(); break;
                 case 2: QuestPage(); break;
                 case 3: SettingsPage(); break;
+                case 4: HairPage(); break;
                 default: ModPage(); break;
             }
             // Both halves together in front of you.
@@ -196,6 +197,46 @@ namespace Boscis
             _menu.AddButton("<", new Vector2(-1.45f, -1.05f), new Vector2(0.4f, 0.22f), () => { _sheet--; Fill(); }).SetStyle("Yellow");
             _menu.ContentLabel($"{_sheet + 1} / {count}", new Vector2(-1.02f, -1.05f), 0.08f, Color.white);
             _menu.AddButton(">", new Vector2(-0.6f, -1.05f), new Vector2(0.4f, 0.22f), () => { _sheet++; Fill(); }).SetStyle("Yellow");
+        }
+
+        static Color Mine()
+        {
+            float r, g, b;
+            Profile.ColorFromCode(Save.Data.R, Save.Data.G, Save.Data.B, out r, out g, out b);
+            return new Color(Mathf.Lerp(0.08f, 1f, r), Mathf.Lerp(0.08f, 1f, g), Mathf.Lerp(0.08f, 1f, b));
+        }
+
+        /// <summary>Haircuts: look, pay, done. Hair sits where hats sit, so it's one or the other.</summary>
+        void HairPage()
+        {
+            var p = Save.Profile;
+            var all = ShopCatalog.Of(Slot.Hat).Where(i => i.Hair).ToList();
+            const int per = 10;
+            if (all.Count == 0) return;
+            if (_picked == "") { var on = all.FirstOrDefault(p.Using) ?? all[0]; _picked = on.Id; _sheet = all.IndexOf(on) / per; }
+            Sheets((all.Count + per - 1) / per);
+            for (int i = 0; i < per && _sheet * per + i < all.Count; i++)
+            {
+                var h = all[_sheet * per + i];
+                bool has = p.Owns(h.Id), wears = has && p.Using(h);
+                _menu.AddButton(h.Name + (wears ? "  *" : has ? "" : "  " + h.Price), new Vector2(i % 2 == 0 ? -0.85f : 0.85f, 0.68f - (i / 2) * 0.33f), new Vector2(1.62f, 0.29f), () => { _picked = h.Id; Fill(); })
+                    .SetStyle(_picked == h.Id ? "Yellow" : wears ? "ButtonOn" : has ? "Button" : "ButtonOff");
+            }
+            _menu.ContentLabel(p.Data.Bananas + " COINS", new Vector2(0.75f, -1.05f), 0.066f, Gold);
+            var pick = all.FirstOrDefault(h => h.Id == _picked) ?? all[0];
+            bool own = p.Owns(pick.Id), worn = own && p.Using(pick);
+            _side = SidePanel.Open(_menu, _side, pick.Name, string.IsNullOrEmpty(pick.Tip) ? " " : pick.Tip, Looks.Monkey(Mine(), 0.9f, pick.Id, "", ""), own ? worn ? "SHAVE IT OFF" : "WEAR IT" : "CUT IT: " + pick.Price + " COINS", worn ? "ButtonOn" : own || p.Data.Bananas >= pick.Price ? "Yellow" : "ButtonOff", () =>
+            {
+                if (!own)
+                {
+                    var r = p.Buy(pick.Id);
+                    if (r != BuyResult.Bought) { G.ShowHud(r == BuyResult.LevelTooLow ? "Level " + pick.Level + " first" : "Not enough coins", 2f); return; }
+                    Sfx.Play(Sfx.Coin, G.Player.HeadPosition, 0.6f);
+                }
+                p.ToggleEquip(pick.Id);
+                Sfx.Play(Sfx.Snip, G.Player.HeadPosition, 0.7f);
+                Fill();
+            });
         }
 
         void AbilityPage()

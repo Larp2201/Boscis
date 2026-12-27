@@ -36,6 +36,8 @@ namespace Boscis.Core
         public string Model { get; private set; }
         public string Paint { get; private set; }
         public ShopItem Made(string model, string paint) { Model = model; Paint = paint; return this; }
+        /// <summary>From the barber: sits where a hat sits, so you wear one or the other.</summary>
+        public bool Hair => Slot == Slot.Hat && Id.StartsWith("Hair");
         /// <summary>Everybody starts with the free things.</summary>
         public bool Free => Price == 0 && !Secret && Bundle == null;
     }
@@ -80,6 +82,20 @@ namespace Boscis.Core
             new ShopItem("CapPink", "Pink Cap", 80, Slot.Hat).Made("HatCap", "E07BA8"),
             new ShopItem("BucketGreen", "Bucket Hat", 85, Slot.Hat).Made("HatBucket", "4C6B3C"),
             new ShopItem("BucketYellow", "Fishing Hat", 85, Slot.Hat).Made("HatBucket", "D9B23A"),
+            new ShopItem("HairBowl", "Bowl Cut", 30, Slot.Hat, tip: "Mum did it").Made("HairBowl", "5A3A1E"),
+            new ShopItem("HairCurtains", "Curtains", 45, Slot.Hat, tip: "It's 1996").Made("HairCurtains", "8A5A2C"),
+            new ShopItem("HairSpikes", "Spikes", 55, Slot.Hat, tip: "A whole tub of gel").Made("HairSpikes", "E8D27A"),
+            new ShopItem("HairQuiff", "Quiff", 70, Slot.Hat, tip: "Don't touch it").Made("HairQuiff", "2A1A12"),
+            new ShopItem("HairBun", "Man Bun", 75, Slot.Hat, tip: "He'll tell you about coffee").Made("HairBun", "7A4A26"),
+            new ShopItem("HairMullet", "Mullet", 90, Slot.Hat, tip: "Business in front").Made("HairMullet", "A87A3A"),
+            new ShopItem("HairFringe", "Emo Fringe", 95, Slot.Hat, tip: "It's not a phase").Made("HairFringe", "17151C"),
+            new ShopItem("HairDreads", "Dreads", 120, Slot.Hat).Made("HairDreads", "2E2018"),
+            new ShopItem("HairAfro", "Afro", 130, Slot.Hat, tip: "Bigger is better").Made("HairAfro", "1E1510"),
+            new ShopItem("HairMohawk", "Mohawk", 150, Slot.Hat, tip: "Pink. Obviously").Made("HairMohawk", "D23A8C"),
+            new ShopItem("HairMohawkGreen", "Green Mohawk", 150, Slot.Hat).Made("HairMohawk", "3AC84A"),
+            new ShopItem("HairAfroBlue", "Blue Afro", 190, Slot.Hat, tip: "Clown school").Made("HairAfro", "2A5AE0"),
+            new ShopItem("HairSpikesFire", "Fire Spikes", 220, Slot.Hat).Made("HairSpikes", "FF5A1E"),
+            new ShopItem("HairMulletGold", "Golden Mullet", 400, Slot.Hat, tip: "The greatest haircut there is").Made("HairMullet", "F0C030"),
             new ShopItem("HatFez", "Fez", 95, Slot.Hat),
             new ShopItem("HatHorns", "Horns", 110, Slot.Hat),
             new ShopItem("HatBunnyEars", "Bunny Ears", 110, Slot.Hat),
