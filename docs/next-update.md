@@ -22,6 +22,8 @@ Saving and testing happen on the branch; `main` only gets what's ready to be rel
 
 ## The quest line
 
+The whole plan, mission by mission: `docs/story.md`. What Larp asked for:
+
 Not much story, mostly quests. PBI = Proboscis Bureau of Investigation. Three arcs, eight missions each, and you move in every arc.
 **No honour system** (Larp scrapped it in the same message): at the end you simply choose, so everybody can get either ending.
 
