@@ -1,0 +1,87 @@
+name: Publish a finished build
+
+# By hand only, and only when Larp has said yes: publishes what a run of "Build Boscis" on main already built,
+# also when a test in it failed. The normal way out is build.yml, after every test has passed.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "Number (id) of the run on main whose build goes out"
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency: publish-by-hand
+
+jobs:
+  publish:
+    name: Publish it
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - name: Which build
+        id: which
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || exit 1
+          read -r sha number branch path <<< "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '"\(.head_sha) \(.run_number) \(.head_branch) \(.path)"')"
+          [ "$branch" = main ] && [ "$path" = .github/workflows/build.yml ] || { echo "not a build of main"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "number=$number" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.which.outputs.sha }}
+          path: repo
+          sparse-checkout: |
+            tools/tv
+            .github
+      - uses: actions/download-artifact@v4
+        with:
+          name: Boscis-apk
+          path: apk
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - name: Name and notes, as in that build's own workflow
+        id: notes
+        env:
+          NUMBER: ${{ steps.which.outputs.number }}
+        run: |
+          python3 - <<'PY'
+          import os, re, yaml
+          steps = yaml.safe_load(open('repo/.github/workflows/build.yml'))['jobs']['release']['steps']
+          w = next(s['with'] for s in steps if 'action-gh-release' in s.get('uses', ''))
+          tag = re.sub(r'[$][{]+ *github[.]run_number *[}]+', os.environ['NUMBER'], w['tag_name'])
+          assert '$' not in tag, tag
+          open('notes.md', 'w').write(w['body'])
+          open(os.environ['GITHUB_OUTPUT'], 'a').write('tag=%s\n' % tag)
+          PY
+          ls -la apk site | head -20
+          test -f site/index.html
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.notes.outputs.tag }}
+          target_commitish: ${{ steps.which.outputs.sha }}
+          name: Boscis ${{ steps.notes.outputs.tag }}
+          body_path: notes.md
+          files: apk/*.apk
+      - name: What's on the TV in the lab (the headset gets it from TikTok itself)
+        continue-on-error: true
+        run: timeout 180 python3 -I repo/tools/tv/feed.py site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Publish to GitHub Pages
+        uses: actions/deploy-pages@v4
