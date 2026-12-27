@@ -16,6 +16,9 @@ namespace Boscis
             var first = SpawnMonster(kind, Map.MonsterSpawns[Rng.Next(Map.MonsterSpawns.Count)], (m, a) => Caught(m, a));
             first.Frozen = true;
             first.Undying = true;
+            // Nobody comes to a party alone.
+            if (World.Map == "backrooms_party" && kind == MonsterKind.Partygoer)
+                for (int i = 1; i < 4 && i < Map.MonsterSpawns.Count; i++) { var more = SpawnMonster(kind, Map.MonsterSpawns[i], (m, a) => Caught(m, a)); more.Frozen = more.Undying = true; }
             foreach (var a in People) a.Give(WeaponId.None, true);
             var info = Core.Monsters.Get(kind);
             Info.Goal = $"{info.Name.ToUpperInvariant()}: {info.Tip}";

@@ -665,6 +665,10 @@ namespace Boscis
                 case "school": map = go.AddComponent<SchoolMap>(); break;
                 case "parkinglot": map = go.AddComponent<ParkingLotMap>(); break;
                 case "backrooms": map = go.AddComponent<BackroomsMap>(); break;
+                case "backrooms_pool": map = go.AddComponent<PoolroomsMap>(); break;
+                case "backrooms_pipes": map = go.AddComponent<PipesMap>(); break;
+                case "backrooms_party": map = go.AddComponent<PartyLevelMap>(); break;
+                case "backrooms_run": map = go.AddComponent<CheatedMap>(); break;
                 case "town": map = go.AddComponent<TownMap>(); break;
                 case "mineshaft": map = go.AddComponent<MineshaftMap>(); break;
                 case "mall": map = go.AddComponent<MallMap>(); break;

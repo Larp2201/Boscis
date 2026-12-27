@@ -97,3 +97,13 @@ Order: test results and bugs first, then the five monsters that were already pro
 
 ## Under the lab
 - More things down where the lift goes (the shopping centre), like a **barber**: a list of **haircuts** that you buy from the watch.
+
+## 27 Dec, early morning (all done unless it says otherwise)
+- Bacteria: tall, skinny, black wire, NO face; its head is one long wire bent into a wonky long rectangle (short sides of different lengths) with gaps, a bit filled in. Partygoer: broad, folds, no hands, longer torso, balloon. Snake (Whispering Wyrm): ten metres, just roams, blind, comes when you talk or make noise.
+- Christmas hat.
+- TV in the lounge + Flame Stick: A = on, one channel box (picture + Larptv), A = the page (picture, name, bio on top, videos under it), joystick picks, A plays, B leaves the video, B anywhere else = TV off. TikTok name: larpfx_ (one underscore).
+- "Keep hallucinating until 3 pm": lots of new maps and things (to do).
+- Cooler couch models everywhere (the old ones are blocky). (to do)
+- Setting: motion blur. (to do)
+- A camera: looks like a small thick tablet, lies next to the PC in the lab. Pick it up and it turns on; it floats in the air when you let go. 720p or 1080p, 30 or 60 fps, pictures and videos, selfie and back camera, and "your POV" (records what you see). Stop: watch > settings > spawn camera, then press stop on it; or find it in the lab and press stop. (to do)
+- Vote setting FLOOD: every map is under water. You swim with your arms like in real life, but easy, and every push takes you further. Fish swim about, little coral reefs and plants here and there, a small blue tint over your view. Every 2 seconds bubbles come out of your mouth with a bubble noise, so others see where you are; hands in front of your face stops it, for 20 seconds at most. (to do)

@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -59,6 +59,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.Agent, "Agent", "Blend in with the monkeys. Take out your targets, quietly.", ModeGroup.Scary),
             new ModeInfo(GameMode.Helper, "Monster's Helper", "One of the monkeys works for the monster.", ModeGroup.Scary),
             new ModeInfo(GameMode.BossFight, "Boss Fight", "Everybody against one monster. It's a big one.", ModeGroup.Scary),
+            new ModeInfo(GameMode.Cheated, "You Cheated", "A red hallway without an end, and all of them behind you.", ModeGroup.Scary),
             new ModeInfo(GameMode.OpenWorld, "Open World", "Banana Island: 20 jobs, cars, planes and a piano.", ModeGroup.Crazy),
             new ModeInfo(GameMode.HotPotato, "Hot Potato", "It's going to blow. Give it to somebody else.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Heist, "Heist", "Crack the vault and fill the van.", ModeGroup.Crazy),
@@ -96,7 +97,7 @@ namespace Boscis.Core
         }
 
         /// <summary>Made for one mode only.</summary>
-        bool Own => Id == "sumo" || Id == "skycourse" || Id == "derby";
+        bool Own => Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby";
 
         /// <summary>Empty list = every mode except the ones that have their own maps.</summary>
         public bool Fits(GameMode mode)
@@ -114,6 +115,7 @@ namespace Boscis.Core
                 case GameMode.RussianRoulette:
                 case GameMode.DontSplash:
                 case GameMode.OpenWorld:
+                case GameMode.Cheated:
                 case GameMode.Duel:
                 case GameMode.Sumo:
                 case GameMode.Parkour:
@@ -145,6 +147,10 @@ namespace Boscis.Core
             new MapInfo("school", "School", true),
             new MapInfo("parkinglot", "Parking Lot", true),
             new MapInfo("backrooms", "Backrooms", true),
+            new MapInfo("backrooms_pool", "The Pools", true),
+            new MapInfo("backrooms_pipes", "Pipe Dreams", true),
+            new MapInfo("backrooms_party", "The Party", true),
+            new MapInfo("backrooms_run", "You Cheated", true, GameMode.Cheated),
             new MapInfo("mineshaft", "Mineshaft", true),
             new MapInfo("mall", "Abandoned Mall", true),
             new MapInfo("moonbase", "Moon Base", true),
@@ -295,6 +301,9 @@ namespace Boscis.Core
             switch (map)
             {
                 case "backrooms": return MonsterKind.Statue;
+                case "backrooms_pool": return MonsterKind.Wyrm;
+                case "backrooms_pipes": return MonsterKind.Bacteria;
+                case "backrooms_party": return MonsterKind.Partygoer;
                 case "mineshaft": return MonsterKind.OreGolem;
                 case "treehouse": return MonsterKind.Wilt;
                 case "mall": return MonsterKind.BunBun;

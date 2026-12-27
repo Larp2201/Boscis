@@ -47,6 +47,7 @@ namespace Boscis.Core
                 case GameMode.Agent: return 2;
                 case GameMode.HideAndSeek:       // you're a crate, or looking for one
                 case GameMode.Sumo:
+                case GameMode.Cheated:
                 case GameMode.Parkour:
                 case GameMode.Derby:
                 case GameMode.HotPotato:

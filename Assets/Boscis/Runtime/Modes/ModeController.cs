@@ -75,6 +75,7 @@ namespace Boscis
                 case GameMode.Parkour: m = go.AddComponent<ParkourMode>(); break;
                 case GameMode.BossFight: m = go.AddComponent<BossMode>(); break;
                 case GameMode.LastMonkey: m = go.AddComponent<LastMode>(); break;
+                case GameMode.Cheated: m = go.AddComponent<CheatedMode>(); break;
                 case GameMode.Derby: m = go.AddComponent<DerbyMode>(); break;
                 case GameMode.Blackout: m = go.AddComponent<BlackoutMode>(); break;
                 default: m = go.AddComponent<FreeRoam>(); break;
