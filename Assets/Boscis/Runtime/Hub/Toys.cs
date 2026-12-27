@@ -13,7 +13,7 @@ namespace Boscis
     public sealed class Toys : MonoBehaviour
     {
         /// <summary>Somebody's hand: where it was a moment ago, where it is, and for your own the fingertip.</summary>
-        struct Paw { public int Id, Finger; public bool Left, Bot, Mine, Tap; public Vector3 Was, At, WasTip, Tip, V; }
+        struct Paw { public int Id, Finger, Key; public bool Left, Bot, Mine, Tap; public Vector3 Was, At, WasTip, Tip, V; }
         struct Seen { public Vector3 At, Tip; public int Frame; }
 
         sealed class Pad
@@ -23,6 +23,8 @@ namespace Boscis
             public Vector2 Half;                 // how far it goes; round when y is 0
             public System.Func<AudioClip> Clip;
             public float Pitch = 1f, Volume = 1f, Flash, Rest;
+            /// <summary>Whoever hit it and hasn't come up again: a hand that lies there, or shakes a little, doesn't go on playing.</summary>
+            public readonly HashSet<int> Down = new HashSet<int>();
             public Transform Glow;
             public bool Wide;                    // a drum of the kit: with a stick, or the whole hand
         }
@@ -252,6 +254,7 @@ namespace Boscis
             if (_bubbles != null) Rise();
         }
 
+        readonly bool[] _over = new bool[2];
         /// <summary>Every hand in the room.</summary>
         void Look(float dt)
         {
@@ -270,9 +273,11 @@ namespace Boscis
                     for (int f = 0; f < 3; f++)
                     {
                         Vector3 tip = rig.Fingertip(left, f);
-                        foreach (var p in _pads) if (Over(p, tip, 0.17f)) small = true;
+                        foreach (var p in _pads) if (Over(p, tip, _over[left ? 0 : 1] ? 0.24f : 0.17f)) small = true;
                         See(G.MyId, left, false, hand, tip, dt, f, true);
                     }
+                    // (once over it, it takes more to get away: or your fingers open and close all the time at the edge)
+                    _over[left ? 0 : 1] = small;
                     if (small) rig.Delicate(left);
                 }
             }
@@ -296,7 +301,7 @@ namespace Boscis
             bool known = _seen.TryGetValue(key, out was) && Time.frameCount - was.Frame < 4 && (was.At - at).sqrMagnitude < 1f;
             _seen[key] = new Seen { At = at, Tip = tip, Frame = Time.frameCount };
             if (!known) return;
-            _paws.Add(new Paw { Id = id, Finger = finger, Mine = mine, Tap = mine && Digits.Tap(left, finger), Left = left, Bot = bot, Was = was.At, At = at, WasTip = was.Tip, Tip = tip, V = (at - was.At) / dt });
+            _paws.Add(new Paw { Id = id, Key = key, Finger = finger, Mine = mine, Tap = mine && Digits.Tap(left, finger), Left = left, Bot = bot, Was = was.At, At = at, WasTip = was.Tip, Tip = tip, V = (at - was.At) / dt });
         }
 
         void Feel(Paw p, float strength) { if (p.Id == G.MyId) XRInputs.Buzz(p.Left ? UnityEngine.XR.XRNode.LeftHand : UnityEngine.XR.XRNode.RightHand, Mathf.Clamp01(strength), 0.05f); }
@@ -309,10 +314,13 @@ namespace Boscis
                 pad.Flash -= dt * 5f;
                 if (pad.Flash <= 0f) pad.Glow.gameObject.SetActive(false);
             }
+            float top = pad.On.TransformPoint(pad.At).y;
+            foreach (var p in _paws) if (pad.Down.Count > 0 && Mathf.Min(p.Tip.y, p.WasTip.y) > top + 0.085f) pad.Down.Remove(p.Key);
             if (pad.Rest > 0f) return;
             foreach (var p in _paws)
             {
                 if ((p.At - pad.On.position).sqrMagnitude > 2.2f) continue;
+                if (!p.Tap && (pad.Down.Contains(p.Key) || p.V.y > -0.12f)) continue;
                 // A finger of yours comes down on it, or taps while it's over it. The flat hand only counts on a drum.
                 bool tapped = p.Tap && Over(pad, p.Tip, 0.17f);
                 if (!tapped && !(p.Mine && p.Finger == 2) && !Struck(pad, p.WasTip, p.Tip, p.Mine ? Skin : 0.04f) && !(p.Finger == 0 && (!p.Mine || pad.Half.y <= 0f) && Struck(pad, p.Was, p.At, 0.04f))) continue;
@@ -320,8 +328,8 @@ namespace Boscis
                 // A bot hits about the same spot every time. It means well: give it a tune.
                 if (p.Bot && pad.Wide) { var kit = _pads.FindAll(x => x.Wide); on = kit[Random.Range(0, kit.Count)]; if (on.Rest > 0f) on = pad; }
                 else if (p.Bot && pad.Half.y > 0f) { on = _pads[Random.Range(0, 8)]; if (on.Rest > 0f || on.Half.y <= 0f) on = pad; }
-                on.Rest = 0.07f;
-                pad.Rest = Mathf.Max(pad.Rest, 0.07f);
+                on.Rest = pad.Rest = p.Bot ? 0.3f : 0.09f;
+                if (!p.Mine || !tapped) for (int f = 0; f < 3; f++) pad.Down.Add(p.Mine ? p.Id * 8 + f * 2 + (p.Left ? 0 : 1) : p.Key);
                 float hard = tapped ? 0.7f : Mathf.Clamp(-p.V.y / 2.2f, 0.35f, 1f);
                 Sfx.Note(on.Clip(), on.On.TransformPoint(on.At), on.Volume * hard * (p.Bot ? 0.45f : 1f), on.Pitch);
                 on.Flash = 1f;

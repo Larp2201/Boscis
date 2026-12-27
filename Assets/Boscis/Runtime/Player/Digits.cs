@@ -42,6 +42,8 @@ namespace Boscis
         readonly float[] _wait = new float[6], _lit = new float[4];
         readonly Transform[] _glow = new Transform[4];
         int _next;
+        /// <summary>This finger has been over the keys, not only in them: leaning into the piano doesn't play it.</summary>
+        readonly bool[] _ready = new bool[6];
 
         void Start()
         {
@@ -120,10 +122,15 @@ namespace Boscis
                     if (n >= 0 && Digits.Tap(left, f)) { Play(n, 0.85f, p, left); _on[i] = n; _wait[i] = 0.3f; continue; }
                     // The thumb hangs lower than the rest: it only plays when you tap with it.
                     bool down = n >= 0 && f < 2 && p.y < Top + (_on[i] >= 0 ? 0.058f : 0.044f);
+                    if (n < 0 || p.y > Top + 0.062f) _ready[i] = p.y > Top + 0.062f;
                     if (!down) { if (_wait[i] <= 0f) _on[i] = -1; continue; }
-                    if (_on[i] == n) continue;
-                    if (_wait[i] <= 0f) { Play(n, 1f, p, left); _wait[i] = 0.05f; }
+                    if (_on[i] == n || !_ready[i] && _on[i] < 0) continue;
+                    // Down on it, or sliding along: not faster than a hand can.
+                    if (_wait[i] > 0f) continue;
+                    Play(n, _on[i] >= 0 ? 0.6f : 1f, p, left);
+                    _wait[i] = _on[i] >= 0 ? 0.11f : 0.07f;
                     _on[i] = n;
+                    _ready[i] = false;
                 }
             }
         }
