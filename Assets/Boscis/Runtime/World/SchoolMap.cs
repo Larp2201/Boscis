@@ -412,9 +412,11 @@ namespace Boscis
 
         void DeskAt(Vector3 at, float yaw)
         {
-            var d = Prop("SchoolDesk", at, yaw);
-            Small(d);
-            NoNav(d);
+            var q = Quaternion.Euler(0, yaw, 0);
+            // (now and then a chair that wasn't pushed back)
+            int k = Mathf.Abs(Mathf.RoundToInt(at.x * 7f + at.z * 13f));
+            NoNav(Small(Prop("KitDesk", at, yaw)));
+            NoNav(Small(Prop("KitChair", at + q * V((k % 5 - 2) * 0.05f, 0, -0.5f - k % 3 * 0.09f), yaw + (k % 7 - 3) * 6f)));
         }
 
         void Classroom(float x0, float x1, float z0, float z1, float y, bool boardSouth, int seed, string chalk)
@@ -439,6 +441,8 @@ namespace Boscis
                     DeskAt(V(cx - 4.2f + c * 2.8f + (k % 5 - 2) * 0.07f, y, wall + dir * (3.9f + r * 2.05f)), yaw + 180f + wob);
                 }
             Prop("Bookcase", V(cx + (seed % 2 == 0 ? 3.6f : -3.6f), y, far - dir * 0.38f), boardSouth ? 180f : 0f, true);
+            Small(Prop("KitBin", V(cx + 2.1f, y, wall + dir * 0.4f), yaw)); Small(Prop("KitExtinguisher", V(cx - 3.4f, y, wall + dir * 0.2f), yaw)); if (seed < 3) NoNav(Small(Prop("KitPlant", V(cx - 0.85f, y + 0.78f, wall + dir * 1.75f), seed * 50f, false)));
+            NoNav(Prop(seed % 2 == 0 ? "KitCabinet" : "KitShelf", V(cx + (seed % 2 == 0 ? -4.2f : 4.2f), y, far - dir * 0.5f), boardSouth ? 180f : 0f));
             string[] col = { "Red", "Blue", "Green", "Orange", "Purple", "Yellow" };
             for (int i = 0; i < 3; i++) Poster(V(x1 - 0.17f, y + 1.8f, Mathf.Lerp(z0, z1, 0.25f + i * 0.25f)), -90f, col[(i + seed) % 6], 0.9f, 0.65f);
             Clock(V(cx + 3.9f, y + 3.1f, wall + dir * 0.02f), yaw);
@@ -623,7 +627,7 @@ namespace Boscis
         {
             Deco("Tiles", V(10.2f, F + 0.008f, 19f), V(13.2f, 0.014f, 9.7f), "HubTile");
             Prop("Gurney", V(7f, F, 22.4f), 90, true);
-            Prop("Gurney", V(12f, F, 22.4f), 84, true);
+            Prop("KitBed", V(12f, F, 22.4f), 84, true); Small(Prop("KitMedBox", V(9.6f, F, 22.9f), 160f)); Small(Prop("KitCrutches", V(9.2f, F, 23.4f), 20f, false)); Prop("KitWheelchair", V(9.7f, F, 18.6f), 150f);
             Prop("Gurney", V(15.2f, F, 17.4f), 8, true);
             for (int i = 0; i < 2; i++) { Deco("Curtain", V(9.5f + i * 4.6f, F + 1.5f, 22.3f), V(0.05f, 2.4f, 2.9f), "Sail"); Deco("CurtainRail", V(9.5f + i * 4.6f, F + 2.74f, 22.2f), V(0.05f, 0.05f, 3.2f), "Metal"); }
             Box("Cabinet", V(4.4f, F, 14.3f), V(8.4f, F + 0.9f, 15f), "PaintWhite");
@@ -641,7 +645,7 @@ namespace Boscis
             for (int i = 0; i < 9; i++)
             {
                 if (i == 2 || i == 7) continue; // the way through
-                var d = Prop("SchoolDesk", V(20.4f + (i % 5) * 1.35f, F + (i / 5) * 0.8f, 6.2f + (i * 29 % 7) * 0.13f), i * 67f, true);
+                var d = Prop(i % 3 == 1 ? "KitChair" : "KitDesk", V(20.4f + (i % 5) * 1.35f, F + (i / 5) * 0.8f, 6.2f + (i * 29 % 7) * 0.13f), i * 67f, true);
                 d.transform.localRotation = Quaternion.Euler(i / 5 * 172f, i * 67f, (i % 3 - 1) * 14f);
                 if (i / 5 == 1) d.transform.localPosition += Vector3.up * 0.8f;
             }
@@ -743,7 +747,7 @@ namespace Boscis
             Lamp(V(33.6f, F + 2.6f, -4f), new Color(0.95f, 0.98f, 1f), 11f, 0.9f);
             Tube(V(33f, Top - 0.05f, -4f), 90f);
             Prop("Crate", V(35.3f, 0, 3.2f), 12, true);
-            Prop("Barrel", V(35.2f, 0, -11.2f), 0, true);
+            Prop("KitBarrel", V(35.2f, 0, -11.2f), 0, true);
         }
 
         void Cellar()
@@ -784,7 +788,7 @@ namespace Boscis
             Deco("Mattress", V(-28.2f, Down + 0.09f, -22.4f), V(1.2f, 0.16f, 2.2f), "Sail", 4f);
             Deco("Stain", V(-28.1f, Down + 0.18f, -22.2f), V(0.6f, 0.012f, 0.9f), "Blood", 24f);
             for (int i = 0; i < 11; i++) for (int k = 0; k < 5; k++) Small(Deco("Tally", V(-29.83f, Down + 1.3f + i % 3 * 0.34f, -23.4f + i * 0.42f + k * 0.055f), V(0.012f, 0.22f, 0.014f), "PaintWhite")).transform.localRotation = Quaternion.Euler(k == 4 ? 62f : 0f, 0, 0);
-            for (int i = 0; i < 5; i++) Prop(i % 2 == 0 ? "Crate" : "Barrel", V(-18.6f + i * 1.5f, Down, -22.9f + i % 2 * 0.7f), i * 31, true);
+            for (int i = 0; i < 5; i++) Prop(i % 2 == 0 ? "Crate" : "KitBarrel", V(-18.6f + i * 1.5f, Down, -22.9f + i % 2 * 0.7f), i * 31, true);
             Prop("Gurney", V(-6.6f, Down, -15.4f), 22, true);
             Prop("Skeleton", V(-4.6f, Down, -22.8f), -35, true);
             Trail(V(-9.6f, Down, -19.8f), V(-6.6f, Down, -14f), 0.6f);

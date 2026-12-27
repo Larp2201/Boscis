@@ -393,6 +393,7 @@ namespace Boscis.EditorTools
             importer.maxTextureSize = 1024;
             importer.textureCompression = TextureImporterCompression.Compressed;
             if (assetPath.Contains("Textures/Flag")) importer.wrapMode = TextureWrapMode.Clamp;
+            if (assetPath.Contains("Textures/Kit")) { importer.wrapMode = TextureWrapMode.Clamp; importer.maxTextureSize = 2048; }
             if (!assetPath.EndsWith("Textures/Signs.png")) return;
             importer.wrapMode = TextureWrapMode.Clamp; // (letters: small ones have to stay sharp)
             importer.maxTextureSize = 2048;

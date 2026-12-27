@@ -225,8 +225,8 @@ namespace Boscis
             Extrude("Hangar", roof.ToArray(), new Vector3(-14f, -0.4f, z + 19f), 0f, 10f, "Metal");
             Box("HangarBack", new Vector3(-21f, -0.4f, z + 23.8f), new Vector3(-7f, 2.4f, z + 24f), "Metal", false);
             Prop("LampPost", new Vector3(8f, -0.36f, z + 22f), 180f);
-            Prop("Barrel", new Vector3(-8.6f, -0.36f, z + 20f), 0f);
-            Prop("Barrel", new Vector3(-8.7f, -0.36f, z + 21f), 40f);
+            Prop("KitBarrel", new Vector3(-8.6f, -0.36f, z + 20f), 0f);
+            Prop("KitBarrel", new Vector3(-8.7f, -0.36f, z + 21f), 40f);
             // A windsock
             Make.Shape(PrimitiveType.Cylinder, Geo, "Pole", new Vector3(19f, 1.6f, z + 12f), new Vector3(0.1f, 2f, 0.1f), "White", true);
             Deco("Sock", new Vector3(18.1f, 3.3f, z + 12f), new Vector3(1.8f, 0.4f, 0.4f), "Orange", 0f);

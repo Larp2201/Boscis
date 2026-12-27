@@ -104,10 +104,10 @@ namespace Boscis
             Box("Barrier", new Vector3(-3f, 1f, 31.4f), new Vector3(2f, 1.12f, 31.6f), "Red", false);
             NoNav(Prop("Dumpster", new Vector3(-36f, 0, 1.75f), 0, true, null, "Paint", new Color(0.1f, 0.3f, 0.16f)));
             NoNav(Prop("Dumpster", new Vector3(-36f, 0, 6.75f), 180, true, null, "Paint", new Color(0.12f, 0.2f, 0.42f)));
-            Prop("Barrel", new Vector3(-34f, 0, 9.5f), 0, true);
-            Prop("Cone", new Vector3(0f, 0, 26f), 0, true);
-            Prop("Cone", new Vector3(1.5f, 0, 26f), 0, true);
-            Prop("Cone", new Vector3(3f, 0, 26f), 0, true);
+            Prop("KitBarrel", new Vector3(-34f, 0, 9.5f), 0, true);
+            Prop("KitCone", new Vector3(0f, 0, 26f), 0, true);
+            Prop("KitCone", new Vector3(1.5f, 0, 26f), 0, true);
+            Prop("KitCone", new Vector3(3f, 0, 26f), 0, true);
 
             // The far end: the bays nobody parks in any more
             for (int i = 0; i < 18; i++)
@@ -252,7 +252,7 @@ namespace Boscis
                 Deco("Carpet", V(-50.5f, 0.012f, z + 3.5f), V(8.7f, 0.02f, 6.7f), i == 4 ? "Banner" : "Olive");
                 Prop("MotelBed", V(-53f, 0, z + 3.4f), 90f, true, null, "Paint", i == 1 ? new Color(0.14f, 0.24f, 0.42f) : new Color(0.42f, 0.08f, 0.1f));
                 Box("Nightstand", V(-54.7f, 0, z + 4.9f), V(-54f, 0.6f, z + 5.6f), "Desk"); Deco("BedLamp", V(-54.35f, 0.8f, z + 5.25f), V(0.26f, 0.36f, 0.26f), "NightGlow");
-                Prop("OldTv", V(-46.7f, 0.6f, z + 6.33f), -90f); Box("TVTable", V(-47.3f, 0, z + 5.8f), V(-46.2f, 0.6f, z + 6.85f), "Desk");
+                Prop("KitTelly", V(-46.75f, 0.6f, z + 6.33f), -90f); Box("TVTable", V(-47.3f, 0, z + 5.8f), V(-46.2f, 0.6f, z + 6.85f), "Desk");
                 if (i == 4) { for (int k = 0; k < 8; k++) Small(Deco("Blood", V(-50.8f + k * 0.6f, 0.03f, z + 3.2f - k * 0.17f), V(0.6f, 0.012f, 0.4f - k * 0.02f), "Blood", 16f)); }
                 Lamp(V(-52f, 1.5f, z + 4.6f), i == 4 ? new Color(1f, 0.4f, 0.3f) : new Color(1f, 0.8f, 0.5f), 7f, 1.1f);
             }
@@ -343,7 +343,7 @@ namespace Boscis
             for (int i = 0; i < 3; i++) Prop("Vending", V(49.4f, 0.05f, -47.6f + i * 1.2f), -90, true, null, "Red", i == 1 ? new Color(0.1f, 0.5f, 0.25f) : new Color(0.12f, 0.35f, 0.75f));
             Box("Till", V(45f, 0, -38.6f), V(48.4f, 1.0f, -37.4f), "Red"); Small(Deco("Register", V(46f, 1.16f, -38f), V(0.5f, 0.32f, 0.4f), "Gunmetal"));
             Lamp(V(44f, 2.8f, -42f), new Color(0.85f, 1f, 0.95f), 11f, 1.4f);
-            Prop("Barrel", V(36.6f, 0, -47f), 0); Prop("Cone", V(18f, 0, -24f), 0); Prop("Cone", V(20f, 0, -23.4f), 0);
+            Prop("KitBarrel", V(36.6f, 0, -47f), 0); Prop("KitCone", V(18f, 0, -24f), 0); Prop("KitCone", V(20f, 0, -23.4f), 0);
             Prop("Car", V(24f, 0, -33.5f), 0, true, null, "Paint", new Color(0.2f, 0.22f, 0.26f));
         }
 

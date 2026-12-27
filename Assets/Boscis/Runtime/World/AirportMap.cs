@@ -222,7 +222,7 @@ namespace Boscis
             for (int i = 0; i < 14; i++) { float x = -92f + i * 14.2f; m.Box(i % 2 == 0 ? "NeonBlue" : "NeonGreen", x, 0, 63.4f, x + 0.24f, 0.22f, 63.64f, false); m.Box("NeonOrange", x, 0, 82.4f, x + 0.24f, 0.22f, 82.64f, false); }
             m.Done();
             for (int i = 0; i < 12; i++) Prop("LampPost", V(-93f + i * 17f, 0, -22.6f), 180f);
-            for (int i = 0; i < 8; i++) Prop("Cone", V(-13f + i * 3.4f, 0.02f, 44f + i % 2), 0f);
+            for (int i = 0; i < 8; i++) Prop("KitCone", V(-13f + i * 3.4f, 0.02f, 44f + i % 2), 0f);
             BusStop(V(-20f, 0.05f, -21.5f), 180f); BusStop(V(38f, 0.05f, -21.5f), 180f); Decker(V(-18f, 0.02f, -27f), 90f); foreach (float x in new[] { 6f, 13f, 20f }) Prop("Car", V(x, 0.02f, -26.6f), 90f, true, null, "Paint", new Color(1f, 0.8f, 0.1f));
             for (int i = 0; i < 10; i++) Prop("Tree", V(-96f + i * 21f, 0, -35f + i % 2), i * 50f);
             Leave(SpawnItem.Plane, V(-62f, 0.2f, -6f), 0f); Leave(SpawnItem.Plane, V(-86f, 0.2f, 73f), 90f); Leave(SpawnItem.Jeep, V(4f, 0.2f, 40f), 90f); Leave(SpawnItem.Car, V(34f, 0.2f, 46f), 270f); Leave(SpawnItem.Escooter, V(-2f, 0.2f, -7f), 90f);
@@ -257,7 +257,7 @@ namespace Boscis
                 if (p.z > 46f || p.z < -28f || Mathf.Abs(p.x) < 52f && p.z > -22f) continue;
                 Prop(i % 3 == 0 ? "DeadTree" : i % 3 == 1 ? "Bush" : "Boulder", p, i * 41f);
             }
-            string[] junk = { "Barrel", "Crate", "Dumpster", "Tumbler", "BoxPile", "Barrel", "OfficeChair", "Sandbags" };
+            string[] junk = { "KitBarrel", "Crate", "Dumpster", "Tumbler", "BoxPile", "KitBarrel", "OfficeChair", "Sandbags" };
             for (int i = 0; i < 22; i++) { Vector3 p = V(-38f + i * 3.6f, 0.03f, -11f + (i * 7 % 5) * 2.4f); if (p.x > 34f || p.x > -15f && p.x < -4f) continue; Prop(junk[i % 8], p, i * 67f); }
             foreach (float x in new[] { -68f, -46f, 24f, 60f }) Prop("TinFence", V(x, 0, -26f), 0f);
             Prop("Brazier", V(-28f, 0.05f, -4f), 0f); Lamp(V(-28f, 1.6f, -4f), new Color(1f, 0.5f, 0.2f), 13f, 2.2f); Prop("Skeleton", V(-30.6f, 0.05f, -5f), 60f);

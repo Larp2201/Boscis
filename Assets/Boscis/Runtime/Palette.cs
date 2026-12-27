@@ -233,6 +233,7 @@ namespace Boscis
             { "PartyMint", new Entry("#9AD6B4", texture: "paintedwall", tile: 3f) },
             { "PartyFloor", new Entry("#C9A06A", texture: "woodfloor", tile: 2.2f, smooth: 0.4f) },
             { "RedWall", new Entry("#7C1A14", texture: "wallpaper", tile: 2.4f) },
+            { "KitA", new Entry("#FFFFFF", texture: "KitA", tile: 1f, smooth: 0.18f) }, // models with their own picture (tools/blender/make_kit.py)
             { "RedCarpet", new Entry("#5A1613", texture: "carpet", tile: 1.1f, smooth: 0.02f) },
             { "RedCeiling", new Entry("#63201A", texture: "officeceiling", tile: 3.6f) },
             { "RedDoor", new Entry("#3A0E0B", texture: "grain", tile: 1.6f, smooth: 0.25f) },
@@ -475,11 +476,14 @@ namespace Boscis
             if (string.IsNullOrEmpty(e.Texture)) return;
             var tex = Resources.Load<Texture2D>("Textures/" + e.Texture);
             var bumps = Resources.Load<Texture2D>("Textures/" + e.Texture + "_n");
+            // The models from the library have their own uv, and their picture has its real colours.
+            bool own = e.Texture.StartsWith("Kit");
+            if (own) around = false;
             if (tex == null) { Debug.LogWarning("[Boscis] no texture called " + e.Texture); return; }
             float s = 1f / Mathf.Max(0.05f, e.Tile);
             m.SetTexture("_BaseMap", tex);
             m.SetTextureScale("_BaseMap", new Vector2(s, s));
-            m.SetFloat("_Gain", around ? 1.9f : 1.6f);
+            m.SetFloat("_Gain", own ? 1f : around ? 1.9f : 1.6f);
             m.SetFloat("_Tri", around ? s : 0f);
             if (bumps == null) return;
             m.SetTexture("_BumpMap", bumps);

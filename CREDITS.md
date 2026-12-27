@@ -21,3 +21,15 @@ Every sound is cut, mixed and evened out by the script; which recording goes whe
   8 wet squish/slurp impacts, 2 wooden squish/splatter sequences, Zombies sound pack, Monster sound pack volume 1, Ghost, Ghost breath,
   Ghost/monster voice moaning, Horror scream, Heartbeat sounds, Door open / door close set, Different steps, Dark ambiences, Loopable dungeon ambience,
   Wind, Muffled distant explosion, Synthesized explosion; and Interface sounds, UI sound effects, Casino sound effects and Music jingles by [Kenney](https://kenney.nl).
+
+## Models from BlenderKit
+
+From [BlenderKit](https://www.blenderkit.com), all CC0, made lighter by `tools/blender/make_kit.py` (the ids are in there) and dressed in one picture, `Textures/KitA.jpg`:
+
+- Poly Haven: School Desk 01, School Chair 01, Wheelchair 01, Sofa 02, Arm Chair 01, Television 02, Barrel 03, Medical Box, Steel Frame Shelves 01, Potted Plant 04, Wooden Bookshelf Worn, Vintage Crutches 01, Vintage Day Bed
+- Vavrinec Foltan: Old Hospital Bed
+- Free poly: File cabinets
+- The Doctor By Design: Winged Office Chair
+- Omar Acosta: Traffic Cone
+- PBRPX: Fire Extinguisher
+- ALEX SAMUSENKO: Urban Trash Bin

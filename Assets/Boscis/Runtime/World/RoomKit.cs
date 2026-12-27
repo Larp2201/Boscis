@@ -37,7 +37,7 @@ namespace Boscis
         }
 
         /// <summary>Some models have their origin in the middle, not at the back.</summary>
-        static float Deep(string model) => model == "Toilet" ? 0.36f : model == "ArcadeCab" ? 0.4f : model == "Bookcase" ? 0.22f : model == "Amp" ? 0.17f : model == "Basin" ? 0.26f : 0f;
+        static float Deep(string model) => model == "Toilet" ? 0.36f : model == "ArcadeCab" ? 0.4f : model == "Bookcase" ? 0.22f : model == "KitCabinet" ? 0.43f : model == "Amp" ? 0.17f : model == "Basin" ? 0.26f : 0f;
 
         /// <summary>Against the back wall.</summary>
         protected GameObject AtBack(RoomSpace r, string model, float x, string recolor = null, Color? color = null, float y = 0f, bool solid = true) => Set(model, r.P(x, y, r.D - Deep(model)), r.Yaw, recolor, color, solid);
@@ -184,8 +184,8 @@ namespace Boscis
                 case RoomKind.Office:
                     AtBack(r, "OfficeDesk", -0.1f);
                     Set("OfficeChair", r.P(-0.2f, 0, d - 1.05f), r.Yaw + 190f);
-                    AtLeft(r, "FilingCabinet", d - 0.4f);
-                    AtLeft(r, "FilingCabinet", d - 0.9f);
+                    AtLeft(r, "KitCabinet", d - 0.4f);
+                    AtLeft(r, "KitCabinet", d - 0.9f);
                     AtLeft(r, "Bookcase", 1.0f);
                     Set("WaterCooler", r.P(w - 0.3f, 0, d), r.Yaw);
                     Picture(r.P(-0.1f, 1.72f, d - 0.012f), r.Yaw, seed);

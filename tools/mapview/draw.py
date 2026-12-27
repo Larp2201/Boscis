@@ -32,12 +32,13 @@ def material(name, tint=None):
     last = col.outputs[0]
     path = next((RES + 'Textures/' + tex + e for e in ('.jpg', '.png') if tex and os.path.exists(RES + 'Textures/' + tex + e)), None)
     if path:
-        im = n.new('ShaderNodeTexImage'); im.image = images.get(path) or images.setdefault(path, bpy.data.images.load(path)); im.projection = 'BOX'; im.projection_blend = .1
+        im = n.new('ShaderNodeTexImage'); im.image = images.get(path) or images.setdefault(path, bpy.data.images.load(path)); im.projection = 'BOX'; im.projection_blend = .1; own = tex.startswith('Kit')
         geo = n.new('ShaderNodeNewGeometry'); mp = n.new('ShaderNodeVectorMath'); mp.operation = 'SCALE'; mp.inputs[3].default_value = 1 / tile
         l.new(geo.outputs['Position'], mp.inputs[0]); l.new(mp.outputs[0], im.inputs[0])
+        if own: im.projection = 'FLAT'; uv = n.new('ShaderNodeUVMap'); l.new(uv.outputs[0], im.inputs[0])
         # The game's textures are grey around the middle: twice the colour.
         x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; l.new(last, x.inputs[6]); l.new(im.outputs[0], x.inputs[7])
-        b = n.new('ShaderNodeVectorMath'); b.operation = 'SCALE'; b.inputs[3].default_value = float(os.environ.get('TEX', '1.5')); l.new(x.outputs[2], b.inputs[0]); last = b.outputs[0]
+        b = n.new('ShaderNodeVectorMath'); b.operation = 'SCALE'; b.inputs[3].default_value = 1.0 if own else float(os.environ.get('TEX', '1.5')); l.new(x.outputs[2], b.inputs[0]); last = b.outputs[0]
     at = n.new('ShaderNodeVertexColor'); at.layer_name = 'Tone'
     y = n.new('ShaderNodeMix'); y.data_type = 'RGBA'; y.blend_type = 'MULTIPLY'; y.inputs[0].default_value = 1; l.new(last, y.inputs[6]); l.new(at.outputs[0], y.inputs[7]); last = y.outputs[2]
     if unlit:
