@@ -559,7 +559,7 @@ await part('maps', async () => {
     glasgow: ['', '-30,0.1,1.5,82', '-74,0.1,0,75', '60,0.1,-1,262', '120,0.1,0,80', '-100,0.1,-4,130', '130,0.2,-16,180', '126.6,7.3,-15.4,278', '124.9,7.3,-13.2,20'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
     raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'], stadium: ['', '-22,0.1,-10,60', '0,0.1,14,180'], mountain: ['', '0,230.2,-396,0', '9,0.5,352,30', '-2,30,180,180', '0,3,346,0'],
     raceway_neon: ['-24,1.2,-44,90', '36,7.6,9,290', '0,0,-31,180'], raceway_jungle: ['-24,1.2,-44,90', '70,1,-28,20', '36,5.4,29,230'], raceway_ice: ['-24,1.2,-44,90', '80,1,-34,20', '-70,1,-10,80'],
-    club: [''], wilds: [''], cabin: [''], highseas: [''], beach: ['', '-22,2,-18,40', '24,1.9,30,0', '-6,0.1,2,190'], snowforts: ['', '0,0,-22,0', '14,1,8,60'], watertowers: ['', '-13,20.3,0,90', '24,20.3,-9,300', '-47.6,20.3,0,20'],
+    collider: ['', '-13,0.1,23,60', '24.04,0.1,24.04,135', '0,0.1,-18,180'], club: [''], wilds: [''], cabin: [''], highseas: [''], beach: ['', '-22,2,-18,40', '24,1.9,30,0', '-6,0.1,2,190'], snowforts: ['', '0,0,-22,0', '14,1,8,60'], watertowers: ['', '-13,20.3,0,90', '24,20.3,-9,300', '-47.6,20.3,0,20'],
     waterpark: ['0,0.2,-36,0', '-30,0.2,-4,45', '0,12.1,14,180'], themepark: ['0,0.2,-37,0', '2,0.2,4,305', '20,0.2,-14,175'], station: ['0,0.2,-5,0', '0,0.2,9,0', '22,0.2,0,90'], volcano: ['0,0.2,-13,0', '0,0.2,13,30'], hospital: ['0,0.2,-13,0', '-33,0.2,0,90', '10,0.2,4.4,0'], train: ['0,1.3,-28,0', '0,1.3,7,180'], airport: ['0,0.2,-13,0', '-28,3.1,21,90', '0,0.2,44,190'], airfield: ['12,0.2,20,200', '-24,0.2,14,185'], island: ['-30,0.3,-50,85', '0,0.3,-80,0'], arena_dojo: ['-9.5,0.1,-6.5,52', '0,0.1,0,0'], arena_pit: ['0,0.1,-11.5,8', '0,0.1,8,180'], arena_yard: ['-14.5,0.1,-9.5,50', '3,0.1,5,200'], sumo: ['-4,0.1,-3,50', ''], skycourse: ['0,0.1,-2,8', ''], derby: ['0,0.3,-18,0', '12,0.3,-6,300'],
     war_japan: ['', '0,9,-40,0'], war_trench: ['', '-36,2,-13,340'], war_ancient: ['', '-34,4,-14,310'],
   };
@@ -569,7 +569,7 @@ await part('maps', async () => {
     paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-30,0.1,1.5,82', -6]], egypt: [['0,0.1,-46,15', -8]], raceway: [['-30,1,-46,40', -4]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
     raceway_neon: [['36,7.6,9,290', -2]], raceway_jungle: [['70,1,-28,20', -2]], raceway_ice: [['-70,1,-10,80', -2]], arena_dojo: [['-9.5,0.6,-6.5,52', -4]], arena_pit: [['0,0.6,-11.5,8', 2]], arena_yard: [['-14.5,1.2,-9.5,50', -2]],
     waterpark: [['34,14,-36,322', 14]], themepark: [['-6,9,-38,12', 6]], station: [['0,0.9,-5,0', 0]], volcano: [['0,1.2,-14,0', -8]], hospital: [['0,0.6,-13,0', 0]], train: [['1.2,4.6,-16,0', 6]], airport: [['-60,20,60,150', 16]], airfield: [['30,9,58,215', 10]], island: [['-30,3,-50,85', 2]], sumo: [['-4,0.9,-3.4,50', -8]], skycourse: [['0,0.6,-2,8', 4]], derby: [['0,1.4,-20,0', -2]],
-    beach: [['-22,3.4,-18.5,38', 8]], snowforts: [['-37,3,-9,72', 6]], watertowers: [['36,20.3,-11,290', -6]], club: [['0,0.1,-4,0', -2]], wilds: [['', 0]], cabin: [['-4,1.2,-16,8', -2]], highseas: [['', -4]],
+    beach: [['-22,3.4,-18.5,38', 8]], collider: [['-13,1.2,22.8,58', -4]], snowforts: [['-37,3,-9,72', 6]], watertowers: [['36,20.3,-11,290', -6]], club: [['0,0.1,-4,0', -2]], wilds: [['', 0]], cabin: [['-4,1.2,-16,8', -2]], highseas: [['', -4]],
     war_japan: [['0,9,-40,0', 6]], war_trench: [['-36,2,-13,340', 0]], war_ancient: [['-34,4,-14,310', -4]],
   };
   for (const [map, at] of share('maps', 4)(Object.entries(views))) {
@@ -2293,6 +2293,31 @@ await part('vrbeach', async () => {
   await button('right', 'squeeze', 0);
   r = await p.wait('it falls off again', (x) => x.mess.fell > 0 && x.mess.stayed > 9, 120000);
   check('and it melts off after ten seconds', r.mess.stayed > 9.5 && r.mess.stayed < 13, `${r.mess.stayed} s`); await p.shot('beach-melted');
+});
+
+// ---------------------------------------------------------------- The accelerator: in the tunnel when it fires, and too near the collision
+await part('vrtube', async () => {
+  const [p, r0] = await putOnHeadset('vrtu');
+  if (!check('VR starts', r0.vr)) return;
+  await p.send('DevMode', 'Sandbox,collider'); let r = await p.until('Particle Accelerator', (x) => x.mode >= 0 && x.map === 'collider', 90000); if (!check('the accelerator opens', r.map === 'collider')) return;
+  await p.send('DevSkip'); await p.rest(1500); await p.shot('tube-lab');
+  const seen = [];
+  for (const [i, at] of ['24.04,0.2,24.04,135', '34,0.2,0,180'].entries()) {
+    const was = (await p.report()).tube;
+    await p.send('DevTeleport', at); await p.rest(900); await p.shot('tube-in-' + i); await p.send('DevZap'); await p.rest(2500); await p.shot('tube-charging-' + i);
+    r = await p.wait('it fires', (x) => x.tube[0] > was[0], 60000); r = await p.until('you changed', (x) => x.tube[3] > 0, 15000);
+    check('whoever is in the tunnel changes', r.tube[1] > was[1] && r.tube[3] > 0 && !r.dead, r.tube.join()); seen.push(r.tube[3]); await p.shot('tube-changed-' + i);
+    check('and still stands in the tunnel', r.head[1] > 0.1 && r.head[1] < 4.6 && Math.abs(Math.hypot(r.head[0], r.head[2]) - 34) < 3, `${r.head}`);
+    // Out of there, or the next one gets you too
+    await p.send('DevTeleport', '0,0.2,-6,0'); r = await p.wait('it wears off', (x) => x.tube[3] === 0, 120000); check('it wears off', r.tube[3] === 0, r.tube.join());
+  }
+  check('not the same every time', seen[0] !== seen[1], seen.join());
+  const was = (await p.report()).tube;
+  await p.send('DevTeleport', '3,0.2,33.8,270'); await p.rest(900); await p.shot('tube-point'); await p.send('DevZap');
+  r = await p.wait('it fires', (x) => x.tube[0] > was[0], 60000); check('too near: not at once', !r.dead, r.tube.join());
+  r = await p.wait('you blow up', (x) => x.dead, 60000); check('too near the collision: you blow up', r.dead && r.tube[2] > was[2], r.tube.join()); await p.shot('tube-boom');
+  r = await p.wait('back again', (x) => !x.dead, 60000); check('and you come back', !r.dead);
+  const n = r.tube[0]; r = await p.wait('it fires by itself', (x) => x.tube[0] > n, 120000); check('it fires by itself every twenty seconds', r.tube[0] > n, r.tube.join());
 });
 
 // ---------------------------------------------------------------- Snowball Fight: snow off the ground, three hits

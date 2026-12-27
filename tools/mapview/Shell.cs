@@ -88,6 +88,7 @@ namespace Boscis
     public static class Sfx { public const string Roar = "", CrowdHum = "", Motor = "", Crowd = "", Click = "", Bell = ""; public static AudioSource Looped(params object[] a) => new AudioSource(); public static void Play(params object[] a) { } }
     public class Nightlife : MonoBehaviour { public void Init(Vector3[] corners, System.Func<Vector2Int, Vector3> cross, int side) { } }
     public class Weather : MonoBehaviour { public enum Kind { Snow, Rain, Ash } public Kind What; public float Much; public bool Shells; public Vector3[] Fires; }
+    public class TubeShow : MonoBehaviour { public TubeSpec Tube; public Vector3[] Lamps; }
     public static class Pint { public static void Put(Transform parent, Vector3 at, Boscis.Core.WeaponId what) { } }
     public static class CaptureMode { public static readonly Color[] Coats = { new Color(0.85f, 0.13f, 0.1f), new Color(0.12f, 0.32f, 0.9f) }; }
     public class RgbGlow : MonoBehaviour { public static RgbGlow On(params object[] a) => null; }

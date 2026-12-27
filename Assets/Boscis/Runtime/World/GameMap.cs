@@ -58,6 +58,8 @@ namespace Boscis
         public float FallY { get; protected set; } = -40f;
         /// <summary>...or you aren't: here falling off kills you.</summary>
         public bool Deadly { get; protected set; }
+        /// <summary>A particle accelerator runs through here (Modes/Collider.cs).</summary>
+        public TubeSpec Tube { get; protected set; }
         /// <summary>How far a plane may go: a circle round the middle of the map, and how high over it.</summary>
         public Vector3 Middle { get; private set; }
         public float Wide { get; private set; } = 60f;
@@ -813,6 +815,7 @@ namespace Boscis
                 case "skycourse": map = go.AddComponent<SkyCourseMap>(); break;
                 case "beach": map = go.AddComponent<BeachMap>(); break;
                 case "snowforts": map = go.AddComponent<SnowFortsMap>(); break;
+                case "collider": map = go.AddComponent<ColliderMap>(); break;
                 case "watertowers": map = go.AddComponent<WaterTowersMap>(); break;
                 case "derby": map = go.AddComponent<DerbyMap>(); break;
                 case "saloon": map = go.AddComponent<SaloonMap>(); break;

@@ -18,10 +18,27 @@ namespace Boscis
         public bool PowerHands => Using(Core.Ability.IronBoscis) || Using(Core.Ability.Jet) || Using(Core.Ability.Grapple) || Using(Core.Ability.ForceGrab) || Using(Core.Ability.Drone);
 
         /// <summary>1 = as big as ever.</summary>
-        float WantBulk => AsMonster.HasValue || Dead || Driving ? 1f : Using(Core.Ability.Giant) || Mods.Giant ? 2.3f : Using(Core.Ability.Tiny) || Mods.Tiny ? 0.42f : 1f;
+        float WantBulk => AsMonster.HasValue || Dead || Driving ? 1f : Using(Core.Ability.Giant) || Mods.Giant || Mutant_(Doing.Giant) ? 2.3f : Using(Core.Ability.Tiny) || Mods.Tiny || Mutant_(Doing.Tiny) ? 0.42f : 1f;
 
         Doing Looks_ => (_bulk > 1.1f ? Doing.Giant : _bulk < 0.9f ? Doing.Tiny : 0) | (Using(Core.Ability.Wings) ? Doing.Wings : 0) | (Using(Core.Ability.Bubble) ? Doing.Bubble : 0)
-            | (Mods.Ghost ? Doing.Ghost : 0) | (Mods.BigHead ? Doing.BigHead : 0) | (Mods.Rainbow ? Doing.Rainbow : 0) | (Mods.Trails ? Doing.Trail : 0) | (Mods.Disco ? Doing.Disco : 0) | (Mods.UpsideDown ? Doing.UpsideDown : 0);
+            | (Mods.Ghost ? Doing.Ghost : 0) | (Mods.BigHead ? Doing.BigHead : 0) | (Mods.Rainbow ? Doing.Rainbow : 0) | (Mods.Trails ? Doing.Trail : 0) | (Mods.Disco ? Doing.Disco : 0) | (Mods.UpsideDown ? Doing.UpsideDown : 0) | (Time.time < _changedUntil ? _changed & ~(Doing.Giant | Doing.Tiny) : 0);
+
+        Doing _changed;
+        float _changedUntil;
+        bool Mutant_(Doing d) => Time.time < _changedUntil && (_changed & d) != 0;
+        /// <summary>For the automatic playtest: what the accelerator made of you.</summary>
+        public Doing Changed => Time.time < _changedUntil ? _changed : Doing.None;
+        /// <summary>The accelerator got you.</summary>
+        public void Mutate(Doing what, float seconds)
+        {
+            _changed = what;
+            _changedUntil = Time.time + seconds;
+            string say = (what & Doing.Giant) != 0 ? "YOU'RE HUGE" : (what & Doing.Tiny) != 0 ? "YOU'RE TINY" : (what & Doing.Wings) != 0 ? "YOU HAVE WINGS\nFlap your arms!" : (what & Doing.Trail) != 0 ? "YOU'RE FAST" : (what & Doing.Bubble) != 0 ? "YOU'RE IN A BUBBLE" : "YOUR HEAD!";
+            Game.Instance.ShowHud(say, 2.5f);
+            if ((what & Doing.Trail) != 0) Boost(1.6f, seconds);
+            Buzz(1f, 0.4f);
+            Game.Instance.Emit(new NetAct { Kind = ActKind.Fx, A = 106, B = Game.Instance.MyId, F = seconds });
+        }
 
         /// <summary>You pressed the button: what has to happen right now.</summary>
         void PowerOn()
@@ -106,6 +123,7 @@ namespace Boscis
         /// <summary>Every frame, before anything moves.</summary>
         void Powers(float dt)
         {
+            if (Dead) _changedUntil = 0f;
             Grow(WantBulk);
             // Everybody shares one clock, so only somebody who's alone can slow it down.
             float scale = Mods.SlowMotion && Game.Instance.Net != null && Game.Instance.Net.PlayerCount < 2 ? 0.35f : 1f;
@@ -174,7 +192,7 @@ namespace Boscis
                 Body.linearVelocity = Vector3.MoveTowards(Body.linearVelocity, go / lines, 46f * dt);
                 return true;
             }
-            if (Using(Core.Ability.Wings))
+            if (Using(Core.Ability.Wings) || Mutant_(Doing.Wings))
             {
                 Body.useGravity = true;
                 bool air = !Grounded();

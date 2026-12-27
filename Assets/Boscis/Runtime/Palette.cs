@@ -78,6 +78,7 @@ namespace Boscis
             { "Slat", new Entry("#5A4A40", texture: "grain", tile: 0.8f, smooth: 0.2f) },
             { "LabPanel", new Entry("#DDE4EA", texture: "scratches", tile: 1.6f, smooth: 0.45f) },
             { "LabGlow", new Entry("#7FE3FF", Kind.Unlit) },
+            { "WarnGlow", new Entry("#FF9A3038", Kind.Clear, smooth: 0f) },
             { "SeaGlass", new Entry("#2FA6DA38", Kind.Clear, smooth: 0.95f) },
             { "ArcadeFloor", new Entry("#3B2F70", texture: "carpet", tile: 1.1f, smooth: 0.05f) },
             { "ArcadeWall", new Entry("#5846A8", smooth: 0.35f) },

@@ -178,6 +178,7 @@ namespace Boscis.Core
             new MapInfo("town", "Town", true, GameMode.Sandbox),
             new MapInfo("chessboard", "Chess Board", true, GameMode.ChessBattle),
             new MapInfo("watertowers", "Water Towers", true, Tall.Where(m => m != GameMode.DontSplash).ToArray()),
+            new MapInfo("collider", "Particle Accelerator", true),
             new MapInfo("beach", "Banana Bay", true),
             new MapInfo("snowforts", "Snow Forts", true, GameMode.Snowball, GameMode.PvP, GameMode.PvE, GameMode.CaptureBanana, GameMode.KingOfTheHill, GameMode.HideAndSeek, GameMode.LastMonkey, GameMode.GunGame,
                 GameMode.Juggernaut, GameMode.Infection, GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.HotPotato),

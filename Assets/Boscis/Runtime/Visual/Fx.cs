@@ -57,6 +57,9 @@ namespace Boscis
                     else if (a.A == 31) Iced.On(a.B, a.F);
                     else if (a.A == 104) Smear.On(a.B, p, q, (WeaponId)(int)a.F);
                     else if (a.A == 105) SnowSuit.On(a.B, a.F);
+                    else if (a.A == 106) Mutant.On(a.B, (Doing)(int)p.x, a.F);
+                    else if (a.A == 107) TubeShow.Go();
+                    else if (a.A == 108) TubeShow.Tick(a.B, a.F);
                     else if (a.A == 32) Vapour.Blow(a.B, p, q, a.F, a.S == "o");
                     else if (a.A == 33) Hole.Open(p, a.F);
                     else if (a.A == 34) GrappleLine.Show(a.B, p, a.F, a.S ?? "r");
