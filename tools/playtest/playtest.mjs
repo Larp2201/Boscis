@@ -2565,6 +2565,12 @@ await part('vrpowers', async () => {
       m = await p.report();
       check(`${name} works`, m.worked > was, `${was} -> ${m.worked}`);
     };
+    // The new things are all there, solid, and stay up on the floor.
+    await clear(); await rest(); await p.send('DevTeleport', '0,0,12,0');
+    { const had = (await p.report()).things, more = ['Tyre', 'Pallet', 'Wheelchair', 'OldTelly', 'TallClock', 'Cooker', 'Boombox', 'StrawberryCake', 'Plunger', 'Microwave', 'SchoolDesk', 'HospitalBed', 'PicnicTable', 'AngryGnome'];
+      for (let i = 0; i < more.length; i++) { await p.send('DevSpawn', `${more[i]},${-6 + (i % 5) * 3},0.4,${16 + Math.floor(i / 5) * 2.6},${i * 25}`); await p.rest(150); }
+      await p.rest(1500); await p.shot('new-things'); const now = (await p.report()).things;
+      check('the new sandbox things are all there', now - had === more.length, `${had} -> ${now}`); await clear(); }
     await gadget('trampoline', ['Trampoline,0,0,17,0', 'Ball,0,3,17,0', 'Crate,0.2,5,17,0'], '0,0,14,0', 1800, 2);
     let r = await p.report(); await p.send('DevTeleport', '0,1.2,17,0');
     let top = 0; for (let i = 0; i < 14; i++) { await p.rest(110); r = await p.report(); top = Math.max(top, r.head[1]); }

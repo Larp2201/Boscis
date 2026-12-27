@@ -18,6 +18,8 @@ FILE = os.path.join(MODELS, 'Hulls.bytes')
 THINGS = {
     'Crate': (1, 0.2), 'Barrel': (1, 0.2), 'Cone': (3, 0.08), 'Bench': (8, 0.05), 'Tree': (8, 0.05), 'LampPost': (5, 0.05),
     'Gnome': (4, 0.06), 'Duck': (3, 0.06), 'Toaster': (1, 0.3), 'HotPotato': (1, 0.3), 'MoneyBag': (2, 0.1), 'BananaMoon': (8, 0.05), 'BarberChair': (8, 0.05), 'DrumKit': (10, 0.05), 'Jukebox': (2, 0.15), 'LootChest': (3, 0.1), 'Booth': (9, 0.05), 'Tent': (6, 0.05), 'Mannequin': (7, 0.05),
+    'KitTyre': (8, 0.08), 'KitPallet': (2, 0.3), 'KitWheelchair': (5, 0.15), 'KitTelly': (2, 0.1), 'KitTallClock': (4, 0.03), 'KitStove': (2, 0.15), 'KitBoombox': (2, 0.15), 'KitCake': (1, 0.3), 'KitPlunger': (2, 0.1),
+    'KitMicrowave': (1, 0.3), 'KitDesk': (7, 0.05), 'KitBed': (8, 0.05), 'KitPicnic': (9, 0.05), 'KitGnome': (4, 0.06),
     'Boulder': (6, 0.04), 'Table': (6, 0.05), 'Banana': (4, 0.05), 'RouletteCannon': (7, 0.06), 'Fern': (1, 0.5), 'SwarmBug': (2, 0.2),
     # its wheels and steering wheel move by themselves
     'Buggy': {'Paint_Body': (9, 0.04), 'Gunmetal_Bars': (7, 0.05), 'Leather_Seats': (8, 0.05), 'Black_Trim': (5, 0.05)},

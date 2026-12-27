@@ -13,6 +13,7 @@ namespace Boscis
         Stitches, Longneck, Clown, Diver, Conductor, Bacteria, Partygoer, Wyrm, Lurch, Warden, Krampus, Wendigo, Drone, // (the last one isn't alive: the Drone ability's)
         Ramp = 70, GlassPane, Snowman, BigDuck, JellyCube, Piano, Dynamite, Fridge, Toilet, Sofa, Vending, Tank, MonsterTruck, Quad, Bus, Ufo, Airliner,
         Gnome, RubberDuck, Toaster, HotPotato, MoneyBag, BananaMoon, BarberChair, DrumKit, Jukebox, LootChest, Booth, Tent, Mannequin, // the last one is 99: from 100 on they are tools
+        Tyre = 140, Pallet, Wheelchair, OldTelly, TallClock, Cooker, Boombox, StrawberryCake, Plunger, Microwave, SchoolDesk, HospitalBed, PicnicTable, AngryGnome, // (and things again)
     }
 
     /// <summary>What each spawnable thing looks like and weighs.</summary>
@@ -51,6 +52,13 @@ namespace Boscis
                 case SpawnItem.Booth: return "Fair stall";
                 case SpawnItem.Tent: return "Tent";
                 case SpawnItem.Mannequin: return "Mannequin";
+                case SpawnItem.OldTelly: return "Old telly";
+                case SpawnItem.TallClock: return "Grandfather clock";
+                case SpawnItem.StrawberryCake: return "Cake";
+                case SpawnItem.SchoolDesk: return "School desk";
+                case SpawnItem.HospitalBed: return "Hospital bed";
+                case SpawnItem.PicnicTable: return "Picnic table";
+                case SpawnItem.AngryGnome: return "Angry gnome";
             }
             return Rides.Is(i) ? Rides.Get(i).Name : i.ToString();
         }
@@ -120,6 +128,20 @@ namespace Boscis
                 case SpawnItem.Booth: model = "Booth"; mass = 90; break;
                 case SpawnItem.Tent: model = "Tent"; mass = 12; break;
                 case SpawnItem.Mannequin: model = "Mannequin"; mass = 9; break;
+                case SpawnItem.Tyre: model = "KitTyre"; mass = 9; break;
+                case SpawnItem.Pallet: model = "KitPallet"; mass = 14; break;
+                case SpawnItem.Wheelchair: model = "KitWheelchair"; mass = 13; break;
+                case SpawnItem.OldTelly: model = "KitTelly"; mass = 22; break;
+                case SpawnItem.TallClock: model = "KitTallClock"; mass = 38; break;
+                case SpawnItem.Cooker: model = "KitStove"; mass = 40; break;
+                case SpawnItem.Boombox: model = "KitBoombox"; mass = 4; break;
+                case SpawnItem.StrawberryCake: model = "KitCake"; mass = 2; break;
+                case SpawnItem.Plunger: model = "KitPlunger"; mass = 1; break;
+                case SpawnItem.Microwave: model = "KitMicrowave"; mass = 9; break;
+                case SpawnItem.SchoolDesk: model = "KitDesk"; mass = 14; break;
+                case SpawnItem.HospitalBed: model = "KitBed"; mass = 34; break;
+                case SpawnItem.PicnicTable: model = "KitPicnic"; mass = 45; break;
+                case SpawnItem.AngryGnome: model = "KitGnome"; mass = 6; break;
                 default: model = null; mass = 3; break;
             }
             if (model != null)
@@ -223,7 +245,7 @@ namespace Boscis
             if (t.Kind == NetThing.Prop) return FitsProp((SpawnItem)t.Variant);
             return t.Kind == NetThing.Part && FitsPart(t.Variant);
         }
-        public static bool FitsProp(SpawnItem i) => i == SpawnItem.RubberDuck || i == SpawnItem.HotPotato || i == SpawnItem.MoneyBag || i == SpawnItem.Ball || i == SpawnItem.Football || i == SpawnItem.Banana || i == SpawnItem.Bomb || i == SpawnItem.Cone || i == SpawnItem.Fern || i == SpawnItem.Crate || i == SpawnItem.Plank || i == SpawnItem.BowlingBall || i == SpawnItem.BeachBall || i == SpawnItem.Pin || i == SpawnItem.Dynamite || i == SpawnItem.Booster;
+        public static bool FitsProp(SpawnItem i) => i == SpawnItem.Plunger || i == SpawnItem.StrawberryCake || i == SpawnItem.RubberDuck || i == SpawnItem.HotPotato || i == SpawnItem.MoneyBag || i == SpawnItem.Ball || i == SpawnItem.Football || i == SpawnItem.Banana || i == SpawnItem.Bomb || i == SpawnItem.Cone || i == SpawnItem.Fern || i == SpawnItem.Crate || i == SpawnItem.Plank || i == SpawnItem.BowlingBall || i == SpawnItem.BeachBall || i == SpawnItem.Pin || i == SpawnItem.Dynamite || i == SpawnItem.Booster;
         public static Piece PieceOf(ushort variant) => (Piece)(variant & 7);
         public static bool FitsPart(ushort variant) { if (Limbs.IsPiece(variant)) return MonsterPiece.Pocket(variant); var p = (Piece)(variant & 7); return p != Piece.Bottom && p != Piece.Top; }
 

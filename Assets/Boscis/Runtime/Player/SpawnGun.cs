@@ -4,7 +4,7 @@ using Boscis.Core;
 
 namespace Boscis
 {
-    public enum SandTool : byte { Weld = 100, Spin, Freeze, Explode, Remove, Lift, BeMonster, BeMonkey, Clear }
+    public enum SandTool : byte { Weld = 100, Spin, Freeze, Explode, Remove, Lift, BeMonster, BeMonkey, Clear } // (things start again at 140)
 
     /// <summary>
     /// The spawn gun in your hand. Its little screen says what's loaded, a tiny copy of it floats at the muzzle, and a hologram
@@ -26,7 +26,8 @@ namespace Boscis
         static readonly SpawnItem[] Things = { SpawnItem.Crate, SpawnItem.Barrel, SpawnItem.Cone, SpawnItem.Ball, SpawnItem.Bench, SpawnItem.Tree, SpawnItem.Lamp, SpawnItem.Boulder, SpawnItem.Table, SpawnItem.Banana, SpawnItem.Plank, SpawnItem.Bomb, SpawnItem.Cannon, SpawnItem.Fern, SpawnItem.Balloon,
             SpawnItem.Trampoline, SpawnItem.SpeedPad, SpawnItem.Doorway, SpawnItem.Booster, SpawnItem.BigFan, SpawnItem.MagnetBall, SpawnItem.Dynamite, SpawnItem.Fireworks, SpawnItem.DiscoBall, SpawnItem.SmokeMachine, SpawnItem.Ramp,
             SpawnItem.BowlingBall, SpawnItem.Pin, SpawnItem.Domino, SpawnItem.BeachBall, SpawnItem.JellyCube, SpawnItem.GlassPane, SpawnItem.BigDuck, SpawnItem.Snowman, SpawnItem.Piano, SpawnItem.Fridge, SpawnItem.Toilet, SpawnItem.Sofa, SpawnItem.Vending,
-            SpawnItem.Gnome, SpawnItem.RubberDuck, SpawnItem.Toaster, SpawnItem.HotPotato, SpawnItem.MoneyBag, SpawnItem.BananaMoon, SpawnItem.BarberChair, SpawnItem.DrumKit, SpawnItem.Jukebox, SpawnItem.LootChest, SpawnItem.Booth, SpawnItem.Tent, SpawnItem.Mannequin };
+            SpawnItem.Gnome, SpawnItem.RubberDuck, SpawnItem.Toaster, SpawnItem.HotPotato, SpawnItem.MoneyBag, SpawnItem.BananaMoon, SpawnItem.BarberChair, SpawnItem.DrumKit, SpawnItem.Jukebox, SpawnItem.LootChest, SpawnItem.Booth, SpawnItem.Tent, SpawnItem.Mannequin,
+            SpawnItem.Tyre, SpawnItem.Pallet, SpawnItem.Wheelchair, SpawnItem.OldTelly, SpawnItem.TallClock, SpawnItem.Cooker, SpawnItem.Boombox, SpawnItem.StrawberryCake, SpawnItem.Plunger, SpawnItem.Microwave, SpawnItem.SchoolDesk, SpawnItem.HospitalBed, SpawnItem.PicnicTable, SpawnItem.AngryGnome };
         static readonly SpawnItem[] Drive = { SpawnItem.Car, SpawnItem.Supercar, SpawnItem.Jeep, SpawnItem.GoKart, SpawnItem.Skateboard, SpawnItem.Ebike, SpawnItem.Escooter, SpawnItem.Plane, SpawnItem.Bomber, SpawnItem.Horse, SpawnItem.Tank, SpawnItem.MonsterTruck, SpawnItem.Quad, SpawnItem.Bus, SpawnItem.Ufo };
         static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Gnash, SpawnItem.Umbra, SpawnItem.Hollow, SpawnItem.Sporeback, SpawnItem.Shard, SpawnItem.Cinder,
             SpawnItem.Stitches, SpawnItem.Longneck, SpawnItem.Clown, SpawnItem.Diver, SpawnItem.Conductor, SpawnItem.Bacteria, SpawnItem.Partygoer, SpawnItem.Wyrm, SpawnItem.Lurch, SpawnItem.Warden, SpawnItem.Krampus, SpawnItem.Wendigo };
@@ -101,7 +102,7 @@ namespace Boscis
             }
             if (_look < 0) _look = _page == 0 ? (int)Things[0] : _page == 1 ? (int)Drive[0] : _page == 2 ? (int)Alive[0] : (int)ToolList[0];
             byte show = (byte)_look;
-            bool tool = show >= 100;
+            bool tool = IsTool(show);
             _side = SidePanel.Open(_menu, _side, Label(show).ToUpperInvariant(), Tell(show), tool ? Props.Picture(PocketKind.SpawnGun, 0, 0.45f) : Looks.Thing((SpawnItem)show, 0.95f),
                 show == (byte)SandTool.Clear ? "CLEAR ALL" : show == _selected ? "LOADED" : "SELECT", show == _selected ? "ButtonOn" : "Yellow", () => Select(show));
         }
@@ -156,6 +157,20 @@ namespace Boscis
                 case SpawnItem.Booth: return "Everybody wins. Sometimes.";
                 case SpawnItem.Tent: return "Home.";
                 case SpawnItem.Mannequin: return "It didn't move. Did it?";
+                case SpawnItem.Tyre: return "It rolls. Downhill it doesn't stop.";
+                case SpawnItem.Pallet: return "Half of all raft building.";
+                case SpawnItem.Wheelchair: return "Put somebody in it. Find a hill.";
+                case SpawnItem.OldTelly: return "Four channels, all snow.";
+                case SpawnItem.TallClock: return "It's always ten to two.";
+                case SpawnItem.Cooker: return "Still warm.";
+                case SpawnItem.Boombox: return "No batteries. Sing.";
+                case SpawnItem.StrawberryCake: return "It's real. Throw it.";
+                case SpawnItem.Plunger: return "Don't ask where it's been.";
+                case SpawnItem.Microwave: return "Ding.";
+                case SpawnItem.SchoolDesk: return "There's gum under it.";
+                case SpawnItem.HospitalBed: return "It slides.";
+                case SpawnItem.PicnicTable: return "Seats eight, or one Brute.";
+                case SpawnItem.AngryGnome: return "He's not lost. He's looking for you.";
             }
             return "Grab it, throw it, weld it to something.";
         }
@@ -229,6 +244,7 @@ namespace Boscis
                 });
         }
 
+        static bool IsTool(int id) => id >= (int)SandTool.Weld && id <= (int)SandTool.Clear;
         static string Label(byte id)
         {
             switch ((SandTool)id)
@@ -236,7 +252,7 @@ namespace Boscis
                 case SandTool.Clear: return "Clear all";
                 case SandTool.Lift: return "Balloon";
             }
-            return id >= 100 ? ((SandTool)id).ToString() : Props.Label((SpawnItem)id);
+            return IsTool(id) ? ((SandTool)id).ToString() : Props.Label((SpawnItem)id);
         }
 
         void Select(byte id)
@@ -244,7 +260,7 @@ namespace Boscis
             CloseMenu();
             if (id == (byte)SandTool.Clear) { Game.Instance.Do(new NetAct { Kind = ActKind.Tool, A = id, B = -1 }); return; }
             _selected = id;
-            Game.Instance.ShowHud("Spawn gun: " + Label(id) + (id < 100 && Rides.Is((SpawnItem)id) ? "\n" + (_rig.InVR ? "Grab it to get on" : "F to get on") : ""), 2f);
+            Game.Instance.ShowHud("Spawn gun: " + Label(id) + (!IsTool(id) && Rides.Is((SpawnItem)id) ? "\n" + (_rig.InVR ? "Grab it to get on" : "F to get on") : ""), 2f);
             Redress();
         }
 
@@ -277,7 +293,7 @@ namespace Boscis
         /// <summary>A copy of the thing to look at; live ones are only an outline of a monkey-sized somebody.</summary>
         static GameObject Shape(byte id, float size)
         {
-            if (id >= 100) return null;
+            if (IsTool(id)) return null;
             var item = (SpawnItem)id;
             if (!Props.IsAlive(item)) return Props.Picture(PocketKind.Prop, id, size);
             var go = new GameObject("Picture");
@@ -307,7 +323,7 @@ namespace Boscis
             _flash -= Time.deltaTime;
             RaycastHit hit;
             var ray = _rig.AimRay;
-            if (!on || _selected >= 100 || _flash > 0f || !Physics.Raycast(ray, out hit, 25f, Layers.AllButPlayer, QueryTriggerInteraction.Ignore)) { if (_ghost != null) _ghost.SetActive(false); return; }
+            if (!on || IsTool(_selected) || _flash > 0f || !Physics.Raycast(ray, out hit, 25f, Layers.AllButPlayer, QueryTriggerInteraction.Ignore)) { if (_ghost != null) _ghost.SetActive(false); return; }
             if (_ghost == null || _ghostOf != _selected)
             {
                 if (_ghost != null) Destroy(_ghost);
@@ -343,7 +359,7 @@ namespace Boscis
             UnityEngine.XR.XRNode hand = _rig.Tools.Node;
             XRInputs.Buzz(hand, 0.6f, 0.08f);
             Game.Instance.Emit(new NetAct { Kind = ActKind.Shot, A = 0, B = Game.Instance.MyId, P = Num.N(muzzle), Q = Num.N(got ? hit.point : ray.GetPoint(6f)) });
-            if (_selected >= 100)
+            if (IsTool(_selected))
             {
                 if (!got) return;
                 var t = hit.collider.GetComponentInParent<NetThing>();
