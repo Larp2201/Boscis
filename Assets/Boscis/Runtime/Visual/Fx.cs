@@ -76,6 +76,8 @@ namespace Boscis
                     else if (a.A == 52) PipeDoor.Take(a);
                     else if (a.A == 57) { if (a.B != g.MyId) Sonar.Noise(p, a.F, true); }
                     else if (a.A == 58) BusSign.Take(a);
+                    else if (a.A == 66) PartyBalloon.Let(a.B, p, q, a.F);
+                    else if (a.A == 67) PartyBalloon.Burst(a.B, p);
                     else if (a.A == 65) WildsView.Knock(a.B, p);
                     else if (a.A == 64) TongueFx.Show(p, q, a.F);
                     else if (a.A == 63) PirateView.Show(a, p, q);

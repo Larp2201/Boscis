@@ -2139,6 +2139,42 @@ await part('vrscary', async () => {
   await p.send('DevHub');
 });
 
+// Every monster's own hands, the Bacteria's skewers and the Partygoer's balloons.
+await part('vrpaws', async () => {
+  const [p, r0] = await putOnHeadset('vrh');
+  if (!check('VR starts', r0.vr)) return;
+  const { put, rest } = handsOf(p);
+  await p.send('DevUnlock'); await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1000);
+  const kinds = ['Brute', 'Crawler', 'Statue', 'Mimic', 'Wilt', 'OreGolem', 'Swarm', 'BunBun', 'Hollow', 'Gnash', 'Umbra', 'Sporeback', 'Shard', 'Cinder', 'Stitches', 'Longneck', 'Clown', 'Diver', 'Conductor', 'Bacteria', 'Partygoer', 'Wyrm', 'Lurch', 'Warden', 'Krampus', 'Wendigo'];
+  const be = async (n) => { await p.send('DevBe', n); return p.until(kinds[n], (x) => x.look === n, 15000); };
+  await p.send('DevTeleport', '0,0,14,0'); await rest();
+  let r;
+  for (let n = 0; n < kinds.length; n++) {
+    r = await be(n);
+    check(`${kinds[n]} has hands of its own`, r.look === n && r.paws === (kinds[n] === 'Mimic' ? '' : kinds[n]), `look ${r.look}, hands "${r.paws}"`);
+    await p.send('DevTeleport', '0,0,14,0'); await p.rest(500); await p.shot('paws-' + kinds[n]);
+  }
+  // Skewers: stand in front of somebody, pull your hand back and push.
+  r = await be(kinds.indexOf('Bacteria')); await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBot', '0.2,0,16,180'); await p.rest(2000);
+  await p.send('DevPart', 'Chest'); r = await p.report(); const chest = r.found;
+  check('nobody is on your fingers yet', r.botHeld < 0, `${r.botHeld}`);
+  for (let i = 0; i < 4 && r.botHeld < 0; i++) {
+    r = await p.report(); const f = r.rightFingers, back = (d) => [0, 1, 2].map((c) => chest[c] - f[c] * d);
+    await put('right', back(1.5)); await p.shot('paws-stab-before'); await put('right', back(0.5)); await p.rest(900); r = await p.report();
+  }
+  await p.shot('paws-stab');
+  check('stabbed: they are on your fingers without closing your hand', r.botHeld >= 0, `held by ${r.botHeld}, hand ${r.right}, tip ${r.rightTip}, chest ${chest}`);
+  await p.rest(1500); r = await p.report(); check('and they stay on', r.botHeld >= 0, `${r.botHeld}`);
+  // Balloons.
+  r = await be(kinds.indexOf('Partygoer')); await rest(); await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBot', '0,0,19,180'); await p.rest(1500);
+  const popped = (await p.report()).party[1];
+  await p.send('DevPerk'); r = await p.until('balloons', (x) => x.party[0] >= 5, 10000); check('seven balloons', r.party[0] >= 5, `${r.party}`);
+  for (let i = 0; i < 3; i++) { await p.shot('paws-balloons-' + i); await p.rest(700, 2); }
+  r = await p.until('they pop', (x) => x.party[1] >= popped + 7, 30000); check('and every one of them pops', r.party[1] === popped + 7 && r.party[0] === 0, `${popped} -> ${r.party}`);
+  // A monkey again: monkey hands.
+  await p.send('DevHub'); r = await p.until('back in the lab', (x) => x.map === 'hub', 60000); check('monkey hands again', r.paws === '' && r.look < 0, `"${r.paws}" ${r.look}`); await p.rest(800); await p.shot('paws-monkey');
+});
+
 await part('vrpeople', async () => {
   const [p, r0] = await putOnHeadset('vrq');
   if (!check('VR starts', r0.vr)) return;

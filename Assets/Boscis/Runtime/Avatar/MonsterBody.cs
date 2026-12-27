@@ -5,7 +5,7 @@ namespace Boscis
 {
     /// <summary>
     /// What it's like to be a monster: how high your eyes are, how far you reach, and what your own arms and hands look like.
-    /// Every monster keeps the same three-finger hands, so the buttons work the same.
+    /// They all have three fingers a hand, so the buttons work the same; how those look: tools/blender/make_paws.py.
     /// </summary>
     public sealed class MonsterBody
     {
@@ -16,13 +16,17 @@ namespace Boscis
         public string Arm, Hand, Nail;
         /// <summary>Compared to a monkey's.</summary>
         public float Thick, HandSize;
+        /// <summary>VR: its hands go this much further from its head than its size alone would take them.</summary>
+        public float Reach = 1f;
+        /// <summary>Its hand and its arm (one piece, used twice) as only you see them: Paw&lt;Paw&gt; and Arm&lt;Paw&gt;. Null = a monkey's.</summary>
+        public string Paw;
 
         static MonsterBody B(float eye, float size, string arm, string hand, string nail, float thick, float handSize)
             => new MonsterBody { Eye = eye, Size = size, Arm = arm, Hand = hand, Nail = nail, Thick = thick, HandSize = handSize };
 
         static readonly Dictionary<MonsterKind, MonsterBody> All = new Dictionary<MonsterKind, MonsterBody>
         {
-            { MonsterKind.Brute, B(1.85f, 1.85f, "Shadow", "Shadow", "Claw", 3.1f, 2.9f) },
+            { MonsterKind.Brute, B(1.85f, 1.85f, "Brute", "BruteSkin", "Claw", 3.1f, 2.9f) },
             { MonsterKind.Crawler, B(0.52f, 0.85f, "Crawler", "Crawler", "Claw", 0.75f, 0.95f) },
             { MonsterKind.Statue, B(1.6f, 1.45f, "Statue", "Statue", "Statue", 1.3f, 1.5f) },
             { MonsterKind.Mimic, B(0.95f, 1f, "Fur", "Limb", "Eye", 1f, 1f) },
@@ -49,6 +53,12 @@ namespace Boscis
             { MonsterKind.Warden, B(2.4f, 2.2f, "WardenStone", "WardenStone", "Gold", 2.4f, 2.9f) },
             { MonsterKind.Umbra, B(1.55f, 1.5f, "Shadow", "Shadow", "FogEye", 1.1f, 1.7f) },
         };
+        static MonsterBody()
+        {
+            foreach (var kv in All) if (kv.Key != MonsterKind.Mimic) kv.Value.Paw = kv.Key.ToString();
+            All[MonsterKind.Bacteria].Reach = 1.3f;
+            All[MonsterKind.Wendigo].Reach = All[MonsterKind.Hollow].Reach = All[MonsterKind.Longneck].Reach = 1.12f;
+        }
         public static MonsterBody Of(MonsterKind k) { MonsterBody b; return All.TryGetValue(k, out b) ? b : All[MonsterKind.Mimic]; }
     }
 }

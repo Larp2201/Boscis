@@ -81,7 +81,6 @@ namespace Boscis
     /// <summary>The Clown's balloon. It isn't filled with air.</summary>
     public class ClownBalloon : MonoBehaviour
     {
-        static readonly string[] Colours = { "Red", "Blue", "Yellow", "Orange", "Pink" };
         Vector3 _a, _b;
         float _t, _time;
 
@@ -91,7 +90,7 @@ namespace Boscis
             c._a = from;
             c._b = to;
             c._time = Mathf.Clamp(time, 0.1f, 4f);
-            Make.Shape(PrimitiveType.Sphere, c.transform, "Balloon", Vector3.zero, new Vector3(0.42f, 0.5f, 0.42f), Colours[Mathf.Abs(colour) % Colours.Length]).layer = Layers.Actor;
+            PartyBalloon.Blow(c.transform, Mathf.Abs(colour));
             Sfx.Play(Sfx.Squeak, from);
         }
 
@@ -109,6 +108,71 @@ namespace Boscis
             Fx.Quake(_b, 2f);
             Destroy(gameObject);
         }
+    }
+
+    /// <summary>The Partygoer lets go of its balloons. They're all smiling.</summary>
+    public class PartyBalloon : MonoBehaviour
+    {
+        static readonly string[] Colours = { "Red", "Blue", "Yellow", "Orange", "Pink", "Green" };
+        static readonly Dictionary<int, PartyBalloon> All = new Dictionary<int, PartyBalloon>();
+        Vector3 _a, _b;
+        float _t, _time;
+        int _id;
+
+        /// <summary>For the playtest: how many are in the air, and how many went pop.</summary>
+        public static int Up => All.Count;
+        public static int Popped { get; private set; }
+
+        /// <summary>The balloon itself: a face on it, a string under it.</summary>
+        public static GameObject Blow(Transform on, int colour)
+        {
+            var go = Make.Model("PartyBalloon", on, new Dictionary<string, Material> { { "Red", Palette.ModelMat(Colours[colour % Colours.Length]) } });
+            if (go != null) Layers.SetRecursive(go, Layers.Actor);
+            return go;
+        }
+
+        /// <summary>Where it is on its way (0..1). The host works with the same path.</summary>
+        public static Vector3 At(Vector3 from, Vector3 to, float k)
+        {
+            k = Mathf.Clamp01(k);
+            return Vector3.Lerp(from, to, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.7f;
+        }
+
+        public static void Let(int id, Vector3 from, Vector3 to, float time)
+        {
+            var b = BeastFx.New<PartyBalloon>(from);
+            b._a = from;
+            b._b = to;
+            b._id = id;
+            b._time = Mathf.Clamp(time, 0.5f, 8f);
+            b.transform.localScale = Vector3.one * 0.05f;
+            Blow(b.transform, id);
+            All[id] = b;
+            Sfx.Play(Sfx.Squeak, from, 0.5f);
+        }
+
+        public static void Burst(int id, Vector3 at)
+        {
+            PartyBalloon b;
+            if (All.TryGetValue(id, out b) && b != null) { at = b.transform.position; Destroy(b.gameObject); }
+            All.Remove(id);
+            Popped++;
+            Confetti.Throw(at);
+            Sfx.Play(Sfx.Pop, at, 1f);
+        }
+
+        void Update()
+        {
+            _t += Time.deltaTime;
+            transform.position = At(_a, _b, _t / _time);
+            transform.localScale = Vector3.one * Mathf.Clamp01(_t / 0.35f);
+            var cam = Game.Instance.Player.HeadPosition - transform.position;
+            cam.y = 0;
+            if (cam.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(cam) * Quaternion.Euler(Mathf.Sin(_t * 2.3f + _id) * 9f, Mathf.Sin(_t * 1.1f + _id) * 25f, Mathf.Cos(_t * 1.9f + _id) * 9f);
+            if (_t > _time + 1.5f) Destroy(gameObject); // the host never said a word
+        }
+
+        void OnDestroy() { PartyBalloon b; if (All.TryGetValue(_id, out b) && b == this) All.Remove(_id); }
     }
 
     /// <summary>The Diver: rings of water close in on him, and everybody comes along.</summary>

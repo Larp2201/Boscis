@@ -40,7 +40,8 @@ namespace Boscis
         {
             public bool Left;
             public Transform Upper, Lower, Hand;
-            public HandRig Fingers;
+            public HandRig Fingers, Plain;         // Plain: its monkey fingers, while it's a monster's hand
+            public readonly List<GameObject> Paw = new List<GameObject>(); // what a monster has instead; only you see it on yourself
             public CapsuleCollider ArmCap;
             public Vector3 Pull, Spring; // somebody's pulling on it: how far it has come along
             public float PullAt = -9f;
@@ -53,7 +54,7 @@ namespace Boscis
         public Vector3 Fingertip(bool left, int finger)
         {
             var a = left ? _left : _right;
-            if (Monster != null || a.Fingers == null) return a.Hand.position + a.Hand.forward * 0.1f + a.Hand.right * ((finger == 1 ? 0.02f : -0.02f) * (left ? -1f : 1f));
+            if (a.Fingers == null || Monster != null && a.Plain == null) return a.Hand.position + a.Hand.forward * 0.1f + a.Hand.right * ((finger == 1 ? 0.02f : -0.02f) * (left ? -1f : 1f));
             return a.Fingers.Tip(finger);
         }
         Transform _hatSlot, _faceSlot, _badgeSlot, _root;
@@ -184,10 +185,12 @@ namespace Boscis
             var holder = new GameObject("Arm").transform;
             holder.SetParent(_root, false);
             var m = Make.Model("ArmSeg", holder, paint);
-            // The segment runs along the model's up axis from 0 to 1; turn it so it runs along the holder's +Z.
-            if (m != null) m.transform.localRotation = Quaternion.Euler(90f, 0, 0) * m.transform.localRotation;
+            Along(m);
             return holder;
         }
+
+        /// <summary>The segment runs along the model's up axis from 0 to 1; turn it so it runs along the holder's +Z.</summary>
+        static void Along(GameObject m) { if (m != null) m.transform.localRotation = Quaternion.Euler(90f, 0, 0) * m.transform.localRotation; }
 
         // ---------------------------------------------------------------- looks
 
@@ -522,6 +525,7 @@ namespace Boscis
                 a.Lower.gameObject.SetActive(arm);
                 a.Hand.gameObject.SetActive(arm || _own);
                 if (a.Fingers != null) foreach (var r in a.Fingers.Renderers) if (r != null) r.enabled = hand && Shoes == Footwear.None;
+                if (a.Plain != null) foreach (var r in a.Plain.Renderers) if (r != null) r.enabled = false;
                 if (a.Fingers != null) a.Fingers.Keep((_gone[(int)FingerPart.Of(a.Left, 0)] <= 0f ? 1 : 0) | (_gone[(int)FingerPart.Of(a.Left, 1)] <= 0f ? 2 : 0) | (_gone[(int)FingerPart.Of(a.Left, 2)] <= 0f ? 4 : 0), hand && Shoes == Footwear.None);
                 var shoe = _shoes[a.Left ? 0 : 1];
                 if (shoe != null) shoe.SetActive(hand);
@@ -618,6 +622,8 @@ namespace Boscis
                 foreach (var kv in a.Paint) if (kv.Key != null) kv.Key.sharedMaterials = kv.Value;
                 a.Paint.Clear();
                 a.Hand.localScale = Vector3.one * (b != null ? b.HandSize : 1f);
+                Paws(a, b);
+                if (a.Plain != null) continue;
                 if (b == null || b.Arm == "Fur") continue;
                 foreach (var part in new[] { a.Upper, a.Lower, a.Hand })
                     foreach (var r in part.GetComponentsInChildren<MeshRenderer>(true))
@@ -631,6 +637,38 @@ namespace Boscis
                         r.sharedMaterials = mats;
                     }
             }
+        }
+
+        /// <summary>For the playtest: whose hands you've got ("" = a monkey's).</summary>
+        public string PawsOf => _right.Plain != null && _body != null ? _body.Paw : "";
+        /// <summary>A monster's own hands and arms, made for it, instead of a monkey's in its colour.</summary>
+        static void Paws(Arm a, MonsterBody b)
+        {
+            if (a.Plain != null)
+            {
+                foreach (var go in a.Paw) if (go != null) DestroyImmediate(go);
+                a.Paw.Clear();
+                a.Fingers = a.Plain;
+                a.Plain = null;
+                foreach (var part in new[] { a.Upper, a.Lower }) foreach (Transform t in part) if (t.name == "ArmSeg") t.gameObject.SetActive(true);
+            }
+            if (b == null || b.Paw == null) return;
+            var paint = new Dictionary<string, Material> { { "Fur", Palette.ModelMat(b.Arm) }, { "Limb", Palette.ModelMat(b.Hand) }, { "Eye", Palette.ModelMat(b.Nail) } };
+            var hand = Make.Model("Paw" + b.Paw, a.Hand, paint);
+            var rig = HandRig.Build(hand);
+            if (rig == null) return;
+            a.Paw.Add(Side(hand, a.Left).gameObject);
+            a.Plain = a.Fingers;
+            a.Fingers = rig;
+            foreach (var part in new[] { a.Upper, a.Lower })
+            {
+                foreach (Transform t in part) if (t.name == "ArmSeg") t.gameObject.SetActive(false);
+                var seg = Make.Model("Arm" + b.Paw, part);
+                if (seg == null) continue;
+                Along(seg);
+                a.Paw.Add(seg);
+            }
+            foreach (var go in a.Paw) foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = Layers.HudOnly;
         }
 
         public static readonly string[] Disguises = { "Crate", "Barrel", "Cone", "Boulder" };

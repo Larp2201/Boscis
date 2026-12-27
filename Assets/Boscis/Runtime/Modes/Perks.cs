@@ -192,9 +192,24 @@ namespace Boscis
                 }
 
                 case MonsterKind.Partygoer:
-                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 50, P = Num.N(u.Body) });
-                    foreach (var a in Others(m, u, 8f)) if (!MonsterBot.UnderSomething(a)) { a.Boost(0.35f, 3f); a.Push(Vector3.up * 3.2f + Random.insideUnitSphere * 1.5f); }
+                {
+                    Sound(25, u.Eye); // it laughs
+                    // The nearest ones each get a balloon of their own, the rest go wherever they like.
+                    var guests = Others(m, u, 15f).OrderBy(a => (a.Body - u.Body).sqrMagnitude).Take(4).ToList();
+                    float turn = Random.Range(0f, 360f);
+                    for (int i = 0; i < 7; i++)
+                    {
+                        Vector3 from = u.Eye + Quaternion.Euler(0, turn + i * 51f, 0) * Vector3.forward * 0.6f, way = Quaternion.Euler(0, turn + i * 51f, 0) * Vector3.forward, to = i < guests.Count ? guests[i].Body : u.Body + way * Random.Range(4f, 9f);
+                        RaycastHit hit;
+                        Vector3 d = to - from;
+                        if (Physics.Raycast(from, d.normalized, out hit, d.magnitude, Layers.WorldMask, QueryTriggerInteraction.Ignore)) to = hit.point - d.normalized * 0.4f;
+                        float time = Mathf.Clamp(Vector3.Distance(from, to) / 2.4f, 1f, 6f);
+                        int id = ++_balloons;
+                        G.Emit(new NetAct { Kind = ActKind.Fx, A = 66, B = id, P = Num.N(from), Q = Num.N(to), F = time });
+                        m.StartCoroutine(Party(m, u, id, from, to, time));
+                    }
                     return true;
+                }
 
                 case MonsterKind.Wyrm:
                     Sound(20, u.Body);
@@ -272,6 +287,20 @@ namespace Boscis
         {
             yield return new WaitForSeconds(after);
             Blow(m, u, at, 3.4f, 9f, 6.5f, 22);
+        }
+
+        static int _balloons;
+        /// <summary>A balloon on its way: whoever it touches has to dance. Under a table you're fine.</summary>
+        static System.Collections.IEnumerator Party(ModeController m, User u, int id, Vector3 from, Vector3 to, float time)
+        {
+            for (float t = 0f; t < time; t += 0.1f)
+            {
+                yield return new WaitForSeconds(0.1f);
+                if (t > 0.3f && Others(m, u, 30f).Any(a => (a.Body - PartyBalloon.At(from, to, t / time)).sqrMagnitude < 0.8f * 0.8f)) { to = PartyBalloon.At(from, to, t / time); break; }
+            }
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 67, B = id, P = Num.N(to) });
+            foreach (var a in Others(m, u, 30f))
+                if ((a.Body - to).sqrMagnitude < 2.2f * 2.2f && !MonsterBot.UnderSomething(a)) { a.Boost(0.3f, 3.5f); a.Push(Vector3.up * 3.2f + Random.insideUnitSphere * 1.5f); }
         }
 
         static System.Collections.IEnumerator Strike(ModeController m, User u, Vector3 at, float after)

@@ -72,6 +72,7 @@ HudOnly 5 (on-screen text, never in mirrors), Small 6 (little things, not drawn 
 Still 7 and StillSmall 8 (the melted map pieces: only for drawing, the colliders stay where they were).
 
 ## Checking changes
+- Your own hands and arms as a monster (only you see them): `tools/blender/make_paws.py` → `Paw<Monster>`, `Arm<Monster>`; put on in `MonkeyAvatar.Paws`. Playtest: `vrpaws` (`DevBe` n, `DevPerk`).
 - v0.6, part two: `vrscary`, `vrstreet`, `vrisle`, `vrsea`, `vrcabin`, `vrroyale`, `vrwilds`, `vregg`. Console: `DevCabin` (also police, royale and wilds: see `Dev…` in the mode), `DevSea`, `DevIsle`, `DevBand`, `DevBus`, `DevEgg`, `DevCam`, `DevBlur`, `DevHide`, `DevType`, `DevBlind` (1 = don't draw, much faster waiting).
 - v0.6 parts: `caves:0-3`, `vrbeasts:0-4`, `vrlab`, `vrodd` (odd shop, vape), `vrpowers:0-1`, `vrfilm:0-3` (finishers), `vrwar:0-2`, `vrparty:0-2` (small modes, Banana Island).
 - Playtest parts for VR: `vr`, `vrplay` (hands, computer, toys), `vrbeasts` (taking monsters apart), `vrroulette`, `vrleap` (the same leap as a monkey and as big and small monsters), `vrpeople` (tearing people), `vrguns` (holes, scope), `vrrides:0-3`, `vrsport:0-1` (football, skiing), `vrteams:0-2` (Siege, hostage, Agent and Helper), `smash` (destruction), `shop` (lift, bundle, night), `page` (the website), `maps:0-3`, `modes:0-2`, `life` (hub, bots with nothing to do, animals).

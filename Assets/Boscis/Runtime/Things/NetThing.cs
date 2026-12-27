@@ -520,6 +520,28 @@ namespace Boscis
             return own.HasValue;
         }
 
+        bool _stuck, _fist;
+        float _stabAt = -9f;
+
+        /// <summary>The Bacteria's fingers are skewers: push them into somebody and they're on them.</summary>
+        bool Stab()
+        {
+            if (Time.time < _stabAt + 0.7f || Vector3.Dot(Velocity - _rig.Body.linearVelocity, transform.forward) < 1.5f) return false;
+            Vector3 palm = transform.position, tip = (_rig.Fingertip(Left, 0) + _rig.Fingertip(Left, 1)) * 0.5f;
+            int n = Physics.OverlapCapsuleNonAlloc(palm, tip, 0.12f, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide), people = 0, me = Game.Instance.MyId;
+            // Only people: whatever else is in the way, isn't what you were after.
+            for (int i = 0; i < n; i++)
+            {
+                var thing = Hits[i].GetComponentInParent<NetThing>();
+                var h = Hits[i].GetComponent<Hitbox>();
+                if (thing != null ? thing.Kind == NetThing.Runner && !thing.Limp && thing.HeldBy < 0 : h != null && h.TargetId != me && h.TargetId < 1000 && Game.Instance.AvatarOf(h.TargetId) != null) Hits[people++] = Hits[i];
+            }
+            if (people == 0) return false;
+            _stabAt = Time.time;
+            Grab(people, Vector3.Lerp(palm, tip, 0.6f));
+            return Holding || _tug != null;
+        }
+
         /// <summary>Holding on to somebody, pulling.</summary>
         sealed class Tug
         {
@@ -596,7 +618,12 @@ namespace Boscis
                     _pinched = squeeze > 0.6f || _pinched && squeeze > 0.35f;
                     _pinching &= _pinched;
                     if (_pinching) _wasGripping = true;
-                    bool gripping = XRInputs.Grip(Node) > 0.6f || _pinching;
+                    bool fist = XRInputs.Grip(Node) > 0.6f;
+                    if (!_stuck && !fist && !_pinching && !Holding && _tug == null && _rig.AsMonster == MonsterKind.Bacteria && _rig.Hunting && !_rig.Frozen) _stuck = Stab();
+                    // They stay on until you close your hand and open it again.
+                    if (_stuck && (_fist && !fist || !Holding && _tug == null && Time.time > _stabAt + 1f)) _stuck = false;
+                    _fist = fist;
+                    bool gripping = fist || _pinching || _stuck;
                     if (gripping && !_wasGripping && !handless && !_rig.Tools.GripPressed(Left)) TryGrabNear();
                     if (!gripping && _wasGripping)
                     {

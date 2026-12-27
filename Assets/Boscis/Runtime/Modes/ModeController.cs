@@ -797,6 +797,7 @@ namespace Boscis
                 Scare(target, (MonsterKind)(by.Look - 1));
             }
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 12, P = Num.N(target.Head) });
+            if (by.Look == 1 + (int)MonsterKind.Bacteria) G.Emit(new NetAct { Kind = ActKind.Fx, A = 2, P = Num.N(target.Body) }); // right through
         }
 
         /// <summary>It opens its hand again.</summary>

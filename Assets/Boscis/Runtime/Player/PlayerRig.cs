@@ -429,7 +429,7 @@ namespace Boscis
             _tracking.localScale = Vector3.one * (InVR ? Size : 1f);
             _headCollider.radius = InVR ? 0.13f / Mathf.Max(1f, Size) : Mathf.Min(0.13f, Eye * 0.3f);
             Mover.belly = Belly;
-            Mover.maxArmLength = 1.5f * Mathf.Max(1f, Size);
+            Mover.maxArmLength = 1.5f * Mathf.Max(1f, Size) * (_monster != null ? _monster.Reach : 1f);
             Mover.unstickDistance = Mathf.Max(1f, Size); // long arms push further before the hand lets go
             _bodyCollider.height = InVR ? 0.48f * Mathf.Min(1f, _bulk) : Mathf.Min(0.84f, Eye);
             _bodyCollider.radius = InVR ? 0.15f * Mathf.Min(1f, _bulk) : Mathf.Min(0.2f, Eye * 0.42f);
@@ -844,7 +844,8 @@ namespace Boscis
             Vector3 p = XRInputs.Position(node);
             Quaternion q = XRInputs.HandRotation(node);
             // The grip pose is the middle of your fist; our hand's origin is its palm, which is right there.
-            if (Save.Data.LongArms) p = _head.localPosition + (p - _head.localPosition) * LongArmReach;
+            float reach = (Save.Data.LongArms ? LongArmReach : 1f) * (_monster != null ? _monster.Reach : 1f);
+            if (reach != 1f) p = _head.localPosition + (p - _head.localPosition) * reach;
             hand.localPosition = p;
             hand.localRotation = q;
         }
