@@ -35,3 +35,31 @@ Larp has gone over it: `docs/story.md` counts. 32 missions, two endings, no hono
 Side missions (somebody asks for a sandwich or a vape: take them to the shop and buy one) give respect, and respect makes the shops cheaper.
 
 Standing rules still count: bots make monkey noises, no voices (the line is text), nothing corny.
+
+## Larp's list after playing v0.6 (27 Dec, evening): all of it in v0.7, finished before 29 December
+
+How: code everything first, without test builds; then go through the whole game, everything, for bugs and for things that look bad.
+Every update is meant to be bigger than the one before.
+
+Wrong in v0.6:
+1. One of the cave maps has holes in it.
+2. In the cave, looking at the lab, the lab is dark. Put a flashlight at the caves.
+3. Go near an instrument and it starts playing by itself, very fast.
+4. No vehicle works in the open world.
+5. The open world is really laggy. More performance everywhere on normal settings.
+6. The arcade games don't work.
+7. The TV is too loud.
+8. Bundles can't be taken off again.
+9. Some items don't show up for other players (flags, pyros).
+10. Haircuts have to wrap round the head.
+11. The pillars in the lab go into the mirror. Check positions everywhere.
+12. No plain textures on things; real grass.
+
+New:
+13. Boats round the islands that players can drive.
+14. Backrooms mode: you progress through the levels. More levels (look them up).
+15. Ray tracing mode, performance mode, video and graphics settings; you say which headset you have and it sets everything, or you choose yourself.
+16. The story (`docs/story.md`).
+17. More maps for the War mode, and a general's map: like a 3D strategy game, and you can take part in the battles.
+18. More weapons, more items.
+19. Drones and the Water Towers (built already).
