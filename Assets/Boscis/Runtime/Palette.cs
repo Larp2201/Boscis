@@ -223,6 +223,8 @@ namespace Boscis
             { "PipeSteel", new Entry("#8E9294", texture: "paintedmetal", tile: 1.4f, smooth: 0.6f) },
             { "PipeRed", new Entry("#9A2F22", texture: "paintedmetal", tile: 1.4f, smooth: 0.5f) },
             { "PipeGreen", new Entry("#4C6B52", texture: "paintedmetal", tile: 1.4f, smooth: 0.5f) },
+            { "FenceGreen", new Entry("#2E6B4C", texture: "paintedmetal", tile: 1.4f, smooth: 0.4f) },
+            { "Harling", new Entry("#CFC4AC", texture: "concrete", tile: 2.4f, smooth: 0.03f) },
             { "BulbHot", new Entry("#FFC27A", Kind.Unlit) },
             { "PartyYellow", new Entry("#E6CC66", texture: "wallpaper", tile: 2.4f) },
             { "PartyPink", new Entry("#E48BB0", texture: "paintedwall", tile: 3f) },
