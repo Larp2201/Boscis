@@ -1,0 +1,256 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Boscis
+{
+    /// <summary>
+    /// The one tenement on Duke Street you can go into: through the close, up the stairs at the back, and on the second floor the door on the right is open.
+    /// Along the hall: a wee toilet, the kitchen, a bedroom, and at the end the living room over the street. Everything measured from the building's Mason.
+    /// </summary>
+    public partial class GlasgowMap
+    {
+        /// <summary>The stairwell: from x = -Shaft to 1, behind z = ShaftZ. Inner = where the walls at the back start.</summary>
+        const float Shaft = 3.1f, ShaftZ = 5.1f, Inner = 9.75f, Up2 = G + Floor;
+
+        /// <summary>A wall with holes in it. Along x (it's t0 to t1 deep) or along z. Holes: from, to, bottom, top.</summary>
+        static void Pierce(Mason m, string mat, bool alongX, float a0, float a1, float y0, float y1, float t0, float t1, params float[] holes)
+        {
+            var cuts = new List<float> { a0, a1 };
+            for (int i = 0; i < holes.Length; i += 4) { cuts.Add(holes[i]); cuts.Add(holes[i + 1]); }
+            cuts.Sort();
+            for (int i = 1; i < cuts.Count; i++)
+            {
+                float p = cuts[i - 1], q = cuts[i], mid = (p + q) * 0.5f, y = y0;
+                if (q - p < 0.005f || mid < a0 || mid > a1) continue;
+                var here = new List<Vector2>();
+                for (int h = 0; h < holes.Length; h += 4) if (mid > holes[h] && mid < holes[h + 1]) here.Add(new Vector2(holes[h + 2], holes[h + 3]));
+                here.Sort((u, v) => u.x.CompareTo(v.x));
+                here.Add(new Vector2(y1, y1));
+                foreach (var h in here)
+                {
+                    if (h.x - y > 0.005f) { if (alongX) m.Box(mat, p, y, t0, q, h.x, t1, true, Mason.Side.None); else m.Box(mat, t0, y, p, t1, h.x, q, true, Mason.Side.None); }
+                    y = h.y;
+                }
+            }
+        }
+
+        /// <summary>Instead of a block of stone: walls, floors and stairs.</summary>
+        void Hollow(Mason m, string stone, float top)
+        {
+            float d3 = G + Floor * 3f, up3 = Up2 + Floor;
+            Cornered(m, stone, -Shaft, -1, G, top, 0.3f);
+            m.Box(stone, -Shaft, 0, 0, -1f, G, ShaftZ);
+            m.Box(stone, -Shaft, G, 0.3f, 1f, top, ShaftZ);
+            m.Box(stone, 1f, G, 0.3f, 7f, Up2 - 0.16f, Deep, true, Mason.Side.Bottom);
+            m.Box(stone, 1f, up3, 0.3f, 7f, top, Deep, true, Mason.Side.None);
+            m.Box(stone, -Shaft, d3 + 0.05f, ShaftZ, 1f, top, Deep, true, Mason.Side.None);
+            // The back wall of the stairs: the back door, and a window with rippled glass on every landing (another house stands right behind it).
+            m.Box("Wall", -Shaft, 0, Inner, 1f, d3 + 0.05f, Deep);
+            m.At = V(0, 0, Inner); m.Turn = Quaternion.identity;
+            m.Windows(-1f, 1f, G, Floor, 1, 3, 0f, new Mason.Win { Wide = 1f, High = 1.9f, Sill = 0.8f, Frame = "PaintWhite", Glass = "Limestone", Bars = true }, 3);
+            m.Box("Door", -0.5f, 0.03f, -0.05f, 0.5f, 2.1f, 0f, false); m.Box("Metal", -0.4f, 0.95f, -0.1f, 0.4f, 1f, -0.05f, false);
+            m.At = Vector3.zero;
+            // Flat 2/2: outside walls. The windows are where the model of the front has them.
+            const float K = 11.4f / 11.2f, Two = -4.4f + 7.2f * K, One = 7f - 1.2f * K;
+            Pierce(m, "Wall", true, 1f, 7f, Up2 - 0.16f, up3, 0.3f, 0.42f, Two - 0.99f * K, Two - 0.13f * K, Up2 + 0.82f, Up2 + 2.78f, Two + 0.13f * K, Two + 0.99f * K, Up2 + 0.82f, Up2 + 2.78f, One - 0.525f * K, One + 0.525f * K, Up2 + 0.82f, Up2 + 2.78f);
+            Pierce(m, "Wall", true, 1f, 7f, Up2 - 0.16f, up3, Inner, Deep, 2.45f, 3.18f, Up2 + 0.8f, Up2 + 2.7f, 4.86f, 5.86f, Up2 + 0.8f, Up2 + 2.7f);
+            Pierce(m, stone, false, 0.42f, Inner, Up2 - 0.16f, up3, 6.85f, 7f, 4.9f, 6.2f, Up2 + 0.85f, Up2 + 2.4f);
+            Pierce(m, "Wall", false, 0.42f, Inner, Up2 - 0.16f, up3, 6.75f, 6.85f, 4.9f, 6.2f, Up2 + 0.85f, Up2 + 2.4f);
+            Stairwell(m, d3);
+            Rooms22(m, up3);
+        }
+
+        void Stairwell(Mason m, float d3)
+        {
+            // Plaster on the walls, and green paint up to your chest on every floor, like in every close.
+            m.Box("Wall", -Shaft, 0, ShaftZ, -Shaft + 0.06f, d3 + 0.05f, Inner);
+            m.Box("Wall", -Shaft, 0, ShaftZ, -1f, d3 + 0.05f, ShaftZ + 0.05f);
+            m.Box("Wall", -1f, G - 0.16f, ShaftZ, 1f, d3 + 0.05f, ShaftZ + 0.05f);
+            Pierce(m, "Wall", false, ShaftZ, Inner, G - 0.16f, d3 + 0.05f, 0.95f, 1f, 7.2f, 8.1f, Up2, Up2 + 2.05f);
+            m.Box("Sidewalk", -Shaft, -0.15f, ShaftZ, 1f, 0.03f, Deep);
+            m.Quad("White", V(-Shaft, d3 + 0.04f, ShaftZ), V(1f, d3 + 0.04f, ShaftZ), V(1f, d3 + 0.04f, Inner), V(-Shaft, d3 + 0.04f, Inner), false);
+            for (int f = 0; f <= 3; f++)
+            {
+                float y = f == 0 ? 0.03f : G + (f - 1) * Floor, high = (f == 0 ? G : G + f * Floor) - y, half = y + high * 0.5f;
+                if (f > 0)
+                {
+                    m.Box("Sidewalk", -1f, y - 0.16f, ShaftZ, 1f, y, Inner, true, Mason.Side.None);
+                    m.Box("Sidewalk", -Shaft, y - 0.16f, ShaftZ, -1f, y, 6.1f, true, Mason.Side.None);
+                    Railing(m, "Iron", V(-1f, y, 8.6f), V(-1f, y, Inner), 0.85f, 0.2f, 0.03f);
+                    m.Box("Dado", 0.93f, y, ShaftZ, 0.95f, y + 1.35f, f == 2 ? 7.2f : Inner, false); if (f == 2) m.Box("Dado", 0.93f, y, 8.1f, 0.95f, y + 1.35f, Inner, false);
+                    m.Box("Black", 0.925f, y + 1.35f, ShaftZ, 0.95f, y + 1.4f, f == 2 ? 7.2f : Inner, false);
+                    m.Box("Dado", -1f, y, ShaftZ + 0.05f, 1f, y + 1.35f, ShaftZ + 0.07f, false);
+                }
+                m.Box("Dado", -Shaft + 0.06f, y, ShaftZ, -Shaft + 0.08f, y + 1.35f, Inner, false);
+                if (f == 3) { Railing(m, "Iron", V(-1f, y, 6.1f), V(-1f, y, 8.6f), 0.85f, 0.2f, 0.03f); Railing(m, "Iron", V(-2.05f, y, 6.1f), V(-1f, y, 6.1f), 0.85f, 0.2f, 0.03f); break; }
+                m.Stairs("Concrete", -2.05f, -1f, V(0, y, 6.1f), 2.5f, high * 0.5f, 10);
+                m.Box("Sidewalk", -Shaft, half - 0.16f, 8.6f, -1f, half, Inner, true, Mason.Side.None);
+                m.At = V(-Shaft - 2.05f, 0, 14.7f); m.Turn = Quaternion.Euler(0, 180f, 0);
+                m.Stairs("Concrete", -Shaft, -2.05f, V(0, half, 6.1f), 2.5f, high * 0.5f, 10);
+                m.At = Vector3.zero; m.Turn = Quaternion.identity;
+                m.Beam("Wood", V(-1f, y + 0.85f, 6.1f), V(-1f, half + 0.85f, 8.6f), 0.06f);
+                for (int i = 0; i <= 10; i++) m.Beam("Iron", V(-1f, y + high * 0.05f * i, 6.1f + i * 0.25f), V(-1f, y + 0.85f + high * 0.05f * i, 6.1f + i * 0.25f), 0.025f, false);
+                // The neighbours keep their doors shut.
+                if (f > 0) Shut(m, V(0, y, ShaftZ + 0.05f), f == 1 ? "RoyalRed" : f == 2 ? "Trim" : "Green");
+            }
+            foreach (float y in new[] { G, G + Floor * 2f }) { m.Turn = Quaternion.Euler(0, 90f, 0); m.At = V(0.95f, 0, 7.65f); Shut(m, V(0, y, 0), y < 5f ? "Black" : "Door"); m.At = Vector3.zero; m.Turn = Quaternion.identity; }
+        }
+
+        /// <summary>A front door that's shut, on a wall whose front is towards +Z here.</summary>
+        static void Shut(Mason m, Vector3 at, string paint)
+        {
+            m.Box("PaintWhite", at.x - 0.53f, at.y, at.z, at.x + 0.53f, at.y + 2.12f, at.z + 0.05f, false);
+            m.Box(paint, at.x - 0.45f, at.y + 0.01f, at.z + 0.05f, at.x + 0.45f, at.y + 2.04f, at.z + 0.08f, false);
+            foreach (float y in new[] { 0.25f, 1.15f }) foreach (int s in new[] { -1, 1 }) m.Box(paint, at.x + s * 0.21f - 0.15f, at.y + y, at.z + 0.08f, at.x + s * 0.21f + 0.15f, at.y + y + 0.7f, at.z + 0.095f, false);
+            m.Box("Gold", at.x - 0.13f, at.y + 1.02f, at.z + 0.08f, at.x + 0.13f, at.y + 1.08f, at.z + 0.1f, false);
+            m.Box("Gold", at.x + 0.36f, at.y + 0.98f, at.z + 0.08f, at.x + 0.41f, at.y + 1.03f, at.z + 0.14f, false);
+            m.Box("Carpet", at.x - 0.36f, at.y, at.z + 0.2f, at.x + 0.36f, at.y + 0.015f, at.z + 0.62f, false);
+        }
+
+        // ---------------------------------------------------------------- 2/2
+
+        /// <summary>The walls inside.</summary>
+        void Rooms22(Mason m, float up3)
+        {
+            const float y = Up2, D = Up2 + 2.05f;
+            float t = up3;
+            m.Box("Laminate", 1f, y - 0.16f, 0.3f, 7f, y, Deep, true, Mason.Side.None);
+            m.Quad("White", V(1f, t - 0.01f, 0.3f), V(7f, t - 0.01f, 0.3f), V(7f, t - 0.01f, Deep), V(1f, t - 0.01f, Deep), false);
+            Pierce(m, "White", false, 0.42f, Inner, y, t, 1f, 1.08f, 7.2f, 8.1f, y, D);                   // to the stairs
+            Pierce(m, "White", false, 3.9f, Inner, y, t, 2.3f, 2.4f, 4.95f, 5.75f, y, D, 7.55f, 8.35f, y, D);  // hall: bedroom and kitchen
+            Pierce(m, "White", true, 1.08f, 6.75f, y, t, 3.8f, 3.9f, 1.3f, 2.1f, y, D);                   // the living room
+            Pierce(m, "White", true, 2.4f, 6.75f, y, t, 7f, 7.1f);
+            Pierce(m, "White", true, 1.08f, 2.3f, y, t, 8.55f, 8.65f, 1.3f, 2.05f, y, D);                 // the wee toilet
+            // Frames round the doors
+            foreach (var d in new[] { V(2.35f, 4.95f, 1), V(2.35f, 5.75f, 1), V(2.35f, 7.55f, 1), V(2.35f, 8.35f, 1), V(1.04f, 7.2f, 1), V(1.04f, 8.1f, 1), V(1.3f, 3.85f, 0), V(2.1f, 3.85f, 0), V(1.3f, 8.6f, 0), V(2.05f, 8.6f, 0) })
+            {
+                float a = d.z > 0.5f ? 0.08f : 0.035f, b = d.z > 0.5f ? 0.035f : 0.08f;
+                m.Box("PaintWhite", d.x - a, y, d.y - b, d.x + a, D + 0.04f, d.y + b, false);
+            }
+            // Skirting in the hall and the two big rooms
+            m.Box("PaintWhite", 2.4f, y, 6.97f, 6.75f, y + 0.12f, 7f, false); m.Box("PaintWhite", 2.12f, y, 3.77f, 6.75f, y + 0.12f, 3.8f, false); m.Box("PaintWhite", 1.08f, y, 0.42f, 6.75f, y + 0.12f, 0.45f, false);
+            // The long wall of the bedroom: slats on a dark board.
+            m.Box("Black", 2.42f, y, 3.9f, 6.74f, t - 0.02f, 3.915f, false);
+            for (float x = 2.45f; x < 6.7f; x += 0.066f) m.Box("Slat", x, y + 0.02f, 3.915f, x + 0.042f, t - 0.04f, 3.945f, false, Mason.Side.Back | Mason.Side.Bottom | Mason.Side.Top);
+            // The other windows from inside: the ones on the street are models with only an outside.
+            const float K = 11.4f / 11.2f, Two = -4.4f + 7.2f * K, One = 7f - 1.2f * K;
+            foreach (var w in new[] { V(Two - 0.99f * K, Two - 0.13f * K, 0.4f), V(Two + 0.13f * K, Two + 0.99f * K, 0.4f), V(One - 0.525f * K, One + 0.525f * K, 0.4f), V(2.45f, 3.18f, 9.77f), V(4.86f, 5.86f, 9.77f) })
+            {
+                float a = w.x, b = w.y, z0 = w.z - 0.03f, z1 = w.z + 0.03f, low = y + (w.z < 1f ? 0.82f : 0.8f), hi = y + (w.z < 1f ? 2.78f : 2.7f), mid = (low + hi) * 0.5f;
+                foreach (float x in new[] { a, b - 0.06f }) m.Box("PaintWhite", x, low, z0, x + 0.06f, hi, z1, false, Mason.Side.None);
+                foreach (float h in new[] { low, mid - 0.03f, hi - 0.06f }) m.Box("PaintWhite", a, h, z0, b, h + 0.06f, z1, false, Mason.Side.None);
+                float sill = w.z < 1f ? 0.42f : 9.6f;
+                m.Box("PaintWhite", a - 0.08f, low - 0.06f, sill, b + 0.08f, low, sill + 0.15f, true, Mason.Side.None);
+            }
+            // The bedroom's, in the side of the building.
+            foreach (float z in new[] { 4.9f, 5.52f, 6.14f }) m.Box("PaintWhite", 6.88f, y + 0.85f, z, 6.94f, y + 2.4f, z + 0.06f, false, Mason.Side.None);
+            foreach (float h in new[] { 0.85f, 1.6f, 2.34f }) m.Box("PaintWhite", 6.88f, y + h, 4.9f, 6.94f, y + h + 0.06f, 6.2f, false, Mason.Side.None);
+            m.Quad("Glass", V(6.91f, y + 0.85f, 4.9f), V(6.91f, y + 2.4f, 4.9f), V(6.91f, y + 2.4f, 6.2f), V(6.91f, y + 0.85f, 6.2f), true);
+            m.Quad("Glass", V(6.915f, y + 0.85f, 6.2f), V(6.915f, y + 2.4f, 6.2f), V(6.915f, y + 2.4f, 4.9f), V(6.915f, y + 0.85f, 4.9f), true);
+        }
+
+        /// <summary>What's in it.</summary>
+        void Flat22(Mason m)
+        {
+            const float y = Up2;
+            float turn = m.Root.localEulerAngles.y;
+            const float toStreet = 180f, toYard = 0f, toEnd = 90f, toHall = 270f; // which way something looks
+            System.Func<string, float, float, float, float, GameObject> put = (model, x, h, z, yaw) => Set(model, On(m, V(x, y + h, z)), turn + yaw);
+            System.Func<string, float, float, float, float, string, Color, GameObject> dye = (model, x, h, z, yaw, mat, c) => Set(model, On(m, V(x, y + h, z)), turn + yaw, mat, c);
+            Color black = new Color(0.075f, 0.075f, 0.085f), white = new Color(0.94f, 0.94f, 0.93f);
+            foreach (var w in new[] { V(1f, 0, 9.85f), V(6f, 0, 9.85f), V(4f, 0, 0.36f) }) // panes hold you in
+            { Vector3 a = On(m, V(w.x == 4f ? 1.1f : w.x == 1f ? -0.6f : 2.4f, w.x == 1f ? G : y + 0.7f, w.z - 0.03f)), b = On(m, V(w.x == 4f ? 6.8f : w.x == 1f ? 0.6f : 6f, y + (w.x == 1f ? 6.2f : 2.9f), w.z + 0.03f)); Barrier(Vector3.Min(a, b), Vector3.Max(a, b)); }
+            System.Action<float, float, float> light = (x, z, r) =>
+            {
+                Make.Shape(PrimitiveType.Cylinder, Geo, "CeilingLight", On(m, V(x, y + Floor - 0.05f, z)), V(0.36f, 0.035f, 0.36f), "Light").layer = Layers.Small;
+                Lamp(On(m, V(x, y + Floor - 0.5f, z)), new Color(1f, 0.94f, 0.84f), r, 1.15f);
+            };
+            light(1.7f, 6f, 5f); light(4.5f, 5.5f, 6f); light(4.5f, 8.4f, 6f); light(3.9f, 2.1f, 7f); light(1.7f, 9.2f, 3f);
+            Lamp(On(m, V(0, G + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f); Lamp(On(m, V(0, y + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f); Lamp(On(m, V(0, y + Floor + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f);
+            for (int f = 0; f < 3; f++) LightPanel(On(m, V(0, G + f * Floor + 3.1f, 7.2f)), V(0.3f, 0.05f, 0.6f), Color.white);
+            // Doors standing open
+            foreach (var d in new[] { V(1.46f, 8.1f, 82f), V(2.72f, 5.78f, 76f), V(2.72f, 8.4f, 80f) }) BoxAt("OpenDoor", On(m, V(d.x, y + 1.01f, d.y)), V(0.78f, 2f, 0.045f), turn + 90f - d.z, "PaintWhite", false);
+            Sign("2/2", On(m, V(0.93f, y + 2.25f, 7.65f)), turn + toHall, 0.12f, new Color(0.15f, 0.15f, 0.17f));
+
+            // ---- the hall and the toilet
+            put("Radiator", 2.3f, 0, 6.6f, toHall).transform.localScale = V(0.7f, 1f, 1f);
+            put("ShoeBox", 1.3f, 0, 5.2f, toEnd);
+            Deco("Rug", On(m, V(1.7f, y + 0.008f, 7.65f)), V(0.6f, 0.014f, 0.85f), "Carpet", turn);
+            Picture(On(m, V(1.09f, y + 1.55f, 5.6f)), turn + toEnd, 21, 0.8f);
+            put("Toilet", 1.7f, 0, 9.36f, toStreet);
+            Deco("PaperRoll", On(m, V(1.13f, y + 0.75f, 9.2f)), V(0.1f, 0.1f, 0.1f), "White", turn);
+
+            // ---- the kitchen
+            put("KitchenUnits", 6.75f, 0, 8.43f, toHall);
+            put("Fridge", 5.55f, 0, 7.1f, toYard);
+            put("KitchenTable", 3.75f, 0, 8.75f, 90f);
+            put("KitchenChair", 3.2f, 0, 8.9f, -90f); put("KitchenChair", 3.8f, 0, 7.85f, 185f); put("KitchenChair", 4.35f, 0, 8.7f, 95f);
+            put("Washer", 4.75f, 0, 7.1f, toYard);
+
+            // ---- the bedroom
+            dye("Curtain", 6.69f, 2.62f, 4.92f, toHall, "Drape", black); dye("Curtain", 6.69f, 2.62f, 6.3f, toHall, "Drape", black).transform.localScale = V(0.72f, 1f, 1f);
+            put("Wardrobe", 6.0f, 0, 7f, toStreet); put("ShoeBox", 6.05f, 2.03f, 6.75f, toStreet + 6f);
+            put("GamerDesk", 5.72f, 0, 3.95f, toYard);
+            put("CurvedMonitor", 5.65f, 0.74f, 4.2f, toYard); put("GlowKeyboard", 5.7f, 0.745f, 4.44f, toYard);
+            put("Tumbler", 6.3f, 0.74f, 4.3f, 0f); put("SmallPlant", 6.38f, 0.74f, 4.1f, 0f); put("TableLamp", 5.12f, 0.74f, 4.12f, 0f);
+            put("PcTower", 5.3f, 0, 4.0f, toYard); put("OfficeChair", 5.55f, 0, 5.05f, toStreet + 16f);
+            put("MountainBike", 3.55f, 0, 4.22f, toEnd);
+            BoxAt("Telly", On(m, V(3.9f, y + 1.62f, 3.97f)), V(1.1f, 0.63f, 0.04f), turn, "Black"); Deco("Telly", On(m, V(3.9f, y + 1.62f, 3.993f)), V(1.06f, 0.59f, 0.006f), "TvScreen", turn);
+            dye("BedSingle", 5.4f, 0, 6.5f, toHall, "Bedding", black).transform.localScale = V(0.98f, 1f, 1f);
+            put("Dresser", 2.94f, 0, 7f, toStreet).transform.localScale = V(0.86f, 1f, 1f);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 p = On(m, V(2.55f + i * 0.19f, y + 0.045f, 6.35f));
+                BoxAt("Dumbbell", p, V(0.03f, 0.03f, 0.22f), turn, "Metal", false);
+                foreach (int s in new[] { -1, 1 }) BoxAt("Dumbbell", p + Quaternion.Euler(0, turn, 0) * V(0, 0, s * 0.1f), V(0.09f, 0.09f, 0.07f), turn, "Black", false);
+            }
+            put("CubeShelf", 2.4f, 0, 4.4f, toEnd).transform.localScale = V(0.7f, 1f, 0.9f);
+            Make.Shape(PrimitiveType.Cylinder, Geo, "Cushion", On(m, V(4.3f, y + 0.07f, 5.45f)), V(0.42f, 0.07f, 0.42f), "Red").layer = Layers.Small;
+            Shirt(m, V(2.41f, y + 1.62f, 6.25f), turn + toEnd);
+            // Black and white, over the bed: swirls, and a dog made of balloons.
+            for (int i = 0; i < 3; i++)
+            {
+                float x = 3.75f + i * 0.62f;
+                dye("WallPicture", x, 1.72f, 6.985f, toStreet, "Canvas", white);
+                System.Action<float, float, float, float, float> blob = (px, py, w, h, roll) =>
+                {
+                    var b = Make.Shape(PrimitiveType.Sphere, Geo, "Ink", On(m, V(x + px, y + 1.72f + py, 6.965f)), V(w, h, 0.004f), "Black");
+                    b.transform.localRotation = Quaternion.Euler(0, turn, roll);
+                    b.layer = Layers.Small;
+                };
+                if (i == 1)
+                {
+                    blob(-0.02f, -0.02f, 0.15f, 0.07f, 0f); blob(-0.08f, -0.11f, 0.05f, 0.12f, 0f); blob(0.05f, -0.11f, 0.05f, 0.12f, 0f); blob(0.075f, 0.06f, 0.05f, 0.12f, -12f);
+                    blob(0.12f, 0.12f, 0.1f, 0.055f, -8f); blob(0.065f, 0.165f, 0.04f, 0.09f, 14f); blob(-0.12f, 0.05f, 0.035f, 0.11f, 20f);
+                }
+                else for (int k = 0; k < 9; k++) { float a = k * (i == 0 ? 0.62f : 0.9f); blob(Mathf.Sin(a) * (0.03f + k * 0.012f), Mathf.Cos(a) * (0.04f + k * 0.021f), 0.07f + k * 0.008f, 0.034f, -a * 57.3f + 20f); }
+            }
+
+            // ---- the living room, over the street
+            put("TvStand", 4.6f, 0, 3.78f, toStreet);
+            dye("HomeSofa", 4.6f, 0, 0.5f, toYard, "Couch", new Color(0.33f, 0.36f, 0.4f));
+            put("CoffeeTable", 4.6f, 0, 2.0f, 0f);
+            dye("Armchair", 6.6f, 0, 1.75f, toHall, "Couch", new Color(0.62f, 0.44f, 0.2f));
+            put("Bookcase", 1.32f, 0, 1.9f, toEnd);
+            put("FloorLamp", 6.4f, 0, 0.75f, 0f); put("HousePlant", 6.4f, 0, 3.4f, 30f);
+            Deco("Rug", On(m, V(4.6f, y + 0.008f, 2.05f)), V(2.5f, 0.014f, 1.5f), "Carpet", turn).GetComponent<Renderer>().sharedMaterial = Palette.Tinted("Carpet", new Color(0.55f, 0.24f, 0.2f));
+            Picture(On(m, V(3.1f, y + 1.6f, 3.785f)), turn + toStreet, 8);
+            foreach (float x in new[] { 1.55f, 4.32f }) dye("Curtain", x, 2.95f, 0.43f, toYard, "Drape", new Color(0.42f, 0.44f, 0.47f)).transform.localScale = V(0.6f, 1.22f, 1f);
+            HillSpots.Add(On(m, V(1.7f, y + 0.1f, 2.6f)));
+        }
+
+        /// <summary>A football shirt on a hook: blue with red and white, and nobody's club.</summary>
+        void Shirt(Mason m, Vector3 at, float yaw)
+        {
+            var q = Quaternion.Euler(0, yaw, 0);
+            System.Action<float, float, float, float, float, string> bit = (x, y, w, h, roll, mat) =>
+            {
+                var b = Deco("Shirt", On(m, at) + q * V(x, y, 0.02f + (mat == "Blue" ? 0f : 0.004f)), V(w, h, 0.022f), mat);
+                b.transform.localRotation = Quaternion.Euler(0, yaw, roll);
+            };
+            bit(0, -0.3f, 0.42f, 0.6f, 0f, "Blue"); bit(0.25f, -0.12f, 0.18f, 0.24f, 32f, "Blue"); bit(-0.25f, -0.12f, 0.18f, 0.24f, -32f, "Blue");
+            bit(0, -0.2f, 0.42f, 0.05f, 0f, "Red"); bit(0, -0.25f, 0.42f, 0.035f, 0f, "White"); bit(0, -0.015f, 0.16f, 0.03f, 0f, "White");
+            bit(0.3f, -0.2f, 0.17f, 0.03f, 32f, "Red"); bit(-0.3f, -0.2f, 0.17f, 0.03f, -32f, "Red");
+        }
+    }
+}

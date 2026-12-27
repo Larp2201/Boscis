@@ -8,7 +8,7 @@ namespace Boscis
     /// sandstone tenements with their shops, to the station, Dunia and the scrap yard in the east. Shorter than the real one and the names are a
     /// little different, but everything's in the right order. West is -X, north is +Z.
     /// </summary>
-    public class GlasgowMap : CityMap
+    public partial class GlasgowMap : CityMap
     {
         const float Road = 6.3f, Front0 = 10f, Deep = 10f, Floor = 3.3f, G = 3.8f, Cut = 2.6f, Rows = 34.5f, Back = 40.5f;
         const float West = -118f, East = 178f;
@@ -265,7 +265,7 @@ namespace Boscis
         /// Fourteen metres of tenement: shops left and right of a close (a tiled passage to the yard), three floors, a slate roof with rows of chimney pots.
         /// Left and right are the way you see it from the street. corner: -1 or 1 when that end is at a side street.
         /// </summary>
-        Mason Tenement(float mid, int side, string stone, Shop[] left, Shop[] right, string rows, int seed, int corner = 0, bool cone = false, bool closeOpen = true)
+        Mason Tenement(float mid, int side, string stone, Shop[] left, Shop[] right, string rows, int seed, int corner = 0, bool cone = false, bool closeOpen = true, bool home = false)
         {
             var m = new Mason(Geo, "Tenement", V(mid, 0.13f, side * Front0), side > 0 ? 0f : 180f) { Tone = 0.86f + seed % 5 * 0.035f, Grime = 1.6f };
             const float C = 1f;
@@ -280,7 +280,7 @@ namespace Boscis
                     float k = s * (7f - Cut);
                     int inner = shops.Length - 1;
                     var last = s < 0 ? shops[0] : shops[inner];
-                    Cornered(m, stone, s * C, s, 0, G);
+                    Cornered(m, stone, home ? -Shaft : s * C, s, 0, G);
                     float from = s * C;
                     if (inner > 0)
                     {
@@ -309,14 +309,14 @@ namespace Boscis
                 }
             }
             // The close: tiles up to your chest, a lamp in the ceiling
-            m.Box(stone, -C, 2.9f, 0, C, G, Deep, true, Mason.Side.Left | Mason.Side.Right);
+            m.Box(stone, -C, 2.9f, 0, C, G, home ? ShaftZ : Deep, true, Mason.Side.Left | Mason.Side.Right);
             foreach (int s in new[] { -1, 1 })
             {
-                Vector3 p0 = V(s * (C - 0.01f), 0.02f, 0.05f), p1 = V(s * (C - 0.01f), 0.02f, Deep - 0.05f), up = Vector3.up * 1.4f, up2 = Vector3.up * 1.5f;
+                Vector3 p0 = V(s * (C - 0.01f), 0.02f, 0.05f), p1 = V(s * (C - 0.01f), 0.02f, home && s < 0 ? ShaftZ : Deep - 0.05f), up = Vector3.up * 1.4f, up2 = Vector3.up * 1.5f;
                 if (s > 0) { m.Quad("Dado", p0, p0 + up, p1 + up, p1, false); m.Quad("Black", p0 + up, p0 + up2, p1 + up2, p1 + up, false); } else { m.Quad("Dado", p1, p1 + up, p0 + up, p0, false); m.Quad("Black", p1 + up, p1 + up2, p0 + up2, p0 + up, false); }
             }
             // Three floors
-            if (corner == 0) m.Box(stone, -7f, G, 0.3f, 7f, top, Deep, true, Mason.Side.Bottom); else Cornered(m, stone, -corner * 7f, corner, G, top, 0.3f);
+            if (home) Hollow(m, stone, top); else if (corner == 0) m.Box(stone, -7f, G, 0.3f, 7f, top, Deep, true, Mason.Side.Bottom); else Cornered(m, stone, -corner * 7f, corner, G, top, 0.3f);
             foreach (int s in new[] { -1, 1 }) if (corner != s) m.Box(stone, s * 7f - 0.01f, G, 0.01f, s * 7f + 0.01f, top, 0.3f, false, Mason.Side.Front | Mason.Side.Back);
             Upper(m, stone, corner == -1 ? -7f + Cut : -7f, corner == 1 ? 7f - Cut : 7f, rows, seed);
             if (corner != 0)
@@ -347,6 +347,7 @@ namespace Boscis
             Bit(m, "TenStack", V(seed % 3 == 0 ? -2.2f : seed % 3 == 1 ? 2.4f : 0.2f, top + 0.6f, 0.75f), stone, 0.9f, 0.85f, 90f);
             Bit(m, "TenClose", Vector3.zero, stone);
             m.Done();
+            if (home) Flat22(m);
             LightPanel(On(m, V(0, 2.87f, 5f)), V(0.3f, 0.05f, 0.9f), Color.white);
             Lamp(On(m, V(0, 2.4f, 5f)), new Color(1f, 0.92f, 0.75f), 6f, 1.1f);
             return m;
@@ -452,7 +453,7 @@ namespace Boscis
             Tenement(87f, -1, "PaintWhite", new[] { S("GRASSO", "PaintWhite", "#8A6A2A", Look.Pub, "PaintWhite") }, new[] { S("", "PaintWhite", "#FFFFFF", Look.Pub, "PaintWhite"), S("EAST END STUDIOS", "Gunmetal") }, "1B21", 13, -1, true);
             Tenement(109f, -1, Blond, new[] { S("TURKISH BARBER", "Black", "#F2E64A", Look.Lit), S("HEIDI'S PIZZERIA", "Black", "#6CE04A") }, new[] { S("", "Gunmetal", "#FFFFFF", Look.Shut), S("BOATS CHEMIST", "Trim", "#FFFFFF", Look.Glass, "White") }, "1B1B", 12, 1, true);
             LowHouse(119.5f);
-            Tenement(130f, -1, Red, new[] { S("THE ALEXANDER", "PaintWhite", "#222222", Look.Pub, "Red") }, new[] { S("URBAN FUNKS", "Black", "#FF4A3A", Look.Shut), S("THE RED TIFFINS", "Red") }, "2121", 7, -1);
+            Tenement(130f, -1, Red, new[] { S("THE ALEXANDER", "PaintWhite", "#222222", Look.Pub, "Red") }, new[] { S("URBAN FUNKS", "Black", "#FF4A3A", Look.Shut), S("THE RED TIFFINS", "Red") }, "2121", 7, -1, false, true, true);
             foreach (var t in new[] { V(-72f, -1, 1), V(-14f, 1, 2), V(-6f, -1, 3), V(22f, 1, 4), V(30f, -1, 5), V(58f, 1, 6), V(66f, -1, 7), V(94f, 1, 8), V(102f, -1, 9), V(137f, 1, 10) }) Terrace(t.x, -1, (int)t.y, t.z == 10f ? Red : Blond, (int)t.z + 2);
             Flats();
             Far_(-1, -80f, 146f);

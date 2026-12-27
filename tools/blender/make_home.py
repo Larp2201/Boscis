@@ -237,7 +237,7 @@ def CurvedMonitor():
     for i in range(n):
         x0, x1 = -W / 2 + W * i / n, -W / 2 + W * (i + 1) / n; a0 = (x0 + x1) / 2 / R; y = -.05 + R * (1 - math.cos(W / 2 / R)) - R * (1 - math.cos(a0)) + .016
         back.append(box((R * math.sin(a0), y, .33), (W / n * 1.04, .024, .41), (0, 0, -math.degrees(a0)), 0, 1))
-    done("CurvedMonitor", {"PcScreen": [o], "Black": back + [fb((0, .06, .28), (.09, .05, .30), .01), fb((0, .03, .012), (.34, .22, .018), .006)]}, ao=.2)
+    done("CurvedMonitor", {"PcScreen": [o], "Black": back + [fb((0, .102, .20), (.09, .05, .38), .01), fb((0, .04, .012), (.34, .22, .018), .006)]}, ao=.2)
 
 
 def PcTower():
