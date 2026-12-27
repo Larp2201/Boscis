@@ -160,6 +160,8 @@ namespace Boscis.Core
             new MapInfo("stadium", "Banana Stadium", true, GameMode.Football),
             new MapInfo("mountain", "Mount Nose", true, GameMode.Skiing),
             new MapInfo("raceway", "Raceway", true, GameMode.Race),
+            new MapInfo("airport", "Banana International", true),
+            new MapInfo("airfield", "Dead Airfield", true),
             new MapInfo("island", "Banana Island", true, GameMode.OpenWorld, GameMode.PvP, GameMode.LastMonkey, GameMode.CaptureBanana, GameMode.HideAndSeek),
             new MapInfo("arena_dojo", "Moon Dojo", true),
             new MapInfo("arena_pit", "The Pit", true),
