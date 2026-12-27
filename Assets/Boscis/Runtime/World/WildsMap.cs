@@ -63,7 +63,7 @@ namespace Boscis
             GateYaw = Quaternion.LookRotation(V(-Gate.x, 0, -Gate.z)).eulerAngles.y;
             Centre = Vector3.zero;
             RoamDetail = 0.3f;
-            FallY = -30f;
+            FallY = -30f; OpenSea = 0f;
 
             Fence(-Half, Half, -Half, Half, -3f, 60f);
             const float step = 2.3f;

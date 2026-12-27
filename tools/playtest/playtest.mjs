@@ -1747,7 +1747,7 @@ await part('vrdrive', async () => {
   await p.send('DevTeleport', '-6,0.1,-46.7,0'); await p.rest(1500); await p.shot('drive-parked');
   await put('right', [-6, 0.75, -45.9]); await button('right', 'squeeze', 1); r = await ride(40, (x) => x.ride); await button('right', 'squeeze', 0); await p.rest(300);
   check('you grab the parked car and sit in it', !!r.ride, `hand ${r.right} head ${r.head}`);
-  for (const [item, at, fast] of share('vrdrive', 2)([['parked', '', 5], ['Ebike', '8,0.4,-47,90', 7], ['Car', '-10,0.4,-51,90', 6], ['Horse', '8,0.4,-47,90', 4], ['MonsterTruck', '-10,0.6,-51,90', 6], ['Skateboard', '8,0.4,-47,90', 3]])) {
+  for (const [item, at, fast] of share('vrdrive', 3)([['parked', '', 5], ['Speedboat', '40,-0.7,-124,90', 9], ['Ebike', '8,0.4,-47,90', 7], ['Car', '-10,0.4,-51,90', 6], ['Jetski', '40,-0.7,-124,90', 9], ['Horse', '8,0.4,-47,90', 4], ['MonsterTruck', '-10,0.6,-51,90', 6], ['Dinghy', '40,-0.7,-124,90', 6], ['Skateboard', '8,0.4,-47,90', 3], ['Swan', '40,-0.7,-124,90', 3]])) {
     if (item !== 'parked') { await rest(); await p.send('DevFrames', 0); await p.send('DevRide', `${item},${at}`); r = await p.until(`you sit on the ${item}`, (x) => x.ride, 15000); }
     if (!r.ride) continue;
     await rest(); await p.send('DevFrames', 30); await ride(30, () => false); r = await p.report(); const was = r.ride.at;
@@ -1771,7 +1771,9 @@ await part('vrbelt', async () => {
   await p.send('DevSkip'); await p.until('it starts', (x) => x.phase === 'Playing' && x.isle, 60000); await p.send('DevSafe', 1);
   const ride = async (n, ok) => { let r; const f0 = (await p.report()).frame; do { await p.rest(60, 1); r = await p.report(); } while (!ok(r) && r.frame - f0 < n); return r; };
   await p.send('DevGun', '1'); await p.send('DevGun', '2'); await p.rest(1000); await p.shot('belt-armed');
-  await p.send('DevRide', 'Car,-10,0.4,-51,90'); r = await p.until('you sit in the car', (x) => x.ride, 15000); if (!check('you sit in the car', !!r.ride)) return;
+  // With a gun in your right hand you grab the parked car: it goes on your belt and you sit in it.
+  await p.send('DevTeleport', '-6,0.1,-46.7,0'); await p.rest(1500); await put('right', [-6, 0.75, -45.9]); await button('right', 'squeeze', 1); r = await ride(60, (x) => x.ride); await button('right', 'squeeze', 0); await p.rest(300);
+  if (!check('with a gun in your hand you can still get in', !!r.ride, `tool ${r.tool} hand ${r.right}`)) { await p.send('DevRide', 'Car,-10,0.4,-51,90'); r = await p.until('you sit in the car', (x) => x.ride, 15000); }
   await p.send('DevFrames', 30); await ride(20, () => false); r = await p.report();
   // Hands on your hips, closed: that's where the slots are, and about where a wheel is.
   const [hx, hy, hz] = r.head; await put('right', [hx + 0.07, hy - 0.40, hz - 0.21]); await put('left', [hx + 0.07, hy - 0.40, hz + 0.21]);

@@ -4,7 +4,7 @@ using Boscis.Core;
 
 namespace Boscis
 {
-    public enum RideKind : byte { Car, Bike, Board, Plane, Saucer }
+    public enum RideKind : byte { Car, Bike, Board, Plane, Saucer, Boat }
     public enum Trick : byte { None, Ollie, Kickflip, Heelflip, Shove, Backflip, Grind }
 
     /// <summary>One kind of vehicle: where its wheels, seats and handles are (measured on the models in make_props.py) and how it goes.</summary>
@@ -173,6 +173,34 @@ namespace Boscis
                 Top = 0.7f, Sink = 0.05f, Shift = 0f, SteerAt = V(0, 1.06f, 0.3f), SteerPivot = V(0, 0.72f, 0.3f), SteerParts = new[] { "Black_Stick" }, Reach = 0.32f, Lock = 25f,
                 Fast = 21f, Pull = 0f, Stop = 0f, Drag = 1f, Grip = 9f, Mass = 160f, Spin = V(170f, 300f, 170f), Centre = V(0, 0.6f, 0),
                 DoorAt = V(0, 1.3f, 0), DoorSize = V(2f, 1.5f, 2f), Box = V(1.9f, 1.6f, 1.9f), Beside = 2.35f, PitchLow = 1.4f, PitchHigh = 2.6f, Loud = 0.3f } },
+            { SpawnItem.Speedboat, new RideSpec {
+                Model = "Speedboat", Name = "Speedboat", Kind = RideKind.Boat, Paint = new Color(0.78f, 0.05f, 0.06f), Tip = "Only on the sea. Room for four, and a lot of engine.",
+                Eyes = new[] { V(-0.39f, 1.0f, -0.14f), V(0.39f, 1.0f, -0.14f), V(-0.39f, 1.0f, -1.42f), V(0.39f, 1.0f, -1.42f) },
+                Hubs = new[] { V(-0.75f, -0.14f, 1.7f), V(0.75f, -0.14f, 1.7f), V(-0.85f, -0.14f, -1.9f), V(0.85f, -0.14f, -1.9f) }, Wheels = Corners, Front = 0, Radius = new[] { 0f, 0f, 0f, 0f }, Sink = 0.14f,
+                SteerAt = V(-0.39f, 0.80f, 0.36f), SteerAxis = V(0, 0.469f, -0.883f), Rim = 0.155f,
+                Fast = 21f, Pull = 7.5f, Stop = 6f, Drag = 0.5f, Grip = 12f, Wide1 = 62f, Wide2 = 17f, Mass = 260f, Spin = V(420f, 520f, 160f), Centre = V(0, 0.1f, -0.2f),
+                DoorAt = V(0, 0.8f, -0.4f), DoorSize = V(1.9f, 1f, 3f), Box = V(1.1f, 1.3f, 2.9f), Beside = 1.6f, PitchLow = 0.6f, PitchHigh = 1.9f, Loud = 0.5f } },
+            { SpawnItem.Jetski, new RideSpec {
+                Model = "Jetski", Name = "Jet ski", Kind = RideKind.Boat, Tip = "A motorbike for the sea. Hold the handlebars!",
+                Eyes = new[] { V(0, 1.42f, -0.16f), V(0, 1.5f, -0.72f) },
+                Hubs = new[] { V(-0.42f, -0.1f, 0.85f), V(0.42f, -0.1f, 0.85f), V(-0.45f, -0.1f, -1.0f), V(0.45f, -0.1f, -1.0f) }, Wheels = Corners, Front = 0, Radius = new[] { 0f, 0f, 0f, 0f }, Sink = 0.1f,
+                SteerAt = V(0, 1.04f, 0.33f), SteerPivot = V(0, 0.92f, 0.44f), SteerAxis = V(0, 0.94f, -0.34f), Rim = 0.31f, Reach = 0.55f, Lock = 32f,
+                Fast = 24f, Pull = 11f, Stop = 8f, Drag = 0.6f, Grip = 13f, Wide1 = 96f, Wide2 = 30f, Mass = 95f, Throw = 10f, Spin = V(48f, 52f, 16f), Centre = V(0, 0.1f, -0.1f),
+                DoorAt = V(0, 0.8f, -0.1f), DoorSize = V(1f, 0.9f, 2f), Box = V(0.6f, 1.4f, 1.5f), Beside = 1.0f, PitchLow = 1.0f, PitchHigh = 2.8f, Loud = 0.4f } },
+            { SpawnItem.Dinghy, new RideSpec {
+                Model = "Dinghy", Name = "Dinghy", Kind = RideKind.Boat, Paint = new Color(0.85f, 0.42f, 0.03f), Tip = "Rubber, cheap and hard to sink.",
+                Eyes = new[] { V(0, 1.02f, -0.52f), V(0, 1.0f, 0.58f), V(0.42f, 0.98f, -1.1f) },
+                Hubs = new[] { V(-0.62f, -0.04f, 0.8f), V(0.62f, -0.04f, 0.8f), V(-0.62f, -0.04f, -1.3f), V(0.62f, -0.04f, -1.3f) }, Wheels = Corners, Front = 0, Radius = new[] { 0f, 0f, 0f, 0f }, Sink = 0.08f,
+                SteerAt = V(0, 0.72f, -0.04f), SteerAxis = V(0, 0.53f, -0.848f), Rim = 0.135f,
+                Fast = 12.5f, Pull = 5f, Stop = 4f, Drag = 0.7f, Grip = 9f, Wide1 = 70f, Wide2 = 10f, Mass = 80f, Spin = V(52f, 64f, 30f), Centre = V(0, 0.08f, -0.2f),
+                DoorAt = V(0, 0.6f, -0.2f), DoorSize = V(1.6f, 0.9f, 2.6f), Box = V(0.9f, 1.2f, 1.7f), Beside = 1.35f, PitchLow = 0.9f, PitchHigh = 1.8f, Loud = 0.34f } },
+            { SpawnItem.Swan, new RideSpec {
+                Model = "SwanBoat", Name = "Swan", Kind = RideKind.Boat, Electric = true, Tip = "You pedal. It's a swan. That's all.",
+                Eyes = new[] { V(-0.27f, 1.0f, -0.42f), V(0.27f, 1.0f, -0.42f) },
+                Hubs = new[] { V(-0.5f, -0.04f, 0.7f), V(0.5f, -0.04f, 0.7f), V(-0.5f, -0.04f, -0.8f), V(0.5f, -0.04f, -0.8f) }, Wheels = Corners, Front = 0, Radius = new[] { 0f, 0f, 0f, 0f }, Sink = 0.08f,
+                SteerAt = V(-0.27f, 0.70f, 0.0f), SteerAxis = V(0, 0.77f, -0.64f), Rim = 0.12f,
+                Fast = 5.5f, Pull = 2.6f, Stop = 3f, Drag = 0.8f, Grip = 8f, Wide1 = 64f, Wide2 = 5f, Mass = 90f, Spin = V(60f, 60f, 34f), Centre = V(0, 0.08f, 0f),
+                DoorAt = V(0, 0.8f, -0.4f), DoorSize = V(1.4f, 0.9f, 1.3f), Box = V(0.8f, 1.2f, 1.3f), Beside = 1.3f, PitchLow = 0.6f, PitchHigh = 0.9f, Loud = 0.12f } },
         };
 
         public static bool Is(SpawnItem i) => All.ContainsKey(i);

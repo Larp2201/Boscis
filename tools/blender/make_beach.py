@@ -206,8 +206,9 @@ def SwanBoat():
     body = loft(hull); cut(body, ball((0, .22, .72), (.60, .74, .52), sub=3)); chest = ball((0, -1.10, .16), (.46, .36, .40), sub=3); neck = tube([(0, -.95, .30), (0, -1.28, .70), (0, -1.12, 1.18), (0, -.98, 1.52), (0, -1.14, 1.78), (0, -1.34, 1.74)], [.27, .21, .155, .135, .15, .13], 16)
     wing = both(ball((.72, .45, .52), (.13, .72, .30), (10, 0, 8), sub=3)); wing += both(*[ball((.76, .92 + i * .10, .60 - i * .09), (.07, .30, .08), (14, 0, 6), sub=2) for i in range(4)]); tail = [ball((0, 1.42, .62), (.24, .34, .13), (32, 0, 0), sub=3)]
     beak = [cone((0, -1.42, 1.72), (0, -1.74, 1.62), .075, .02, 12)]; mask = [ball((0, -1.40, 1.755), (.085, .10, .075), sub=2)]; eye = both(ball((.105, -1.31, 1.80), .026, sub=2)); seat = [b((s * .27, .52, .36), (.46, .40, .10), bevel=.04) for s in (-1, 1)] + [b((s * .27, .74, .58), (.46, .10, .42), (-12, 0, 0), .04) for s in (-1, 1)]
-    ped = [cyl((-.45, -.15, .34), (.45, -.15, .34), .022, seg=8)] + [b((x, -.15 + d, .34 + d), (.14, .09, .025), bevel=.008) for x, d in ((-.36, .08), (-.16, -.08), (.16, .08), (.36, -.08))] + [cyl((0, .05, .30), (0, -.08, .62), .016, seg=8), ring((0, -.09, .64), .11, .014, (20, 0, 0), 18, 6)]
-    out("SwanBoat", {"White_Swan": [body, neck, chest] + wing + tail, "Orange_Beak": beak, "Black_Mask": mask + eye + ped, "Red_Seats": seat}, dist=.5, sharp=50)
+    ped = [cyl((-.45, -.15, .34), (.45, -.15, .34), .022, seg=8)] + [b((x, -.15 + d, .34 + d), (.14, .09, .025), bevel=.008) for x, d in ((-.36, .08), (-.16, -.08), (.16, .08), (.36, -.08))] + [cyl((.27, -.22, .30), (.27, -.02, .68), .016, seg=8)]
+    wheel = [ring((.27, 0, .70), .12, .014, (40, 0, 0), 20, 6), b((.27, 0, .70), (.22, .02, .012), (40, 0, 0), .004)]
+    out("SwanBoat", {"White_Swan": [body, neck, chest] + wing + tail, "Orange_Beak": beak, "Black_Mask": mask + eye + ped, "Red_Seats": seat, "Black_Steer": wheel}, {"Black_Steer": (.27, 0, .70)}, dist=.5, sharp=50)
 def SwimBuoys():
     """Ten metres of rope along X with floats on it."""
     reset(); z = lambda x: .03 * math.sin(x * 1.9); rope = [tube([(x, 0, z(x)) for x in [-5 + i for i in range(11)]], [.018] * 11, 5)]; fl = [[], []]

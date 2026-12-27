@@ -31,7 +31,7 @@ namespace Boscis
             Sky = new Color(0.20f, 0.55f, 0.96f); Horizon = new Color(0.80f, 0.93f, 1f); Below = new Color(0.26f, 0.55f, 0.72f);
             SunAngles = new Vector3(48f, 208f, 0f); SunColor = new Color(1f, 0.96f, 0.86f); SunIntensity = 1.15f; Clouds = 0.35f;
             Fog = true; FogColor = new Color(0.78f, 0.90f, 0.97f); FogStart = 90f; FogEnd = 420f;
-            FallY = -9f; WaterFrom = Sea; WaterTo = 40f; High = 30f; PlaneRoom = 70f;
+            FallY = -9f; OpenSea = Sea; WaterFrom = Sea; WaterTo = 40f; High = 30f; PlaneRoom = 70f;
             Roam = new Bounds(V(0, 8f, 16f), V(104f, 22f, 110f)); RoamDetail = 0.25f; Centre = V(0, 0, 0);
 
             Land(Sand, -90, 90, -17.5f, 92, 2.6f, "Sand", (x, z) => (Sand(x, z) < Sea + 0.12f ? 0.72f : 0.95f) + Mathf.PerlinNoise(x * 0.07f, z * 0.07f) * 0.12f);
@@ -110,7 +110,8 @@ namespace Boscis
             Prop("Booth", c + V(-8.4f, 0, -7.6f), 45f); Prop("Booth", c + V(8.4f, 0, -7.6f), 315f); Prop("WhackBox", c + V(-8.8f, 0, 7.6f), 120f);
             Rack(c + V(8.3f, 0.72f, 6.4f), 0f); Prop("Crate", c + V(8.3f, 0, 6.4f), 0f);
             Lamp(c + V(0, 4.6f, 1.6f), new Color(1f, 0.82f, 0.6f), 14f, 1f);
-            Prop("SwanBoat", V(Pier - 8.5f, Sea, 26f), 30f, false); Prop("SwanBoat", V(Pier - 9.5f, Sea, 31f), 350f, false); Prop("SwanBoat", V(Pier + 9f, Sea, 36f), 160f, false);
+            Moor(SpawnItem.Swan, Pier - 8.5f, 26f, 30f); Moor(SpawnItem.Swan, Pier - 9.5f, 31f, 350f); Moor(SpawnItem.Swan, Pier + 9f, 36f, 160f);
+            Moor(SpawnItem.Jetski, Pier - 7f, 46f, 300f); Moor(SpawnItem.Speedboat, Pier + 8f, 48f, 20f);
         }
 
         void Sands()

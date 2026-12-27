@@ -107,7 +107,7 @@ namespace Boscis
             Roam = Whole ? new Bounds(V(60, 6f, 0), V(338f, 34f, 222f)) : new Bounds(V(0, 6f, 0), V(214f, 34f, 214f));
             if (Whole) Roam2 = new Bounds(V(0, 6f, 330f), V(200f, 30f, 200f));
             RoamDetail = 0.34f;
-            FallY = -9f;
+            FallY = -9f; OpenSea = -0.85f;
             PlaneRoom = 40f;
             Forget();
             _roads.Clear();
@@ -240,7 +240,9 @@ namespace Boscis
             for (float x = -15f; x <= 15f; x += 6f) foreach (int s in new[] { -1, 1 }) m.Beam("Bark", V(x, -5f, -115f + s * 2.8f), V(x, 0.7f, -115f + s * 2.8f), 0.34f);
             m.Hexa("Plank", V(-3f, -0.6f, -88f), V(3f, -0.6f, -88f), V(3f, -0.6f, -80f), V(-3f, -0.6f, -80f), V(-3f, 0.02f, -88f), V(3f, 0.02f, -88f), V(3f, 0.05f + High(3f, -80f), -80f), V(-3f, 0.05f + High(-3f, -80f), -80f));
             m.Done();
-            for (int i = 0; i < 4; i++) NoNav(Prop("FishingBoat", V(-13f + (i < 2 ? i * 6f : 14f + (i - 2) * 6f), -0.9f, i % 2 == 0 ? -107.6f : -122.6f), i % 2 == 0 ? 180f : 4f));
+            // Tied up at the jetty: yours to take
+            Moor(SpawnItem.Speedboat, 17.8f, -116f, 180f); Moor(SpawnItem.Jetski, -17.4f, -114.5f, 180f); Moor(SpawnItem.Dinghy, 13.2f, -120.2f, 90f); Moor(SpawnItem.Swan, -13f, -120.2f, 270f);
+            NoNav(Prop("FishingBoat", V(-12f, -0.9f, -108.6f), 180f)); NoNav(Prop("FishingBoat", V(9f, -0.9f, -108.6f), 176f)); NoNav(Prop("FishingBoat", V(-5.2f, -0.9f, -122.6f), 4f));
             for (int i = 0; i < 5; i++) Prop(i % 2 == 0 ? "Crate" : "Barrel", V(-13f + i * 0.9f, 0.02f, -116.6f), i * 40f);
             Prop("RopeCoil", V(12f, 0.02f, -116.4f), 0f); Prop("PirateAnchor", G(8f, -84f), 30f);
         }

@@ -528,6 +528,7 @@ namespace Boscis
                 return;
             }
             if (swims) { Swim(); return; }
+            if (AtSea()) return;
             bool fly = Mods.Fly || Dead || Flying;
             Body.useGravity = !fly && !Barber.Seated; // (in the chair nothing may move you: you want to hit the buttons)
             if (Mods.LowGravity && !fly && !Barber.Seated) Body.AddForce(-Physics.gravity * 0.65f, ForceMode.Acceleration);
@@ -601,9 +602,33 @@ namespace Boscis
             }
             v *= Mathf.Exp(-(InVR ? 0.65f : 0f) * dt);
             if (InVR) v.y -= 0.22f * dt;
-            v += Flood.Now.Back(Body.position) * dt * 2f;
+            if (Flood.On) v += Flood.Now.Back(Body.position) * dt * 2f;
             float cap = 7.5f * Mathf.Max(1f, SpeedScale);
             Body.linearVelocity = v.sqrMagnitude > cap * cap ? Vector3.MoveTowards(v, v.normalized * cap, 25f * dt) : v;
+        }
+
+        bool _atSea;
+        /// <summary>You're swimming in the sea right now (not the flood).</summary>
+        public bool Bathing => _atSea;
+        /// <summary>In the sea you float with your head out of the water. Swimming is what it is under water; hands on the sand push like always.</summary>
+        bool AtSea()
+        {
+            float? sea = Game.Instance != null && Game.Instance.Map != null ? Game.Instance.Map.OpenSea : null;
+            bool was = _atSea;
+            float up = sea.HasValue ? HeadPosition.y - sea.Value : 9f;
+            _atSea = up < (was ? 0.55f : 0.35f) && !Mods.Fly && !Dead && !Flying && !Driving;
+            if (!_atSea) return false;
+            if (!was && Body.linearVelocity.y < -2.5f) { Gore.Splash(new Vector3(HeadPosition.x, sea.Value, HeadPosition.z)); Sfx.Play(Sfx.Splash, HeadPosition, 0.7f); }
+            Swim();
+            if (Frozen) return true;
+            float dt = Time.fixedDeltaTime;
+            Vector3 v = Body.linearVelocity;
+            v.y += Mathf.Clamp((0.14f - up) * 13f, -9.81f, 7f) * dt;
+            v.y *= Mathf.Exp(-1.8f * dt);
+            // On a screen the keys swim.
+            if (!InVR) { Vector2 m = Controls.Move; Vector3 go = Quaternion.Euler(0, _head.eulerAngles.y, 0) * new Vector3(m.x, 0, m.y) * 2.6f; v.x = Mathf.Lerp(v.x, go.x, 4f * dt); v.z = Mathf.Lerp(v.z, go.z, 4f * dt); }
+            Body.linearVelocity = v;
+            return true;
         }
 
         public bool Grounded()
@@ -892,6 +917,7 @@ namespace Boscis
                 case RideKind.Board: return "Lean to steer. Right trigger: push   Left trigger: brake\nA: jump. In the air, left stick: tricks\nLand on a rail to grind   B: get off";
                 case RideKind.Plane: return "Right trigger: more power   Left trigger: less\nGrab the stick: pull back to go up, sideways to turn\n" + (car.Spec.Bombs ? "A: drop a bomb   " : "") + "B in the air: parachute";
                 case RideKind.Saucer: return "Left stick: go and turn\nRight trigger: up   Left trigger: down\nA: the beam   B: get out";
+                case RideKind.Boat: return "Hold the wheel to steer (or use the left stick)\nRight trigger: go   Left trigger: back\nB: jump in the water";
                 default: if (car.Spec.Gun) return "Left stick or the handles: turn\nRight trigger: go   Left trigger: back\nLook where you want to shoot, A: FIRE!";
                     return "Hold the wheel to steer (or use the left stick)\nRight trigger: gas   Left trigger: brake\nB: get out";
             }

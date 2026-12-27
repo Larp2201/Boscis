@@ -38,6 +38,8 @@ namespace Boscis
         /// <summary>Can you fly here? (Not over New York.)</summary>
         public virtual bool Planes => true;
         protected void Leave(SpawnItem item, Vector3 pos, float yaw) => Garage.Add(new Parked { Item = item, At = new Pose(pos, Quaternion.Euler(0, yaw, 0)) });
+        /// <summary>A boat on the water: one you can drive where things can be driven, otherwise it only floats there.</summary>
+        protected void Moor(SpawnItem boat, float x, float z, float yaw) { var at = new Vector3(x, OpenSea ?? 0f, z); if (Garaged) Leave(boat, at, yaw); else Prop(Rides.Get(boat).Model, at, yaw, false); }
         /// <summary>A bus stop: where people stand and wait.</summary>
         public struct Stop { public Vector3 Wait, Out; }
         public readonly List<Stop> Stops = new List<Stop>();
@@ -56,6 +58,8 @@ namespace Boscis
         public Vector3 Centre { get; protected set; }
         /// <summary>Fall below this and you're put back on the map.</summary>
         public float FallY { get; protected set; } = -40f;
+        /// <summary>How high the sea is, on maps where you can swim in it and boats float.</summary>
+        public float? OpenSea { get; protected set; }
         /// <summary>...or you aren't: here falling off kills you.</summary>
         public bool Deadly { get; protected set; }
         /// <summary>A particle accelerator runs through here (Modes/Collider.cs).</summary>

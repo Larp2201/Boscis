@@ -47,7 +47,7 @@ namespace Boscis
             if (spec.Auto) Shell(go);
             else if (!spec.Alive) Shapes.Fit(go, spec.Model);
             // Its tracks lie on the ground, and they roll: without this they drag like a brake.
-            if (spec.Tracks) foreach (var c in go.GetComponentsInChildren<Collider>()) if (!c.isTrigger) c.sharedMaterial = GorillaMover.Ice;
+            if (spec.Tracks || spec.Kind == RideKind.Boat) foreach (var c in go.GetComponentsInChildren<Collider>()) if (!c.isTrigger) c.sharedMaterial = GorillaMover.Ice;
             else
             {
                 var belly = go.AddComponent<CapsuleCollider>();
@@ -484,6 +484,7 @@ namespace Boscis
             Thing.Speed = vel.magnitude;
             if (Spec.Auto && !_taken) { Thing.Speed = Drift; return; }
             if (rb.isKinematic || rb.IsSleeping() && !driver) return;
+            if (Kind == RideKind.Boat) { Sail(rb, driver, dt); return; }
             if (Slide(rb, dt)) return;
 
             int n = Spec.Hubs.Length;
@@ -854,6 +855,7 @@ namespace Boscis
                 foreach (var p in _prop) if (p != null) p.localRotation = PropAt(p);
             }
             if (Kind == RideKind.Board) Flip();
+            else if (Kind == RideKind.Boat) Wake(speed);
             SwingDoors(dt);
             TurnTurret(dt);
             Glow(dt);

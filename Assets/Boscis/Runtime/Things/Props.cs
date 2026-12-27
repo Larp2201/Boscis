@@ -14,6 +14,7 @@ namespace Boscis
         Ramp = 70, GlassPane, Snowman, BigDuck, JellyCube, Piano, Dynamite, Fridge, Toilet, Sofa, Vending, Tank, MonsterTruck, Quad, Bus, Ufo, Airliner,
         Gnome, RubberDuck, Toaster, HotPotato, MoneyBag, BananaMoon, BarberChair, DrumKit, Jukebox, LootChest, Booth, Tent, Mannequin, // the last one is 99: from 100 on they are tools
         Tyre = 140, Pallet, Wheelchair, OldTelly, TallClock, Cooker, Boombox, StrawberryCake, Plunger, Microwave, SchoolDesk, HospitalBed, PicnicTable, AngryGnome, // (and things again)
+        Speedboat = 160, Jetski, Dinghy, Swan,
     }
 
     /// <summary>What each spawnable thing looks like and weighs.</summary>

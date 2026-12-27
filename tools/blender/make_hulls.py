@@ -26,6 +26,7 @@ THINGS = {
     'GoKart': {'Paint_Body': (5, 0.06), 'Black_Seat': (4, 0.05), 'Gunmetal_Frame': (3, 0.15), 'Metal_Engine': (2, 0.15), 'White_Pod0': (1, 0.5), 'White_Pod1': (1, 0.5)},
     'Supercar': {'Paint_Body': (10, 0.04), 'Leather_Seats': (4, 0.05), 'Black_Trim': (5, 0.05)},
     'Jeep': {'Paint_Body': (9, 0.04), 'Stealth_Canvas': (6, 0.05), 'Leather_Seats': (8, 0.05), 'Black_Trim': (5, 0.05)},
+    'Speedboat': {'White_Hull': (12, 0.04), 'Leather_Seats': (6, 0.05), 'Paint_Engine': (1, 0.3)}, 'Jetski': {'White_Hull': (3, 0.08), 'Paint_Body': (3, 0.08), 'Black_Seat': (1, 0.3)}, 'Dinghy': {'Paint_Tubes': (9, 0.05), 'Plank_Floor': (4, 0.05), 'White_Console': (1, 0.3), 'Black_Engine': (2, 0.1)}, 'SwanBoat': {'White_Swan': (12, 0.05), 'Red_Seats': (4, 0.05)},
     'Bomber': {'Stealth_Hull': (9, 0.05)}, 'AirBomb': (1, 0.3),
     'Tank': {'Paint_Body': (7, 0.06), 'Paint_Turret': (4, 0.06), 'Gunmetal_Tracks': (2, 0.5)},
     'MonsterTruck': {'Paint_Body': (10, 0.04), 'Gunmetal_Frame': (3, 0.1), 'Metal_Bar': (3, 0.1), 'Leather_Seats': (3, 0.05)},
