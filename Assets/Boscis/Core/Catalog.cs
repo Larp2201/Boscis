@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police, Royale, Wilds, Snowball
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police, Royale, Wilds, Snowball, Talent
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -70,6 +70,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.Royale, "Banana Royale", "25 monkeys jump out of a plane. One walks home", ModeGroup.Fights),
             new ModeInfo(GameMode.Pirates, "Pirates", "Your own ship. Something new every minute. How long do you last?", ModeGroup.Crazy),
             new ModeInfo(GameMode.Snowball, "Snowball Fight", "Red against blue. Three hits and you're a snowman.", ModeGroup.Fights),
+            new ModeInfo(GameMode.Talent, "Talent Show", "Your turn on the stage. Talk, sing, or see what's in the hat.", ModeGroup.Crazy),
             new ModeInfo(GameMode.HotPotato, "Hot Potato", "It's going to blow. Give it to somebody else.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Heist, "Heist", "Crack the vault and fill the van.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Derby, "Demolition Derby", "Ram them until only you still drive.", ModeGroup.Crazy),
@@ -205,6 +206,7 @@ namespace Boscis.Core
             new MapInfo("cabin", "The Cabin", true, GameMode.Cabin),
             new MapInfo("highseas", "The High Seas", true, GameMode.Pirates),
             new MapInfo("club", "The Basement Club", true, GameMode.Band),
+            new MapInfo("theatre", "The Grand Theatre", true, GameMode.Talent),
             new MapInfo("sumo", "Sumo Lake", true, GameMode.Sumo),
             new MapInfo("skycourse", "Banana Climb", true, GameMode.Parkour),
             new MapInfo("derby", "The Bowl", true, GameMode.Derby),

@@ -31,7 +31,7 @@ namespace Boscis
         void Update()
         {
             var net = Game.Instance.Net;
-            bool want = Save.Data.Voice && net != null && (net.InRoom || WyrmBody.Awake_ > 0 && Time.frameCount - WyrmBody.Awake_ < 600); // alone, only the Wyrm is listening
+            bool want = Save.Data.Voice && net != null && (net.InRoom || WyrmBody.Awake_ > 0 && Time.frameCount - WyrmBody.Awake_ < 600 || TalentView.Listening); // alone, only the Wyrm is listening
             if (want != _on) { _on = want; if (want) StartMic(); else StopMic(); }
             if (_on) while (ReadMic()) SendChunk();
             else Talking = false;
@@ -83,6 +83,7 @@ namespace Boscis
 
         void SendChunk()
         {
+            TalentView.Heard(_buffer, Chunk, Rate);
             float loud = 0f;
             foreach (var s in _buffer) loud += s * s;
             loud = Mathf.Sqrt(loud / Chunk);

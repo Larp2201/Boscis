@@ -29,7 +29,7 @@ namespace Boscis
             switch ((GameMode)mode)
             {
                 case GameMode.Skiing: case GameMode.Football: case GameMode.Race: case GameMode.Derby: case GameMode.DontSplash:
-                case GameMode.Sumo: case GameMode.Parkour: case GameMode.RussianRoulette: case GameMode.ChessBattle: case GameMode.Cheated: case GameMode.Story: case GameMode.Band: case GameMode.Pirates: case GameMode.Cabin: case GameMode.Police: case GameMode.Royale: case GameMode.Wilds: return false;
+                case GameMode.Sumo: case GameMode.Talent: case GameMode.Parkour: case GameMode.RussianRoulette: case GameMode.ChessBattle: case GameMode.Cheated: case GameMode.Story: case GameMode.Band: case GameMode.Pirates: case GameMode.Cabin: case GameMode.Police: case GameMode.Royale: case GameMode.Wilds: return false;
                 default: return true;
             }
         }

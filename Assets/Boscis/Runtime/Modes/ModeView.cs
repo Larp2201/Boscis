@@ -29,6 +29,7 @@ namespace Boscis
         PartyView _party;
         IslandView _isle;
         BandView _band;
+        TalentView _talent;
         PirateView _pirates;
         CabinView _cabin;
         RoyaleView _royale;
@@ -48,6 +49,7 @@ namespace Boscis
             if (v._mode == GameMode.Siege) v._siege = v.gameObject.AddComponent<SiegeView>();
             if (v._mode == GameMode.War) v._war = v.gameObject.AddComponent<WarView>();
             if (v._mode == GameMode.Band) v._band = v.gameObject.AddComponent<BandView>();
+            if (v._mode == GameMode.Talent) v._talent = v.gameObject.AddComponent<TalentView>();
             if (v._mode == GameMode.Cabin) { v._cabin = v.gameObject.AddComponent<CabinView>(); v._loads = v.gameObject.AddComponent<LoadsView>(); }
             if (v._mode == GameMode.Wilds) v._wilds = v.gameObject.AddComponent<WildsView>();
             if (v._mode == GameMode.Royale) v._royale = v.gameObject.AddComponent<RoyaleView>();
@@ -67,6 +69,7 @@ namespace Boscis
             _time = r.Time;
             _turnTime = r.Hazard;
             if (_band != null) _band.Hear(r);
+            if (_talent != null) _talent.Hear(r);
             if (_pirates != null) _pirates.Hear(r);
             if (_cabin != null) _cabin.Hear(r);
             if (_royale != null) _royale.Hear(r);

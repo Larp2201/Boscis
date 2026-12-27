@@ -815,6 +815,7 @@ namespace Boscis
                 case "skycourse": map = go.AddComponent<SkyCourseMap>(); break;
                 case "beach": map = go.AddComponent<BeachMap>(); break;
                 case "snowforts": map = go.AddComponent<SnowFortsMap>(); break;
+                case "theatre": map = go.AddComponent<TheatreMap>(); break;
                 case "collider": map = go.AddComponent<ColliderMap>(); break;
                 case "watertowers": map = go.AddComponent<WaterTowersMap>(); break;
                 case "derby": map = go.AddComponent<DerbyMap>(); break;
