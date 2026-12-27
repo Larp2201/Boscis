@@ -50,7 +50,7 @@ namespace Boscis
         /// <summary>It's in your left hand (VR only).</summary>
         public bool Left => _left && _rig.InVR;
         /// <summary>A pickaxe, a knife, a bat: held like a stick, not like a gun.</summary>
-        public bool OnStick => Current == ToolKind.Pickaxe || Current == ToolKind.Weapon && Weapons.Get(Shooting) != null && (Weapons.Get(Shooting).Melee || Shooting == WeaponId.Vape || Shooting == WeaponId.Beer);
+        public bool OnStick => Current == ToolKind.Pickaxe || Current == ToolKind.Weapon && Weapons.Get(Shooting) != null && (Weapons.Get(Shooting).Melee || Shooting == WeaponId.Vape || Shooting == WeaponId.Beer || Weapons.Get(Shooting).Show);
 
         /// <summary>Your other hand is on the barrel (VR): the gun turns slowly and kicks less.</summary>
         public bool Braced { get; private set; }
@@ -385,6 +385,7 @@ namespace Boscis
             var go = new GameObject("Tool");
             if (Make.Model(name, go.transform, kind == ToolKind.Pickaxe ? PickPaint(pickaxe) : null) == null) { Destroy(go); return null; }
             if (kind == ToolKind.Weapon && gun == WeaponId.Bow) BowString.On(go.transform);
+            if (kind == ToolKind.Weapon && Weapons.Get(gun).Show) Ultras.Dress(go, gun);
             return go;
         }
 
@@ -498,6 +499,7 @@ namespace Boscis
                 case ToolKind.Weapon:
                     if (Shooting == WeaponId.Vape) Puff(held);
                     else if (Shooting == WeaponId.Beer) Sip(held);
+                    else if (Weapons.Get(Shooting) != null && Weapons.Get(Shooting).Show) { } // just hold it up
                     else if (Loan == WeaponId.None && OnStick) { if (vr) Swing(); else if ((use || held) && _wait <= 0f) Stab(); }
                     else if (Loan == WeaponId.None) Shoot(use, held);
                     else if (use && Trigger != null) Trigger();

@@ -142,3 +142,8 @@ Order: test results and bugs first, then the five monsters that were already pro
 - The blue bar: Union flags only (done).
 - Haircuts: a scouse trim.
 - The scouse trim is part of the roadman bundle (done). Buying or taking a bundle no longer puts everything on (done).
+
+## Ultras (27 Dec)
+- Pyros: flares you hold, in blue, green, red and yellow.
+- A flag you can spawn: blue with crosses, stripes and a round badge (reference picture; the badge changed a little like every badge: no: exactly the picture, Larp asked twice).
+- Mode ULTRAS CLASH: fist fight, 10 against 10, blue side against green side; pyros and flags allowed.

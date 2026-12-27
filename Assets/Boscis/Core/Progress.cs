@@ -179,6 +179,8 @@ namespace Boscis.Core
             Gun(WeaponId.Flamer, 780, 5, "Close, and very warm"), Gun(WeaponId.Chainsaw, 820, 5, "Hold the trigger. Lean in"),
             Gun(WeaponId.Railgun, 1300, 7, "Hold to charge. Goes through walls"), Gun(WeaponId.BlackHole, 1800, 8, "Everything goes to the middle"),
             Gun(WeaponId.Beer, 30, 1, "Twenty funny seconds a sip"),
+            Gun(WeaponId.PyroBlue, 25, 1, "Hold it up"), Gun(WeaponId.PyroGreen, 25, 1, "Hold it up"), Gun(WeaponId.PyroRed, 25, 1, "Hold it up"), Gun(WeaponId.PyroYellow, 25, 1, "Hold it up"),
+            Gun(WeaponId.FlagBlue, 60, 1, "Wave it"), Gun(WeaponId.FlagGreen, 60, 1, "Wave it"),
             // and the one next to it
             Gun(WeaponId.RubberChicken, 60, 1, "One damage. They fly, though"), Gun(WeaponId.FryingPan, 110, 1, "Bong"),
             Gun(WeaponId.BigFish, 140, 1, "Slap somebody with a fish"), Gun(WeaponId.Shuriken, 240, 2, "A whole handful"),
@@ -222,7 +224,8 @@ namespace Boscis.Core
 
         /// <summary>Which shop has it: the one with proper guns, the odd one or the one for things you swing and throw.</summary>
         public static readonly WeaponId[] Odd = { WeaponId.Vape, WeaponId.PlungerGun, WeaponId.Boomerang, WeaponId.Grenade, WeaponId.StickyBomb, WeaponId.Harpoon, WeaponId.Firework, WeaponId.FreezeGun,
-            WeaponId.Flamer, WeaponId.Chainsaw, WeaponId.Railgun, WeaponId.BlackHole, WeaponId.Beer };
+            WeaponId.Flamer, WeaponId.Chainsaw, WeaponId.Railgun, WeaponId.BlackHole, WeaponId.Beer,
+            WeaponId.PyroBlue, WeaponId.PyroGreen, WeaponId.PyroRed, WeaponId.PyroYellow, WeaponId.FlagBlue, WeaponId.FlagGreen };
         public static readonly WeaponId[] Heavy = { WeaponId.RubberChicken, WeaponId.FryingPan, WeaponId.BigFish, WeaponId.Shuriken, WeaponId.Spear, WeaponId.Bow, WeaponId.Sword, WeaponId.WarHammer };
         static ShopItem Gun(WeaponId w, int price, int level, string tip) => new ShopItem("Gun" + w, Weapons.Get(w).Name, price, Slot.Gun, level, tip: tip, index: (int)w);
         public static ShopItem For(WeaponId w) => All.FirstOrDefault(i => i.Slot == Slot.Gun && i.Index == (int)w);

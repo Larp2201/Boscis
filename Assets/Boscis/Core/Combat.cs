@@ -8,7 +8,7 @@ namespace Boscis.Core
     public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun, Smg, Rifle, Crossbow, Knife, Bat, Katana, Silenced, Taser,
         Bow, Spear, Sword, BoltRifle, Shuriken,
         Vape, Chainsaw, Flamer, FreezeGun, Railgun, BlackHole, Harpoon, Grenade, StickyBomb, WarHammer, Boomerang, DoubleBarrel, GoldCannon,
-        FryingPan, BigFish, RubberChicken, PlungerGun, Firework, Beer }
+        FryingPan, BigFish, RubberChicken, PlungerGun, Firework, Beer, PyroBlue, PyroGreen, PyroRed, PyroYellow, FlagBlue, FlagGreen }
 
     public sealed class Weapon
     {
@@ -24,6 +24,8 @@ namespace Boscis.Core
         public float Splash { get; }     // explosion radius, 0 = bullet
         public float Reach { get; }      // a blade or a bat: how far it sticks out of your fist, 0 = it shoots
         public bool Melee => Reach > 0f;
+        /// <summary>You only hold it up: a flare or a flag.</summary>
+        public bool Show => Id >= WeaponId.PyroBlue && Id <= WeaponId.FlagGreen;
         /// <summary>It flies: how fast it leaves, in metres per second (0 = it's there at once), and how much it falls.</summary>
         public float Flies => Id == WeaponId.Bow ? 46f : Id == WeaponId.Shuriken ? 30f : Id == WeaponId.PlungerGun ? 27f : Id == WeaponId.BlackHole ? 17f : Thrown ? 14f : 0f;
         public float Falls => Id == WeaponId.Bow || Id == WeaponId.PlungerGun ? 8f : Id == WeaponId.Grenade || Id == WeaponId.StickyBomb ? 9.8f : 4f;
@@ -35,11 +37,11 @@ namespace Boscis.Core
         public bool Slices => Id == WeaponId.Katana || Id == WeaponId.Sword;
         /// <summary>A bullet: one in the head is enough, and it leaves a hole.</summary>
         public bool Bullet => !Melee && Splash <= 0f && !Thrown && Id != WeaponId.Launcher && Id != WeaponId.Chainsaw && Id != WeaponId.Flamer && Id != WeaponId.FreezeGun && Id != WeaponId.PlungerGun
-            && Id != WeaponId.BlackHole && Id != WeaponId.Harpoon && Id != WeaponId.Vape && Id != WeaponId.Beer && Id != WeaponId.Taser;
+            && Id != WeaponId.BlackHole && Id != WeaponId.Harpoon && Id != WeaponId.Vape && Id != WeaponId.Beer && !Show && Id != WeaponId.Taser;
         /// <summary>How hard somebody flies when this hits them, on top of the pain.</summary>
         public float Shove => Id == WeaponId.WarHammer ? 9f : Id == WeaponId.RubberChicken ? 13f : Id == WeaponId.BigFish ? 7f : Id == WeaponId.FryingPan ? 5f : Id == WeaponId.DoubleBarrel ? 4f : 0f;
         public Weapon(WeaponId id, string name, int damage, float delay, float spread, float range, int pellets = 1, bool auto = false, float splash = 0f, float reach = 0f)
-        { Id = id; Name = name; Model = id.ToString(); Damage = damage; Delay = delay; Spread = spread; Range = range; Pellets = pellets; Auto = auto; Splash = splash; Reach = reach; }
+        { Id = id; Name = name; Model = id >= WeaponId.FlagBlue ? "FlagPole" : id >= WeaponId.PyroBlue ? "Pyro" : id.ToString(); Damage = damage; Delay = delay; Spread = spread; Range = range; Pellets = pellets; Auto = auto; Splash = splash; Reach = reach; }
     }
 
     public static class Weapons
@@ -85,6 +87,9 @@ namespace Boscis.Core
             new Weapon(WeaponId.PlungerGun, "Plunger Gun", 6, 0.45f, 0.8f, 40f),
             new Weapon(WeaponId.Firework, "Firework Box", 45, 0.75f, 1.4f, 60f, splash: 2.6f),
             new Weapon(WeaponId.Beer, "Pint", 0, 0.5f, 0f, 1f),
+            new Weapon(WeaponId.PyroBlue, "Blue Pyro", 0, 0.5f, 0f, 1f), new Weapon(WeaponId.PyroGreen, "Green Pyro", 0, 0.5f, 0f, 1f),
+            new Weapon(WeaponId.PyroRed, "Red Pyro", 0, 0.5f, 0f, 1f), new Weapon(WeaponId.PyroYellow, "Yellow Pyro", 0, 0.5f, 0f, 1f),
+            new Weapon(WeaponId.FlagBlue, "Blue Flag", 0, 0.5f, 0f, 1f), new Weapon(WeaponId.FlagGreen, "Green Flag", 0, 0.5f, 0f, 1f),
         };
         public static Weapon Get(WeaponId id) => All.FirstOrDefault(w => w.Id == id);
 

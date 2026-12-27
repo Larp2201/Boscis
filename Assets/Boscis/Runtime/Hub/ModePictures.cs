@@ -165,6 +165,12 @@ namespace Boscis
                     Armed(Monkey(Vector3.zero, 0, Blue), new Vector3(1.0f, 0, -0.35f), -60f, WeaponId.Rifle);
                     eye = new Vector3(0, 0.6f, -3f); look = new Vector3(0, 0.75f, 0);
                     break;
+                case GameMode.Ultras:
+                    _back = new Color(0.16f, 0.18f, 0.24f); Ground("Asphalt");
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Brown), UltrasMode.Coats[0]), new Vector3(-0.85f, 0, 0), 120f, WeaponId.PyroBlue);
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Gold), UltrasMode.Coats[1]), new Vector3(0.85f, 0, 0), -120f, WeaponId.PyroGreen);
+                    eye = new Vector3(0, 0.65f, -2.5f); look = new Vector3(0, 0.7f, 0);
+                    break;
                 case GameMode.CaptureBanana:
                     _back = new Color(0.3f, 0.5f, 0.75f); Ground("Grass");
                     Model("Banana", new Vector3(0, 0.55f, 0), 30f, 4f);

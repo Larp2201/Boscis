@@ -43,6 +43,7 @@ namespace Boscis.Core
                 case GameMode.War:
                 case GameMode.Siege:
                 case GameMode.Duel:
+                case GameMode.Ultras:            // the flag and a flare
                 case GameMode.LastMonkey:
                 case GameMode.Agent: return 2;
                 case GameMode.HideAndSeek:       // you're a crate, or looking for one

@@ -384,6 +384,7 @@ namespace Boscis.EditorTools
             importer.sRGBTexture = !System.IO.Path.GetFileNameWithoutExtension(assetPath).EndsWith("_n");
             importer.maxTextureSize = 1024;
             importer.textureCompression = TextureImporterCompression.Compressed;
+            if (assetPath.Contains("Textures/Flag")) importer.wrapMode = TextureWrapMode.Clamp;
             if (!assetPath.EndsWith("Textures/Signs.png")) return;
             importer.wrapMode = TextureWrapMode.Clamp; // (letters: small ones have to stay sharp)
             importer.maxTextureSize = 2048;

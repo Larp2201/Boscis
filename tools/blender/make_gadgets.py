@@ -303,7 +303,26 @@ def Beer():
     done("Beer", [join([glass], "Glass_Pint"), join([beer], "Amber_Beer"), join([foam], "Foam_Head")], ao=.1, dist=.01)
 
 
-GADGETS = [Vape, Chainsaw, Flamer, FreezeGun, Railgun, BlackHole, Harpoon, Grenade, StickyBomb, WarHammer, Boomerang, DoubleBarrel, GoldCannon, FryingPan, BigFish, RubberChicken, Plunger, PlungerGun, Firework, Beer]
+def Pyro():
+    """A flare you hold up: a paper tube with a grip, a coloured band (the game paints it) and the end where it burns."""
+    reset()
+    tube_ = lathe([(0, -.085), (.0165, -.085), (.0175, -.080), (.0175, .170), (.0165, .174), (0, .174)], 22)
+    band = [lathe([(.0180, .040), (.0186, .043), (.0186, .160), (.0180, .163)], 22)]
+    grip_ = [lathe([(.0178, z), (.0200, z + .004), (.0200, z + .010), (.0178, z + .014)], 22) for z in (-.078, -.060, -.042, -.024, -.006, .012)]
+    tip = [lathe([(.0125, .170), (.0125, .196), (.0095, .206), (0, .208)], 16)]
+    done("Pyro", [join([tube_], "White_Tube"), join(band, "Red_Band"), join(grip_, "Black_Grip"), join(tip, "Soot_Tip")], ao=.15, dist=.02)
+
+
+def FlagPole():
+    """The pole of a big flag; the cloth is made in the game (Visual/Ultras.cs) and hangs from its top."""
+    reset()
+    pole = lathe([(0, -.42), (.011, -.42), (.0125, -.415), (.0125, 1.255), (0, 1.255)], 14)
+    knob = ball((0, 0, 1.275), .024, sub=2); rings = [lathe([(.0127, z), (.0165, z + .003), (.0165, z + .013), (.0127, z + .016)], 14) for z in (.455, 1.225)]
+    wrap = [lathe([(.0127, -.11), (.0155, -.105), (.0155, .105), (.0127, .11)], 14)]
+    done("FlagPole", [join([pole], "White_Pole"), join([knob] + rings, "Gold_Knob"), join(wrap, "Black_Wrap")], ao=.1, dist=.02)
+
+
+GADGETS = [Vape, Chainsaw, Flamer, FreezeGun, Railgun, BlackHole, Harpoon, Grenade, StickyBomb, WarHammer, Boomerang, DoubleBarrel, GoldCannon, FryingPan, BigFish, RubberChicken, Pyro, FlagPole, Plunger, PlungerGun, Firework, Beer]
 if __name__ == "__main__":
     for g in GADGETS:
         if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]: g()

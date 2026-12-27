@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -54,6 +54,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.Duel, "1v1", "Same gun for both. First to five.", ModeGroup.Fights),
             new ModeInfo(GameMode.GunGame, "Gun Game", "Every kill, a new gun. The last one's a frying pan.", ModeGroup.Fights),
             new ModeInfo(GameMode.Juggernaut, "Juggernaut", "One of you is huge. Bring it down and it's your turn.", ModeGroup.Fights),
+            new ModeInfo(GameMode.Ultras, "Ultras Clash", "Blue side, green side, ten each. Fists, flares and flags.", ModeGroup.Fights),
             new ModeInfo(GameMode.CaptureBanana, "Capture the Banana", "Two teams, two golden bananas. Steal theirs.", ModeGroup.Fights),
             new ModeInfo(GameMode.LastMonkey, "Last Monkey Standing", "One life, guns on the ground, and the circle shrinks.", ModeGroup.Fights),
             new ModeInfo(GameMode.Agent, "Agent", "Blend in with the monkeys. Take out your targets, quietly.", ModeGroup.Scary),
@@ -108,6 +109,7 @@ namespace Boscis.Core
             if (mode == GameMode.Siege) return !Own && !War.Has(Id) && Id != "hub" && Id != "mountain" && Id != "chessboard" && Id != "island" && !Id.StartsWith("raceway_"); // any map with doors, walls or something like it
             if (mode == GameMode.Agent) return Id == "town" || Fits(GameMode.BotIsMonster);
             if (mode == GameMode.Helper) return Fits(GameMode.BotIsMonster);
+            if (mode == GameMode.Ultras) return Id == "stadium" || !Own && !War.Has(Id) && Fits(GameMode.CaptureBanana);
             if (mode == GameMode.PipeDreams) return Id == "backrooms_pipes"; // it needs the doors
             if (_only.Length > 0) return Array.IndexOf(_only, mode) >= 0;
             switch (mode)
