@@ -22,7 +22,7 @@ namespace Boscis
             string colour = !odd ? v > 0.7f ? "Light brown" : v < 0.52f ? "Dark brown" : "Brown" : h < 0.05f || h > 0.93f ? "Red" : h < 0.12f ? "Orange" : h < 0.2f ? "Yellow" : h < 0.45f ? "Green" : h < 0.7f ? "Blue" : h < 0.82f ? "Purple" : "Pink";
             return colour + " fur, " + (hat == "" ? "no hat" : hat.Substring(3).ToLowerInvariant() + " hat") + (glasses ? ", glasses" : "");
         }
-        static readonly string[] Hats = { "", "", "CapRed", "BucketGreen", "HatBanana", "HatCone", "HatDuck", "HatFez", "HatParty", "HatBeanie", "HatCowboy", "HatPropeller" };
+        static readonly string[] Hats = { "", "", "CapRed", "BucketGreen", "HatBanana", "HatCone", "HatDuck", "HatFez", "HatParty", "HatBeanie", "HatCowboy", "HatPropeller", "HatSanta" };
 
         public static void Dress(MonkeyAvatar a, int look)
         {

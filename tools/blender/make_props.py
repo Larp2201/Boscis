@@ -101,6 +101,36 @@ def HatBeanie():
     pom = fuse([ball((0, 0, .112), .040)], "White_Pom", .0058, 0, 900, .013, 75)
     done("HatBeanie", [join([cap], "Blue_Beanie"), join([cuff], "White_Cuff"), pom], ao=.6, dist=.03, sharp=False)
 
+def HatSanta():
+    """Red felt that flops over to one side, a thick fluffy rim and a bobble that got heavy."""
+    reset(); prof = [(0, 0, -.045, .126), (.0, .0, -.01, .124), (.004, .004, .035, .108), (.018, .012, .080, .084), (.046, .020, .116, .060), (.085, .026, .128, .042), (.124, .030, .112, .029), (.150, .032, .078, .020), (.158, .033, .045, .015)]
+    cap = tube([(x, y, z) for x, y, z, r in prof], [r for x, y, z, r in prof], 40)
+    for v in cap.data.vertices: # creases where it folds
+        k = 1 + .035 * math.sin(v.co.x * 95 + v.co.y * 40) * step(.02, .08, v.co.z); v.co.y *= k; v.co.z += .004 * math.sin(v.co.y * 90) * step(.03, .10, v.co.x)
+    for v in cap.data.vertices: v.co.z = max(v.co.z, -.052)
+    rim = fuse([ring((0, 0, -.045), .128, .024, a=40, b=10)], "White_Rim", .0062, 1, 1500, .011, 85); bob = fuse([ball((.160, .033, .022), .036)], "White_Bobble", .0058, 0, 800, .012, 80)
+    done("HatSanta", [join([cap], "Red_Felt"), rim, bob], ao=.6, dist=.05, sharp=False)
+
+def Telly():
+    """A big flat television on a low cabinet. The screen (2.4 x 1.35 m, its middle at 0,0,0) looks along -Y; the game draws on it."""
+    reset(); W, H = 2.4, 1.35; f = .028
+    frame = [box((0, .030, 0), (W + f * 2, .050, H + f * 2), bevel=.010), box((0, .085, -.08), (W * .62, .07, H * .55), bevel=.03)] + [box((0, -.002, s * (H / 2 + f / 2)), (W + f * 2, .022, f), bevel=.005) for s in (1, -1)] + [box((s * (W / 2 + f / 2), -.002, 0), (f, .022, H + f * 2), bevel=.005) for s in (1, -1)]
+    foot = [box((0, .05, -H / 2 - .05), (.16, .05, .12), bevel=.01), box((0, .04, -H / 2 - .105), (.95, .30, .022), bevel=.008)]
+    z = -H / 2 - .115; tall = 1.1539 + z # stands on the floor when the game makes it 1.3 times as big, its middle at 1.5 m
+    cab = [box((0, .06, z - tall / 2 + .02), (2.5, .42, tall - .06), bevel=.012)]; doors = [box((x, -.155, z - tall / 2 + .02), (.80, .014, tall - .12), bevel=.006) for x in (-.82, 0, .82)]; knobs = [ball((x + .32, -.168, z - tall / 2 + .02), .014, sub=1) for x in (-.82, 0, .82)]
+    legs = [box((x, y, z - tall + .018), (.06, .06, .036), bevel=.004) for x in (-1.1, 1.1) for y in (-.08, .20)]
+    # The stick itself hangs out of the side of the TV, like they all do.
+    dongle = [box((W / 2 + f + .055, .045, .22), (.10, .016, .032), bevel=.004), box((W / 2 + f + .004, .045, .22), (.02, .010, .018), bevel=.001)]; lead = tube([(W / 2 + f + .105, .045, .22), (W / 2 + f + .16, .05, .16), (W / 2 + f + .14, .08, -.2), (W / 2 + f + .04, .10, -.6)], [.004] * 4, 6)
+    done("Telly", [join(frame + foot, "Black_Frame"), join(cab + legs, "HullDark_Cabinet"), join(doors, "Desk_Doors"), join(knobs, "Metal_Knobs"), join(dongle + [lead], "Black_Dongle"), join([box((W / 2 + f + .055, .0362, .22), (.030, .002, .016), bevel=0)], "NeonOrange_Dongle"), join([ball((W / 2 - .06, -.012, -H / 2 - f / 2), .006, sub=1)], "NeonOrange_Lamp")], ao=.4, dist=.12)
+
+def FlameStick():
+    """The remote: a slim black thing with a ring, a flame, and hardly any buttons. Its nose is -Y, you hold it at 0,0,0."""
+    reset(); top = .0092
+    c = box((0, -.022, 0), (.036, .158, .018), bevel=.008, seg=4); dial = ring((0, -.066, top), .0118, .0022, a=32, b=8); mid = cyl((0, -.066, top - .002), (0, -.066, top + .0012), .0072, seg=24)
+    flame = fuse([ball((0, -.0405, top + .0002), (.0036, .0040, .0012)), cone((0, -.0415, top + .0002), (.0012, -.0500, top + .0002), .0030, .0004, 10), cone((-.0022, -.0405, top + .0002), (-.0030, -.0462, top + .0002), .0016, .0003, 8)], "NeonOrange_Flame", .0005, 1, 500)
+    keys = [cyl((x, y, top - .002), (x, y, top + .0014), .0040, seg=16) for x in (-.0095, 0, .0095) for y in (-.024, -.010)] + [cyl((0, -.088, top - .002), (0, -.088, top + .001), .0034, seg=16)] + [box((0, .012, top), (.0085, .020, .003), bevel=.002)]
+    done("FlameStick", [join([c], "Black_Case"), join([dial], "Metal_Dial"), join([mid] + keys, "HullDark_Keys"), flame], ao=.25, dist=.02)
+
 def HatPropeller():
     reset(); q = []
     for k, m in enumerate(("Red", "Yellow", "Blue", "Green")):

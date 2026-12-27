@@ -46,7 +46,7 @@ namespace Boscis
             var hub = map as HubMap;
             if (hub != null)
             {
-                string[] caps = { "HatCowboy", "", "GoggleGrey", "HatBeanie", "HatPropeller", "HatWizard", "HatMiner" }, faces = { "", "MaskTiki", "", "Glasses", "", "", "" };
+                string[] caps = { "HatCowboy", "HatSanta", "GoggleGrey", "HatBeanie", "HatPropeller", "HatWizard", "HatMiner" }, faces = { "", "MaskTiki", "", "Glasses", "", "", "" };
                 foreach (var k in hub.Keepers) { Keeper.Create(go.transform, k.Value, n + 3, caps[n % 7], faces[n % 7], n == 2 ? "PufferBlack" : ""); n++; }
                 Bundle.Build(hub, go.transform);
             }

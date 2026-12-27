@@ -47,6 +47,7 @@ namespace Boscis.Core
         public static readonly IReadOnlyList<ShopItem> All = new[]
         {
             new ShopItem("HatParty", "Party Hat", 25, Slot.Hat),
+            new ShopItem("HatSanta", "Christmas Hat", 25, Slot.Hat),
             new ShopItem("HatBeanie", "Beanie", 40, Slot.Hat),
             new ShopItem("HatCowboy", "Cowboy Hat", 75, Slot.Hat),
             new ShopItem("HatMiner", "Mining Helmet", 90, Slot.Hat),

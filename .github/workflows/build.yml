@@ -327,6 +327,13 @@ jobs:
         with:
           name: site
           path: site
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          sparse-checkout: tools/tv
+      - name: What's on the TV in the lab (the headset gets it from TikTok itself)
+        continue-on-error: true
+        run: timeout 180 python3 -I repo/tools/tv/feed.py site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

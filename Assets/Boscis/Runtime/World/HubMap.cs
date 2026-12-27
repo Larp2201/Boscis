@@ -337,6 +337,7 @@ namespace Boscis
             toys.Robo(new Vector3(-3f, 0, -8f));
             toys.Bubbles(Water);
             WingToys(toys);
+            Telly.Create(Dynamic, new Pose(TvAt, Quaternion.Euler(0, -90f, 0)), new Pose(new Vector3(-11.2f, 0.412f, -2.2f), Quaternion.Euler(0, 78f, 0))).transform.localScale = Vector3.one * TvSize;
         }
     }
 }

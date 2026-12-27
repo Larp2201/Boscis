@@ -196,6 +196,8 @@ namespace Boscis
         }
 
         /// <summary>Somewhere to hang around, on the west side: sofas round a table under a big window.</summary>
+        static readonly Vector3 TvAt = new Vector3(-7.9f, 1.5f, -2.5f);
+        const float TvSize = 1.3f;
         void Lounge()
         {
             Deco("Rug", new Vector3(-11.6f, 0.012f, -2.5f), new Vector3(6.6f, 0.02f, 7.4f), "Trim");
@@ -207,6 +209,11 @@ namespace Boscis
             Prop("Banana", new Vector3(-11.75f, 0.41f, -2.4f), 30f, false);
             Prop("Fern", new Vector3(-14.9f, 0, 1.9f), 0f, false);
             Prop("Fern", new Vector3(-9.2f, 0, -6.2f), 60f, false);
+            // The TV, across the table from the big sofa (Hub/Telly.cs).
+            var tv = Prop("Telly", TvAt, -90f, false);
+            tv.transform.localScale = Vector3.one * TvSize;
+            BoxAt("TellyBlock", TvAt + new Vector3(0.05f, 0, 0), new Vector3(3.2f, 1.86f, 0.12f), -90f, "Black", false).GetComponent<Renderer>().enabled = false;
+            BoxAt("TellyCabinet", new Vector3(TvAt.x + 0.08f, 0.24f, TvAt.z), new Vector3(3.25f, 0.48f, 0.55f), -90f, "HullDark", false).GetComponent<Renderer>().enabled = false;
             FishTank();
             // What the locals do all day.
             var lazy = new[] { Gesture.Sit, Gesture.Sit, Gesture.Eat, Gesture.Nose, Gesture.Scratch, Gesture.Sleep };

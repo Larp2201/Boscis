@@ -20,7 +20,14 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const server = http.createServer((q, r) => {
   let f = path.join(root, decodeURIComponent(q.url.split('?')[0]));
   if (f.endsWith('/')) f += 'index.html';
-  if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  // What's on the TV in the lab comes from outside: here it's made up.
+  if (q.url.startsWith('/tv/feed.json')) {
+    r.writeHead(200, { 'Content-Type': 'application/json' });
+    return r.end(JSON.stringify({ userInfo: { nickname: 'Test', signature: 'Only a test', avatarThumbUrl: 'tv/town.jpg' }, videoList: ['town', 'mall', 'school', 'moonbase', 'saloon', 'pirateship', 'egypt'].map((m, i) => ({ id: '' + i, desc: 'Video ' + i + ' #test @nobody', coverUrl: `tv/${m}.jpg`, playAddr: '', width: 576, height: i % 2 ? 576 : 1024 })) }));
+  }
+  if (/^\/tv\/\w+\.jpg/.test(q.url)) f = path.join('Assets/Boscis/Resources/Previews', path.basename(f));
+  else if (!f.startsWith(root)) { r.writeHead(404); return r.end(); }
+  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' });
   fs.createReadStream(f).pipe(r);
 });
@@ -1109,6 +1116,20 @@ await part('vrlab', async () => {
     for (let i = 0; i < 14; i++) { r = await p.report(); if (/^Whack \d/.test(r.toy)) break; const h = (await find('Whack/Gnash ' + (i % 6))) || [w[0] - 0.42 + (i % 3) * 0.42, 0.8, w[2] + (i % 2 ? 0.2 : -0.17)]; await reach('right', r, [h[0], h[1] + 0.6, h[2]]); await p.rest(250, 1); await reach('right', r, [h[0], h[1] - 0.1, h[2]]); await p.rest(250, 1); }
     check('Whack a Gnash feels your hand', /^Whack \d/.test(r.toy), r.toy); await p.send('DevTeleport', `${w[0]},0,${w[2] - 0.8},0`); await p.rest(500, 2); await p.shot('lab-whack'); }
   { const c = await find('ClawMachine'); await stand(c[0], 0, c[2] - 1); await p.shot('lab-claw'); }
+  // The TV: A turns it on, A opens the channel, the stick picks, A plays, B goes back, B turns it off.
+  { const s = await find('FlameStick'); if (check('there is a Flame Stick', !!s)) {
+    await stand(s[0] - 0.1, 0, s[2] - 0.5); await put('right', s); await button('right', 'squeeze', 1); await p.rest(400, 3);
+    let r = await p.report(); check('you can pick up the Flame Stick', / held/.test(r.tv), `${r.tv} hand ${r.right} stick ${s}`);
+    const press = async (b) => { await button('right', b, 1); await p.rest(250, 3); await button('right', b, 0); await p.rest(250, 3); return (await p.report()).tv; };
+    const look = async (name) => { await p.page.evaluate(() => hand('right', 0.22, 1.25, -0.35, [0, 0, 0, 1])); await p.send('DevTeleport', '-10.4,0,-2.5,90'); await p.rest(700, 3); await p.shot(name); };
+    let tv = await press('a-button'); check('A turns the TV on', tv.startsWith('Channels'), tv); await p.rest(1500, 4); await look('lab-tv');
+    tv = await press('a-button'); check('A opens the channel', /^Profile 0 held feed 7/.test(tv), tv); await p.rest(1500, 4);
+    await p.page.evaluate(() => xr.controllers.right.updateAxes('thumbstick', 1, 0)); await p.rest(300, 3); await p.page.evaluate(() => xr.controllers.right.updateAxes('thumbstick', 0, 0)); await p.rest(300, 3);
+    tv = (await p.report()).tv; check('the stick picks the next video', tv.startsWith('Profile 1'), tv); await look('lab-tv-page');
+    tv = await press('a-button'); check('A opens a video', tv.startsWith('Video 1'), tv); await look('lab-tv-video');
+    tv = await press('b-button'); check('B leaves the video', tv.startsWith('Profile 1'), tv);
+    tv = await press('b-button'); check('B turns the TV off', tv.startsWith('Off'), tv);
+    await button('right', 'squeeze', 0); } }
   // The tiny lab with the tiny you in it.
   { const t = await find('Trophies/TinyLab'); await stand(t[0], 0, t[2] - 0.75); await p.page.evaluate(() => { hand('left', -0.4, 1.1, 0.1, [0, 0, 0, 1]); hand('right', 0.4, 1.1, 0.1, [0, 0, 0, 1]); }); await p.rest(1200, 4); await p.shot('lab-tiny');
     const me = await find('Trophies/TinyLab/Folk'); check('you are in the tiny lab too', !!me, `${me}`); }

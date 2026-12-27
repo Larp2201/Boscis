@@ -149,6 +149,11 @@ namespace Boscis
             return p;
         }
 
+        static int _lentLeft = -9, _lentRight = -9;
+        /// <summary>This hand holds something with buttons of its own (the Flame Stick): say so every frame, and for the rest of the game A, B and the stick aren't pressed. It reads them with MyPrimary, MySecondary and MyStick.</summary>
+        public static void Lend(XRNode hand) { if (hand == XRNode.LeftHand) _lentLeft = Time.frameCount; else _lentRight = Time.frameCount; }
+        static bool Lent(XRNode hand) => Time.frameCount - (hand == XRNode.LeftHand ? _lentLeft : _lentRight) < 2;
+
         public static float Grip(XRNode hand)
         {
 #if UNITY_WEBGL
@@ -166,7 +171,8 @@ namespace Boscis
         }
 
         /// <summary>A / X button.</summary>
-        public static bool Primary(XRNode hand)
+        public static bool Primary(XRNode hand) => Lent(hand) ? false : MyPrimary(hand);
+        public static bool MyPrimary(XRNode hand)
         {
 #if UNITY_WEBGL
             WebHand h; if (WebHandFor(hand, out h)) return h.A;
@@ -176,7 +182,8 @@ namespace Boscis
         }
 
         /// <summary>B / Y button.</summary>
-        public static bool Secondary(XRNode hand)
+        public static bool Secondary(XRNode hand) => Lent(hand) ? false : MySecondary(hand);
+        public static bool MySecondary(XRNode hand)
         {
 #if UNITY_WEBGL
             WebHand h; if (WebHandFor(hand, out h)) return h.B;
@@ -195,7 +202,8 @@ namespace Boscis
             return InputDevices.GetDeviceAtXRNode(hand).TryGetFeatureValue(CommonUsages.primary2DAxisClick, out b) && b;
         }
 
-        public static Vector2 Stick(XRNode hand)
+        public static Vector2 Stick(XRNode hand) => Lent(hand) ? Vector2.zero : MyStick(hand);
+        public static Vector2 MyStick(XRNode hand)
         {
 #if UNITY_WEBGL
             WebHand h; if (WebHandFor(hand, out h)) return h.Stick;
