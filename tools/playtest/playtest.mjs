@@ -2039,7 +2039,7 @@ await part('vrscary', async () => {
     await p.send('DevMode', what);
     const map = what.split(',')[1];
     const there = (x) => x.map === map && x.mode >= 0;
-    if (!there(await p.wait(`on the way to ${what}`, there, 60000).catch(() => p.report()))) await p.send('DevMode', what); // (the last round was just ending: ask again)
+    for (let i = 0; i < 60 && !there(await p.report()); i++) { if (i === 40) await p.send('DevMode', what); await p.rest(1000, 1); } // (the last round was just ending? Ask again)
     await p.until(`${what} starts`, (x) => x.map === map && x.mode >= 0, 180000);
     await p.rest(1500); await p.send('DevSkip');
     return p.until(`${what} is on`, (x) => x.phase === 'Playing', 60000);
