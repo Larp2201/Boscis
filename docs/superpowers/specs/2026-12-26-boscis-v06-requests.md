@@ -149,3 +149,11 @@ Order: test results and bugs first, then the five monsters that were already pro
 - Mode ULTRAS CLASH: fist fight, 10 against 10, blue side against green side; pyros and flags allowed.
 - RULE (Larp, twice now): never blocks standing in for a thing. Furniture and props are real models, made in Blender (tools/blender) or CC0 from the web. The barber was redone (make_barber.py). Still to go through: every other `Deco(...)` pile that pretends to be a thing (shops on Duke Street, club bar, island).
 - Bands' instruments: Synth, Bass, Trumpet, BandPads are in make_barber.py; mode "Play Or Die" = Modes/BandMode.cs + BandView.cs, map "club" = World/ClubMap.cs. Still to put as toys in the lab.
+
+## Barber, properly (27 Dec)
+- Sit in the chair, a menu, you choose the haircut. A barber (proboscis monkey) turns your chair round, cuts, spins you back, and you see in the mirror how it looks. Then you buy it (or not).
+
+## Open world: gangs and the fence (27 Dec)
+- Gang hideouts you can raid. In them glowing blue bananas that you can steal.
+- You sell them to a fence, like in GTA 6: a suspicious monkey you hand the bags to.
+- A button (X or something) gives you a duffel bag to put them in.
