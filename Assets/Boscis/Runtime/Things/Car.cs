@@ -673,6 +673,7 @@ namespace Boscis
             if (Kind == RideKind.Plane)
             {
                 bool wheels = n.y > 0.7f && transform.up.y > 0.8f; // a bad landing
+                if (hard > (wheels ? 11f : 4.5f)) Debug.Log($"[Boscis] {Kind} hit {c.collider.name} at {c.GetContact(0).point}, {hard:0.0} m/s");
                 if (hard > (wheels ? 11f : 4.5f)) Crash(c.GetContact(0).point, n);
                 return;
             }

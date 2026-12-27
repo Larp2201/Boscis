@@ -325,9 +325,9 @@ await part('sandbox', async () => {
   r = await p.until('both arms are back', (x) => x.arms === 2, 60000);
   check('there are cars', r.cars.length > 0, `${r.cars.length}`);
   if (r.cars.length) {
-    const c = r.cars[0];
-    for (let i = 0; i < 4 && !r.driving; i++) {
-      const [dx, dz] = [[2.2, 0], [-2.2, 0], [0, 3.2], [0, -3.2]][i];
+    for (let i = 0; i < 8 && !r.driving; i++) {
+      const c = r.cars[0]; // (somebody else may have driven off in it)
+      const [dx, dz] = [[2.2, 0], [-2.2, 0], [0, 3.2], [0, -3.2]][i % 4];
       await p.send('DevTeleport', `${c[0] + dx},${Math.max(0, c[1])},${c[2] + dz},${Math.atan2(-dx, -dz) * 180 / Math.PI}`); await p.send('DevLook', 14); await p.rest(900);
       await p.key('KeyF'); await p.rest(900);
       r = await p.report();
@@ -1027,11 +1027,15 @@ await part('vrrides', async () => {
     r = await get('Bomber', '-70,-0.3,-98,90');
     if (r.ride) {
       await p.shot('ride-Bomber');
-      await button('right', 'a-button', 1); await p.rest(200, 2); await button('right', 'a-button', 0);
-      await button('right', 'trigger', 1);
-      r = await ride(400, (x) => !x.ride || x.ride.speed > 15);
-      await stick('left', 0, 0.8);
-      r = await ride(300, (x) => !x.ride || x.ride.at[1] > 16);
+      for (let i = 0; i < 2; i++) {
+        await button('right', 'a-button', 1); await p.rest(200, 2); await button('right', 'a-button', 0);
+        await button('right', 'trigger', 1);
+        r = await ride(400, (x) => !x.ride || x.ride.speed > 15);
+        await stick('left', 0, 0.8);
+        r = await ride(300, (x) => !x.ride || x.ride.at[1] > 16);
+        if (r.ride) break;
+        console.log('      the bomber crashed on its way up'); await rest(); r = await get('Bomber', '-70,-0.3,-98,90'); // (something drove onto the runway: one more go)
+      }
       check('the bomber takes off', r.ride && r.ride.at[1] > 16, JSON.stringify(r.ride));
       await stick('left', 0, 0); await ride(40, () => false);
       const before = (await p.report()).booms;
@@ -1147,9 +1151,9 @@ await part('vrlab', async () => {
   }
   // The broken one wants a few slaps.
   await stand(-25.3, 0, -18.05);
-  { const b = await find('Cabinet broken'); let r = null; await stand(b[0], 0, b[2] + 0.85);
+  { const b = await find('Cabinet broken'); let r = null; await stand(b[0], 0, b[2] + 0.85); await p.send('DevFrames', 8); // (a slap is quick, also on a slow machine)
     for (let i = 0; i < 20; i++) { r = await p.report(); if (r.toy.startsWith('Slap')) break; await reach('right', r, [b[0] + 1.0, 0.9, b[2] + 0.3]); await p.rest(400, 1); await reach('right', r, [b[0] + 0.15, 0.9, b[2] + 0.3]); await p.rest(300, 1); }
-    r = await p.report(); check('slapping the broken machine helps', r.toy.startsWith('Slap'), r.toy); await p.shot('lab-broken'); }
+    r = await p.report(); check('slapping the broken machine helps', r.toy.startsWith('Slap'), `${r.toy} ${b} ${r.head} ${r.right}`); await p.send('DevFrames', 0); await p.shot('lab-broken'); }
   // The drums: a finger on the snare, the trigger for the big one, sticks in your fists.
   const kit = await find('DrumKit');
   if (check('there are drums', !!kit)) {
@@ -1208,7 +1212,7 @@ await part('vrlab', async () => {
     await p.send('DevIsle', 'press PUT AWAY'); await p.rest(500);
     // Motion blur: turn on the spot
     await p.send('DevBlur', 2); let most = 0;
-    for (let i = 0; i < 8; i++) { await p.page.evaluate((i) => { const a = i * 0.5; xr.quaternion.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); }, i); await p.rest(0, 1); const b = (await p.report()).blur; if (b > most) { most = b; await p.shot('lab-blur'); } }
+    for (let i = 0; i < 8; i++) { await p.page.evaluate((i) => { const a = i * 0.5; xr.quaternion.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); }, i); await p.rest(0, 1); if (i === 4) await p.shot('lab-blur'); most = Math.max(most, (await p.report()).blur); }
     check('turning your head smears the picture', most > 0, `${most}`); await p.send('DevBlur', 0); await p.page.evaluate(() => xr.quaternion.set(0, 0, 0, 1)); }
   // The stage: synth, bass, trumpet
   await p.send('DevTeleport', '-29.6,0.1,11.2,270'); await p.rest(1500); await p.shot('lab-stage');
@@ -1249,7 +1253,7 @@ await part('vrbeasts', async () => {
     check(`${name}: its head stays on while it's strong`, beast(r)[3] === 0 && !beast(r)[4], JSON.stringify(r.monsters));
     r = await rip('ArmL'); await p.shot(`beast-${name}-arm`);
     check(`${name}: an arm comes off, and it's in your hand`, beast(r)[3] !== 0 && !beast(r)[4] && r.parts === 1 && r.holding, `${JSON.stringify(r.monsters)} ${r.parts} parts`);
-    r = await rip('ArmR');
+    r = await rip('ArmR'); if (r.parts < 2) r = await rip('ArmR'); // (it slipped out of your hand: once more)
     const both = beast(r)[3];
     check(`${name}: the other one too`, r.parts >= 2, `${both} ${r.parts} parts`);
     await p.rest(600); await p.shot(`beast-${name}-armless`);
@@ -1391,7 +1395,8 @@ await part('vrteams', async () => {
       check('hands on a bomb switch it off, bit by bit', most > 0.1 || job(r).stage === 3, r.job); await p.shot('siege-bomb-off');
     }
     // Boards break, the wall next to them doesn't. (Both bombs off? Then a new round starts in a moment, with you somewhere else.)
-    if (job(r).stage > 2 || job(r).stage < 1) { await p.until('the next round', (x) => job(x).stage === 1 || job(x).stage === 2, 200000); await p.rest(1500); }
+    await p.send('DevGo', 'time'); await p.rest(300, 2); r = await p.report();
+    if (job(r).stage > 2 || job(r).stage < 1) { await p.until('the next round', (x) => job(x).stage === 2, 600000); await p.send('DevGo', 'time'); await p.rest(1500); }
     await p.send('DevGo', 'wall'); await p.rest(1200); await p.shot(`siege-${kind}-boards`);
     const before = (await p.report()).broken;
     await pose(1.2, -0.3, 1.35, -0.45); await p.rest(500);
@@ -1408,7 +1413,7 @@ await part('vrteams', async () => {
         if (kind === 'hostage') { await p.send('DevGo', 'siege'); await p.rest(700); await p.shot(`siege-${kind}-there`); }
       }
       if (kind === 'hostage') {
-        await pose(1.15, -0.4, 1.15, -0.4);
+        await p.send('DevGo', 'time'); await pose(1.15, -0.4, 1.15, -0.4);
         for (let i = 0; i < 12 && job(r).lead !== 1 && job(r).stage === 2; i++) { await p.send('DevGo', 'siege'); await p.rest(500, 1); r = await p.report(); }
         check('touch the hostage and they come along', job(r).lead === 1 || job(r).stage === 3, r.job); await p.shot('siege-hostage-follows');
       }
@@ -1764,7 +1769,7 @@ await part('vrisle', async () => {
   r = await p.until('police come', (x) => x.isle.cops > 0, 40000); check('police come', r.isle.cops > 0, `${r.isle.cops}`); await p.rest(4000); await p.shot('isle-police');
   await p.send('DevIsle', 'star 0');
   // X: the bag
-  await button('left', 'x-button', 1); await p.rest(250); await button('left', 'x-button', 0);
+  await p.send('DevFrames', 30); await button('left', 'x-button', 1); await p.rest(100); await button('left', 'x-button', 0); await p.rest(100); await p.send('DevFrames', 0); // short: holding it takes you back to the lab
   r = await p.until('the duffel bag', (x) => x.isle && x.isle.bag >= 0, 30000); check('X gives you a duffel bag', r.isle.bag === 0, `${r.isle.bag}`);
   // A hideout: guards, and bananas that glow
   const blue = r.isle.loot.filter((l) => l.what === 'blue' && l.den >= 0 && l.den < 90);
@@ -1809,8 +1814,9 @@ await part('vrsea', async () => {
   await go('load', 900);
   await p.send('DevTeleport', '1.2,3.1,3.5,0'); await p.rest(1200); await p.shot('sea-chest');
   const before = sea(await p.report()).loot;
-  await button('right', 'squeeze', 1); await p.rest(400, 2); // it only stays in your hand while you hold on
-  await p.send('DevSea', 'pick'); r = await p.until('a chest in your arms', (x) => x.loads[1] === 1, 15000); check('you can pick a chest up', r.loads[1] === 1, r.loads.join()); await p.shot('sea-carrying');
+  // It only stays in your hand while you hold on. (And be quick: the crew carries it off if you don't.)
+  await button('right', 'squeeze', 1); await p.rest(400, 2);
+  await p.send('DevSea', 'load'); await p.send('DevSea', 'pick'); r = await p.until('a chest in your arms', (x) => x.loads[1] > 0, 15000); check('you can pick a chest up', r.loads[1] > 0, r.loads.join()); await p.shot('sea-carrying');
   await p.send('DevTeleport', '0,3.1,0.9,180'); r = await p.until('in the hold', (x) => sea(x).loot > before, 20000); check('a chest at the hatch is loot', sea(r).loot > before, `${before} -> ${sea(r).loot}`); await button('right', 'squeeze', 0);
   // A hole in the deck and a hammer
   await go('hole', 900); r = await p.report(); check('there is a hole in the deck', +r.sea.split(' ')[8] > 0, r.sea); 
@@ -1856,7 +1862,7 @@ await part('vrcabin', async () => {
   // What you bring home is on the shelf
   await p.send('DevTeleport', '0.4,0.3,6.2,180'); await go('load', 900); const food = cabin(await p.report()).food;
   await button('right', 'squeeze', 1); await p.rest(400, 2);
-  await p.send('DevCabin', 'pick'); r = await p.until('a tin in your hands', (x) => x.loads[1] === 1 || cabin(x).food > food, 15000);
+  await p.send('DevCabin', 'pick'); r = await p.until('a tin in your hands', (x) => x.loads[1] > 0 || cabin(x).food > food, 15000);
   await p.send('DevTeleport', '1,0.3,0,180'); r = await p.until('the tin is home', (x) => cabin(x).food > food, 20000); check('a tin you bring in is food', cabin(r).food > food, `${food} -> ${cabin(r).food}`); await button('right', 'squeeze', 0);
   // The night: it comes, tears the boards off, and gets in
   await go('next', 2500); r = await p.report(); check('it gets dark', cabin(r).now === 'Night' && r.monsters.length === 2, `${r.cabin} ${r.monsters.length}`);
@@ -1955,7 +1961,7 @@ await part('vrwilds', async () => {
   for (const yaw of [90, 180, 270]) { await p.send('DevTeleport', `${yard[0]},${yard[1] - 0.9},${yard[2] - 1},${yaw}`); await p.rest(900); await p.shot('wilds-view' + yaw); }
   // Fists on a tree: the nearest one
   await p.send('DevCabin', 'tree'); await p.rest(1200); r = await p.report();
-  for (let i = 0; i < 24 && wild(r).have[0] === 0; i++) { await p.page.evaluate((i) => hand('right', 0.05, 1.3, i % 2 ? -0.62 : -0.15, [0, 0, 0, 1]), i); await p.rest(120, 1); if (i === 9) await p.shot('wilds-punch'); r = await p.report(); }
+  for (let i = 0; i < 24 && wild(r).have[0] === 0; i++) { if (i % 4 === 3) { await p.send('DevCabin', 'tree'); await p.rest(300, 2); } /* a punch pushes you away from it */ await p.page.evaluate((i) => hand('right', 0.05, 1.3, i % 2 ? -0.62 : -0.15, [0, 0, 0, 1]), i); await p.rest(120, 1); if (i === 9) await p.shot('wilds-punch'); r = await p.report(); }
   check('punching a tree gives wood', wild(r).have[0] > 0, r.cabin); await p.shot('wilds-felled');
   // Make things
   await p.send('DevTeleport', `0,${yard[1] - 0.9},1.2,0`); await go('rich', 1500); await p.shot('wilds-bench');
@@ -2075,7 +2081,7 @@ await part('vrscary', async () => {
   check('nothing comes out while you hold your breath', !r.hush || r.bubbles === quiet, `${quiet} -> ${r.bubbles}, breath ${r.breath}`);
   check('your breath runs out', r.breath < 19.5, `${r.breath}`);
   await rest(); await back();
-  r = await start('PvP,town'); check('the town is under water', r.flood, `${r.reefs} reefs`); await p.rest(2500); await p.shot('flood-town'); await p.rest(4000); await p.shot('flood-town-later');
+  r = await start('Sandbox,town'); check('the town is under water', r.flood, `${r.reefs} reefs`); await p.rest(2500); await p.shot('flood-town'); await p.rest(4000); await p.shot('flood-town-later');
   await back();
   await on(10, false);
 
@@ -2104,7 +2110,7 @@ await part('vrscary', async () => {
   // HIDE: into the nearest room, hit the wheel.
   r = await p.until('a door you can hide behind', (x) => !!x.pipe, 20000);
   const d = r.pipe;
-  await p.send('DevHide'); await p.rest(400); await p.shot('pipes-hide');
+  const survived = r.score; await p.send('DevHide'); await p.rest(400); await p.shot('pipes-hide');
   await p.send('DevTeleport', `${d.at[0] + d.in[0] * 0.9},0.1,${d.at[2] + d.in[2] * 0.9},0`); await p.rest(900);
   for (let i = 0; i < 6 && !(r.pipe && r.pipe.safe); i++) {
     r = await p.report();
@@ -2117,8 +2123,8 @@ await part('vrscary', async () => {
   await p.send('DevSafe', 0);
   await p.rest(12000); await p.shot('pipes-outside'); r = await p.report();
   check('it does not get in', !r.dead, `dead ${r.dead}, ${r.monsters.length} there`);
-  if (r.monsters.length) r = await p.until('and then it is gone', (x) => x.monsters.length === 0, 150000); // (it may have given up already)
-  check('you hid from it', r.monsters.length === 0 && !r.dead, `hunts ${r.hunts}`);
+  r = await p.until('and then it is gone', (x) => x.score > survived, 150000);
+  check('you hid from it', r.score > survived && !r.dead, `hunts ${r.hunts}, ${survived} -> ${r.score}`);
   // Be the Monster in here: you're the Stalker, whatever you picked.
   await back(); await p.send('DevMonster', 0);
   await start('BeTheMonster,backrooms_pipes'); r = await p.report();

@@ -485,6 +485,8 @@ namespace Boscis
 
         protected override void OnLeave(Actor a) { _votes.Forget(a.Id.ToString()); if (_leader == a) _leader = null; }
 
+        /// <summary>For the automatic playtest (a slow machine): plenty of time left in the attack.</summary>
+        public void DevTime() { if (Info.Stage == Attack) { Info.Time = 150f; Dirty(); } }
         /// <summary>For the automatic playtest: how things stand.</summary>
         public string Dev => $"{_job},{Info.Stage},{_round},{_won[0]}:{_won[1]},{(_leader != null ? 1 : 0)},{Info.Hazard:0.00}";
         public Vector3 DevSite => _job == Hostage && _hostage != null ? _hostage.Feet : _bombs.Count > 0 ? (_bombs[0].Off ? _bombs[1].At : _bombs[0].At) : _site;

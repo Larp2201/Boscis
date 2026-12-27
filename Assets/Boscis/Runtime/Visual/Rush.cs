@@ -10,6 +10,7 @@ namespace Boscis
         static Rush _now;
         /// <summary>How much of it there is right now, for the playtest.</summary>
         public static float Amount { get; private set; }
+        public static float Most;
         static readonly int TurnId = Shader.PropertyToID("_RushTurn"), MoveId = Shader.PropertyToID("_RushMove");
         Material _mat;
         Renderer _glass;
@@ -31,7 +32,7 @@ namespace Boscis
         void Awake()
         {
             var shader = Resources.Load<Shader>("Shaders/Rush");
-            if (shader == null || !shader.isSupported) return;
+            if (shader == null || !shader.isSupported) { Debug.LogWarning("[Boscis] no motion blur on this machine"); return; }
             _mat = new Material(shader) { name = "Rush" };
             var go = new GameObject("Glass") { layer = Layers.HudOnly };
             go.transform.SetParent(transform, false);
@@ -61,6 +62,7 @@ namespace Boscis
             if (angle > 180f) angle = 360f - angle;
             float fast = angle / dt / 160f + move.magnitude / dt / 9f;
             Amount = jump ? 0f : Mathf.Clamp01(fast - 0.25f);
+            Most = Mathf.Max(Most, Amount);
             _glass.enabled = Amount > 0f;
             if (Amount <= 0f) return;
             // The shader thinks the way cameras do: forward is minus Z.

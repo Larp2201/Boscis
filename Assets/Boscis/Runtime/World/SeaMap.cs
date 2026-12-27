@@ -16,7 +16,7 @@ namespace Boscis
 
         /// <summary>Where the chests and barrels lie on an island, where whoever guards it waits, and where the pier starts.</summary>
         public static readonly Vector3[] Spots = { V(33f, 0, -10f), V(44f, 0, -15f), V(50f, 0, 2f), V(43f, 0, 14f), V(31f, 0, 15f), V(37f, 0, 21f), V(30f, 0, -17f), V(39f, 0, 5f), V(48f, 0, -7f) };
-        public static readonly Vector3[] Guards = { V(40f, 0, -9f), V(41f, 0, 9f), V(46f, 0, 7f), V(35f, 0, -14f) };
+        public static readonly Vector3[] Guards = { V(42.2f, 0, -8.6f), V(41f, 0, 9f), V(41.5f, 0, -2.5f), V(33f, 0, -9.5f) }; // clear of what stands on any of the islands
         public static readonly Vector3 Wheel = V(0, 7.2f, -8.2f), Hold = V(0, 3.05f, 0.9f), PierEnd = V(27.5f, 0, 0);
         public static readonly Vector3[] Cannons = { V(-4f, 3f, 3.4f), V(4f, 3f, 3.4f), V(-4f, 3f, 9f), V(4f, 3f, 9f) };
         /// <summary>Where a cannonball can come through the deck.</summary>

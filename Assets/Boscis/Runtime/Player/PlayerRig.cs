@@ -526,8 +526,8 @@ namespace Boscis
             }
             if (swims) { Swim(); return; }
             bool fly = Mods.Fly || Dead || Flying;
-            Body.useGravity = !fly;
-            if (Mods.LowGravity && !fly) Body.AddForce(-Physics.gravity * 0.65f, ForceMode.Acceleration);
+            Body.useGravity = !fly && !Barber.Seated; // (in the chair nothing may move you: you want to hit the buttons)
+            if (Mods.LowGravity && !fly && !Barber.Seated) Body.AddForce(-Physics.gravity * 0.65f, ForceMode.Acceleration);
             if (Game.Instance != null && Game.Instance.Map != null && Game.Instance.Map.Gravity != 1f && !fly)
                 Body.AddForce(Physics.gravity * (Game.Instance.Map.Gravity - 1f), ForceMode.Acceleration);
             if (InVR && fly)

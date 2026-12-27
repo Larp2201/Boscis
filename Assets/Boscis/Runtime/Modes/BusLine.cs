@@ -50,15 +50,24 @@ namespace Boscis
                 else if (r.On && r.Bot.Riding == null) { r.On = false; r.Done = true; r.Left = 12f; r.Bot.Goal = null; } // thrown out on the way
             }
             var list = people.Where(p => !p.Gone && p.Alive).ToList();
-            // Two at every stop that somebody is near enough to see
-            for (int s = 0; s < _stops.Count && _all.Count < Most; s++)
+            // Two at every stop that somebody is near enough to see, the nearest one first. Right next to you they don't pop up: they come walking.
+            foreach (int s in Enumerable.Range(0, _stops.Count).OrderBy(i => list.Count == 0 ? 0f : list.Min(p => (p.Body - _stops[i].Wait).sqrMagnitude)))
             {
                 Vector3 w = _stops[s].Wait;
                 if (_all.Count(r => !r.On && !r.Done && r.From == s) >= 2) continue;
                 float near = list.Count == 0 ? 1e6f : list.Min(p => (p.Body - w).sqrMagnitude);
-                if (near > 90f * 90f || near < 6f * 6f && _all.Count > 0) continue;
+                if (near > 90f * 90f) break;
+                if (_all.Count >= Most)
+                {
+                    // Full? Then somebody at a stop further away has given up waiting.
+                    var bored = _all.Where(r => !r.On && !r.Done && r.From != s && list.Min(p => (p.Body - r.Bot.transform.position).sqrMagnitude) > near + 900f).OrderByDescending(r => (r.Bot.transform.position - w).sqrMagnitude).FirstOrDefault();
+                    if (bored == null) break;
+                    _all.Remove(bored);
+                    _mode.Dismiss(bored.Bot, 0f);
+                }
+                Vector2 round = Random.insideUnitCircle.normalized * (near < 12f * 12f ? 9f : 1f);
                 Vector3 at;
-                if (!GameMap.NavPoint(w + Random.insideUnitSphere * 1.2f, 2.5f, out at)) continue;
+                if (!GameMap.NavPoint(w + new Vector3(round.x, 0, round.y), 2.5f, out at) || !Walkable.Joined(at, w)) continue;
                 var b = _mode.Extra(at + Vector3.up * 0.1f);
                 b.Goal = w;
                 _all.Add(new Rider { Bot = b, From = s });
