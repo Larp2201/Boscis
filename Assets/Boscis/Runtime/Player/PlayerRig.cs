@@ -667,8 +667,9 @@ namespace Boscis
             if (Thrust(out power)) { Hands(false, v); return; } // the engine does it (FixedUpdate)
             if (Armless && !fly && move.sqrMagnitude > 0.05f && _tellArms < Time.time) { _tellArms = Time.time + 4f; Game.Instance.ShowHud("You can't move without arms!\nThey grow back in a bit", 2f); }
             float control = grounded || fly ? 12f : 3f;
-            v.x = Mathf.MoveTowards(v.x, wish.x, control * speed * Time.deltaTime);
-            v.z = Mathf.MoveTowards(v.z, wish.z, control * speed * Time.deltaTime);
+            float stop = control * Mathf.Max(speed, 2f) * Time.deltaTime; // no arms means no speed, but you still come to a stop
+            v.x = Mathf.MoveTowards(v.x, wish.x, stop);
+            v.z = Mathf.MoveTowards(v.z, wish.z, stop);
             if (fly) v.y = Mathf.MoveTowards(v.y, wish.y + ((Controls.JumpHeld ? 1 : 0) - (Controls.Down ? 1 : 0)) * speed, 40f * Time.deltaTime);
             else
             {

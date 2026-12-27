@@ -139,6 +139,8 @@ namespace Boscis
 
         // ---------------------------------------------------------------- HIDE
 
+        public void DevHide() { if (Playing && _it == null) Hide(); }
+
         void Hide()
         {
             _times++;

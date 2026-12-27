@@ -244,7 +244,7 @@ namespace Boscis
             Deco("Rug", On(m, V(4.6f, y + 0.008f, 2.05f)), V(2.5f, 0.014f, 1.5f), "Carpet", turn).GetComponent<Renderer>().sharedMaterial = Palette.Tinted("Carpet", new Color(0.55f, 0.24f, 0.2f));
             Picture(On(m, V(3.1f, y + 1.6f, 3.785f)), turn + toStreet, 8);
             foreach (float x in new[] { 1.55f, 4.32f }) dye("Curtain", x, 2.95f, 0.43f, toYard, "Drape", new Color(0.42f, 0.44f, 0.47f)).transform.localScale = V(0.6f, 1.22f, 1f);
-            HillSpots.Add(On(m, V(1.7f, y + 0.1f, 2.6f)));
+            HillSpots.Add(On(m, V(3.05f, y + 0.1f, 2.75f))); // not right behind the door: with the bookcase there that spot was cut off
         }
     }
 }

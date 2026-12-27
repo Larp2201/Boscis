@@ -84,6 +84,8 @@ namespace Boscis
             Tried = 0f;
         }
 
+        public Vector3 Wheel => _leaf.TransformPoint(new Vector3(0.63f, 1.05f, 0));
+
         void Touched()
         {
             if (_wait > 0f || Game.Instance.Player.Dead) return;

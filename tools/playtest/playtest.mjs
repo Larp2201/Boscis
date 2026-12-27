@@ -529,7 +529,7 @@ await part('monsters', async () => {
 await part('maps', async () => {
   const p = await getPc();
   const views = {
-    school: ['', '0,0,-20,0', '0,0,4,0'], parkinglot: ['', '30,0.1,0,60', '14,0,-24,140', '-47.6,0.1,-1.6,250'], backrooms: ['', ''], town: ['', '-6,0.1,-12.6,30', '-20,0,-18,0', '-7.4,0,28,180', '7.4,0.1,33.5,215', '-32,0.1,-7,30'],
+    school: ['', '0,0,-20,0', '0,0,4,0'], parkinglot: ['', '30,0.1,0,60', '14,0,-24,140', '-47.6,0.1,-1.6,250'], backrooms: ['', ''], backrooms_pool: ['', '13,0.6,13,40'], backrooms_pipes: ['', '-12.4,0.2,0,90'], backrooms_party: ['', '8,0.2,6,220'], backrooms_run: ['', ''], town: ['', '-6,0.1,-12.6,30', '-20,0,-18,0', '-7.4,0,28,180', '7.4,0.1,33.5,215', '-32,0.1,-7,30'],
     mineshaft: ['', '-31,5,-5,90', '29,0,1,270'], mall: ['', '-20,0,0,90', '30,4.5,6,250'], moonbase: ['14,0,-22,320', ''], treehouse: ['', '17,6.4,3,300'],
     rooftops: ['', '-20,3,-20,40'], pirateship: ['', '20,0.6,-9,300', '70,0.7,2,0', '-25,6.3,-8,60'], chessboard: ['', '-14,0,-14,45'], saloon: ['', '4,0,-5,320', '0,0,-34,0'],
     paris: ['', '0,0.1,-72,0', '-14,0.1,-14,45', '9,19.1,-9,315', '0,78.1,-3,180', '-39,0.1,-60,20', '0,0.8,54,180'], newyork: ['', '0,0.2,-12,0', '-20,0.2,-30,30', '0,-5,-40,200', '14,0,0,270', '0,5.2,49,180'],
@@ -541,7 +541,7 @@ await part('maps', async () => {
   };
   const photos = {
     school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['0,0.1,-14,0', -3]],
-    pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['-6,0.1,-12.6,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]],
+    pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['-6,0.1,-12.6,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]], backrooms_pool: [['', -4]], backrooms_pipes: [['', 0]], backrooms_party: [['', -4]], backrooms_run: [['', 0]],
     paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-30,0.1,1.5,82', -6]], egypt: [['0,0.1,-46,15', -8]], raceway: [['-30,1,-46,40', -4]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
     raceway_neon: [['36,7.6,9,290', -2]], raceway_jungle: [['70,1,-28,20', -2]], raceway_ice: [['-70,1,-10,80', -2]], arena_dojo: [['-9.5,0.6,-6.5,52', -4]], arena_pit: [['0,0.6,-11.5,8', 2]], arena_yard: [['-14.5,1.2,-9.5,50', -2]],
     waterpark: [['34,14,-36,322', 14]], themepark: [['-6,9,-38,12', 6]], station: [['0,0.9,-5,0', 0]], volcano: [['0,1.2,-14,0', -8]], hospital: [['0,0.6,-13,0', 0]], train: [['1.2,4.6,-16,0', 6]], airport: [['-60,20,60,150', 16]], airfield: [['30,9,58,215', 10]], island: [['-30,3,-50,85', 2]], sumo: [['-4,0.9,-3.4,50', -8]], skycourse: [['0,0.6,-2,8', 4]], derby: [['0,1.4,-20,0', -2]],
@@ -556,7 +556,7 @@ await part('maps', async () => {
     for (let i = 0; i < at.length; i++) { if (at[i]) { await p.send('DevTeleport', at[i]); await p.rest(1000); } else if (i) continue; await p.shot(`map-${map}-${i}`); }
     if (photos[map]) { // the picture on the lobby screen
       await p.send('DevPhoto', 1);
-      for (const [i, [at, pitch]] of photos[map].entries()) { await p.send('DevTeleport', at); await p.send('DevLook', pitch); await p.rest(1300); await p.shot(`photo-${map}-${i}`); }
+      for (const [i, [at, pitch]] of photos[map].entries()) { if (at) await p.send('DevTeleport', at); await p.send('DevLook', pitch); await p.rest(1300); await p.shot(`photo-${map}-${i}`); }
       await p.send('DevPhoto', 0);
     }
     const e = await p.report();
@@ -1605,7 +1605,7 @@ await part('vrparty', async () => {
   if (!check('VR starts', r0.vr)) return;
   const { button, put, rest } = handsOf(p);
   await p.send('DevUnlock'); await rest();
-  const list = ['OpenWorld,island', 'Duel,arena_dojo', 'Duel,arena_yard', 'GunGame,arena_pit', 'Juggernaut,mall', 'CaptureBanana,school', 'HotPotato,arena_pit', 'Heist,mall', 'Sumo,sumo', 'Parkour,skycourse', 'BossFight,parkinglot', 'LastMonkey,school', 'Derby,derby', 'Race,raceway_neon', 'Race,raceway_jungle', 'Race,raceway_ice'];
+  const list = ['OpenWorld,island', 'Duel,arena_dojo', 'Duel,arena_yard', 'GunGame,arena_pit', 'Juggernaut,mall', 'CaptureBanana,school', 'HotPotato,arena_pit', 'Heist,mall', 'Cheated,backrooms_run', 'Sumo,sumo', 'Parkour,skycourse', 'BossFight,parkinglot', 'LastMonkey,school', 'Derby,derby', 'Race,raceway_neon', 'Race,raceway_jungle', 'Race,raceway_ice'];
   for (const what of share('vrparty', 3)(list)) {
     const [mode, map] = what.split(',');
     await p.send('DevHub'); await p.rest(500); await p.send('DevMode', what);
@@ -1633,6 +1633,98 @@ await part('vrparty', async () => {
     }
     if (mode === 'Sumo') check('Sumo: people get pushed off', (await p.report()).kills > 0, `${(await p.report()).kills}`);
   }
+  await p.send('DevHub');
+});
+
+// What you can vote for: under water, through a camcorder, and the thing in the pipes.
+await part('vrscary', async () => {
+  const [p, r0] = await putOnHeadset('vry');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, put, reach, rest, hang } = handsOf(p);
+  await p.send('DevUnlock'); await rest();
+  const on = (i, yes) => p.send('DevRule', `${i},${yes ? 1 : 0}`);
+  const start = async (what) => {
+    await p.send('DevMode', what);
+    const map = what.split(',')[1];
+    await p.until(`${what} starts`, (x) => x.map === map && x.mode >= 0, 90000);
+    await p.rest(1500); await p.send('DevSkip');
+    return p.until(`${what} is on`, (x) => x.phase === 'Playing', 60000);
+  };
+  const back = async () => { await p.send('DevHub'); await p.until('back in the lab', (x) => x.map === 'hub'); await p.rest(800); };
+  await p.send('DevTeleport', '7.7,0,12.6,0'); await p.rest(1200); await p.shot('rules-board');
+
+  // The flood.
+  await on(10, true);
+  let r = await start('BotIsMonster,school');
+  check('the school is under water', r.flood, `${r.reefs} reefs`);
+  check('things grow down there', r.reefs >= 6, `${r.reefs}`);
+  await p.shot('flood-school');
+  // Three breast strokes: hands out in front, then round and back.
+  const arms = (x, y, z) => p.page.evaluate(([x, y, z]) => { hand('left', -x, y, z, [0, 0, 0, 1]); hand('right', x, y, z, [0, 0, 0, 1]); }, [x, y, z]);
+  await p.send('DevSafe', 1);
+  const before = r.head, bubbles = r.bubbles;
+  let far = 0;
+  for (let i = 0; i < 4; i++) {
+    for (const z of [-0.25, -0.4, -0.6]) { await arms(0.14, 1.3, z); await p.rest(60, 1); }
+    for (const [x, z] of [[0.3, -0.52], [0.42, -0.36], [0.46, -0.16], [0.4, 0.02], [0.3, 0.12]]) { await arms(x, 1.25, z); await p.rest(60, 1); }
+    r = await p.report(); far = Math.max(far, dist(r.head, before));
+    if (i === 1) await p.shot('flood-swim');
+  }
+  check('you swim with your arms', far > 1.2, `${far.toFixed(2)} m in four strokes`);
+  await rest(); await p.rest(5000);
+  r = await p.report();
+  check('bubbles come out of your mouth', r.bubbles > bubbles, `${bubbles} -> ${r.bubbles}`);
+  await p.shot('flood-bubbles');
+  await p.page.evaluate(() => { hand('left', -0.05, 1.5, -0.1, [0, 0, 0, 1]); hand('right', 0.05, 1.5, -0.1, [0, 0, 0, 1]); });
+  r = await p.until('hands on your mouth: no bubbles', (x) => x.hush, 15000);
+  const quiet = r.bubbles; await p.rest(4500); r = await p.report();
+  check('nothing comes out while you hold your breath', !r.hush || r.bubbles === quiet, `${quiet} -> ${r.bubbles}, breath ${r.breath}`);
+  check('your breath runs out', r.breath < 19.5, `${r.breath}`);
+  await rest(); await back();
+  r = await start('PvP,town'); check('the town is under water', r.flood, `${r.reefs} reefs`); await p.rest(2500); await p.shot('flood-town'); await p.rest(4000); await p.shot('flood-town-later');
+  await back();
+  await on(10, false);
+
+  // Through an old camera, in the fog, with the lights out.
+  await on(5, true);
+  r = await start('BotIsMonster,backrooms'); check('you see it through a camera', r.tape); await p.rest(2000); await p.shot('vhs-backrooms');
+  await back(); await on(5, false); await on(7, true);
+  r = await start('BotIsMonster,school'); check('the camera is off again', !r.tape); await p.rest(1500); await p.shot('fog-school');
+  await back(); await on(7, false); await on(6, true); await on(9, true);
+  r = await start('BotIsMonster,mall'); check('two monsters', r.monsters.length === 2, `${r.monsters.map((m) => m[0])}`); await p.rest(1500); await p.shot('dark-mall'); await p.send('DevTorch', 1); await p.rest(1500); await p.shot('dark-mall-torch');
+  await back(); await on(6, false); await on(9, false);
+
+  // Don't Look Back.
+  r = await start('PipeDreams,backrooms_pipes');
+  await p.shot('pipes-start');
+  check('there is a door near', !!r.pipe);
+  // Walk through the corridors: something walks behind you.
+  await p.send('DevCarry', '30.5,0.2,0,90'); await p.rest(800);
+  await p.send('DevTeleport', '32.5,0.2,0,90'); r = await p.until('round the back and you are at the other side', (x) => x.head[0] < 0, 15000);
+  check('it goes on for ever', r.head[0] < 0, `${r.head}`);
+  await p.send('DevSafe', 1);
+  for (let i = 0; i < 40 && r.steps < 3; i++) { await p.send('DevCarry', `${(-12 + (i % 20) * 1.1).toFixed(2)},0.2,0,90`); await p.rest(350, 1); r = await p.report(); }
+  check('footsteps behind you', r.steps > 0, `${r.steps}`);
+  for (let i = 0; i < 30 && r.hands < 1; i++) { await p.send('DevTeleport', `${(i % 5 - 2) * 12.4 - 4},0.2,${(Math.floor(i / 5) % 5 - 2) * 12.4},${i % 2 ? 90 : 60}`); await p.rest(1500); r = await p.report(); }
+  check('a hand round a corner', r.hands > 0, `${r.hands}`); await p.rest(900); await p.shot('pipes-hand');
+  // HIDE: into the nearest room, hit the wheel.
+  r = await p.report();
+  const d = r.pipe;
+  await p.send('DevHide'); await p.rest(400); await p.shot('pipes-hide');
+  await p.send('DevTeleport', `${d.at[0] + d.in[0] * 0.9},0.1,${d.at[2] + d.in[2] * 0.9},0`); await p.rest(900);
+  for (let i = 0; i < 6 && !(r.pipe && r.pipe.safe); i++) {
+    r = await p.report();
+    await p.shot(`pipes-door-${i}`);
+    await put('right', r.pipe.wheel, [0, 0, 0, 1]); await p.rest(500); await rest(); await p.rest(900);
+    r = await p.report();
+  }
+  check('the wheel locks the door', r.pipe && r.pipe.safe, JSON.stringify(r.pipe));
+  await p.shot('pipes-locked');
+  await p.send('DevSafe', 0);
+  await p.rest(12000); await p.shot('pipes-outside'); r = await p.report();
+  check('it does not get in', !r.dead && r.monsters.length === 1, `dead ${r.dead}, ${r.monsters.length} there`);
+  r = await p.until('and then it is gone', (x) => x.monsters.length === 0, 60000);
+  check('you hid from it', r.monsters.length === 0 && !r.dead, `hunts ${r.hunts}`);
   await p.send('DevHub');
 });
 
