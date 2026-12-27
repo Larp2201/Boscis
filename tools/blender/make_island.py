@@ -388,17 +388,23 @@ def Airliner():
     fine.append(rows[-1])
     for y, r, z in fine:
         for j in range(n): q = j / n * T; v.append((r * math.sin(q), y, z + r * math.cos(q)))
-    door_ = lambda i, j: False
+    panes = []
     for i in range(len(fine) - 1):
         y = (fine[i][0] + fine[i + 1][0]) / 2
         for j in range(n):
             q = (j + .5) / n * T
             # the door: on the left (+X is the plane's left when it looks to -Y)
             if -4.4 < y < -3.5 and 1.05 < q < 2.35: continue
+            # the pilot's windows: a windscreen in the nose, and one on each side
+            up = min(q, T - q); face = (i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j)
+            if -7.5 < y < -6.3 and up < 1.05 or -6.3 < y < -5.4 and .55 < up < 1.35: panes.append(face); continue
             f.append((i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j))
     skin = mesh("skin", v, f); m = skin.modifiers.new("t", "SOLIDIFY"); m.thickness = .07; m.offset = -1; bpy.context.view_layer.objects.active = skin; bpy.ops.object.modifier_apply(modifier="t")
-    floor = [slab(-1.12, 1.12, -5.6, 3.6, .8, .88), disc_(3.6, 1.72, 1.2, 0), disc_(-5.5, 1.58, 1.2, .36)]
-    wins = [b((s * 1.30, -2.9 + i * .82, 1.95), (.09, .34, .44), (0, s * 14, 0), .03) for s in (-1, 1) for i in range(8)] + [b((s * .42, -6.62, 2.14), (.62, .5, .06), (38, s * 24, 0), 0) for s in (-1, 1)]
+    glass = [mesh("g", v, panes)]; bars = []
+    for q in (0, .52, -.52, 1.05, -1.05): bars.append(tube([(r * math.sin(q) * .985, y, z + r * math.cos(q) * .985) for y, r, z in rows[1:4]], [.035] * 3, 6))
+    for k in (1, 2, 3): y, r, z = rows[k]; bars.append(tube([(r * math.sin(q) * .985, y, z + r * math.cos(q) * .985) for q in [i * .15 - 1.05 for i in range(15)]], [.03] * 15, 6))
+    floor = [slab(-.62, .62, -6.85, -5.5, .8, .88), slab(-1.12, 1.12, -5.6, 3.6, .8, .88), disc_(3.6, 1.72, 1.2, 0), disc_(-5.5, 1.58, 1.2, .36)]
+    wins = [b((s * 1.30, -2.9 + i * .82, 1.95), (.09, .34, .44), (0, s * 14, 0), .03) for s in (-1, 1) for i in range(8)]
     wing = []; eng = []; props = {}
     for s in (-1, 1):
         w = mesh("w", [(s * x, y, z) for x, y0, y1, z0, t in ((.9, -1.9, 1.0, 2.86, .22), (7.6, -1.1, .3, 3.1, .09)) for y, z in ((y0, z0 + t * .3), (y0 + .35, z0 + t), (y1, z0 + t * .4), (y0 + .35, z0))], [(0, 1, 2, 3), (7, 6, 5, 4)] + [(i, 4 + i, 4 + (i + 1) % 4, (i + 1) % 4) for i in range(4)]); wing.append(w); wing.append(bar((s * 1.2, -.6, 1.2), (s * 3.4, -.6, 2.95), .08, .22))
@@ -412,7 +418,13 @@ def Airliner():
         for s in (-1, 1): y = -1.9 + i * 1.35; seats += [b((s * .72, y, 1.17), (.62, .56, .16), bevel=.05), b((s * .72, y + .3, 1.6), (.6, .14, .85), (-9, 0, 0), .05)]; heads += [b((s * .72, y + .30, 1.98), (.42, .16, .16), (-9, 0, 0), .04), b((s * .72, y + .02, 1.0), (.3, .3, .22))]
     # six steps under the door
     st = [b((1.65 + i * .27, -3.95, .78 - i * .19), (.3, .85, .05)) for i in range(4)] + [bar((1.4, -3.95 + s * .42, .85), (2.6, -3.95 + s * .42, .05), .04, .16) for s in (-1, 1)]
-    parts = {"PaintWhite_Skin": [skin] + eng, "Yellow_Wings": wing + tail, "Blue_Stripe": stripe, "Window_Panes": wins, "Carpet_Floor": floor, "Couch_Seats": seats, "PaintWhite_Heads": heads, "Rubber_Wheels": gear, "Metal_Legs": legs + st}; piv = {}
+    # where the pilot sits: a chair, a panel full of clocks, and a stick to pull (hands: Rides.cs, Jetliner)
+    chair = [b((0, -5.78, 1.32), (.54, .5, .14), bevel=.05), b((0, -5.53, 1.72), (.52, .12, .72), (-8, 0, 0), .05)]
+    dash = [b((0, -6.92, 1.55), (1.02, .34, .42), (-14, 0, 0), .05), b((0, -6.78, 1.79), (1.1, .42, .05), (-6, 0, 0), .02), b((0, -5.78, 1.06), (.3, .3, .4), bevel=.02)]
+    dials = [cyl((x, -6.735 + (z - 1.55) * .25, z), (x, -6.715 + (z - 1.55) * .25, z + .005), .062, seg=16) for x in (-.36, -.21, .21, .36) for z in (1.47, 1.63)] + [b((0, -6.725, 1.56), (.2, .02, .2), (-14, 0, 0))]
+    needles = [b((x, -6.708 + (z - 1.55) * .25, z + .02), (.008, .004, .06), (0, 40 * (x + z), 0)) for x in (-.36, -.21, .21, .36) for z in (1.47, 1.63)]
+    stick = [cyl((0, -6.42, .9), (0, -6.38, 1.62), .028, .022, seg=10), tube([(-.17, -6.34, 1.86), (-.17, -6.34, 1.72), (-.10, -6.36, 1.66), (.10, -6.36, 1.66), (.17, -6.34, 1.72), (.17, -6.34, 1.86)], [.024] * 6, 8), b((0, -6.36, 1.665), (.12, .05, .08), bevel=.015)]
+    parts = {"Glass_Cockpit": glass, "Gunmetal_Bars": bars, "Leather_Chair": chair, "Black_Dash": dash, "White_Dials": dials, "Red_Needles": needles, "PaintWhite_Skin": [skin] + eng, "Yellow_Wings": wing + tail, "Blue_Stripe": stripe, "Window_Panes": wins, "Carpet_Floor": floor, "Couch_Seats": seats, "PaintWhite_Heads": heads, "Rubber_Wheels": gear, "Metal_Legs": legs + st}; piv = {'Black_Stick': (0, -6.42, 1.2)}; parts['Black_Stick'] = stick
     for k, (p, c) in props.items(): parts[k] = p; piv[k] = c
     out("Airliner", parts, piv, dist=1.3)
 def AirTerminal():

@@ -99,6 +99,23 @@ namespace Boscis
             return d;
         }
 
+        /// <summary>
+        /// A door (tools/blender/make_doors.py) on its hinge. When it's shut it runs from there towards `shutTo` degrees (0 = +Z, 90 = +X);
+        /// it opens by `degrees`. Seen from its outside the hinge is on the right-hand side. `wide` stretches it to fit.
+        /// </summary>
+        public static GameObject Hang(Transform parent, string model, Vector3 hinge, float shutTo, float degrees, float wide = 1f, float high = 1f, string recolor = null, Color? color = null)
+        {
+            var door = Make.Model(model, parent, recolor != null && color.HasValue ? new System.Collections.Generic.Dictionary<string, Material> { { recolor, GameMap.Shared(recolor, color.Value) } } : null);
+            if (door == null) return null;
+            GameMap.Unseen(door);
+            door.transform.localPosition = hinge;
+            door.transform.localRotation = Quaternion.Euler(0, shutTo + 90f, 0);
+            door.transform.localScale = new Vector3(wide, high, 1f);
+            Layers.SetRecursive(door, Layers.Small);
+            if (Mathf.Abs(degrees) > 0.5f) Add(door, degrees);
+            return door;
+        }
+
         bool Close(Vector3 p)
         {
             Vector3 d = p - transform.position;
@@ -113,6 +130,8 @@ namespace Boscis
                 _look = 0.15f;
                 bool was = _near;
                 var me = Game.Instance != null ? Game.Instance.Player : null;
+                // Nobody sees a door from the other end of the street.
+                if (me != null && _open < 0.01f && (me.BodyPosition - transform.position).sqrMagnitude > 34f * 34f) { _look = 0.6f; return; }
                 _near = me != null && Close(me.BodyPosition);
                 if (!_near) foreach (var t in NetThing.All.Values) if (t != null && t.Avatar != null && Close(t.Centre)) { _near = true; break; }
                 if (_near != was) Sfx.Play(_near ? Sfx.Creak : Sfx.Knock, transform.position + Vector3.up, 0.35f);

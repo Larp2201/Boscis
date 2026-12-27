@@ -510,7 +510,7 @@ namespace Boscis
             if (eye != null) eye.Look = LookAt();
             _game.Step();
             if (_game.Beep > 0f) Beep(_game.Beep);
-            Last = _game.Name + " " + _game.Score;
+            if (_idle < 0.5f) Last = _game.Name + " " + _game.Score; // (a game nobody's at any more keeps quiet)
             if (!_game.Over) return;
             _playing = false;
             _over = 1.2f;

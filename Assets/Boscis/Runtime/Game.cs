@@ -703,6 +703,7 @@ namespace Boscis
         {
             var w = what.Split(' ');
             if (w[0] == "fly" && Shuttle.Now != null) Shuttle.Now.Hurry();
+            if (w[0] == "home" && Shuttle.Now != null) Shuttle.Now.Home();
             if (w[0] == "cash") Save.Profile.Cash(int.Parse(w[1]));
             var m = Mode as IslandMode;
             if (w[0] == "star" && m != null) m.DevStars(int.Parse(w[1]));

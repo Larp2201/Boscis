@@ -456,6 +456,8 @@ namespace Boscis
 
         /// <summary>For the automatic playtest: off you go.</summary>
         public void Hurry() { if (_state == 0) _t = Wait; }
+        /// <summary>For the automatic playtest: back at the first stand, doors open.</summary>
+        public void Home() { _car.Empty(); _at = 0; _state = 0; _t = 0f; _told = false; Set(IslandMap.Stands[0].position, IslandMap.Stands[0].rotation); }
         public static Shuttle Now;
         public int State => _state;
 

@@ -63,7 +63,7 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - Open world: `IslandMap`, `IslandEast`, `IslandLife`, `IslandView`, `Shuttle`, `Underworld` (Core `Lair`, `Breaks`, `Loops`, `Slices`); the island map on the watch.
 - Vote settings: `World/Flood.cs`, `Visual/Tape.cs` (camcorder), Stalker (`Sonar.cs`). Vote covers: `UI/Covers.cs`. Drinking: `Woozy`, `GlasgowLife/Pint`. Buses: `BusLine`, `BusStop`, `BusSign`. Barber: `Hub/Barber.cs`. TV: `Hub/Telly.cs` + `tools/tv`. Camera that floats after you: `PeelCam`, `PeelRecorder`; motion blur: `Rush`.
 - Easter eggs: `Hub/Eggs.cs` (yours alone, never sent), rooms behind them: `World/HubNowhere.cs`.
-- Newer Blender scripts: make_monsters, make_sofas, make_pipes, make_rides, make_hair, make_signs, make_barber, make_island, make_icons, make_peelcam, make_sea, make_cabin, make_wilds, make_eggs (`tools/blender`). Whatever players see is a real model, never a box.
+- Newer Blender scripts: make_monsters, make_sofas, make_pipes, make_rides, make_hair, make_signs, make_barber, make_island, make_icons, make_peelcam, make_sea, make_cabin, make_wilds, make_eggs, make_doors (doors that swing: `SwingDoor.Hang` in `World/HomeThings.cs`) (`tools/blender`). Whatever players see is a real model, never a box.
 - Can everybody walk everywhere? `tools/mapview/shells.py` writes the hitboxes of the models, then `tools/mapview/view.sh <MapClass> out.ppm walk` prints CUTOFF for spots nobody can reach. Run shells.py again after changing a model.
 
 ## Layers

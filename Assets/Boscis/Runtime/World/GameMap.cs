@@ -470,7 +470,7 @@ namespace Boscis
 
         // One material per colour: sixty lockers of the same blue are drawn together.
         static readonly Dictionary<string, Material> Tints = new Dictionary<string, Material>();
-        static Material Shared(string name, Color c)
+        public static Material Shared(string name, Color c)
         {
             string key = name + c.ToString();
             Material m;

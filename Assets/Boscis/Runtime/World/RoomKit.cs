@@ -235,6 +235,9 @@ namespace Boscis
                 if (high - Door > 0.05f) BoxAt("Inside", r.P((gaps[i] + gaps[i + 1]) * 0.5f, (Door + high) * 0.5f, z), new Vector3(gaps[i + 1] - gaps[i], high - Door, T * 2f), r.Yaw, mat);
                 foreach (float e in new[] { gaps[i], gaps[i + 1] }) Deco("Jamb", r.P(e, Door * 0.5f, z), new Vector3(0.07f, Door, T * 2f + 0.05f), "PaintWhite", r.Yaw);
                 Deco("Jamb", r.P((gaps[i] + gaps[i + 1]) * 0.5f, Door, z), new Vector3(gaps[i + 1] - gaps[i] + 0.07f, 0.07f, T * 2f + 0.05f), "PaintWhite", r.Yaw);
+                // A real door in it, when it's as wide as a door.
+                float gap = gaps[i + 1] - gaps[i];
+                if (gap > 0.6f && gap < 1.2f) SwingDoor.Hang(Dynamic, "InnerDoor", r.P(gaps[i] + 0.035f, 0.004f, z), r.Yaw + 90f, 82f, (gap - 0.075f) / 0.97f, 1f);
                 at = gaps[i + 1];
             }
         }

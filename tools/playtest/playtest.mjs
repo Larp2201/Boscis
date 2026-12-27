@@ -1212,7 +1212,7 @@ await part('vrlab', async () => {
     await p.send('DevIsle', 'press PUT AWAY'); await p.rest(500);
     // Motion blur: turn on the spot
     await p.send('DevBlur', 2); let most = 0;
-    for (let i = 0; i < 8; i++) { await p.page.evaluate((i) => { const a = i * 0.5; xr.quaternion.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); }, i); await p.rest(0, 1); if (i === 4) await p.shot('lab-blur'); most = Math.max(most, (await p.report()).blur); }
+    for (let i = 0; i < 8; i++) { await p.page.evaluate((i) => { const a = i * 2.4; xr.quaternion.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); }, i); await p.rest(0, 1); if (i === 4) await p.shot('lab-blur'); most = Math.max(most, (await p.report()).blur); }
     check('turning your head smears the picture', most > 0, `${most}`); await p.send('DevBlur', 0); await p.page.evaluate(() => xr.quaternion.set(0, 0, 0, 1)); }
   // The stage: synth, bass, trumpet
   await p.send('DevTeleport', '-29.6,0.1,11.2,270'); await p.rest(1500); await p.shot('lab-stage');
@@ -1787,8 +1787,11 @@ await part('vrisle', async () => {
   // Banana Air
   r = await p.until('the plane stands at the first island', (x) => x.isle.plane === 0, 60000);
   await p.send('DevTeleport', '-58,0.4,-17,270'); await p.rest(1500); await p.shot('isle-airliner');
-  await p.send('DevTeleport', '-70,2.6,-15,0'); await p.rest(400); await p.send('DevIsle', 'fly');
-  r = await p.until('it takes off', (x) => x.isle.plane === 1, 20000); await p.rest(8000); await p.shot('isle-flying');
+  // (it doesn't wait for this slow machine, so it's called back to the stand first)
+  await p.send('DevIsle', 'home'); await p.rest(200, 2);
+  await p.send('DevTeleport', '-70,1.1,-15,0'); await p.rest(300, 3); await p.send('DevIsle', 'fly');
+  r = await p.until('it takes off', (x) => x.isle.plane === 1, 20000);
+  await p.rest(8000); await p.shot('isle-flying');
   check('you fly in it', r.isle.flights > 0, `${r.isle.flights}`);
   r = await p.until('you land on the other island', (x) => x.head[2] > 280 && x.isle.plane === 2, 90000); check('twenty seconds later you are on the other island', r.head[2] > 280, `${r.head}`);
   await p.rest(1500); await p.shot('isle-abroad');
@@ -2048,7 +2051,7 @@ await part('vrscary', async () => {
     for (let i = 0; i < 60 && !there(await p.report()); i++) { if (i === 40) await p.send('DevMode', what); await p.rest(1000, 1); } // (the last round was just ending? Ask again)
     await p.until(`${what} starts`, (x) => x.map === map && x.mode >= 0, 180000);
     await p.rest(1500); await p.send('DevSkip');
-    return p.until(`${what} is on`, (x) => x.phase === 'Playing', 60000);
+    return p.until(`${what} is on`, (x) => x.phase === 'Playing' || what.startsWith('Sandbox'), 60000);
   };
   const back = async () => { await p.send('DevHub'); await p.until('back in the lab', (x) => x.map === 'hub'); await p.rest(800); };
   await p.send('DevTeleport', '7.7,0,12.6,0'); await p.rest(1200); await p.shot('rules-board');

@@ -89,7 +89,20 @@ namespace Boscis
     public class Nightlife : MonoBehaviour { public void Init(Vector3[] corners, System.Func<Vector2Int, Vector3> cross, int side) { } }
     public class Weather : MonoBehaviour { public enum Kind { Snow, Rain, Ash } public Kind What; public float Much; public bool Shells; public Vector3[] Fires; }
     public class RgbGlow : MonoBehaviour { public static RgbGlow On(params object[] a) => null; }
-    public class SwingDoor : MonoBehaviour { public static SwingDoor Add(params object[] a) => null; }
+    public class SwingDoor : MonoBehaviour
+    {
+        public static SwingDoor Add(params object[] a) => null;
+        /// <summary>DOORS=open shows them open.</summary>
+        public static GameObject Hang(Transform parent, string model, Vector3 hinge, float shutTo, float degrees, float wide = 1f, float high = 1f, string recolor = null, Color? color = null)
+        {
+            var h = new GameObject(model); h.transform.SetParent(parent, false);
+            GameMap.Unseen(h);
+            h.transform.localPosition = hinge; h.transform.localScale = new Vector3(wide, high, 1f);
+            h.transform.localRotation = Quaternion.Euler(0, shutTo + 90f + (System.Environment.GetEnvironmentVariable("DOORS") == "open" ? degrees : 0f), 0);
+            Make.Model(model, h.transform, recolor != null && color.HasValue ? new Dictionary<string, Material> { { recolor, GameMap.Shared(recolor, color.Value) } } : null);
+            return h;
+        }
+    }
     public sealed class Walkable { public void Remove() { } }
     public static class Stills { public static float Shine = 1f; public struct Lamp { } public static void Merge(Transform geo, System.Collections.Generic.List<Lamp> lamps, bool more = false) { } }
     public sealed class Lift : MonoBehaviour

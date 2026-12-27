@@ -91,20 +91,30 @@ namespace Boscis
                 m.Beam("Wood", V(-1f, y + 0.85f, 6.25f), V(-1f, half + 0.85f, 8.6f), 0.06f);
                 for (int i = 0; i <= 10; i++) m.Beam("Iron", V(-1f, y + high * 0.05f * i, 6.25f + i * 0.235f), V(-1f, y + 0.85f + high * 0.05f * i, 6.25f + i * 0.235f), 0.025f, false);
                 // The neighbours keep their doors shut.
-                if (f > 0) Shut(m, V(0, y, ShaftZ + 0.05f), f == 1 ? "RoyalRed" : f == 2 ? "Trim" : "Green");
+                if (f > 0) Neighbour(m, V(0, y, ShaftZ + 0.05f), 0f, f - 1);
             }
-            foreach (float y in new[] { G, G + Floor * 2f }) { m.Turn = Quaternion.Euler(0, 90f, 0); m.At = V(0.95f, 0, 7.65f); Shut(m, V(0, y, 0), y < 5f ? "Black" : "Door"); m.At = Vector3.zero; m.Turn = Quaternion.identity; }
+            foreach (float y in new[] { G, G + Floor * 2f }) Neighbour(m, V(0.95f, y, 7.65f), 270f, y < G + 0.1f ? 3 : 4);
         }
 
-        /// <summary>A front door that's shut, on a wall whose front is towards +Z here.</summary>
-        static void Shut(Mason m, Vector3 at, string paint)
+        static readonly Color[] DoorPaints = { new Color(0.42f, 0.05f, 0.07f), new Color(0.05f, 0.16f, 0.32f), new Color(0.06f, 0.24f, 0.13f), new Color(0.07f, 0.07f, 0.08f), new Color(0.36f, 0.2f, 0.1f), new Color(0.11f, 0.33f, 0.36f) };
+
+        /// <summary>A neighbour's front door, shut. at = the middle of it on the floor, against the wall; looks = which way it looks (0 = to the yard).</summary>
+        void Neighbour(Mason m, Vector3 at, float looks, int paint)
         {
-            m.Box("PaintWhite", at.x - 0.53f, at.y, at.z, at.x + 0.53f, at.y + 2.12f, at.z + 0.05f, false);
-            m.Box(paint, at.x - 0.45f, at.y + 0.01f, at.z + 0.05f, at.x + 0.45f, at.y + 2.04f, at.z + 0.08f, false);
-            foreach (float y in new[] { 0.25f, 1.15f }) foreach (int s in new[] { -1, 1 }) m.Box(paint, at.x + s * 0.21f - 0.15f, at.y + y, at.z + 0.08f, at.x + s * 0.21f + 0.15f, at.y + y + 0.7f, at.z + 0.095f, false);
-            m.Box("Gold", at.x - 0.13f, at.y + 1.02f, at.z + 0.08f, at.x + 0.13f, at.y + 1.08f, at.z + 0.1f, false);
-            m.Box("Gold", at.x + 0.36f, at.y + 0.98f, at.z + 0.08f, at.x + 0.41f, at.y + 1.03f, at.z + 0.14f, false);
-            m.Box("Carpet", at.x - 0.36f, at.y, at.z + 0.2f, at.x + 0.36f, at.y + 0.015f, at.z + 0.62f, false);
+            var q = Quaternion.Euler(0, looks, 0);
+            Set("DoorFrame", On(m, at), m.Root.localEulerAngles.y + looks, null, null, false);
+            var door = SwingDoor.Hang(Geo, "FlatDoor", On(m, at + q * V(0.45f, 0, 0.045f)), m.Root.localEulerAngles.y + looks - 90f, 0f, 1f, 1f, "Paint", DoorPaints[paint % DoorPaints.Length]);
+            if (door != null) Deco("Mat", On(m, at + q * V(0, 0.008f, 0.42f)), V(0.72f, 0.016f, 0.42f), "Carpet", m.Root.localEulerAngles.y + looks);
+        }
+
+        /// <summary>The two leaves and the fan window at the street end of a close. They swing in by themselves.</summary>
+        void CloseDoors(Mason m, int seed)
+        {
+            float turn = m.Root.localEulerAngles.y;
+            const float z = 1.25f;
+            var paint = DoorPaints[(seed & 0xffff) % DoorPaints.Length];
+            Set("CloseTop", On(m, V(0, 0, z)), turn, "Paint", paint, false);
+            foreach (int s in new[] { -1, 1 }) SwingDoor.Hang(Dynamic, "CloseLeaf", On(m, V(s * 0.95f, 0.012f, z)), turn - s * 90f, s * 86f, 0.975f, 1f, "Paint", paint);
         }
 
         // ---------------------------------------------------------------- 2/2
@@ -171,8 +181,12 @@ namespace Boscis
             light(1.7f, 6f, 5f); light(4.5f, 5.5f, 6f); light(4.5f, 8.4f, 6f); light(3.9f, 2.1f, 7f); light(1.7f, 9.2f, 3f);
             Lamp(On(m, V(0, G + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f); Lamp(On(m, V(0, y + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f); Lamp(On(m, V(0, y + Floor + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f);
             for (int f = 0; f < 3; f++) LightPanel(On(m, V(0, G + f * Floor + 3.1f, 7.2f)), V(0.3f, 0.05f, 0.6f), Color.white);
-            // Doors standing open
-            foreach (var d in new[] { V(1.48f, 8.33f, 86f), V(2.72f, 8.4f, 80f) }) BoxAt("OpenDoor", On(m, V(d.x, y + 1.01f, d.y)), V(0.78f, 2f, 0.045f), turn + 90f - d.z, "PaintWhite", false);
+            // The doors. They open by themselves when somebody comes: the front door, the kitchen, the living room and the toilet (the bedroom's is further down).
+            System.Action<string, float, float, float, float, float, string> hang = (model, x, z, to, open, wide, dye2) => SwingDoor.Hang(Dynamic, model, On(m, V(x, y + 0.004f, z)), turn + to, open, wide, 1f, dye2, dye2 != null ? DoorPaints[1] : (Color?)null);
+            hang("FlatDoor", 1.04f, 8.222f, 180f, -80f, 1.272f, "Paint");
+            hang("InnerDoor", 2.35f, 8.422f, 180f, -80f, 0.975f, null);
+            hang("InnerDoor", 1.178f, 3.85f, 90f, 82f, 1.108f, null);
+            hang("NarrowDoor", 1.338f, 8.6f, 90f, -84f, 0.938f, null);
             Sign("2/2", On(m, V(0.93f, y + 2.25f, 7.65f)), turn + toHall, 0.12f, new Color(0.15f, 0.15f, 0.17f));
 
             // ---- the hall and the toilet

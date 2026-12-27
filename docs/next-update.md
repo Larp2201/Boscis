@@ -7,6 +7,12 @@ What Larp asked for, not for v0.6:
     "Royalty free" ones: read the licence before using any, it probably doesn't allow putting the file itself online.
   - No real brands or logos, and mind the triangles: it has to run on a Quest 2.
 
+- **Hijack the plane** (Banana Air): in the air, hold A as a passenger and it's yours to fly; police stars, everybody aboard hears about it, a new plane comes later.
+  The cockpit (stick, dials, windscreen) is in the model already (`Airliner` in `tools/blender/make_island.py`).
+- **Polish eight maps** with real models: school, backrooms, Station Peel, hospital, train, then Peel Land, Splash Banana and The Party.
+  Doors for them are ready: `SchoolDoor`, `PushDoor`, `WardDoor` (`tools/blender/make_doors.py`, hung with `SwingDoor.Hang`).
+- Larp's own list: still to come.
+
 Seen on the way, could be nicer:
 
-- The hospital and the airport lounge look plain.
+- The airport lounge looks plain.
