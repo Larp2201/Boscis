@@ -121,6 +121,7 @@ namespace Boscis
             Unit("THE LAST WORD", -1, 1, "Banner", "NeonRed", new Color(1f, 0.25f, 0.2f), "finishers", 8, Up);
 
             Unit("ODDS & ENDS", 1, 0, "HullDark", "NeonBlue", new Color(0.45f, 0.8f, 1f), "odd", 8, Up);
+            Unit("THE FULL SET", 1, 2, "Banner", "NeonPink", new Color(1f, 0.55f, 0.85f), "bundles", 6, Up);
             Unit("HEAVY HANDED", 1, 1, "Brick", "NeonOrange", new Color(1f, 0.6f, 0.2f), "heavy", 8, Up);
 
             // The information desk, right in front of you when the doors open: your coins and your level.
@@ -234,6 +235,17 @@ namespace Boscis
                     string[] odd = { "Flamer", "BlackHole", "Harpoon", "PlungerGun", "Firework", "Chainsaw" };
                     for (int i = 0; i < 6; i++) { float x = (i < 3 ? -3.75f : 2.0f) + i % 3 * 0.86f, h = 0.2f + i * 5 % 3 * 0.22f; block(x, 0.6f, 0.34f, h); put(odd[i], x, top + h + 0.2f, 0.6f, 90f + i * 31 % 50 - 25, 1.3f); }
                     break;
+                case "bundles":
+                    string[,] sets = { { "Kabuto", "SamuraiArmour" }, { "HatPirate", "PirateCoat" }, { "SpaceHelmet", "SpaceSuit" }, { "HatFedora", "Suit" } };
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float x = (i < 2 ? -3.6f : 2.2f) + i % 2 * 1.3f;
+                        var paint = i == 3 ? new Color(0.1f, 0.1f, 0.13f) : new Color(0.55f, 0.08f, 0.08f);
+                        Prop("ProboscisMonkey", at(x, top + 0.62f, 0.62f), yaw + 180f + i * 37 % 50 - 25, false, null, "Fur", new Color(0.55f, 0.34f, 0.2f));
+                        Prop(sets[i, 1], at(x, top + 0.62f, 0.62f), yaw + 180f + i * 37 % 50 - 25, false, null, "Paint", paint);
+                        Prop(sets[i, 0], at(x, top + 0.732f, 0.62f), yaw + 180f + i * 37 % 50 - 25, false, null, "Paint", paint);
+                    }
+                    break;
                 case "heavy":
                     string[] heavy = { "FryingPan", "BigFish", "WarHammer", "RubberChicken", "Sword", "Shuriken" };
                     for (int i = 0; i < 6; i++) { float x = (i < 3 ? -3.75f : 2.0f) + i % 3 * 0.86f, h = 0.2f + i * 5 % 3 * 0.22f; block(x, 0.6f, 0.34f, h); put(heavy[i], x, top + h + 0.15f, 0.6f, 180f + i * 31 % 50 - 25, 1.2f); }
@@ -326,7 +338,7 @@ namespace Boscis
         }
 
         /// <summary>Which shops upstairs have their shutters up.</summary>
-        static bool IsOpen(int side, int place) => side < 0 ? place == 1 : place < 2;
+        static bool IsOpen(int side, int place) => side > 0 || place == 1;
 
         static readonly string[] Shut = { "COMING SOON", "NOSE & CO", "TAIL SPIN", "KNUCKLES", "GRIP TAPE", "PEEL" };
 

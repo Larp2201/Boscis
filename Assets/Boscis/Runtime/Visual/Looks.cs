@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -20,6 +21,12 @@ namespace Boscis
                 case Slot.Hat:
                 case Slot.Face: go = MonkeyAvatar.Clothing(i, null); s = 0.42f; break;
                 case Slot.Jacket: go = MonkeyAvatar.Clothing(i, null); s = 0.6f; break;
+                case Slot.Bundle:
+                {
+                    string hat = "", face = "", coat = "";
+                    foreach (var x in i.Inside.Select(ShopCatalog.Get)) if (x.Slot == Slot.Hat) hat = x.Id; else if (x.Slot == Slot.Face) face = x.Id; else if (x.Slot == Slot.Jacket) coat = x.Id;
+                    return Monkey(new Color(0.55f, 0.34f, 0.2f), size > 0f ? size : 0.86f, hat, face, coat);
+                }
                 case Slot.Gun: go = ToolBelt.BuildTool(ToolKind.Weapon, (WeaponId)i.Index, null); s = 0.74f; break;
                 case Slot.Pickaxe: go = ToolBelt.BuildTool(ToolKind.Pickaxe, WeaponId.None, i); s = 0.62f; break;
                 case Slot.Bag: go = Make.Model("OreBag", null); s = i.Index > 10 ? 0.5f : 0.36f; break;

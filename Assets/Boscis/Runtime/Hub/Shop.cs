@@ -27,12 +27,13 @@ namespace Boscis
             go.transform.SetParent(parent, false);
             var s = go.AddComponent<Shop>();
             var guns = ShopCatalog.Of(Slot.Gun).Where(i => !ShopCatalog.Odd.Contains((WeaponId)i.Index) && !ShopCatalog.Heavy.Contains((WeaponId)i.Index)).ToList();
-            s.Add(map, "hats", "HATS", ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle == null).Take(8));
-            s.Add(map, "hats2", "THE GOOD ONES", ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle == null).Skip(8).Concat(ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle != null)));
+            s.Add(map, "hats", "HATS", ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle == null && i.Price < 180).OrderBy(i => i.Price));
+            s.Add(map, "hats2", "THE GOOD ONES", ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle == null && i.Price >= 180).OrderBy(i => i.Price).Concat(ShopCatalog.Of(Slot.Hat).Where(i => i.Bundle != null)));
             s.Add(map, "masks", "MASKS + GLASSES", ShopCatalog.Of(Slot.Face));
             s.Add(map, "jackets", "JACKETS + SHIRTS", ShopCatalog.Of(Slot.Jacket));
             s.Add(map, "guns", "GUNS: YOURS IN THE LAB", guns.Skip(4));
             s.Add(map, "guns2", "SMALL STUFF", guns.Take(4));
+            s.Add(map, "bundles", "ALL OF IT AT ONCE", ShopCatalog.Of(Slot.Bundle));
             s.Add(map, "odd", "NOTHING NORMAL", ShopCatalog.Odd.Select(ShopCatalog.For));
             s.Add(map, "heavy", "THINGS TO SWING AND THROW", ShopCatalog.Heavy.Select(ShopCatalog.For));
             s.Add(map, "pickaxes", "PICKAXES", ShopCatalog.Of(Slot.Pickaxe));
@@ -114,10 +115,10 @@ namespace Boscis
                 {
                     var item = s.Items[i];
                     float x = X(i, s.Items.Count);
-                    bool owned = p.Owns(item.Id), used = p.Using(item), wear = item.Slot == Slot.Hat || item.Slot == Slot.Face || item.Slot == Slot.Jacket, gun = item.Slot == Slot.Gun, film = item.Slot == Slot.Finisher, bundle = item.Bundle != null && !owned;
+                    bool owned = p.Owns(item.Id), used = p.Using(item), wear = item.Slot == Slot.Hat || item.Slot == Slot.Face || item.Slot == Slot.Jacket, gun = item.Slot == Slot.Gun, all = item.Slot == Slot.Bundle, film = item.Slot == Slot.Finisher, bundle = item.Bundle != null && !owned;
                     bool level = p.Level >= item.Level, vip = !item.VipOnly || p.Data.Vip;
                     s.Board.ContentLabel(item.Name, new Vector2(x, -0.34f), 0.06f, Color.white);
-                    string label = bundle ? "IN THE BUNDLE" : owned ? used ? wear ? "TAKE OFF" : film ? "TURN OFF" : gun ? "PUT AWAY" : "USING" : wear ? "WEAR" : gun ? "TAKE IT" : "USE" : !vip ? "VIP ONLY" : !level ? "LEVEL " + item.Level : item.Price + " COINS";
+                    string label = bundle ? "IN A BUNDLE" : all && owned ? used ? "TAKE OFF" : "PUT IT ON" : owned ? used ? wear ? "TAKE OFF" : film ? "TURN OFF" : gun ? "PUT AWAY" : "USING" : wear ? "WEAR" : gun ? "TAKE IT" : "USE" : !vip ? "VIP ONLY" : !level ? "LEVEL " + item.Level : item.Price + " COINS";
                     s.Board.AddButton(label, new Vector2(x, -0.6f), new Vector2(Cell - 0.12f, 0.27f), () => Press(item))
                         .SetStyle(bundle ? "ButtonOff" : owned ? used ? "ButtonOn" : "Button" : vip && level && p.Data.Bananas >= item.Price ? "Yellow" : "ButtonOff");
                     if (!string.IsNullOrEmpty(item.Tip)) s.Board.ContentLabel(SidePanel.Wrap(item.Tip, 17), new Vector2(x, -0.97f), 0.05f, Soft);
@@ -140,11 +141,13 @@ namespace Boscis
         void Press(ShopItem item)
         {
             var p = Save.Profile;
-            if (item.Bundle != null && !p.Owns(item.Id)) { G.ShowHud("That comes with the bundle on the stage.\nIt's free!", 2.5f); return; }
+            bool all = item.Slot == Slot.Bundle;
+            if (item.Bundle != null && !p.Owns(item.Id)) { G.ShowHud(item.Bundle == ShopCatalog.Roadman ? "That comes with the bundle on the stage.\nIt's free!" : "That comes with the " + item.Bundle + " bundle,\nupstairs in THE FULL SET", 2.5f); return; }
             if (p.Owns(item.Id))
             {
                 p.ToggleEquip(item.Id);
-                if (item.Slot == Slot.Ability || item.Slot == Slot.Monster || item.Slot == Slot.Finisher) G.SendPicks();
+                if (all) G.Player.Tools.LabGuns();
+                if (all || item.Slot == Slot.Ability || item.Slot == Slot.Monster || item.Slot == Slot.Finisher) G.SendPicks();
                 if (item.Slot == Slot.Finisher && p.Using(item)) G.ShowHud(item.Name + "\nyour next last hit in PvP", 2.5f);
                 if (item.Slot == Slot.Pickaxe) G.Player.Tools.Repaint();
                 if (item.Slot == Slot.Gun) { G.Player.Tools.LabGuns(); if (p.Using(item)) G.ShowHud(item.Name + " is on you now, as long as you're in the lab", 2.5f); }
@@ -155,7 +158,8 @@ namespace Boscis
                 case BuyResult.Bought:
                     Sfx.Play(Sfx.Coin, transform.position);
                     p.ToggleEquip(item.Id);
-                    if (item.Slot == Slot.Ability || item.Slot == Slot.Monster || item.Slot == Slot.Finisher) G.SendPicks();
+                    if (all) G.Player.Tools.LabGuns();
+                    if (all || item.Slot == Slot.Ability || item.Slot == Slot.Monster || item.Slot == Slot.Finisher) G.SendPicks();
                     if (item.Slot == Slot.Pickaxe) G.Player.Tools.Repaint();
                     if (item.Slot == Slot.Gun) G.Player.Tools.LabGuns();
                     G.ShowHud("Bought: " + item.Name + "!", 2f);

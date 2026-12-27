@@ -19,6 +19,35 @@ namespace Boscis.Tests
         }
 
         [Test]
+        public void ABundleGivesYouEverythingInIt()
+        {
+            foreach (var b in ShopCatalog.Of(Slot.Bundle))
+            {
+                var p = Fresh(9999);
+                p.Data.Xp = Levels.XpFor(10);
+                Assert.GreaterOrEqual(b.Inside.Length, 4, b.Id);
+                foreach (var id in b.Inside) Assert.IsNotNull(ShopCatalog.Get(id), b.Id + ": " + id);
+                Assert.Less(b.Price, b.Inside.Sum(id => ShopCatalog.Get(id).Price) + 1200, b.Id);
+                Assert.IsFalse(p.Owns(b.Id));
+                Assert.AreEqual(BuyResult.Bought, p.Buy(b.Id));
+                Assert.IsTrue(b.Inside.All(p.Owns));
+                Assert.AreEqual(9999 - b.Price, p.Data.Bananas);
+                Assert.IsTrue(p.ToggleEquip(b.Id));
+                Assert.IsTrue(p.Using(b));
+                Assert.AreNotEqual("", p.Data.Hat);
+                Assert.IsTrue(p.ToggleEquip(b.Id));
+                Assert.AreEqual("", p.Data.Jacket);
+            }
+        }
+
+        [Test]
+        public void EverythingYouCanWearHasAShortName()
+        {
+            foreach (var i in ShopCatalog.All) Assert.LessOrEqual(i.Id.Length, 16, i.Id);
+            Assert.GreaterOrEqual(ShopCatalog.All.Count(i => i.Slot == Slot.Hat || i.Slot == Slot.Face || i.Slot == Slot.Jacket), 85);
+        }
+
+        [Test]
         public void TheWeaponThatIsntAWeaponDoesNothing()
         {
             var w = Weapons.Get(WeaponId.Vape);

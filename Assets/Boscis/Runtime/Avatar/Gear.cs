@@ -152,8 +152,11 @@ namespace Boscis
             var own = _kit == "" ? ShopCatalog.Get(_coatId) : null;
             Color c = _kitColour;
             bool dyed = own == null || Colour(own, out c);
-            Sleeved(own != null ? own.Model : _kit, dyed ? c : Color.clear);
+            Sleeved(own != null ? own.Model ?? own.Id : _kit, dyed ? c : Color.clear);
         }
+
+        /// <summary>No sleeves on these: your own fur.</summary>
+        static readonly HashSet<string> Bare = new HashSet<string> { "Cape", "Poncho", "Dungarees", "HiVis" };
 
         /// <summary>The sleeves go over the arms. No colour (clear): as it was made.</summary>
         void Sleeved(string model, Color colour)
@@ -167,8 +170,8 @@ namespace Boscis
             if (id != "")
             {
                 bool puffer = model == "Puffer";
-                sleeve = puffer ? colour.a < 0.5f ? Palette.ModelMat("Rubber") : Quilt(colour) : Dye(colour);
-                _jacket = Make.Model(model, Body, new Dictionary<string, Material> { { puffer ? "Rubber" : "Paint", sleeve } });
+                sleeve = puffer ? colour.a < 0.5f ? Palette.ModelMat("Rubber") : Quilt(colour) : model == "SpaceSuit" ? Palette.ModelMat("White") : colour.a < 0.5f || Bare.Contains(model) ? Fur : Dye(colour);
+                _jacket = Make.Model(model, Body, new Dictionary<string, Material> { { puffer ? "Rubber" : "Paint", colour.a > 0.5f && !puffer ? Dye(colour) : sleeve } });
                 Relayer(_jacket);
             }
             foreach (var a in new[] { _left, _right })

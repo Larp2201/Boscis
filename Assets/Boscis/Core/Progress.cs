@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Boscis.Core
 {
-    public enum Slot { Hat, Face, Pickaxe, Bag, Ability, Monster, Jacket, Gun, Finisher }
+    public enum Slot { Hat, Face, Pickaxe, Bag, Ability, Monster, Jacket, Gun, Finisher, Bundle }
 
     public sealed class ShopItem
     {
@@ -29,6 +29,9 @@ namespace Boscis.Core
         /// <summary>Comes with a bundle: you get them all together, not one by one.</summary>
         public string Bundle { get; private set; }
         public ShopItem In(string bundle) { Bundle = bundle; return this; }
+        /// <summary>A bundle: everything that's in it. You get the lot, also what you could buy on its own.</summary>
+        public string[] Inside { get; private set; }
+        public ShopItem Holds(params string[] ids) { Inside = ids; return this; }
         /// <summary>Which model it is, when that isn't its own name, and in which colour (rrggbb).</summary>
         public string Model { get; private set; }
         public string Paint { get; private set; }
@@ -40,7 +43,7 @@ namespace Boscis.Core
     /// <summary>Everything the shop sells. Price 0 = you start with it.</summary>
     public static class ShopCatalog
     {
-        public const string Roadman = "ROADMAN";
+        public const string Roadman = "ROADMAN", Samurai = "SAMURAI", Outlaw = "OUTLAW", Astronaut = "ASTRONAUT", PirateKing = "PIRATE KING", Mafia = "MAFIA";
         public static readonly IReadOnlyList<ShopItem> All = new[]
         {
             new ShopItem("HatParty", "Party Hat", 25, Slot.Hat),
@@ -70,6 +73,77 @@ namespace Boscis.Core
             new ShopItem("PufferGold", "Gold Puffer", 600, Slot.Jacket, 4).Made("Puffer", "C9952B"),
             new ShopItem("ShirtRed", "Red Football Shirt", 90, Slot.Jacket).Made("Jersey", "C02A24"),
             new ShopItem("ShirtYellow", "Yellow Football Shirt", 90, Slot.Jacket).Made("Jersey", "E6B422"),
+            new ShopItem("CapRed", "Red Cap", 60, Slot.Hat).Made("HatCap", "B3241F"),
+            new ShopItem("CapBlue", "Blue Cap", 60, Slot.Hat).Made("HatCap", "2456A8"),
+            new ShopItem("CapBlack", "Black Cap", 70, Slot.Hat).Made("HatCap", "1B1C1F"),
+            new ShopItem("CapPink", "Pink Cap", 80, Slot.Hat).Made("HatCap", "E07BA8"),
+            new ShopItem("BucketGreen", "Bucket Hat", 85, Slot.Hat).Made("HatBucket", "4C6B3C"),
+            new ShopItem("BucketYellow", "Fishing Hat", 85, Slot.Hat).Made("HatBucket", "D9B23A"),
+            new ShopItem("HatFez", "Fez", 95, Slot.Hat),
+            new ShopItem("HatHorns", "Horns", 110, Slot.Hat),
+            new ShopItem("HatBunnyEars", "Bunny Ears", 110, Slot.Hat),
+            new ShopItem("HatCone", "Traffic Cone", 45, Slot.Hat),
+            new ShopItem("HatBanana", "Banana Peel", 55, Slot.Hat),
+            new ShopItem("HatToast", "Toast", 65, Slot.Hat),
+            new ShopItem("HatChef", "Chef Hat", 90, Slot.Hat),
+            new ShopItem("HatLamp", "Lampshade", 100, Slot.Hat),
+            new ShopItem("HatPlant", "Pot Plant", 115, Slot.Hat),
+            new ShopItem("HatAntenna", "Antennas", 120, Slot.Hat),
+            new ShopItem("HatGrad", "Graduation Cap", 150, Slot.Hat),
+            new ShopItem("HatCheese", "A Lot Of Cheese", 160, Slot.Hat),
+            new ShopItem("HatCactus", "Cactus", 170, Slot.Hat),
+            new ShopItem("HatMushroom", "Mushroom Cap", 190, Slot.Hat),
+            new ShopItem("FedoraGrey", "Grey Fedora", 210, Slot.Hat, 2).Made("HatFedora", "6C6F74"),
+            new ShopItem("HatSombrero", "Sombrero", 230, Slot.Hat, 2),
+            new ShopItem("HatCaptain", "Captain Cap", 250, Slot.Hat, 2),
+            new ShopItem("HatJester", "Jester Hat", 280, Slot.Hat, 2),
+            new ShopItem("HatFin", "Shark Fin", 320, Slot.Hat, 3),
+            new ShopItem("HatDuck", "Rubber Duck", 400, Slot.Hat, 3),
+            new ShopItem("HatHalo", "Halo", 900, Slot.Hat, 3),
+            new ShopItem("FaceMoustache", "Moustache", 55, Slot.Face),
+            new ShopItem("FaceClown", "Clown Nose", 45, Slot.Face),
+            new ShopItem("FacePatch", "Eyepatch", 70, Slot.Face),
+            new ShopItem("FaceCucumber", "Spa Day", 75, Slot.Face),
+            new ShopItem("FaceLolly", "Lolly", 80, Slot.Face),
+            new ShopItem("Face3D", "3D Glasses", 90, Slot.Face),
+            new ShopItem("HeartsPink", "Heart Glasses", 110, Slot.Face).Made("FaceHearts", "E0669C"),
+            new ShopItem("HeartsRed", "Red Hearts", 110, Slot.Face).Made("FaceHearts", "B8201C"),
+            new ShopItem("StarsGold", "Star Glasses", 130, Slot.Face).Made("FaceStars", "D7A52A"),
+            new ShopItem("StarsBlue", "Blue Stars", 130, Slot.Face).Made("FaceStars", "2D62C4"),
+            new ShopItem("FaceMonocle", "Monocle", 170, Slot.Face),
+            new ShopItem("FaceBeard", "Old Beard", 180, Slot.Face),
+            new ShopItem("FaceSnorkel", "Snorkel", 190, Slot.Face),
+            new ShopItem("FaceGoggles", "Brass Goggles", 240, Slot.Face, 2),
+            new ShopItem("FaceGas", "Gas Mask", 300, Slot.Face, 3),
+            new ShopItem("FacePixel", "Pixel Shades", 420, Slot.Face, 3),
+            new ShopItem("ShirtGreen", "Green Football Shirt", 90, Slot.Jacket).Made("Jersey", "1F7A3C"),
+            new ShopItem("ShirtBlue", "Blue Football Shirt", 90, Slot.Jacket).Made("Jersey", "2250B0"),
+            new ShopItem("HawaiiRed", "Holiday Shirt", 120, Slot.Jacket).Made("Hawaii", "C23B2E"),
+            new ShopItem("HawaiiTeal", "Beach Shirt", 120, Slot.Jacket).Made("Hawaii", "178C8C"),
+            new ShopItem("HiVis", "Hi-Vis Vest", 100, Slot.Jacket).Made("HiVis", ""),
+            new ShopItem("Dungarees", "Dungarees", 140, Slot.Jacket).Made("Dungarees", ""),
+            new ShopItem("CapeRed", "Red Cape", 220, Slot.Jacket, 2).Made("Cape", "A81818"),
+            new ShopItem("CapeBlack", "Black Cape", 220, Slot.Jacket, 2).Made("Cape", "17171B"),
+            new ShopItem("CapePurple", "Purple Cape", 260, Slot.Jacket, 2).Made("Cape", "5B2A8C"),
+            new ShopItem("SuitGrey", "Grey Suit", 320, Slot.Jacket, 2).Made("Suit", "5B5F66"),
+            new ShopItem("SuitWhite", "White Suit", 380, Slot.Jacket, 3).Made("Suit", "D9D7CF"),
+            new ShopItem("SuitPink", "Pink Suit", 420, Slot.Jacket, 3).Made("Suit", "D9739F"),
+            // what only comes with a bundle
+            new ShopItem("Kabuto", "Kabuto", 0, Slot.Hat).Made("Kabuto", "8E1414").In(Samurai),
+            new ShopItem("SamuraiArmour", "Samurai Armour", 0, Slot.Jacket).Made("SamuraiArmour", "8E1414").In(Samurai),
+            new ShopItem("OutlawHat", "Outlaw Sombrero", 0, Slot.Hat).Made("HatSombrero", "").In(Outlaw),
+            new ShopItem("OutlawPoncho", "Outlaw Poncho", 0, Slot.Jacket).Made("Poncho", "7A4A22").In(Outlaw),
+            new ShopItem("SpaceHelmet", "Space Helmet", 0, Slot.Hat).Made("SpaceHelmet", "").In(Astronaut),
+            new ShopItem("SpaceSuit", "Space Suit", 0, Slot.Jacket).Made("SpaceSuit", "").In(Astronaut),
+            new ShopItem("HatPirate", "Pirate King Hat", 0, Slot.Hat).Made("HatPirate", "").In(PirateKing),
+            new ShopItem("PirateCoat", "Pirate King Coat", 0, Slot.Jacket).Made("PirateCoat", "7E1420").In(PirateKing),
+            new ShopItem("MafiaHat", "Boss Fedora", 0, Slot.Hat).Made("HatFedora", "15161A").In(Mafia),
+            new ShopItem("MafiaSuit", "Boss Suit", 0, Slot.Jacket).Made("Suit", "1B1C22").In(Mafia),
+            new ShopItem("BundleSamurai", "SAMURAI", 1400, Slot.Bundle, 3, tip: "Armour, helmet, katana, and Banana Split").Holds("Kabuto", "SamuraiArmour", "GunKatana", "Finish2"),
+            new ShopItem("BundleOutlaw", "OUTLAW", 1300, Slot.Bundle, 3, tip: "Poncho, sombrero, revolver, and Train").Holds("OutlawHat", "OutlawPoncho", "GunRevolver", "Finish11"),
+            new ShopItem("BundleAstro", "ASTRONAUT", 2300, Slot.Bundle, 5, tip: "Suit, helmet, railgun, and Meteor").Holds("SpaceHelmet", "SpaceSuit", "GunRailgun", "Finish3"),
+            new ShopItem("BundlePirate", "PIRATE KING", 1500, Slot.Bundle, 3, tip: "Coat, hat, eyepatch, harpoon, and Shark").Holds("HatPirate", "PirateCoat", "FacePatch", "GunHarpoon", "Finish8"),
+            new ShopItem("BundleMafia", "MAFIA", 1200, Slot.Bundle, 2, tip: "Suit, fedora, SMG, and Piano Drop").Holds("MafiaHat", "MafiaSuit", "GunSmg", "Finish4"),
             Gun(WeaponId.Knife, 0, 1, "Quick and quiet").In(Roadman),
             Gun(WeaponId.Bat, 80, 1, "Bonk"), Gun(WeaponId.Pistol, 120, 1, "Small, but it works"),
             Gun(WeaponId.Revolver, 260, 2, "Six big ones"), Gun(WeaponId.Smg, 340, 2, "Lots of small ones"),
@@ -321,7 +395,7 @@ namespace Boscis.Core
         public void UnlockAll()
         {
             Data.Vip = true;
-            foreach (var i in ShopCatalog.All) Give(i);
+            foreach (var i in ShopCatalog.All) if (i.Inside == null) Give(i);
             Data.Xp = Levels.XpFor(Levels.Max);
             Data.StoryUnlocked = 3;
             Changed?.Invoke();
@@ -354,6 +428,7 @@ namespace Boscis.Core
         public bool Owns(string id)
         {
             var i = ShopCatalog.Get(id);
+            if (i != null && i.Inside != null) return i.Inside.All(Owns);
             return i != null && (i.Free || Data.Owned.Contains(id));
         }
 
@@ -365,7 +440,8 @@ namespace Boscis.Core
             if (item.VipOnly && !Data.Vip) return BuyResult.VipOnly;
             if (Level < item.Level) return BuyResult.LevelTooLow;
             if (!Spend(item.Price)) return BuyResult.NotEnoughBananas;
-            Data.Owned.Add(id);
+            if (item.Inside != null) foreach (var x in item.Inside) Give(ShopCatalog.Get(x));
+            else Data.Owned.Add(id);
             Changed?.Invoke();
             return BuyResult.Bought;
         }
@@ -383,6 +459,7 @@ namespace Boscis.Core
                 case Slot.Bag: return Data.Bag == i.Id;
                 case Slot.Ability: return Data.Ability == i.Index;
                 case Slot.Finisher: return Data.Finisher == i.Index;
+                case Slot.Bundle: return i.Inside.Select(ShopCatalog.Get).Where(x => x.Slot == Slot.Hat || x.Slot == Slot.Jacket).All(Using);
                 default: return Data.Monster == i.Index;
             }
         }
@@ -392,6 +469,14 @@ namespace Boscis.Core
         {
             var item = ShopCatalog.Get(id);
             if (item == null || !Owns(id)) return false;
+            if (item.Inside != null)
+            {
+                // Everything on at once, or your clothes off again.
+                bool off = Using(item);
+                foreach (var x in item.Inside.Select(ShopCatalog.Get))
+                    if (Using(x) == off && (!off || x.Slot == Slot.Hat || x.Slot == Slot.Jacket || x.Slot == Slot.Face)) ToggleEquip(x.Id);
+                return true;
+            }
             switch (item.Slot)
             {
                 case Slot.Hat: Data.Hat = Data.Hat == id ? "" : id; break;
