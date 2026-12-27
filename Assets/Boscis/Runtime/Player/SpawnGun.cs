@@ -25,7 +25,8 @@ namespace Boscis
         static readonly string[] Pages = { "THINGS", "RIDES", "ALIVE", "TOOLS", "GUNS", "BECOME" };
         static readonly SpawnItem[] Things = { SpawnItem.Crate, SpawnItem.Barrel, SpawnItem.Cone, SpawnItem.Ball, SpawnItem.Bench, SpawnItem.Tree, SpawnItem.Lamp, SpawnItem.Boulder, SpawnItem.Table, SpawnItem.Banana, SpawnItem.Plank, SpawnItem.Bomb, SpawnItem.Cannon, SpawnItem.Fern, SpawnItem.Balloon,
             SpawnItem.Trampoline, SpawnItem.SpeedPad, SpawnItem.Doorway, SpawnItem.Booster, SpawnItem.BigFan, SpawnItem.MagnetBall, SpawnItem.Dynamite, SpawnItem.Fireworks, SpawnItem.DiscoBall, SpawnItem.SmokeMachine, SpawnItem.Ramp,
-            SpawnItem.BowlingBall, SpawnItem.Pin, SpawnItem.Domino, SpawnItem.BeachBall, SpawnItem.JellyCube, SpawnItem.GlassPane, SpawnItem.BigDuck, SpawnItem.Snowman, SpawnItem.Piano, SpawnItem.Fridge, SpawnItem.Toilet, SpawnItem.Sofa, SpawnItem.Vending };
+            SpawnItem.BowlingBall, SpawnItem.Pin, SpawnItem.Domino, SpawnItem.BeachBall, SpawnItem.JellyCube, SpawnItem.GlassPane, SpawnItem.BigDuck, SpawnItem.Snowman, SpawnItem.Piano, SpawnItem.Fridge, SpawnItem.Toilet, SpawnItem.Sofa, SpawnItem.Vending,
+            SpawnItem.Gnome, SpawnItem.RubberDuck, SpawnItem.Toaster, SpawnItem.HotPotato, SpawnItem.MoneyBag, SpawnItem.BananaMoon, SpawnItem.BarberChair, SpawnItem.DrumKit, SpawnItem.Jukebox, SpawnItem.LootChest, SpawnItem.Booth, SpawnItem.Tent, SpawnItem.Mannequin };
         static readonly SpawnItem[] Drive = { SpawnItem.Car, SpawnItem.Supercar, SpawnItem.Jeep, SpawnItem.GoKart, SpawnItem.Skateboard, SpawnItem.Ebike, SpawnItem.Escooter, SpawnItem.Plane, SpawnItem.Bomber, SpawnItem.Horse, SpawnItem.Tank, SpawnItem.MonsterTruck, SpawnItem.Quad, SpawnItem.Bus, SpawnItem.Ufo };
         static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Gnash, SpawnItem.Umbra, SpawnItem.Hollow, SpawnItem.Sporeback, SpawnItem.Shard, SpawnItem.Cinder,
             SpawnItem.Stitches, SpawnItem.Longneck, SpawnItem.Clown, SpawnItem.Diver, SpawnItem.Conductor, SpawnItem.Bacteria, SpawnItem.Partygoer, SpawnItem.Wyrm, SpawnItem.Lurch, SpawnItem.Warden, SpawnItem.Krampus, SpawnItem.Wendigo };
@@ -142,6 +143,19 @@ namespace Boscis
                 case SpawnItem.Pin: return "Bowling ball not included.";
                 case SpawnItem.BigDuck: return "Quack.";
                 case SpawnItem.Snowman: return "He has seen things.";
+                case SpawnItem.Gnome: return "Don't take your eyes off it.";
+                case SpawnItem.RubberDuck: return "Quack, but small.";
+                case SpawnItem.Toaster: return "It believes in you.";
+                case SpawnItem.HotPotato: return "Not for you.";
+                case SpawnItem.MoneyBag: return "It isn't yours. Yet.";
+                case SpawnItem.BananaMoon: return "It fell down.";
+                case SpawnItem.BarberChair: return "No barber included.";
+                case SpawnItem.DrumKit: return "Your neighbours will love it.";
+                case SpawnItem.Jukebox: return "Older than you.";
+                case SpawnItem.LootChest: return "There's nothing in it. Or is there?";
+                case SpawnItem.Booth: return "Everybody wins. Sometimes.";
+                case SpawnItem.Tent: return "Home.";
+                case SpawnItem.Mannequin: return "It didn't move. Did it?";
             }
             return "Grab it, throw it, weld it to something.";
         }
