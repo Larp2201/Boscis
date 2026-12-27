@@ -159,27 +159,11 @@ namespace Boscis
 
         void Wheel(Vector3 at)
         {
-            const float R = 11f, Y = 13.4f;
-            var m = new Mason(Geo, "WheelLegs", at, 0f);
-            foreach (int z in new[] { -1, 1 }) foreach (int s in new[] { -1, 1 }) m.Beam("White", V(s * 5.5f, 0, z * 1.9f), V(0, Y, z * 1.5f), 0.45f);
-            foreach (int z in new[] { -1, 1 }) for (int i = 1; i < 14; i++) { float y = i * 0.9f, w = 5.5f * (1f - y / Y); m.Beam("Blue", V(-w, y, z * (1.9f - 0.4f * y / Y)), V(w, y, z * (1.9f - 0.4f * y / Y)), 0.12f); }
-            m.Beam("Gunmetal", V(0, Y, -2f), V(0, Y, 2f), 0.7f); m.Box("Plank", -3f, 0, -4.6f, 3f, 0.5f, -2.4f); m.Done();
-            var hub = new GameObject("BigWheel"); hub.transform.SetParent(Dynamic, false); hub.transform.localPosition = at + V(0, Y, 0);
-            var sp = hub.AddComponent<BigTurn>(); sp.Axis = Vector3.forward; sp.Speed = 9f; sp.Upright = true;
-            string[] c = { "Red", "Yellow", "Blue", "Green", "Pink", "Orange" };
-            for (int i = 0; i < 12; i++)
-            {
-                var q = Quaternion.Euler(0, 0, i * 30f); Vector3 p = q * V(0, R, 0), n = Quaternion.Euler(0, 0, i * 30f + 30f) * V(0, R, 0);
-                foreach (int z in new[] { -1, 1 })
-                {
-                    var spoke = Make.Shape(PrimitiveType.Cube, hub.transform, "Spoke", p * 0.5f + V(0, 0, z * 1f), V(0.14f, R, 0.14f), "White"); spoke.transform.localRotation = q;
-                    var rim = Make.Shape(PrimitiveType.Cube, hub.transform, "Rim", (p + n) * 0.5f + V(0, 0, z * 1f), V(0.2f, (n - p).magnitude, 0.2f), i % 2 == 0 ? "NeonPink" : "NeonBlue"); rim.transform.localRotation = Quaternion.Euler(0, 0, i * 30f + 105f);
-                }
-                var g = new GameObject("Gondola"); g.transform.SetParent(hub.transform, false); g.transform.localPosition = p;
-                Make.Shape(PrimitiveType.Cube, g.transform, "Tub", V(0, -1.5f, 0), V(1.6f, 0.8f, 1.5f), c[i % 6]); Make.Shape(PrimitiveType.Cube, g.transform, "Lid", V(0, 0.1f, 0), V(1.8f, 0.14f, 1.7f), c[i % 6]);
-                foreach (int s in new[] { -1, 1 }) Make.Shape(PrimitiveType.Cube, g.transform, "Post", V(s * 0.72f, -0.5f, 0), V(0.08f, 1.3f, 0.08f), "White");
-            }
-            foreach (var col in hub.GetComponentsInChildren<Collider>()) col.enabled = false;
+            var frame = Prop("FerrisWheel", at, 180f);
+            var hub = new GameObject("BigWheel"); hub.transform.SetParent(Dynamic, false); hub.transform.SetPositionAndRotation(at + V(0, 13.4f, 0), Quaternion.Euler(0, 180f, 0));
+            foreach (var r in frame.GetComponentsInChildren<MeshRenderer>()) if (r.name.EndsWith("_Wheel")) r.transform.SetParent(hub.transform, true);
+            var turn = hub.AddComponent<BigTurn>(); turn.Axis = Vector3.forward; turn.Speed = 9f; turn.Upright = true;
+            for (int i = 0; i < 12; i++) NoNav(Prop("FerrisGondola", Quaternion.Euler(0, 0, i * 30f + 15f) * V(0, 11f, 0), 0f, true, hub.transform)).name = "Gondola";
             Lamp(at + V(0, 3f, -5f), new Color(1f, 0.5f, 0.8f), 16f, 1.8f);
         }
 
@@ -226,23 +210,19 @@ namespace Boscis
 
         void Roundabout(Vector3 at)
         {
-            var m = new Mason(Geo, "RoundaboutBase", at, 0f); m.Round("RoyalRed", V(0, 0, 0), 5.6f, 5.6f, 0.35f, 24); m.Round("OldGold", V(0, 0.35f, 0), 1f, 1f, 4f, 14); m.Round("White", V(0, 4.3f, 0), 6f, 6f, 0.4f, 24); m.Round("RoyalRed", V(0, 4.7f, 0), 6f, 0.2f, 2.2f, 24); for (int i = 0; i < 24; i++) { var p = Quaternion.Euler(0, i * 15f, 0) * V(0, 4.5f, 6.02f); m.Box(i % 2 == 0 ? "NeonOrange" : "LineWhite", p.x - 0.12f, p.y - 0.12f, p.z - 0.12f, p.x + 0.12f, p.y + 0.12f, p.z + 0.12f, false); } m.Done();
-            var go = new GameObject("Horses"); go.transform.SetParent(Dynamic, false); go.transform.localPosition = at; go.AddComponent<BigTurn>().Speed = 16f;
-            string[] c = { "White", "Brown", "Pink" };
-            for (int i = 0; i < 8; i++) { var q = Quaternion.Euler(0, i * 45f, 0); Vector3 p = q * V(0, 0.7f + i % 2 * 0.35f, 4f); var h = Prop("Horse", p, i * 45f + 90f, false, go.transform); h.transform.localScale = Vector3.one * 0.62f; Make.Shape(PrimitiveType.Cube, go.transform, "Pole", V(p.x, 2.4f, p.z), V(0.09f, 4f, 0.09f), "OldGold"); }
-            Lamp(at + V(0, 3.4f, -4.5f), new Color(1f, 0.8f, 0.5f), 13f, 1.9f);
+            Prop("Carousel", at, 0f);
+            var ring = new GameObject("Horses"); ring.transform.SetParent(Dynamic, false); ring.transform.localPosition = at; ring.AddComponent<BigTurn>().Speed = 16f;
+            for (int i = 0; i < 8; i++) { var q = Quaternion.Euler(0, i * 45f, 0); Prop("Horse", q * V(0, 0.55f + i % 2 * 0.3f, 3.4f), i * 45f + 90f, false, ring.transform).transform.localScale = Vector3.one * 0.7f; }
+            Lamp(at + V(0, 3.4f, -5.4f), new Color(1f, 0.8f, 0.5f), 14f, 1.9f);
         }
 
         void Stalls()
         {
-            string[] a = { "Red", "Blue", "Green", "Purple", "Orange", "Pink" }, n = { "HOOK A DUCK", "POPCORN", "BANANA SPLIT", "TOFFEE NOSE", "WIN A FISH", "FORTUNES" };
+            string[] n = { "HOOK A DUCK", "POPCORN", "BANANA SPLIT", "TOFFEE NOSE", "WIN A FISH", "FORTUNES" };
             for (int i = 0; i < 6; i++)
             {
                 float x = i % 2 == 0 ? -9f : 9f, z = -30f + i / 2 * 9f, yaw = i % 2 == 0 ? 90f : 270f;
-                var m = new Mason(Geo, "Stall", V(x, 0, z), yaw) { Grime = 0.05f };
-                m.Box(a[i], -2f, 0, 0.9f, 2f, 1.05f, 1.2f); m.Box("White", -2.1f, 1.05f, 0.7f, 2.1f, 1.13f, 1.4f); m.Box(a[i], -2f, 0, -1.5f, 2f, 2.8f, -1.35f); foreach (int s in new[] { -1, 1 }) { m.Beam("White", V(s * 1.95f, 0, 1.1f), V(s * 1.95f, 2.8f, 1.1f), 0.14f); m.Box(a[i], s * 1.95f - 0.05f, 0, -1.4f, s * 1.95f + 0.05f, 2.8f, 0); }
-                for (int k = 0; k < 8; k++) m.Hexa(k % 2 == 0 ? a[i] : "White", V(-2.2f + k * 0.55f, 2.75f, -1.6f), V(-1.65f + k * 0.55f, 2.75f, -1.6f), V(-1.65f + k * 0.55f, 2.5f, 2f), V(-2.2f + k * 0.55f, 2.5f, 2f), V(-2.2f + k * 0.55f, 3.3f, -1.6f), V(-1.65f + k * 0.55f, 3.3f, -1.6f), V(-1.65f + k * 0.55f, 2.62f, 2f), V(-2.2f + k * 0.55f, 2.62f, 2f));
-                m.Done(); Sign(n[i], V(x, 0.6f, z) + Quaternion.Euler(0, yaw, 0) * V(0, 0, 1.24f), yaw, 0.42f, Color.white); if (i % 2 == 0) Lamp(V(0, 3f, z), new Color(1f, 0.75f, 0.45f), 13f, 1.7f);
+Prop("Booth", V(x, 0, z), yaw); Sign(n[i], V(x, 2.62f, z) + Quaternion.Euler(0, yaw, 0) * V(0, 0, 1.94f), yaw, 0.34f, Color.white); if (i % 2 == 0) Lamp(V(0, 3f, z), new Color(1f, 0.75f, 0.45f), 13f, 1.7f);
             }
             Prop("PunchStand", V(-14f, 0.03f, 6f), 180f); Prop("WhackBox", V(-17f, 0.03f, 6f), 180f); Prop("ClawBox", V(-20f, 0.03f, 6f), 180f); Prop("HoopCage", V(-23f, 0.03f, 6f), 180f); Lamp(V(-18f, 3f, 3f), new Color(0.6f, 0.9f, 1f), 13f, 1.6f); Prop("Fountain", V(0, 0.03f, 0), 0f); Lamp(V(0, 3f, -3f), new Color(1f, 0.8f, 0.9f), 13f, 1.6f);
             for (int i = 0; i < 10; i++) Prop("LampPost", V(i % 2 == 0 ? -5.6f : 5.6f, 0, -38f + i * 6.4f), i % 2 == 0 ? 90f : 270f); for (int i = 0; i < 6; i++) Prop("Bench", V(-34f + i * 4f, 0.03f, -7f), 0f); for (int i = 0; i < 14; i++) Prop("Tree", V(i % 2 == 0 ? -46f : 46f, 0, -42f + i * 6f), i * 50f);

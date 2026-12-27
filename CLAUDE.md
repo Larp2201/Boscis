@@ -59,12 +59,20 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
   connections: `Boscis.jslib` in the browser, com.unity.webrtc on Quest; the web build removes that package), Voice.
 - `Assets/WebGLTemplates/Boscis` – the web page: one button, PLAY IN VR (`look.js` draws the background). `Plugins/WebGL/Boscis.jslib` – browser mic and connections.
 
+- v0.6, part two. Modes: `RoyaleMode/View` (+ Core `Ring`), `WildsMode/View` + `WildsMap` + Core `Wilds` (survival world, a new island from `World.Seed`, the Aether at (420,60,0)), `PirateMode/View` + `SeaMap` (Core `Voyage`), `CabinMode/View` + `CabinMap` (Core `Winter`, `Hunch`), `PoliceMode/View` (Core `Loads`, `Knocks`), `UltrasMode`, `BandMode/View` + `ClubMap`, `PipeMode`, `StalkerMode`, `CheatedMode` (a map and a mode, never a punishment for mods).
+- Open world: `IslandMap`, `IslandEast`, `IslandLife`, `IslandView`, `Shuttle`, `Underworld` (Core `Lair`, `Breaks`, `Loops`, `Slices`); the island map on the watch.
+- Vote settings: `World/Flood.cs`, `Visual/Tape.cs` (camcorder), Stalker (`Sonar.cs`). Vote covers: `UI/Covers.cs`. Drinking: `Woozy`, `GlasgowLife/Pint`. Buses: `BusLine`, `BusStop`, `BusSign`. Barber: `Hub/Barber.cs`. TV: `Hub/Telly.cs` + `tools/tv`. Camera that floats after you: `PeelCam`, `PeelRecorder`; motion blur: `Rush`.
+- Easter eggs: `Hub/Eggs.cs` (yours alone, never sent), rooms behind them: `World/HubNowhere.cs`.
+- Newer Blender scripts: make_monsters, make_sofas, make_pipes, make_rides, make_hair, make_signs, make_barber, make_island, make_icons, make_peelcam, make_sea, make_cabin, make_wilds, make_eggs (`tools/blender`). Whatever players see is a real model, never a box.
+- Can everybody walk everywhere? `tools/mapview/shells.py` writes the hitboxes of the models, then `tools/mapview/view.sh <MapClass> out.ppm walk` prints CUTOFF for spots nobody can reach. Run shells.py again after changing a model.
+
 ## Layers
 World 0 (climbable), Actor 1 (bots, buttons), Player 2 (your hands/colliders), MirrorOnly 3 (your own body: only mirrors draw it),
 HudOnly 5 (on-screen text, never in mirrors), Small 6 (little things, not drawn past 32 m),
 Still 7 and StillSmall 8 (the melted map pieces: only for drawing, the colliders stay where they were).
 
 ## Checking changes
+- v0.6, part two: `vrscary`, `vrstreet`, `vrisle`, `vrsea`, `vrcabin`, `vrroyale`, `vrwilds`, `vregg`. Console: `DevCabin` (also police, royale and wilds: see `Dev…` in the mode), `DevSea`, `DevIsle`, `DevBand`, `DevBus`, `DevEgg`, `DevCam`, `DevBlur`, `DevHide`, `DevType`, `DevBlind` (1 = don't draw, much faster waiting).
 - v0.6 parts: `caves:0-3`, `vrbeasts:0-4`, `vrlab`, `vrodd` (odd shop, vape), `vrpowers:0-1`, `vrfilm:0-3` (finishers), `vrwar:0-2`, `vrparty:0-2` (small modes, Banana Island).
 - Playtest parts for VR: `vr`, `vrplay` (hands, computer, toys), `vrbeasts` (taking monsters apart), `vrroulette`, `vrleap` (the same leap as a monkey and as big and small monsters), `vrpeople` (tearing people), `vrguns` (holes, scope), `vrrides:0-3`, `vrsport:0-1` (football, skiing), `vrteams:0-2` (Siege, hostage, Agent and Helper), `smash` (destruction), `shop` (lift, bundle, night), `page` (the website), `maps:0-3`, `modes:0-2`, `life` (hub, bots with nothing to do, animals).
 - `tools/typecheck.sh` compiles the runtime code without Unity (C# 7.2: no local functions), `tools/test-core.sh` runs the rule tests.
