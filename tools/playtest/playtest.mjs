@@ -147,16 +147,23 @@ const handsOf = (p) => {
   const reach = async (which, r, at, q = [0, 0, 0, 1]) => p.page.evaluate(([w, x, y, z, q]) => hand(w, x, y, z, q), [which, at[0] - r.head[0], at[1] - r.head[1] + 1.5, -(at[2] - r.head[2]), q]);
   /** Hand to a place in the world, whatever size your arms are now: look where it ends up and put that right. */
   const put = async (which, at, q) => {
-    let aim = at, r = await p.report(), k = [1, 1, 1], was = null;
-    for (let i = 0; i < 6; i++) {
-      await reach(which, r, aim, q); await p.rest(250);
-      r = await p.report();
-      const now = r[which], off = [0, 1, 2].map((c) => at[c] - now[c]);
-      if (Math.hypot(...off) < 0.02) break;
-      // A monster's arms are longer than yours: how far did the hand in the game go for every centimetre of yours?
-      if (was) k = k.map((s, c) => Math.abs(aim[c] - was.aim[c]) > 0.02 ? Math.min(4, Math.max(0.5, (now[c] - was.now[c]) / (aim[c] - was.aim[c]))) : s);
-      was = { aim, now };
-      aim = aim.map((a, c) => a + off[c] / k[c]);
+    // On a slow day the report is from before your hand moved, and correcting that sends it anywhere: then start again, slower.
+    let r = await p.report(), aim = at;
+    for (let go = 0; go < 3; go++) {
+      let k = [1, 1, 1], was = null, off = null; aim = at;
+      for (let i = 0; i < 6; i++) {
+        const frame = r.frame;
+        await reach(which, r, aim, q); await p.rest(250 + go * 250);
+        r = await p.report();
+        for (let w = 0; w < 10 && r.frame < frame + 3; w++) { await p.rest(150); r = await p.report(); }
+        const now = r[which]; off = [0, 1, 2].map((c) => at[c] - now[c]);
+        if (Math.hypot(...off) < 0.02) break;
+        // A monster's arms are longer than yours: how far did the hand in the game go for every centimetre of yours?
+        if (was) k = k.map((s, c) => Math.abs(aim[c] - was.aim[c]) > 0.02 ? Math.min(4, Math.max(0.5, (now[c] - was.now[c]) / (aim[c] - was.aim[c]))) : s);
+        was = { aim, now };
+        aim = aim.map((a, c) => a + off[c] / k[c]);
+      }
+      if (Math.hypot(...off) < 0.12) break;
     }
     r.aim = aim; // where your own hand had to go for that
     return r;
