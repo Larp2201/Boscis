@@ -952,6 +952,7 @@ await part('vrrides', async () => {
     check('and land on your feet', !/Chute/.test(r.doing) && !r.dead, `${r.doing} ${r.head}`);
   }
   if (mine.includes('Bomber')) {
+    await p.send('DevFrames', 0); await p.send('DevTeleport', '0,0,-4,0'); await p.rest(500); await p.send('DevClear', ''); await p.rest(500); // what you drove before may stand on the runway
     r = await get('Bomber', '-70,-0.3,-98,90');
     if (r.ride) {
       await p.shot('ride-Bomber');
@@ -1065,6 +1066,7 @@ await part('vrlab', async () => {
     await stand(-20.2 - i * 1.7, 0, -18.05);
     const ball = await find(`Cabinet ${i}/Lever/Ball`);
     if (!check(`machine ${i} has a stick`, !!ball)) continue;
+    await stand(ball[0] - 0.12, 0, ball[2] + 0.42);
     await put('right', ball); await button('right', 'squeeze', 1); await p.rest(400, 3);
     await button('right', 'trigger', 1); await p.rest(300, 3); await button('right', 'trigger', 0); await p.rest(900, 8);
     const r = await p.report();
@@ -1074,7 +1076,7 @@ await part('vrlab', async () => {
   }
   // The broken one wants a few slaps.
   await stand(-25.3, 0, -18.05);
-  { const b = await find('Cabinet 3'); let r = null;
+  { const b = await find('Cabinet 3'); let r = null; await stand(b[0], 0, b[2] + 0.85);
     for (let i = 0; i < 8; i++) { r = await p.report(); if (r.toy === 'Slap 4') break; await reach('right', r, [b[0] + 0.55, 0.9, b[2] + 0.3]); await p.rest(400, 1); await reach('right', r, [b[0] + 0.15, 0.9, b[2] + 0.3]); await p.rest(300, 1); }
     r = await p.report(); check('slapping the broken machine helps', r.toy.startsWith('Slap'), r.toy); await p.shot('lab-broken'); }
   // The drums: a finger on the snare, the trigger for the big one, sticks in your fists.
@@ -1087,8 +1089,9 @@ await part('vrlab', async () => {
     const over = at(-0.30, 0.86, -0.22), skin = at(-0.30, 0.44, -0.22);
     await reach('right', r, over); await p.rest(400, 2); await reach('right', r, skin); await p.rest(500, 2);
     r = await p.report(); check('the snare sounds', r.toy.startsWith('DrumKit'), `${r.toy} hand ${r.right}`);
-    await button('left', 'trigger', 1); await p.rest(300, 2); await button('left', 'trigger', 0);
-    r = await p.report(); check('the trigger is the big drum', r.toy === 'DrumKit kick', r.toy);
+    await reach('right', r, over); await p.rest(500, 3);
+    await button('left', 'trigger', 1); await p.rest(500, 6);
+    r = await p.report(); await button('left', 'trigger', 0); check('the trigger is the big drum', r.toy === 'DrumKit kick', r.toy);
     await p.send('DevTeleport', `${seat},90`); await hang(); await p.page.evaluate(() => { hand('left', -0.22, 1.2, -0.3, [0, 0, 0, 1]); hand('right', 0.22, 1.2, -0.3, [0, 0, 0, 1]); });
     for (const h of ['left', 'right']) await button(h, 'squeeze', 1);
     await p.rest(900, 3); await p.shot('lab-drums'); for (const h of ['left', 'right']) await button(h, 'squeeze', 0);
@@ -1103,7 +1106,7 @@ await part('vrlab', async () => {
     await p.shot('lab-guitar'); await stand(-34, 0, 3); }
   // Hit a Gnash.
   { const w = await find('Whack'); await stand(w[0], 0, w[2] - 0.75); let r;
-    for (let i = 0; i < 14; i++) { r = await p.report(); if (/^Whack \d/.test(r.toy)) break; const h = await find('Whack/Gnash ' + (i % 6)); await reach('right', r, [h[0], h[1] + 0.6, h[2]]); await p.rest(250, 1); await reach('right', r, [h[0], h[1] - 0.1, h[2]]); await p.rest(250, 1); }
+    for (let i = 0; i < 14; i++) { r = await p.report(); if (/^Whack \d/.test(r.toy)) break; const h = (await find('Whack/Gnash ' + (i % 6))) || [w[0] - 0.42 + (i % 3) * 0.42, 0.8, w[2] + (i % 2 ? 0.2 : -0.17)]; await reach('right', r, [h[0], h[1] + 0.6, h[2]]); await p.rest(250, 1); await reach('right', r, [h[0], h[1] - 0.1, h[2]]); await p.rest(250, 1); }
     check('Whack a Gnash feels your hand', /^Whack \d/.test(r.toy), r.toy); await p.send('DevTeleport', `${w[0]},0,${w[2] - 0.8},0`); await p.rest(500, 2); await p.shot('lab-whack'); }
   { const c = await find('ClawMachine'); await stand(c[0], 0, c[2] - 1); await p.shot('lab-claw'); }
   // The tiny lab with the tiny you in it.
@@ -1278,6 +1281,12 @@ await part('vrteams', async () => {
       await p.send('DevGo', 'siege'); await p.rest(900); await p.shot('siege-hostage');
     }
     r = await p.until('the attack', (x) => job(x).stage === 2, 600000); // half a minute in the game: a slow test machine takes many minutes for that
+    if (attack && kind === 'bomb') {
+      await p.send('DevGo', 'siege'); await p.rest(700); await p.shot(`siege-${kind}-there`);
+      await pose(0.95, -0.45, 0.95, -0.45);
+      let most = 0; for (let i = 0; i < 30 && most < 0.3; i++) { await p.send('DevGo', 'siege'); await p.rest(400, 1); r = await p.report(); most = Math.max(most, job(r).done); if (job(r).stage !== 2) break; }
+      check('hands on a bomb switch it off, bit by bit', most > 0.1 || job(r).stage === 3, r.job); await p.shot('siege-bomb-off');
+    }
     // Boards break, the wall next to them doesn't.
     await p.send('DevGo', 'wall'); await p.rest(1200); await p.shot(`siege-${kind}-boards`);
     const before = (await p.report()).broken;
@@ -1292,12 +1301,7 @@ await part('vrteams', async () => {
     check('and nothing else on the map', r.bites === 0 && r.downs === 0, `${r.bites} ${r.downs}`);
     if (attack || kind === 'bomb') {
       if (attack) {
-        await p.send('DevGo', 'siege'); await p.rest(700); await p.shot(`siege-${kind}-there`);
-        if (kind === 'bomb') {
-          await pose(0.95, -0.45, 0.95, -0.45);
-          let most = 0; for (let i = 0; i < 30 && most < 0.3; i++) { await p.send('DevGo', 'siege'); await p.rest(400, 1); r = await p.report(); most = Math.max(most, job(r).done); if (job(r).stage !== 2) break; }
-          check('hands on a bomb switch it off, bit by bit', most > 0.1 || job(r).stage === 3, r.job); await p.shot('siege-bomb-off');
-        }
+        if (kind === 'hostage') { await p.send('DevGo', 'siege'); await p.rest(700); await p.shot(`siege-${kind}-there`); }
       }
       if (kind === 'hostage') {
         await pose(1.15, -0.4, 1.15, -0.4);
@@ -1580,7 +1584,7 @@ await part('vrparty', async () => {
   if (!check('VR starts', r0.vr)) return;
   const { button, put, rest } = handsOf(p);
   await p.send('DevUnlock'); await rest();
-  const list = ['OpenWorld,island', 'Duel,arena_dojo', 'Duel,arena_yard', 'GunGame,arena_pit', 'Juggernaut,town', 'CaptureBanana,school', 'HotPotato,arena_pit', 'Heist,mall', 'Sumo,sumo', 'Parkour,skycourse', 'BossFight,parkinglot', 'LastMonkey,saloon', 'Derby,derby', 'Race,raceway_neon', 'Race,raceway_jungle', 'Race,raceway_ice'];
+  const list = ['OpenWorld,island', 'Duel,arena_dojo', 'Duel,arena_yard', 'GunGame,arena_pit', 'Juggernaut,mall', 'CaptureBanana,school', 'HotPotato,arena_pit', 'Heist,mall', 'Sumo,sumo', 'Parkour,skycourse', 'BossFight,parkinglot', 'LastMonkey,school', 'Derby,derby', 'Race,raceway_neon', 'Race,raceway_jungle', 'Race,raceway_ice'];
   for (const what of share('vrparty', 3)(list)) {
     const [mode, map] = what.split(',');
     await p.send('DevHub'); await p.rest(500); await p.send('DevMode', what);
@@ -1684,6 +1688,7 @@ await part('vrfilm', async () => {
   await p.page.evaluate(() => { hand('left', -0.24, 1.0, -0.2, [0, 0, 0, 1]); hand('right', 0.24, 1.0, -0.2, [0, 0, 0, 1]); });
   for (const name of mine) {
     const id = all.indexOf(name) + 1, first = name === mine[0];
+    if (!first) { await p.send('DevMode', 'PvP,parkinglot'); await p.rest(1500); await p.until('a fresh round', (x) => x.mode >= 0 && x.phase === 'Countdown', 60000); await p.send('DevSkip'); await p.rest(1500); }
     await p.send('DevMods', 0); await p.send('DevTeleport', '0,0,0,0'); await p.send('DevBot', '0.1,0,2,180'); await p.rest(900);
     const before = await p.report();
     // The first one goes through the rules: a shot that would have killed. The others just start.
@@ -1773,8 +1778,8 @@ await part('vrpowers', async () => {
       await rest(); await p.send('DevTeleport', '0,0,14,0'); await p.rest(400); await p.send('DevBot', '0.1,0,18,180'); await p.rest(700);
       const was = await p.report();
       await put('right', [was.head[0] + 0.15, was.head[1] - 0.1, was.head[2] + 0.35]);
-      await p.send('DevAbility', first + i); await p.rest(ABILITY[name][1]); await p.shot(`power-${name}`);
-      m = await p.report();
+      await p.send('DevAbility', first + i); await p.rest(ABILITY[name][1]);
+      m = await p.report(); await p.shot(`power-${name}`);
       console.log(`      ${name}: caught ${was.caught} -> ${m.caught}, size ${m.bulk}, doing ${m.doing}, moved ${far(m.head, was.head).toFixed(2)}`);
       if (name === 'Giant') check('Giant makes you big', m.bulk > 1.3, String(m.bulk));
       if (name === 'Tiny') check('Tiny makes you small', m.bulk < 0.75, String(m.bulk));
@@ -1807,7 +1812,7 @@ await part('vrpowers', async () => {
     let top = 0; for (let i = 0; i < 14; i++) { await p.rest(110); r = await p.report(); top = Math.max(top, r.head[1]); }
     check('and throws you up', top > 2.4, top.toFixed(2));
     await gadget('speedpad', ['SpeedPad,0,0,17,90', 'Ball,0,1.2,17,0'], '0,0,14,0', 700);
-    await gadget('portals', ['Doorway,-1.6,0,17,180', 'Doorway,1.6,0,17,180'], '0,0,14,0', 700);
+    await gadget('portals', ['Doorway,-1.6,0,17,180', 'Doorway,1.6,0,17,180', 'Ball,-1.6,2.6,17,0'], '0,0,14,0', 1200);
     await p.send('DevTeleport', '-1.6,0,17,0'); await p.rest(700); r = await p.report();
     check('walk in one portal, out of the other', r.head[0] > 0.6, r.head.map((x) => x.toFixed(2)).join(','));
     await gadget('booster', ['Booster,0,0,17,0'], '0,0,13,0', 4200, 3);
@@ -1817,7 +1822,7 @@ await part('vrpowers', async () => {
     await gadget('disco', ['DiscoBall,0,0,17,0', 'SmokeMachine,-1.2,0,17,120'], '0,0,14,0', 2200, 2);
     await gadget('pins', ['Pin,0,0,18,0', 'Domino,1.8,0,16,0', 'BowlingBall,0.05,2.5,18.3,0'], '0,0,14,0', 1500);
     await gadget('glass', ['GlassPane,0,0,17,0', 'Boulder,0.1,6,17,0'], '0,0,14,0', 1800, 2);
-    await gadget('duck', ['BigDuck,0,1.4,17,150', 'Snowman,1.6,0,17,180', 'Piano,-1.8,1.3,17.5,180', 'JellyCube,0,0,19,0'], '0,0,14,0', 1200);
+    await gadget('duck', ['BigDuck,0,3.6,17,150', 'Snowman,1.6,0,17,180', 'Piano,-1.8,3.4,17.5,180', 'JellyCube,0,0,19,0'], '0,0,14,0', 1900);
     await clear();
     await p.send('DevSpawn', 'Dynamite,0,7,18,0'); await p.rest(1700); await p.shot('gadget-dynamite'); await p.rest(500);
     r = await p.report(); check('dynamite goes off when it lands hard', r.booms > 0, String(r.booms));
@@ -1865,7 +1870,7 @@ await part('vrodd', async () => {
   check('the harpoon pulls them over', (await odd())[2] > was, `${was} -> ${await odd()}`);
 
   await ready('Railgun', 4);
-  await pull(700); await p.shot('odd-charge'); await p.rest(700); await p.shot('odd-rail'); await button('right', 'trigger', 0); await p.rest(500);
+  await pull(300); await p.shot('odd-charge'); await p.rest(1100, 16); await p.shot('odd-rail'); await button('right', 'trigger', 0); await p.rest(500);
   m = await p.report(); check('the railgun goes through somebody', !m.botAlive || m.allHoles > 0, `alive ${m.botAlive}, ${m.allHoles} holes`);
 
   await ready('BlackHole', 6); was = m.odd[3];

@@ -224,6 +224,7 @@ namespace Boscis
                     _idOf[peer] = id;
                     _link.Send(peer, NetProtocol.Welcome((byte)id), true);
                     _link.Send(peer, NetProtocol.Encode(Game.Instance.World), true);
+                    _link.Wait(90f);
                     _link.Send(peer, NetProtocol.Encode(Game.Instance.Round), true);
                     var r = RemotePlayer.Create(id);
                     _remotes[id] = r;
@@ -272,7 +273,7 @@ namespace Boscis
         void Others(int not, byte[] data, bool reliable) { foreach (var p in _idOf.Keys) if (p != not) _link.Send(p, data, reliable); }
         void Everyone(byte[] data, bool reliable) { if (InRoom && IsHost) foreach (var p in _idOf.Keys) _link.Send(p, data, reliable); }
 
-        public void SendWorld(WorldInfo w) => Everyone(NetProtocol.Encode(w), true);
+        public void SendWorld(WorldInfo w) { Everyone(NetProtocol.Encode(w), true); if (_link != null) _link.Wait(90f); }
         public void SendRound(RoundInfo r) => Everyone(NetProtocol.Encode(r), true);
         public void ThingGone(int id) => Everyone(NetProtocol.Encode(new NetAct { Kind = ActKind.Despawn, A = id }), true);
 
@@ -330,7 +331,7 @@ namespace Boscis
             {
                 case NetProtocol.WorldMessage:
                     WorldInfo w;
-                    if (NetProtocol.TryDecode(data, out w) && MapCatalog.Exists(w.Map)) { g.LoadWorld(w); g.SendPicks(); }
+                    if (NetProtocol.TryDecode(data, out w) && MapCatalog.Exists(w.Map)) { _link.Wait(90f); g.LoadWorld(w); g.SendPicks(); }
                     return;
                 case NetProtocol.RoundMessage:
                     RoundInfo r;

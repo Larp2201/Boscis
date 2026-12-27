@@ -279,8 +279,8 @@ namespace Boscis
                 tube.radius = 0.016f;
                 tube.height = 0.1f;
                 Layers.SetRecursive(go, Layers.World);
-                Grabbable.Physical(go, 0.12f);
                 go.transform.SetPositionAndRotation(at, turn);
+                Grabbable.Physical(go, 0.12f);
                 return go;
             }
             switch (kind)

@@ -1325,6 +1325,7 @@ namespace Boscis
             _lastFeet = feet;
             Body.position = transform.position;
             Body.linearVelocity = Vector3.zero;
+            if (SkiSpeed > 0f) Still(); // on skis: no speed left over from where you were, that would be a wipeout
             Physics.SyncTransforms();
             LiftHands(feet.y);
             PlaceBody();

@@ -13,7 +13,7 @@ namespace Boscis
     /// </summary>
     public class WoodWall : MonoBehaviour
     {
-        const int Rows = 4, Most = 30, Halls = 12;
+        const int Rows = 4, Most = 30, Halls = 12, Least = 16;
         public static readonly List<WoodWall> All = new List<WoodWall>();
         /// <summary>For the automatic playtest: how many pieces are gone.</summary>
         public static int Broken;
@@ -135,6 +135,20 @@ namespace Boscis
                     }
                 }
                 Windows(q + Vector3.up * 1.35f, rng, up);
+            }
+            // Out in the open there are hardly any doorways: barricades to run between, thicker the closer you get.
+            for (int tries = 0; tries < 160 && up.Count < Least; tries++)
+            {
+                float a = (float)rng.NextDouble() * 360f, d = 3.5f + (float)rng.NextDouble() * (6f + tries * 0.06f);
+                Vector3 q;
+                NavMeshHit edge;
+                if (!GameMap.NavPoint(to + Quaternion.Euler(0, a, 0) * Vector3.forward * d, 0.6f, out q) || Mathf.Abs(q.y - to.y) > 2.5f || (q - from).sqrMagnitude < 64f) continue;
+                if (up.Exists(o => (o - q).sqrMagnitude < 9f) || NavMesh.FindClosestEdge(q, out edge, NavMesh.AllAreas) && edge.distance < 1.0f) continue;
+                Vector3 look = q - to;
+                float yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg + rng.Next(-20, 21);
+                bool tall = rng.Next(3) > 0;
+                Raise(q, yaw, tall ? 2.4f : 1.8f, tall ? 2.1f : 1.3f, tall ? rng.Next(3) : Whole);
+                up.Add(q);
             }
         }
 

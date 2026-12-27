@@ -10,7 +10,7 @@ namespace Boscis
     /// </summary>
     public class Carcass : MonoBehaviour
     {
-        const float Stays = 70f, Sinking = 5f;
+        const float Stays = 150f, Sinking = 5f;
         const int Most = 5;
         static readonly List<Carcass> All = new List<Carcass>();
 

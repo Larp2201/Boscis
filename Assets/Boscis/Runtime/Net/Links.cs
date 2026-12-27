@@ -19,6 +19,8 @@ namespace Boscis
         public abstract void Send(int peer, byte[] data, bool reliable);
         public virtual void Tick() { }
         public abstract void Kick(int peer);
+        /// <summary>They're building a map now and can't answer: don't take the silence for goodbye.</summary>
+        public virtual void Wait(float seconds) { }
         public abstract void Dispose();
     }
 
@@ -289,7 +291,7 @@ namespace Boscis
                     case WireEvent.Data:
                         if (_turnedAway.ContainsKey(from)) break;
                         if (!IsHost && data.Length == 1 && data[0] == FullByte) { _full = true; break; }
-                        if (_seen.ContainsKey(from)) { _seen[from] = Time.realtimeSinceStartup; Put(LinkEvent.Data, from, data); }
+                        if (_seen.ContainsKey(from)) { _seen[from] = Mathf.Max(_seen[from], Time.realtimeSinceStartup); Put(LinkEvent.Data, from, data); }
                         else if (_nameOf.ContainsKey(from))
                         {
                             if (!_early.TryGetValue(from, out early)) _early[from] = early = new List<byte[]>();
@@ -304,7 +306,7 @@ namespace Boscis
             // We were asleep ourselves (headset off, tab hidden): that's not the others' fault.
             if (now - _lastTick > 4f)
             {
-                foreach (var p in new List<int>(_seen.Keys)) _seen[p] = now;
+                foreach (var p in new List<int>(_seen.Keys)) _seen[p] = Mathf.Max(now, _seen[p]);
                 foreach (var p in new List<int>(_started.Keys)) _started[p] = now;
             }
             _lastTick = now;
@@ -331,6 +333,11 @@ namespace Boscis
         public override void Send(int peer, byte[] data, bool reliable) { if (_seen.ContainsKey(peer)) _wires.Send(peer, data, reliable); }
         public override void Kick(int peer) { _seen.Remove(peer); Forget(peer); }
         public override void Dispose() => _wires.Dispose();
+        public override void Wait(float seconds)
+        {
+            float till = Time.realtimeSinceStartup + seconds;
+            foreach (var p in new List<int>(_seen.Keys)) _seen[p] = till;
+        }
     }
 
     /// <summary>Talks to the page's jslib. Does nothing outside the browser.</summary>

@@ -272,7 +272,7 @@ namespace Boscis
                     _was = transform.position;
                     _speed = Mathf.Lerp(_speed, moved, dt * 6f);
                     bool on = _body != null && !_body.isKinematic ? Burning() && !Carried : _speed > 2f;
-                    if (on != _flame.gameObject.activeSelf) { _flame.gameObject.SetActive(on); if (on) Sfx.Play(Sfx.Launch, transform.position, 0.7f); }
+                    if (on != _flame.gameObject.activeSelf) { _flame.gameObject.SetActive(on); if (on) { Sfx.Play(Sfx.Launch, transform.position, 0.7f); Worked++; } }
                     if (on) _flame.localScale = new Vector3(1f, 0.8f + 0.4f * Mathf.PerlinNoise(Time.time * 14f, 0f), 1f);
                     break;
                 }
