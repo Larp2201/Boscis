@@ -75,6 +75,7 @@ namespace Boscis
                     else if (a.A == 52) PipeDoor.Take(a);
                     else if (a.A == 57) { if (a.B != g.MyId) Sonar.Noise(p, a.F, true); }
                     else if (a.A == 58) BusSign.Take(a);
+                    else if (a.A == 62) BandView.Heard(a.B, a.F, p);
                     else if (a.A == 61) { Sfx.Play(Sfx.Gulp, p, 0.7f); if (a.F <= 0f) Sfx.Play(Sfx.Burp, p, 0.9f); }
                     else if (a.A == 60) Sfx.Play(Sfx.Knock, p, 0.3f);
                     else if (a.A == 59) { Sfx.Play(Sfx.Scream, p, 1f); Sfx.Play(Sfx.Roar, p, 0.8f); Shake(p, 14f); }

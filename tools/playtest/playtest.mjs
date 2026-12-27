@@ -1721,6 +1721,15 @@ await part('vrstreet', async () => {
   await p.rest(9000); await p.shot('ultras-fight'); await p.rest(6000); await p.shot('ultras-fight-2');
   r = await p.until('somebody goes down', (x) => /[1-9]/.test(x.goal || ''), 90000);
   check('the sides knock each other out', /[1-9]/.test(r.goal || ''), r.goal);
+
+  // Play Or Die: the band, and the one behind the curtain
+  await p.send('DevMode', 'Band,club'); r = await p.until('the club', (x) => x.mode >= 0 && x.map === 'club' && x.phase === 'Playing', 120000);
+  await p.shot('band-start');
+  await p.send('DevBand', 25);
+  r = await p.until('notes come at you', (x) => x.bandNotes > 0, 60000); check('notes come at you', r.bandNotes > 0, `${r.bandNotes}`); await p.shot('band-notes');
+  r = await p.until('you play along', (x) => x.bandHits > 2, 60000); check('hitting a pad counts', r.bandHits > 2, `${r.bandHits} hit, ${r.bandMisses} missed`); await p.shot('band-playing');
+  await p.send('DevTeleport', '0.6,0.75,6.9,25'); await p.rest(1500); await p.shot('band-curtain');
+  r = await p.until('stop playing and he shoots', (x) => x.dead || x.phase === 'Over', 90000); check('stop playing and he shoots', r.dead || r.phase === 'Over', `${r.phase} missed ${r.bandMisses}`); await p.shot('band-over');
 });
 await part('vrscary', async () => {
   const [p, r0] = await putOnHeadset('vry');

@@ -50,6 +50,7 @@ namespace Boscis.Core
                 case GameMode.Sumo:
                 case GameMode.Cheated:
                 case GameMode.PipeDreams:
+                case GameMode.Band:
                 case GameMode.Parkour:
                 case GameMode.Derby:
                 case GameMode.HotPotato:

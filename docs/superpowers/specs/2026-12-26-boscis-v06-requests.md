@@ -147,3 +147,5 @@ Order: test results and bugs first, then the five monsters that were already pro
 - Pyros: flares you hold, in blue, green, red and yellow.
 - A flag you can spawn: blue with crosses, stripes and a round badge (reference picture; the badge changed a little like every badge: no: exactly the picture, Larp asked twice).
 - Mode ULTRAS CLASH: fist fight, 10 against 10, blue side against green side; pyros and flags allowed.
+- RULE (Larp, twice now): never blocks standing in for a thing. Furniture and props are real models, made in Blender (tools/blender) or CC0 from the web. The barber was redone (make_barber.py). Still to go through: every other `Deco(...)` pile that pretends to be a thing (shops on Duke Street, club bar, island).
+- Bands' instruments: Synth, Bass, Trumpet, BandPads are in make_barber.py; mode "Play Or Die" = Modes/BandMode.cs + BandView.cs, map "club" = World/ClubMap.cs. Still to put as toys in the lab.

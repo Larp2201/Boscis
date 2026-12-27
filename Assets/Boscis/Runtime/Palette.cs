@@ -137,6 +137,11 @@ namespace Boscis
             { "Ghost", new Entry("#9CF0FF55", Kind.Clear, smooth: 0.2f) },
             { "Rubber", new Entry("#1A1A1A", smooth: 0.1f) },
             { "Paint", new Entry("#B3171D", smooth: 0.7f) },
+            { "Oxblood", new Entry("#6E1420", texture: "hide", tile: 0.4f, smooth: 0.55f) },
+            { "Teak", new Entry("#6B4327", texture: "darkwood", tile: 1.3f, smooth: 0.4f) },
+            { "Marble", new Entry("#E9E7E2", texture: "marble", tile: 0.9f, smooth: 0.75f) },
+            { "MirrorGlass", new Entry("#AEBFC8", smooth: 0.97f) },
+            { "StageCurtain", new Entry("#7A0D16", texture: "carpet", tile: 0.7f, smooth: 0.2f) },
             { "PaintBlue", new Entry("#1D4FB3", smooth: 0.7f) },
             { "PaintWhite", new Entry("#E9E9E9", smooth: 0.7f) },
 

@@ -22,24 +22,24 @@ namespace Boscis
         {
             Id = "club";
             Sky = new Color(0.02f, 0.012f, 0.016f); Horizon = Sky; Below = Sky;
-            Ambient = new Color(0.34f, 0.25f, 0.24f); SunIntensity = 0f; Indoors = true;
+            Ambient = new Color(0.50f, 0.38f, 0.36f); SunIntensity = 0f; Indoors = true;
             Fog = true; FogColor = new Color(0.05f, 0.025f, 0.03f); FogStart = 8f; FogEnd = 40f;
             const float W = 8f, S = -12f, N = 12.5f, H = 4.3f;
-            Box("Floor", V(-W, -0.3f, S), V(W, 0, N), "Boards");
+            Box("Floor", V(-W, -0.3f, S), V(W, 0, N), "Deck");
             Box("Ceiling", V(-W, H, S), V(W, H + 0.3f, N), "Soot");
             WallX("Wall", S, -W, W, H, "Brick"); WallX("Wall", N, -W, W, H, "Brick");
             WallZ("Wall", -W, S, N, H, "Brick"); WallZ("Wall", W, S, N, H, "Brick");
-            Box("Stage", V(-W, 0, StageZ), V(W, High, N), "Boards"); Box("StageLip", V(-W, 0, StageZ - 0.06f), V(W, High - 0.02f, StageZ), "Black", false);
+            Box("Stage", V(-W, 0, StageZ), V(W, High, N), "Deck"); Box("StageLip", V(-W, 0, StageZ - 0.06f), V(W, High - 0.02f, StageZ), "Black", false);
             foreach (int e in new[] { -1, 1 }) for (int i = 0; i < 2; i++) Box("Step", V(e * 6.6f - 0.8f, 0, StageZ - 0.9f + i * 0.42f), V(e * 6.6f + 0.8f, 0.24f + i * 0.23f, StageZ), "Wood");
             // The curtain, in folds, with a gap you'd rather not look at
             var m = new Mason(Geo, "Curtain", Vector3.zero, 0f) { Grime = 0.4f };
-            for (float x = -W; x < W - 0.05f; x += 0.2f)
+            for (float x = -W; x < W - 0.05f; x += 0.1f)
             {
-                if (Mathf.Abs(x + 0.1f - Gap.x) < 0.42f) continue;
-                float a = Curtain + Mathf.Sin(x * 11f) * 0.1f, b = Curtain + Mathf.Sin((x + 0.2f) * 11f) * 0.1f;
-                m.Quad("Curtain", V(x, High, a), V(x, H, a), V(x + 0.2f, H, b), V(x + 0.2f, High, b)); m.Quad("Curtain", V(x + 0.2f, High, b + 0.02f), V(x + 0.2f, H, b + 0.02f), V(x, H, a + 0.02f), V(x, High, a + 0.02f), false);
+                if (Mathf.Abs(x + 0.05f - Gap.x) < 0.42f) continue;
+                float a = Curtain + Mathf.Sin(x * 11f) * 0.1f, b = Curtain + Mathf.Sin((x + 0.1f) * 11f) * 0.1f;
+                m.Quad("StageCurtain", V(x, High, a), V(x, H, a), V(x + 0.1f, H, b), V(x + 0.1f, High, b)); m.Quad("StageCurtain", V(x + 0.1f, High, b + 0.02f), V(x + 0.1f, H, b + 0.02f), V(x, H, a + 0.02f), V(x, High, a + 0.02f), false);
             }
-            for (int i = 0; i < 20; i++) { float x = -W + 0.4f + i * 0.8f; m.Tri("Curtain", V(x - 0.4f, H, Curtain - 0.2f), V(x + 0.4f, H, Curtain - 0.2f), V(x, H - 0.75f, Curtain - 0.22f), false); }
+            for (int i = 0; i < 20; i++) { float x = -W + 0.4f + i * 0.8f; m.Tri("StageCurtain", V(x - 0.4f, H, Curtain - 0.2f), V(x + 0.4f, H, Curtain - 0.2f), V(x, H - 0.75f, Curtain - 0.22f), false); }
             m.Box("Gold", -W, H - 0.14f, Curtain - 0.26f, W, H - 0.06f, Curtain - 0.18f, false, Mason.Side.None);
             // Lights over the stage, on a pipe
             m.Beam("Iron", V(-W, H - 0.35f, 4f), V(W, H - 0.35f, 4f), 0.08f);
@@ -62,7 +62,7 @@ namespace Boscis
                 if (i != 4) Crowd.Add(new Pose(t + V(i % 2 == 0 ? 1.9f : -1.9f, 0, -0.9f), Quaternion.identity));
             }
             Crowd.Add(new Pose(V(-7.1f, 0.05f, -5f), Quaternion.Euler(0, 90f, 0)));
-            Lamp(V(-3f, 3.2f, 5f), new Color(1f, 0.36f, 0.42f), 8f, 1.6f); Lamp(V(3f, 3.2f, 5f), new Color(0.72f, 0.42f, 1f), 8f, 1.6f); Lamp(V(0, 3.2f, 7f), new Color(1f, 0.85f, 0.65f), 8f, 1.5f);
+            Lamp(V(-3f, 3.2f, 5f), new Color(1f, 0.36f, 0.42f), 9f, 2.3f); Lamp(V(3f, 3.2f, 5f), new Color(0.72f, 0.42f, 1f), 9f, 2.3f); Lamp(V(0, 3.2f, 7f), new Color(1f, 0.85f, 0.65f), 9f, 2.2f);
             Lamp(V(-6.8f, 2.8f, -6f), new Color(1f, 0.7f, 0.4f), 6f, 1.2f); Lamp(V(3.4f, 2.7f, 11f), new Color(0.5f, 0.55f, 0.8f), 3.5f, 0.5f);
             Prop("DrumKit", V(0, High, 8.3f), 180f, false); Prop("Crate", V(6.6f, High, 11.3f), 20f); Prop("Barrel", V(-6.8f, High, 11.4f), 0f);
             Spawn = new Pose(V(0, High + 0.1f, 5.2f), Quaternion.Euler(0, 180f, 0));

@@ -27,6 +27,7 @@ namespace Boscis
         SiegeView _siege;
         WarView _war;
         PartyView _party;
+        BandView _band;
         readonly List<Transform> _marks = new List<Transform>();
         readonly StringBuilder _sb = new StringBuilder();
 
@@ -39,6 +40,7 @@ namespace Boscis
             if (v._mode == GameMode.Football) v._boots = v.gameObject.AddComponent<BootWork>();
             if (v._mode == GameMode.Siege) v._siege = v.gameObject.AddComponent<SiegeView>();
             if (v._mode == GameMode.War) v._war = v.gameObject.AddComponent<WarView>();
+            if (v._mode == GameMode.Band) v._band = v.gameObject.AddComponent<BandView>();
             if (PartyView.Wants(v._mode)) v._party = PartyView.On(v, v._mode.Value);
             MonkeyAvatar.Nameless = v._mode == GameMode.Agent;
             if (v._mode == GameMode.RussianRoulette) v._table = RouletteTable.Create(v.transform);
@@ -51,6 +53,7 @@ namespace Boscis
             _info = r;
             _time = r.Time;
             _turnTime = r.Hazard;
+            if (_band != null) _band.Hear(r);
             foreach (var a in r.Actors)
             {
                 var av = G.AvatarOf(a.Id);

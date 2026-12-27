@@ -165,6 +165,14 @@ namespace Boscis
                     Armed(Monkey(Vector3.zero, 0, Blue), new Vector3(1.0f, 0, -0.35f), -60f, WeaponId.Rifle);
                     eye = new Vector3(0, 0.6f, -3f); look = new Vector3(0, 0.75f, 0);
                     break;
+                case GameMode.Band:
+                    _back = new Color(0.10f, 0.02f, 0.03f); Ground("Deck");
+                    for (int i = 0; i < 14; i++) Make.Box(_set, "Curtain", new Vector3(-1.95f + i * 0.3f, 1.3f, 1.9f + i % 2 * 0.08f), new Vector3(0.29f, 2.8f, 0.08f), "StageCurtain", 0f, false);
+                    Model("MicStand", new Vector3(0, 0, -0.45f), 180f, 0.95f);
+                    Monkey(Vector3.zero, 180f, Gold);
+                    Armed(Monkey(Vector3.zero, 0, Brown), new Vector3(1.05f, 0, 1.35f), 215f, WeaponId.Pistol);
+                    eye = new Vector3(-0.35f, 0.7f, -2.3f); look = new Vector3(0.25f, 0.75f, 0.4f);
+                    break;
                 case GameMode.Ultras:
                     _back = new Color(0.16f, 0.18f, 0.24f); Ground("Asphalt");
                     Armed(Dressed(Monkey(Vector3.zero, 0, Brown), UltrasMode.Coats[0]), new Vector3(-0.85f, 0, 0), 120f, WeaponId.PyroBlue);

@@ -77,6 +77,12 @@ namespace Boscis
         public static AudioClip Crash => Get("drum_crash", 1.9f, t => { float n = Noise(); return (n - Low(0.6f)) * 0.62f * Mathf.Exp(-t * 2.4f) + Metal(t, 1f) * 0.10f * Mathf.Exp(-t * 2.8f); });
         public static AudioClip Ride => Get("drum_ride", 1.3f, t => { float n = Noise(); return Metal(t, 1.6f) * 0.17f * Mathf.Exp(-t * 3.4f) + (n - Low(0.7f)) * 0.22f * Mathf.Exp(-t * 5f); });
         static float Metal(float t, float k) => Mathf.Sin(t * 2093f * k * 6.283f) + Mathf.Sin(t * 2971f * k * 6.283f) + Mathf.Sin(t * 3767f * k * 6.283f) + Mathf.Sin(t * 4519f * k * 6.283f);
+        static float Saw(float x) => (x - Mathf.Floor(x)) * 2f - 1f;
+        /// <summary>For the band: a fat bass string, a brass horn, an old keyboard, and somebody singing "wah". All of them a C.</summary>
+        public static AudioClip BassNote => Get("band_bass", 0.9f, t => (Mathf.Sin(t * 65.4f * 6.283f) + 0.45f * Mathf.Sin(t * 130.8f * 6.283f) * Mathf.Exp(-t * 6f) + 0.2f * Saw(t * 65.4f) * Mathf.Exp(-t * 14f)) * Mathf.Exp(-t * 3.2f) * 0.6f);
+        public static AudioClip BrassNote => Get("band_horn", 0.6f, t => { float v = t * 261.6f + 0.004f * Mathf.Sin(t * 34f) * 6f, e = Mathf.Clamp01(t * 28f) * Mathf.Clamp01((0.6f - t) * 9f), s = 0; for (int k = 1; k < 9; k++) s += Mathf.Sin(v * k * 6.283f) / k * Mathf.Clamp01(1.3f - k * 0.12f + e * 0.3f); return s * e * 0.32f; });
+        public static AudioClip Keys => Get("band_keys", 0.9f, t => { float s = Saw(t * 261.6f) + Saw(t * 262.9f) + 0.6f * Mathf.Sin(t * 523.2f * 6.283f); return s * 0.17f * Mathf.Clamp01(t * 90f) * Mathf.Exp(-t * 3.4f); });
+        public static AudioClip Wah => Get("band_wah", 0.55f, t => { float v = t * 196f + 0.012f * Mathf.Sin(t * 38f), e = Mathf.Clamp01(t * 20f) * Mathf.Clamp01((0.55f - t) * 7f), o = Mathf.Lerp(3f, 6.5f, Mathf.Clamp01(t * 6f)), s = 0; for (int k = 1; k < 12; k++) s += Mathf.Sin(v * k * 6.283f) * Mathf.Exp(-(k - o) * (k - o) * 0.16f); return s * e * 0.24f; });
         /// <summary>One string of an electric guitar, a low E, through an amp that's a bit too loud.</summary>
         public static AudioClip Guitar
         {

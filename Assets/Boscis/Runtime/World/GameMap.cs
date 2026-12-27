@@ -795,6 +795,7 @@ namespace Boscis
                 case "arena_dojo": map = go.AddComponent<DojoMap>(); break;
                 case "arena_pit": map = go.AddComponent<PitMap>(); break;
                 case "arena_yard": map = go.AddComponent<YardMap>(); break;
+                case "club": map = go.AddComponent<ClubMap>(); break;
                 case "sumo": map = go.AddComponent<SumoMap>(); break;
                 case "skycourse": map = go.AddComponent<SkyCourseMap>(); break;
                 case "derby": map = go.AddComponent<DerbyMap>(); break;
