@@ -33,7 +33,7 @@ namespace Boscis
             _beams.Clear();
             if (g.Player.Torch.On && !g.Player.Dead) Add(cam.position, cam.forward, cam.up, g.Player.Torch.Brightness * g.Player.TorchShake, cam.position);
             if (!tiny) foreach (var r in g.Net.Remotes)
-                if (r != null && r.Here && (r.State.Doing & (byte)Doing.Torch) != 0)
+                if (r != null && r.Here && (r.State.Doing & (ushort)Doing.Torch) != 0)
                 {
                     var b = r.Avatar.Body;
                     var q = Num.U(r.State.HeadRot);

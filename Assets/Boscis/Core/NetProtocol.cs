@@ -17,7 +17,7 @@ namespace Boscis.Core
         public Quaternion LeftRot, RightRot;
         public byte Flags;            // PlayerFlags
         public byte Fingers;          // Core.Fingers
-        public byte Doing;            // Core.Doing
+        public ushort Doing;          // Core.Doing
         public byte Weapon;           // WeaponId, or 100 + tool
         public byte R, G, B;
         public bool Vip;
@@ -36,7 +36,11 @@ namespace Boscis.Core
 
     /// <summary>What everybody should see you doing.</summary>
     [Flags]
-    public enum Doing : byte { None = 0, Torch = 1, Jet = 2, Iron = 4, Ghost = 8, Laser = 16, Chute = 32 }
+    public enum Doing : ushort
+    {
+        None = 0, Torch = 1, Jet = 2, Iron = 4, Ghost = 8, Laser = 16, Chute = 32,
+        Giant = 64, Tiny = 128, Wings = 256, Bubble = 512, BigHead = 1024, Rainbow = 2048, Trail = 4096, Disco = 8192, UpsideDown = 16384,
+    }
 
     /// <summary>A bot, monster, prop or item the host is looking after.</summary>
     public struct ThingState
@@ -115,7 +119,7 @@ namespace Boscis.Core
     {
         None,
         // requests to the host
-        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RouletteAim, Disguise, Perk, MinedNear, ThrowPart, Explode, Stow, Unstow, Sit, Steer, Rule, Gadget, Laser, Slam, Noise, Kick, Stunt, Getaway, Smash,
+        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RouletteAim, Disguise, Perk, MinedNear, ThrowPart, Explode, Stow, Unstow, Sit, Steer, Rule, Gadget, Laser, Slam, Noise, Kick, Stunt, Getaway, Smash, Power,
         // orders to one player
         Teleport = 60, Freeze, Hud, Weapon, Die, Revive, Push, Buzz, Reward, QuestTick, Stowed, Seat,
         // shown to everybody
@@ -177,7 +181,7 @@ namespace Boscis.Core
             Head = Read(r), HeadRot = ReadRot(r),
             Left = Read(r), LeftRot = ReadRot(r),
             Right = Read(r), RightRot = ReadRot(r),
-            Flags = r.ReadByte(), Fingers = r.ReadByte(), Doing = r.ReadByte(), Weapon = r.ReadByte(),
+            Flags = r.ReadByte(), Fingers = r.ReadByte(), Doing = r.ReadUInt16(), Weapon = r.ReadByte(),
             R = r.ReadByte(), G = r.ReadByte(), B = r.ReadByte(), Vip = r.ReadBoolean(),
             Name = r.ReadString(), Hat = r.ReadString(), Face = r.ReadString(), Jacket = r.ReadString(),
         }, out s) && Finite(s.Head) && Finite(s.Left) && Finite(s.Right);

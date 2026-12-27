@@ -64,7 +64,9 @@ namespace Boscis
         /// <summary>Head torch, jet, suit...</summary>
         public virtual Doing Does => Doing.None;
         /// <summary>Ghosts: monsters and bots look straight through them.</summary>
-        public bool Unseen => (Does & Doing.Ghost) != 0;
+        public bool Unseen => (Does & Doing.Ghost) != 0 || Time.time < DecoyUntil;
+        /// <summary>Everybody is running after their clone.</summary>
+        public float DecoyUntil;
         public abstract MonkeyAvatar Avatar { get; }
         public Vector3 Forward => HeadRot * Vector3.forward;
         public Vector3 Body => Head + Vector3.down * 0.32f;
@@ -165,7 +167,7 @@ namespace Boscis
             if (r.InVR) f |= PlayerFlags.InVR;
             if (r.Using(Ability.Parry)) f |= PlayerFlags.Parry;
             if (r.Using(Ability.SuperSpeed)) f |= PlayerFlags.Speed;
-            if (r.Using(Ability.SuperStrength)) f |= PlayerFlags.Strength;
+            if (r.Using(Ability.SuperStrength) || r.Using(Ability.Giant) || Mods.Giant) f |= PlayerFlags.Strength;
             if (Save.Data.MimicVoice) f |= PlayerFlags.MimicVoiceOk;
             if (Voice.Talking) f |= PlayerFlags.Talking;
             return f;

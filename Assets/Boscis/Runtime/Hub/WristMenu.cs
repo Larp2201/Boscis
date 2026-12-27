@@ -107,6 +107,7 @@ namespace Boscis
             IsOpen = true;
             _page = Mathf.Clamp(page, 0, Pages.Length - (Save.Data.ModMenu ? 1 : 2));
             _picked = "";
+            _sheet = 0;
             var cam = G.Player.Camera.transform;
             bool vr = G.Player.InVR;
             Vector3 f = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
@@ -130,7 +131,7 @@ namespace Boscis
             for (int i = 0; i < n; i++)
             {
                 int p = i;
-                _menu.AddButton(Pages[i], new Vector2(-1.68f + w * (i + 0.5f), 1.02f), new Vector2(w - 0.04f, 0.24f), () => { _page = p; _picked = ""; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
+                _menu.AddButton(Pages[i], new Vector2(-1.68f + w * (i + 0.5f), 1.02f), new Vector2(w - 0.04f, 0.24f), () => { _page = p; _picked = ""; _sheet = 0; Fill(); }).SetStyle(i == _page ? "ButtonOn" : "ButtonOff");
             }
             _menu.AddButton("X", new Vector2(1.6f, -1.05f), new Vector2(0.24f, 0.2f), Close).SetStyle("ButtonRed");
             bool side = _page < 2;
@@ -183,20 +184,33 @@ namespace Boscis
                 });
         }
 
+        int _sheet;
+        /// <summary>The arrows at the bottom, when there's more than fits.</summary>
+        void Sheets(int count)
+        {
+            _sheet = (_sheet + count) % count;
+            if (count < 2) return;
+            _menu.AddButton("<", new Vector2(-1.45f, -1.05f), new Vector2(0.4f, 0.22f), () => { _sheet--; Fill(); }).SetStyle("Yellow");
+            _menu.ContentLabel($"{_sheet + 1} / {count}", new Vector2(-1.02f, -1.05f), 0.08f, Color.white);
+            _menu.AddButton(">", new Vector2(-0.6f, -1.05f), new Vector2(0.4f, 0.22f), () => { _sheet++; Fill(); }).SetStyle("Yellow");
+        }
+
         void AbilityPage()
         {
             var p = Save.Profile;
             var mine = Abilities.Clamp(p.Data.Ability);
             var all = Abilities.All.Where(a => a != Ability.IronBoscis || p.Has(a)).ToList();
-            if (_picked == "") _picked = mine.ToString();
-            for (int i = 0; i < all.Count; i++)
+            const int per = 10;
+            if (_picked == "") { _picked = mine.ToString(); _sheet = Mathf.Max(0, all.IndexOf(mine)) / per; }
+            Sheets((all.Count + per - 1) / per);
+            for (int i = 0; i < per && _sheet * per + i < all.Count; i++)
             {
-                var a = all[i];
+                var a = all[_sheet * per + i];
                 bool has = p.Has(a);
-                _menu.AddButton(Abilities.Name(a) + (a == mine ? "  *" : has ? "" : "  (shop)"), new Vector2(i % 2 == 0 ? -0.85f : 0.85f, 0.66f - (i / 2) * 0.37f), new Vector2(1.62f, 0.31f), () => { _picked = a.ToString(); Fill(); })
+                _menu.AddButton(Abilities.Name(a) + (a == mine ? "  *" : has ? "" : "  (shop)"), new Vector2(i % 2 == 0 ? -0.85f : 0.85f, 0.68f - (i / 2) * 0.33f), new Vector2(1.62f, 0.29f), () => { _picked = a.ToString(); Fill(); })
                     .SetStyle(_picked == a.ToString() ? "Yellow" : a == mine ? "ButtonOn" : has ? "Button" : "ButtonOff");
             }
-            _menu.ContentLabel((G.Player.InVR ? "A button" : "Q") + " uses it", new Vector2(0, -1.05f), 0.066f, Soft);
+            _menu.ContentLabel((G.Player.InVR ? "A button" : "Q") + " uses it", new Vector2(0.75f, -1.05f), 0.066f, Soft);
             var pick = all.FirstOrDefault(a => a.ToString() == _picked);
             bool own = p.Has(pick);
             var item = ShopCatalog.For(pick);
@@ -305,6 +319,31 @@ namespace Boscis
         void ModPage()
         {
             var d = Save.Data;
+            Sheets(3);
+            if (_sheet == 1)
+            {
+                Mod(0, "GIANT", Mods.Giant, () => { Mods.Giant = !Mods.Giant; Mods.Tiny = false; });
+                Mod(1, "TINY", Mods.Tiny, () => { Mods.Tiny = !Mods.Tiny; Mods.Giant = false; });
+                Mod(2, "SUPER JUMP", Mods.SuperJump, () => Mods.SuperJump = !Mods.SuperJump);
+                Mod(3, "GHOST", Mods.Ghost, () => Mods.Ghost = !Mods.Ghost);
+                Mod(4, "SPIDER CLIMB", Mods.Spider, () => Mods.Spider = !Mods.Spider);
+                Mod(5, "STICKY HANDS", Mods.Sticky, () => Mods.Sticky = !Mods.Sticky);
+                Mod(6, "FAST GUNS", Mods.Endless, () => Mods.Endless = !Mods.Endless);
+                Mod(7, "EXPLODING PUNCHES", Mods.Boom, () => Mods.Boom = !Mods.Boom);
+                _menu.ContentLabel("Spider: walls hold on to you.\nSticky: squeeze a grip and your hand stays where it is.", new Vector2(0, -0.72f), 0.066f, Soft);
+                return;
+            }
+            if (_sheet == 2)
+            {
+                Mod(0, "BIG HEAD", Mods.BigHead, () => Mods.BigHead = !Mods.BigHead);
+                Mod(1, "UPSIDE DOWN", Mods.UpsideDown, () => Mods.UpsideDown = !Mods.UpsideDown);
+                Mod(2, "RAINBOW", Mods.Rainbow, () => Mods.Rainbow = !Mods.Rainbow);
+                Mod(3, "TRAILS", Mods.Trails, () => Mods.Trails = !Mods.Trails);
+                Mod(4, "DISCO", Mods.Disco, () => Mods.Disco = !Mods.Disco);
+                Mod(5, "SLOW MOTION", Mods.SlowMotion, () => { if (G.Net.PlayerCount > 1) G.ShowHud("Only when you're alone:\nthe others live in normal time", 2f); else Mods.SlowMotion = !Mods.SlowMotion; });
+                _menu.ContentLabel("Look in a mirror. Everybody else sees it anyway.", new Vector2(0, -0.72f), 0.066f, Soft);
+                return;
+            }
             Mod(0, "FLY", Mods.Fly, () => Mods.Fly = !Mods.Fly);
             Mod(1, "SPEED", Mods.Speed, () => Mods.Speed = !Mods.Speed);
             Mod(2, "LOW GRAVITY", Mods.LowGravity, () => Mods.LowGravity = !Mods.LowGravity);

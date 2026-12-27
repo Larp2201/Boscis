@@ -128,6 +128,8 @@ namespace Boscis
         public static PhysicsMaterial Ice => _ice != null ? _ice : _ice = new PhysicsMaterial("Ice") { dynamicFriction = 0f, staticFriction = 0f, bounciness = 0f, frictionCombine = PhysicsMaterialCombine.Minimum };
         static PhysicsMaterial _ice;
         bool _icy;
+        /// <summary>You are on somebody's ice floor: everything under your hands slips.</summary>
+        public static bool Slick;
 
         /// <summary>A hand on ice hardly pushes, and doesn't stop you either.</summary>
         void Slip(ref Vector3 move)
@@ -292,7 +294,7 @@ namespace Boscis
             {
                 Vector3 first = end;
                 if (hit.normal.sqrMagnitude > 0.5f) _normal = hit.normal;
-                _icy = _ice != null && hit.collider != null && hit.collider.sharedMaterial == _ice;
+                _icy = Slick || _ice != null && hit.collider != null && hit.collider.sharedMaterial == _ice;
                 float slip = singleHand ? 0.001f : slide;
                 Vector3 along = Vector3.ProjectOnPlane(start + movement - first, hit.normal) * slip;
                 if (SphereCastStop(end, radius, along, precision * precision, out end, out hit)) return true;

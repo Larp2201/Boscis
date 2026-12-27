@@ -440,6 +440,11 @@ namespace Boscis
         protected void Hurt(Actor by, Actor target, int damage)
         {
             if (!target.Alive || target.InFilm || (Mods.Invincible && target is LocalActor)) return;
+            if ((target.Does & Doing.Bubble) != 0)
+            {
+                if (Time.time > target.Pain) { target.Pain = Time.time + 0.15f; G.Emit(new NetAct { Kind = ActKind.Fx, A = 40, P = Num.N(target.Body) }); }
+                return;
+            }
             target.Hp -= damage;
             target.HurtAt = Time.time;
             if (by != null) target.LastHitBy = by;

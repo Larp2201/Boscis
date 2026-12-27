@@ -144,6 +144,74 @@ namespace Boscis
                     for (int i = 0; i < 5; i++) Ball(t, Quaternion.Euler(0, i * 72f, 0) * new Vector3(0, -0.24f, 0.14f), Vector3.one * 0.14f, "Ghost");
                     foreach (int s in new[] { -1, 1 }) Ball(t, new Vector3(s * 0.08f, 0.13f, 0.18f), new Vector3(0.07f, 0.11f, 0.05f), "Black");
                     break;
+                case Core.Ability.Grapple:
+                    Rod(t, new Vector3(-0.05f, 0, 0), new Vector3(0.05f, 0.3f, 0.05f), "Rope", Quaternion.Euler(0, 0, 60f));
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var claw = Quaternion.Euler(0, 0, 60f) * Quaternion.Euler(0, i * 120f, 0);
+                        Rod(t, new Vector3(-0.31f, 0.15f, 0) + claw * new Vector3(0.07f, -0.02f, 0), new Vector3(0.035f, 0.1f, 0.035f), "Metal", claw * Quaternion.Euler(0, 0, 50f));
+                    }
+                    Ball(t, new Vector3(-0.31f, 0.15f, 0), Vector3.one * 0.1f, "HullDark");
+                    break;
+                case Core.Ability.Teleport:
+                    for (int i = 0; i < 4; i++) Rod(t, new Vector3(0, -0.28f + i * 0.17f, 0), new Vector3(0.5f - i * 0.07f, 0.012f, 0.5f - i * 0.07f), i % 2 == 0 ? "NeonPurple" : "NeonPink", Quaternion.identity);
+                    break;
+                case Core.Ability.SlowTime:
+                    Rod(t, Vector3.zero, new Vector3(0.6f, 0.03f, 0.6f), "Metal", Quaternion.Euler(90f, 0, 0));
+                    Rod(t, Vector3.forward * 0.012f, new Vector3(0.53f, 0.03f, 0.53f), "White", Quaternion.Euler(90f, 0, 0));
+                    for (int i = 0; i < 12; i++) Make.Box(t, "Hour", Quaternion.Euler(0, 0, i * 30f) * new Vector3(0, 0.22f, 0.045f), new Vector3(0.016f, i % 3 == 0 ? 0.06f : 0.03f, 0.01f), "Black", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, i * 30f);
+                    Make.Box(t, "Hand", new Vector3(0, 0.07f, 0.05f), new Vector3(0.025f, 0.15f, 0.01f), "Black", 0f, false);
+                    Make.Box(t, "Hand2", new Vector3(0.09f, 0, 0.05f), new Vector3(0.18f, 0.018f, 0.01f), "Red", 0f, false);
+                    break;
+                case Core.Ability.Clone:
+                    for (int i = 0; i < 2; i++) { var m = Monkey(new Color(0.72f, 0.45f, 0.26f), 0.52f); m.transform.SetParent(t, false); m.transform.localPosition = new Vector3(i == 0 ? -0.17f : 0.17f, 0, i * -0.1f); }
+                    break;
+                case Core.Ability.ForceGrab:
+                    var palm = Make.Model("Hand", t);
+                    if (palm != null) { var pb = Make.RenderBounds(palm.transform); palm.transform.localScale *= 0.36f / Mathf.Max(0.01f, pb.size.magnitude); palm.transform.localPosition = new Vector3(0, -0.18f, 0); palm.transform.localRotation = Quaternion.Euler(-70f, 0, 0) * palm.transform.localRotation; }
+                    for (int i = 0; i < 3; i++) Rod(t, new Vector3(0, 0.02f + i * 0.09f, 0), new Vector3(0.16f + i * 0.1f, 0.006f, 0.16f + i * 0.1f), "NeonPurple", Quaternion.identity);
+                    Make.Box(t, "Thing", new Vector3(0, 0.3f, 0), Vector3.one * 0.13f, "Crate", 30f, false);
+                    break;
+                case Core.Ability.Giant: case Core.Ability.Tiny:
+                {
+                    bool big = a == Core.Ability.Giant;
+                    var one = Monkey(new Color(0.72f, 0.45f, 0.26f), big ? 0.72f : 0.2f);
+                    one.transform.SetParent(t, false);
+                    one.transform.localPosition = new Vector3(big ? 0.08f : 0f, big ? 0 : -0.24f, 0);
+                    Make.Box(t, "Floor", new Vector3(0, -0.37f, 0), new Vector3(0.7f, 0.02f, 0.4f), "NeonGreen", 0f, false);
+                    if (big) for (int i = 0; i < 3; i++) Make.Box(t, "House", new Vector3(-0.28f + i * 0.09f, -0.31f + i % 2 * 0.02f, 0.13f), new Vector3(0.07f, 0.1f + i % 2 * 0.04f, 0.07f), i == 1 ? "Brick" : "White", 0f, false);
+                    else Make.Model("Banana", t);
+                    break;
+                }
+                case Core.Ability.Wings:
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        var side = new GameObject("Side").transform;
+                        side.SetParent(t, false);
+                        side.localPosition = new Vector3(s * 0.03f, -0.05f, 0);
+                        side.localScale = new Vector3(s * 0.55f, 0.55f, 0.55f);
+                        side.localRotation = Quaternion.Euler(0, 0, s * 18f);
+                        Make.Model("Wing", side);
+                    }
+                    break;
+                case Core.Ability.Bubble:
+                    Ball(t, Vector3.zero, Vector3.one * 0.72f, "ClearIce");
+                    var inside = Monkey(new Color(0.72f, 0.45f, 0.26f), 0.46f);
+                    inside.transform.SetParent(t, false);
+                    break;
+                case Core.Ability.Lightning:
+                    Make.Box(t, "Bolt", new Vector3(0.05f, 0.2f, 0), new Vector3(0.13f, 0.34f, 0.06f), "Yellow", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, -24f);
+                    Make.Box(t, "Bolt2", new Vector3(0, 0.03f, 0), new Vector3(0.28f, 0.09f, 0.06f), "Yellow", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, 12f);
+                    Make.Box(t, "Bolt3", new Vector3(-0.03f, -0.17f, 0), new Vector3(0.09f, 0.36f, 0.06f), "Yellow", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, -24f);
+                    break;
+                case Core.Ability.IceFloor:
+                    Rod(t, new Vector3(0, -0.2f, 0), new Vector3(0.72f, 0.03f, 0.72f), "ClearIce", Quaternion.identity);
+                    for (int i = 0; i < 6; i++) Make.Box(t, "Flake", new Vector3(0, 0.1f, 0), new Vector3(0.022f, 0.4f, 0.022f), "White", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, i * 60f);
+                    break;
+                case Core.Ability.Magnet:
+                    for (int i = 0; i < 9; i++) Ball(t, Quaternion.Euler(0, 0, i * 22.5f) * new Vector3(0.2f, 0, 0) + Vector3.up * -0.02f, new Vector3(0.13f, 0.13f, 0.1f), "Red");
+                    foreach (int s in new[] { -1, 1 }) { Rod(t, new Vector3(s * 0.2f, -0.12f, 0), new Vector3(0.13f, 0.1f, 0.1f), "Red", Quaternion.identity); Rod(t, new Vector3(s * 0.2f, -0.25f, 0), new Vector3(0.13f, 0.045f, 0.1f), "Metal", Quaternion.identity); }
+                    break;
                 case Core.Ability.Getaway: Make.Model(Save.Data.RideScooter ? "Escooter" : "Ebike", t); break;
                 case Core.Ability.Shockwave:
                     for (int i = 0; i < 3; i++) Rod(t, new Vector3(0, -0.2f + i * 0.012f, 0), new Vector3(0.7f - i * 0.2f, 0.008f, 0.7f - i * 0.2f), i == 1 ? "Orange" : "Yellow", Quaternion.identity);

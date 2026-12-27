@@ -26,7 +26,7 @@ namespace Boscis
             {
                 if (Loan != WeaponId.None) return ToolKind.Weapon;
                 if (_rig.Using(Ability.BananaGun)) return ToolKind.Weapon;
-                if (_rig.Using(Ability.IronBoscis) || _rig.Using(Ability.Jet)) return ToolKind.Hands; // put away until you land
+                if (_rig.PowerHands) return ToolKind.Hands; // put away until you land
                 switch (Slots.Held.Kind)
                 {
                     case PocketKind.Gun: return ToolKind.Weapon;
@@ -479,7 +479,7 @@ namespace Boscis
             // VR: point at a button and pull the trigger, or poke it.
             if (vr) Dot();
             if (use && (Loan == WeaponId.None || WristMenu.IsOpen) && PressButton(_rig.AimRay, 7f)) return;
-            if (_rig.Using(Ability.IronBoscis) || _rig.Using(Ability.Jet)) { _spawner.Hologram(false); return; } // that trigger fires the laser
+            if (_rig.PowerHands) { _spawner.Hologram(false); return; } // that trigger fires the laser
             _spawner.Hologram(Current == ToolKind.SpawnGun);
 
             switch (Current)
@@ -520,7 +520,7 @@ namespace Boscis
             }
             if (_wait > 0f || !(w.Auto ? held : pressed) || _rig.Frozen && !Game.Instance.CanShootFrozen || _rig.Watching) return;
             if (_rig.InVR && !w.Melee && !_rig.Avatar.Has(FingerPart.Of(Left, 0))) { _wait = 0.4f; Sfx.Play(Sfx.Click, transform.position, 0.6f); Game.Instance.ShowHud("No trigger finger!", 1.2f); return; }
-            _wait = w.Delay;
+            _wait = w.Delay * (Mods.Endless ? 0.5f : 1f);
             Kick = Mathf.Min(1f, Kick + (w.Auto ? 0.3f : 1f));
             XRInputs.Buzz(Node, w.Auto ? 0.35f : 0.8f, 0.05f);
 
@@ -640,6 +640,7 @@ namespace Boscis
             XRInputs.Buzz(hand, 0.8f, 0.09f);
             Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 1, P = Num.N(at) });
             Game.Instance.Do(new NetAct { Kind = ActKind.Punch, A = id, F = power, P = Num.N(at), Q = Limb(limb) });
+            if (Mods.Boom) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, A = 1, P = Num.N(at) });
         }
 
         Transform _dot;

@@ -8,7 +8,12 @@ namespace Boscis
     public static class Mods
     {
         public static bool Fly, Speed, LowGravity, Invincible, Platforms;
-        public static void Reset() { Fly = Speed = LowGravity = Invincible = Platforms = false; }
+        public static bool BigHead, Tiny, Giant, Ghost, SuperJump, Sticky, Endless, Boom, SlowMotion, Disco, Rainbow, Trails, Spider, UpsideDown;
+        public static void Reset()
+        {
+            Fly = Speed = LowGravity = Invincible = Platforms = false;
+            BigHead = Tiny = Giant = Ghost = SuperJump = Sticky = Endless = Boom = SlowMotion = Disco = Rainbow = Trails = Spider = UpsideDown = false;
+        }
     }
 
     /// <summary>
@@ -58,31 +63,31 @@ namespace Boscis
             }
         }
         /// <summary>Pretend the ability button was pressed (playtest).</summary>
-        public void DevUse() { _jetFor = 0f; Ability.Reset(); Ability.Ability = Core.Abilities.Clamp(Save.Data.Ability); Ability.Use(); if (Using(Core.Ability.Getaway)) Game.Instance.Do(new NetAct { Kind = ActKind.Getaway, A = Save.Data.RideScooter ? 1 : 0 }); if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) }); }
+        public void DevUse() { _jetFor = 0f; Ability.Reset(); Ability.Ability = Core.Abilities.Clamp(Save.Data.Ability); Ability.Use(); PowerOn(); if (Using(Core.Ability.Getaway)) Game.Instance.Do(new NetAct { Kind = ActKind.Getaway, A = Save.Data.RideScooter ? 1 : 0 }); if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) }); }
         public readonly TorchBattery Torch = new TorchBattery();
         /// <summary>1, or flickering when something awful is close.</summary>
         public float TorchShake { get; private set; } = 1f;
         /// <summary>What everybody should see you doing.</summary>
         public Doing Doing => (Torch.On && !Dead ? Doing.Torch : 0) | (Using(Core.Ability.Jet) ? Doing.Jet : 0) | (Using(Core.Ability.IronBoscis) ? Doing.Iron : 0)
-                            | (Using(Core.Ability.Ghost) ? Doing.Ghost : 0) | (_beam > 0f ? Doing.Laser : 0) | (_chute ? Doing.Chute : 0);
+                            | (Using(Core.Ability.Ghost) ? Doing.Ghost : 0) | (_beam > 0f ? Doing.Laser : 0) | (_chute ? Doing.Chute : 0) | Looks_;
         /// <summary>No arms, no walking: monkeys have no legs.</summary>
         public bool Armless => !Dead && !AsMonster.HasValue && Avatar.Arms == 0;
         /// <summary>Being a monster changes how big you are, and how high your eyes.</summary>
         MonsterBody _monster;
-        float Size => _monster != null ? _monster.Size : 1f;
+        float Size => _monster != null ? _monster.Size : _bulk;
         float Belly => VRBelly * Size;
-        float Eye => _monster != null ? _monster.Eye : DesktopEye;
+        float Eye => _monster != null ? _monster.Eye : DesktopEye * _bulk;
         public MonsterKind? AsMonster => Avatar.AsMonster;
         /// <summary>You're a monster that takes people in its hands.</summary>
         public bool Hunting => AsMonster.HasValue && AsMonster != MonsterKind.BunBun && !Dead && !Stunned;
         /// <summary>Your hands compared to a monkey's: a bigger one gets hold of more.</summary>
-        public float HandSize => _monster != null ? Mathf.Max(1f, _monster.HandSize) : 1f;
+        public float HandSize => _monster != null ? Mathf.Max(1f, _monster.HandSize) : Mathf.Max(1f, _bulk);
         /// <summary>1 = normal. The mode sets it for monsters.</summary>
         public float SpeedScale { get; set; } = 1f;
         /// <summary>The Swarm flies.</summary>
         public bool Flying { get; set; }
         public Vector3 HeadPosition => Camera.transform.position;
-        public Vector3 BodyPosition => Camera.transform.position + Vector3.down * 0.32f;
+        public Vector3 BodyPosition => Camera.transform.position + Vector3.down * 0.32f * _bulk;
         public Vector3 HandVelocity(bool left) => left ? LeftGrab.Velocity : RightGrab.Velocity;
         /// <summary>The car you're in and your seat; the first seat drives.</summary>
         public Car Car { get; private set; }
@@ -248,6 +253,8 @@ namespace Boscis
                 if (tracking && !_hadTracking) Settle();
                 _hadTracking = tracking;
                 float boost = (Mods.Speed ? 1.5f : 1f) * (Using(Core.Ability.SuperSpeed) ? 1.7f : 1f) * SpeedScale * Pace;
+                boost *= Mathf.Sqrt(_bulk);
+                if (Mods.SuperJump) boost *= 2.1f;
                 Mover.jumpMultiplier = 1.25f * Mathf.Sqrt(boost);
                 Mover.maxJumpSpeed = 6.5f * boost;
                 if (!Driving) Turn();
@@ -269,7 +276,7 @@ namespace Boscis
         void PlaceBody()
         {
             Vector3 head = transform.InverseTransformPoint(_head.position);
-            _bodyCollider.transform.localPosition = InVR ? head + Vector3.down * (Belly - 0.24f) : new Vector3(0, _bodyCollider.height * 0.5f, 0);
+            _bodyCollider.transform.localPosition = InVR ? head + Vector3.down * (Belly - _bodyCollider.height * 0.5f) : new Vector3(0, _bodyCollider.height * 0.5f, 0);
         }
 
         void Turn()
@@ -344,6 +351,7 @@ namespace Boscis
             if (Using(Core.Ability.Shockwave)) Game.Instance.Do(new NetAct { Kind = ActKind.Slam, P = Num.N(BodyPosition + Vector3.down * 0.3f) });
             if (Using(Core.Ability.IronBoscis)) Game.Instance.ShowHud("IRON BOSCIS\n" + (InVR ? "Left trigger: fly where you look   Right trigger: laser" : "Fly where you look. Click: laser"), 3.5f);
             if (Using(Core.Ability.Jet)) _jetFor = 0f;
+            PowerOn();
             if (Using(Core.Ability.Getaway)) Game.Instance.Do(new NetAct { Kind = ActKind.Getaway, A = Save.Data.RideScooter ? 1 : 0 });
         }
 
@@ -366,6 +374,7 @@ namespace Boscis
             Mover.RightGone = Shod || !floats && !Avatar.Has(BodyPart.RightArm);
             Mover.Sliding = Shoes == Footwear.Skis && !Dead;
             Embody(AsMonster);
+            Powers(dt);
 
             // Torch: T on PC, the button on phones, press the left stick in VR.
             bool press = InVR ? _torchButton.Pressed(XRInputs.StickClick(XRNode.LeftHand)) : Controls.Torch;
@@ -422,8 +431,8 @@ namespace Boscis
             Mover.belly = Belly;
             Mover.maxArmLength = 1.5f * Mathf.Max(1f, Size);
             Mover.unstickDistance = Mathf.Max(1f, Size); // long arms push further before the hand lets go
-            _bodyCollider.height = InVR ? 0.48f : Mathf.Min(0.84f, Eye);
-            _bodyCollider.radius = InVR ? 0.15f : Mathf.Min(0.2f, Eye * 0.42f);
+            _bodyCollider.height = InVR ? 0.48f * Mathf.Min(1f, _bulk) : Mathf.Min(0.84f, Eye);
+            _bodyCollider.radius = InVR ? 0.15f * Mathf.Min(1f, _bulk) : Mathf.Min(0.2f, Eye * 0.42f);
         }
 
         // ---------------------------------------------------------------- jet and suit
@@ -502,6 +511,7 @@ namespace Boscis
             if (Body.isKinematic) return;
             if (Shoes == Footwear.Skis && !Dead) { Ski(); return; }
             if (RopeStep()) return;
+            if (PowerStep()) return;
             Glide();
             Vector3 thrust;
             if (Thrust(out thrust))
@@ -537,7 +547,7 @@ namespace Boscis
             }
             // Stop sliding: on the ground with no hands pushing, bleed off sideways speed quickly.
             else if (InVR && Shod) Run();
-            else if (InVR && Grounded() && !Mover.LeftTouching && !Mover.RightTouching)
+            else if (InVR && !GorillaMover.Slick && Grounded() && !Mover.LeftTouching && !Mover.RightTouching)
             {
                 var v = Body.linearVelocity;
                 float k = Mathf.Exp(-7f * Time.fixedDeltaTime);

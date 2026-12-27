@@ -12,6 +12,9 @@ namespace Boscis
     {
         MonkeyAvatar _avatar;
         Doing _shown;
+        AvatarPowers _powers;
+        /// <summary>Standing on its head, for no reason at all.</summary>
+        public bool Upside { get; private set; }
         GameObject _jet, _suit;
         Transform _flame, _core;
         readonly List<Transform> _jets = new List<Transform>();
@@ -27,6 +30,8 @@ namespace Boscis
 
         public void Show(Doing d)
         {
+            AvatarPowers.Show(_avatar, ref _powers, d);
+            Upside = (d & Doing.UpsideDown) != 0;
             d &= Doing.Jet | Doing.Iron | Doing.Ghost | Doing.Chute;
             if (d == _shown) return;
             var was = _shown;

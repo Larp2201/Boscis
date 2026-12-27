@@ -53,6 +53,14 @@ namespace Boscis
                     else if (a.A == 31) Iced.On(a.B, a.F);
                     else if (a.A == 32) Vapour.Blow(a.B, p, q, a.F, a.S == "o");
                     else if (a.A == 33) Hole.Open(p, a.F);
+                    else if (a.A == 34) GrappleLine.Show(a.B, p, a.F, a.S ?? "r");
+                    else if (a.A == 35) PowerShow.Blink(p, q);
+                    else if (a.A == 36) SlowBubble.Open(p, a.F);
+                    else if (a.A == 37) Decoy.Send(a.B, p, q, a.F);
+                    else if (a.A == 38) PowerShow.Bolt(p, q, a.B == 1);
+                    else if (a.A == 39) IceRink.Lay(p, a.F, a.B);
+                    else if (a.A == 40) { Sfx.Play(Sfx.Bong, p, 0.5f); for (int i = 0; i < 8; i++) Gore.Flake(p, Random.onUnitSphere * 1.5f, 0.5f); }
+                    else if (a.A == 41) MagnetField.On(a.B, a.F);
                     else if (a.A == 26) Portal.Enter(Game.Instance.Player.Camera.transform, a.S);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }

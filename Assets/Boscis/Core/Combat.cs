@@ -93,11 +93,11 @@ namespace Boscis.Core
         }
     }
 
-    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength, Jet, Ghost, Shockwave, IronBoscis, Getaway }
+    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength, Jet, Ghost, Shockwave, IronBoscis, Getaway, Grapple, Teleport, SlowTime, Clone, ForceGrab, Giant, Tiny, Wings, Bubble, Lightning, IceFloor, Magnet }
 
     public static class Abilities
     {
-        public static readonly Ability[] All = { Ability.BananaGun, Ability.Parry, Ability.SuperSpeed, Ability.SuperStrength, Ability.Jet, Ability.Ghost, Ability.Shockwave, Ability.IronBoscis, Ability.Getaway };
+        public static readonly Ability[] All = (Ability[])Enum.GetValues(typeof(Ability));
         public static Ability Clamp(int a) => a >= 0 && a < All.Length ? (Ability)a : Ability.BananaGun;
         /// <summary>How long a monster stands there twitching after a laser hit.</summary>
         public const float LaserStun = 5f;
@@ -112,10 +112,14 @@ namespace Boscis.Core
                 case Ability.Shockwave: return 0.3f;
                 case Ability.IronBoscis: return 30f;
                 case Ability.Getaway: return 20f;
+                case Ability.Teleport: case Ability.Lightning: return 0.3f;
+                case Ability.Clone: case Ability.SlowTime: case Ability.Bubble: case Ability.Magnet: return 5f;
+                case Ability.Grapple: case Ability.Wings: case Ability.Tiny: return 12f;
+                case Ability.Giant: return 10f;
                 default: return 4f;
             }
         }
-        public static float Cooldown(Ability a) => a == Ability.Parry ? 4f : a == Ability.Shockwave ? 9f : a == Ability.IronBoscis ? 40f : a == Ability.Getaway ? 25f : 14f;
+        public static float Cooldown(Ability a) => a == Ability.Parry ? 4f : a == Ability.Shockwave ? 9f : a == Ability.IronBoscis ? 40f : a == Ability.Getaway ? 25f : a == Ability.Teleport ? 6f : a == Ability.Grapple ? 8f : a == Ability.Giant ? 20f : 14f;
         public static string Name(Ability a)
         {
             switch (a)
@@ -128,6 +132,18 @@ namespace Boscis.Core
                 case Ability.Shockwave: return "Shockwave";
                 case Ability.IronBoscis: return "Iron Boscis";
                 case Ability.Getaway: return "Getaway";
+                case Ability.Grapple: return "Grapple";
+                case Ability.Teleport: return "Teleport";
+                case Ability.SlowTime: return "Slow Time";
+                case Ability.Clone: return "Clone";
+                case Ability.ForceGrab: return "Force Grab";
+                case Ability.Giant: return "Giant";
+                case Ability.Tiny: return "Tiny";
+                case Ability.Wings: return "Wings";
+                case Ability.Bubble: return "Bubble Shield";
+                case Ability.Lightning: return "Lightning";
+                case Ability.IceFloor: return "Ice Floor";
+                case Ability.Magnet: return "Magnet";
                 default: return "Parry";
             }
         }

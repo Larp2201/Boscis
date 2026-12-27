@@ -391,7 +391,7 @@ namespace Boscis
                 Head = Num.N(at.Head), HeadRot = Num.N(at.HeadRot),
                 Left = Num.N(at.Left), LeftRot = Num.N(at.LeftRot),
                 Right = Num.N(at.Right), RightRot = Num.N(at.RightRot),
-                Flags = (byte)LocalActor.FlagsOf(p), Doing = (byte)p.Doing,
+                Flags = (byte)LocalActor.FlagsOf(p), Doing = (ushort)p.Doing,
                 Fingers = (byte)(Curl.Bits(p.LeftCurl, p.RightCurl) | (p.Tools.Left && p.Tools.Current != ToolKind.Hands ? (byte)Fingers.ToolInLeft : (byte)0)),
                 Weapon = p.Tools.Current == ToolKind.Weapon ? (byte)p.Tools.Shooting : p.Tools.Current == ToolKind.Hands ? (byte)0 : (byte)(100 + (int)p.Tools.Current),
                 R = (byte)d.R, G = (byte)d.G, B = (byte)d.B,

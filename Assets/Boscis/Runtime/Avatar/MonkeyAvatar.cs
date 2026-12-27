@@ -246,6 +246,9 @@ namespace Boscis
 
         static class Nullable { public static bool Equals(Color? a, Color? b) => a.HasValue == b.HasValue && (!a.HasValue || a.Value == b.Value); }
 
+        /// <summary>Its own colour again.</summary>
+        public void Repaint() => ApplyFur();
+
         void ApplyFur()
         {
             Color c = _tint.HasValue ? Color.Lerp(_furColor, _tint.Value, 0.82f) : _furColor;
@@ -662,6 +665,7 @@ namespace Boscis
             Vector3 r = headRot * Vector3.right;
             float roll = Mathf.Asin(Mathf.Clamp(r.y, -1f, 1f)) * Mathf.Rad2Deg;
             Body.SetPositionAndRotation(head, yaw * Quaternion.Euler(-pitch * 0.38f, 0, roll * 0.5f));
+            if (_effects != null && _effects.Upside) Body.SetPositionAndRotation(head + Vector3.down * 0.42f * transform.localScale.x, Body.rotation * Quaternion.Euler(0, 0, 180f));
             if (_effects != null && _effects.Missile)
             {
                 // A missile: nose first, belly behind, arms flat along the sides.
