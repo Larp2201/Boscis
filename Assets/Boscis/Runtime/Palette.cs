@@ -209,6 +209,8 @@ namespace Boscis
             { "PipeWall", new Entry("#8B7F70", texture: "dirtyconcrete", tile: 3f, smooth: 0.2f) },
             { "PipeBrick", new Entry("#7E6250", texture: "nightbrick", tile: 2.2f, smooth: 0.15f) },
             { "PipeFloor", new Entry("#6E665B", texture: "dirtyconcrete", tile: 3.6f, smooth: 0.45f) },
+            { "PipePlate", new Entry("#6A6C6E", texture: "scratches", tile: 1.3f, smooth: 0.6f) },
+            { "PipeRust", new Entry("#7A4A33", texture: "rust", tile: 1.6f, smooth: 0.35f) },
             { "PipeSteel", new Entry("#8E9294", texture: "paintedmetal", tile: 1.4f, smooth: 0.6f) },
             { "PipeRed", new Entry("#9A2F22", texture: "paintedmetal", tile: 1.4f, smooth: 0.5f) },
             { "PipeGreen", new Entry("#4C6B52", texture: "paintedmetal", tile: 1.4f, smooth: 0.5f) },

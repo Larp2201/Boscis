@@ -390,96 +390,245 @@ namespace Boscis
         }
     }
 
-    /// <summary>Pipe Dreams: hot, narrow, and it never stops humming. Concrete corridors full of pipes, with boiler rooms where they come together.</summary>
+    /// <summary>
+    /// Pipe Dreams: hot, tight, and it never stops humming. Corridors so narrow you can touch both walls, metal under your hands, pipes everywhere,
+    /// and doors at the side to rooms nobody has been in for a long time.
+    /// </summary>
     public class PipesMap : LevelMap
     {
-        const int N = 31;
-        const float Cell = 2.9f, H = 2.7f, Half = N * Cell * 0.5f;
-        static readonly Vector2Int[] Boilers = { new Vector2Int(7, 7), new Vector2Int(23, 7), new Vector2Int(15, 15), new Vector2Int(7, 23), new Vector2Int(23, 23) };
+        const int L = 6;
+        const float P = 12.4f, W = 2.1f, H = 2.45f, End = (L - 1) * 0.5f * P + W * 0.5f;
+        static readonly string[] Pipes = { "PipeSteel", "Rust", "PipeRed", "PipeSteel", "PipeGreen", "Rust" };
+        readonly bool[,] _across = new bool[L, L], _along = new bool[L, L]; // the corridor from this crossing to the next one, in x and in z
+        readonly List<Vector3> _rooms = new List<Vector3>();
+
+        static float C(int i) => (i - (L - 1) * 0.5f) * P;
+        static Vector3 Cross(int i, int j) => V(C(i), 0, C(j));
 
         protected override void BuildGeometry()
         {
-            Air("backrooms_pipes", new Color(0.10f, 0.07f, 0.05f), new Color(0.42f, 0.35f, 0.28f), new Color(0.17f, 0.11f, 0.07f), 4f, 27f, 0.12f);
+            Air("backrooms_pipes", new Color(0.10f, 0.07f, 0.05f), new Color(0.44f, 0.36f, 0.29f), new Color(0.16f, 0.10f, 0.065f), 3f, 24f, 0.12f);
             var rng = new Rng(77);
-            var open = Maze(N, rng, 90);
-            foreach (var b in Boilers) for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) open[b.x + i, b.y + j] = true;
-            Rock(open, Cell, H, (i, j) => (i / 7 + j / 7) % 3 == 1 ? "PipeBrick" : "PipeWall");
-            Box("Floor", V(-Half, -0.2f, -Half), V(Half, 0, Half), "PipeFloor");
-            NoNav(Box("Ceiling", V(-Half, H, -Half), V(Half, H + 0.2f, Half), "PipeWall"));
-
-            // Along every long corridor: a few pipes under the ceiling, one low on the wall, brackets, now and then a wheel.
-            for (int turn = 0; turn < 2; turn++)
-                for (int j = 1; j < N - 1; j++)
-                    for (int i = 1; i < N - 1; i++)
-                    {
-                        System.Func<int, bool> clear = k => turn == 0 ? open[k, j] : open[j, k];
-                        if (!clear(i) || clear(i - 1)) continue;
-                        int e = i;
-                        while (e + 1 < N - 1 && clear(e + 1)) e++;
-                        if (e - i >= 2) Run(turn == 0, i, e, j, rng);
-                        i = e;
-                    }
+            Dig(rng);
+            Box("Floor", V(-End, -0.2f, -End), V(End, 0, End), "PipePlate");
+            NoNav(Box("Ceiling", V(-End, H, -End), V(End, H + 0.2f, End), "PipeWall"));
+            foreach (int s in new[] { -1, 1 }) for (int i = 0; i < L; i++)
+            {
+                float a = i == 0 ? -End : C(i - 1) + P * 0.5f, b = i == L - 1 ? End : C(i) + P * 0.5f;
+                WallX("Outer", s * End, a, b, H, "PipeWall"); WallZ("Outer", s * End, a, b, H, "PipeWall");
+            }
             int lamp = 0;
-            for (int j = 1; j < N - 1; j++)
-                for (int i = 1; i < N - 1; i++)
+            for (int i = 0; i < L; i++)
+                for (int j = 0; j < L; j++)
                 {
-                    if (!open[i, j] || (i * 7 + j * 11) % 9 != 0) continue;
-                    Vector3 p = At(i, j);
-                    Deco("Bulb", p + V(0, H - 0.12f, 0), V(0.16f, 0.12f, 0.16f), "BulbHot");
-                    Deco("BulbCage", p + V(0, H - 0.04f, 0), V(0.26f, 0.06f, 0.26f), "HullDark");
-                    if (lamp++ % 2 == 0) Lamp(p + V(0, H - 0.6f, 0), new Color(1f, 0.66f, 0.34f), 8f, 2.1f);
+                    // A corridor that isn't there is shut at both ends.
+                    if (i < L - 1) { if (_across[i, j]) Hall(true, i, j, rng, lamp++); else foreach (float x in new[] { C(i) + W * 0.5f, C(i + 1) - W * 0.5f }) WallZ("Shut", x, C(j) - W * 0.5f, C(j) + W * 0.5f, H, "PipeWall"); }
+                    if (j < L - 1) { if (_along[i, j]) Hall(false, i, j, rng, lamp++); else foreach (float z in new[] { C(j) + W * 0.5f, C(j + 1) - W * 0.5f }) WallX("Shut", z, C(i) - W * 0.5f, C(i) + W * 0.5f, H, "PipeWall"); }
+                    if (i < L - 1 && j < L - 1) Block(i, j, rng);
+                    // A post in the corner of every crossing, with the pipes going up in it.
+                    if ((i + j) % 2 == 0) Bulb(Cross(i, j), true);
+                    Tube(Cross(i, j) + V(W * 0.5f - 0.24f, 0, W * 0.5f - 0.24f), Cross(i, j) + V(W * 0.5f - 0.24f, H, W * 0.5f - 0.24f), 0.07f, "PipeRed", true);
                 }
-            foreach (var b in Boilers)
-            {
-                Vector3 p = At(b.x, b.y);
-                foreach (int s in new[] { -1, 1 })
-                {
-                    NoNav(Prop("Boiler", p + V(s * 3.4f, 0, 0), s > 0 ? -90f : 90f));
-                    Tube(p + V(s * 3.4f, 1.5f, -6f), p + V(s * 3.4f, 1.5f, 6f), 0.17f, "PipeRed", true);
-                }
-                Lamp(p + V(0, 1.4f, 0), new Color(1f, 0.38f, 0.14f), 12f, 2.4f);
-                Sign((System.Array.IndexOf(Boilers, b) + 1).ToString(), p + V(0, 2.2f, Cell * 2.5f - 0.03f), 180f, 0.5f, new Color(0.9f, 0.55f, 0.2f));
-            }
-            Spawn = new Pose(At(1, 1), Quaternion.identity);
-            Exit = new Pose(At(N - 2, N - 2), Quaternion.identity);
-            var free = new List<Vector3>();
-            for (int j = 1; j < N - 1; j += 2) for (int i = 1; i < N - 1; i += 2) if (i + j > 4) free.Add(At(i, j));
-            for (int k = 0; k < 12; k++) RunnerSpawns.Add(free[(k * 19 + 4) % free.Count]);
-            foreach (var b in Boilers) HillSpots.Add(At(b.x, b.y));
-            MonsterSpawns.Add(At(15, 15)); MonsterSpawns.Add(At(23, 23)); MonsterSpawns.Add(At(7, 23));
-            for (int k = 0; k < 10; k++) ItemSpots.Add(free[(k * 23 + 9) % free.Count] + Vector3.up * 0.05f);
+            Spawn = new Pose(Cross(0, 0), Quaternion.Euler(0, _across[0, 0] ? 90f : 0f, 0));
+            Exit = new Pose(Cross(L - 1, L - 1), Quaternion.identity);
+            for (int k = 0; k < 12; k++) { int i = k * 5 % L, j = (k * 7 / 3 + k) % L; RunnerSpawns.Add(Cross(i, j)); }
+            for (int k = 0; k < _rooms.Count; k += 5) HillSpots.Add(_rooms[k]);
+            MonsterSpawns.Add(Cross(3, 3)); MonsterSpawns.Add(Cross(4, 1)); MonsterSpawns.Add(Cross(1, 4));
+            for (int k = 0; k < _rooms.Count; k += 3) ItemSpots.Add(_rooms[k] + V(0.8f, 0.05f, 0.6f));
         }
 
-        /// <summary>Does this corridor run through a boiler room? Then there's no wall in the middle of it.</summary>
-        static bool Hall(int from, int to, int row)
+        /// <summary>Which corridors there are: enough to get everywhere, and some more so you can go round.</summary>
+        void Dig(Rng rng)
         {
-            foreach (var b in Boilers) if (Mathf.Abs(b.x - row) <= 2 || Mathf.Abs(b.y - row) <= 2) return true;
-            return false;
+            var seen = new bool[L, L];
+            var stack = new Stack<Vector2Int>();
+            stack.Push(new Vector2Int(0, 0));
+            seen[0, 0] = true;
+            var ways = new[] { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
+            while (stack.Count > 0)
+            {
+                var c = stack.Peek();
+                int first = rng.Next(4);
+                bool dug = false;
+                for (int k = 0; k < 4 && !dug; k++)
+                {
+                    var n = c + ways[(first + k) % 4];
+                    if (n.x < 0 || n.y < 0 || n.x >= L || n.y >= L || seen[n.x, n.y]) continue;
+                    seen[n.x, n.y] = dug = true;
+                    if (n.x != c.x) _across[Mathf.Min(n.x, c.x), c.y] = true; else _along[c.x, Mathf.Min(n.y, c.y)] = true;
+                    stack.Push(n);
+                }
+                if (!dug) stack.Pop();
+            }
+            for (int i = 0; i < L; i++) for (int j = 0; j < L; j++) { if (rng.Next(100) < 45) _across[i, j] = true; if (rng.Next(100) < 45) _along[i, j] = true; }
         }
 
-        static Vector3 At(int i, int j) => V((i + 0.5f) * Cell - Half, 0, (j + 0.5f) * Cell - Half);
-
-        void Run(bool alongX, int from, int to, int row, Rng rng)
+        void Bulb(Vector3 at, bool light)
         {
-            float a = from * Cell - Half + 0.05f, b = (to + 1) * Cell - Half - 0.05f, mid = (row + 0.5f) * Cell - Half;
-            System.Func<float, float, float, Vector3> p = (u, y, side) => alongX ? V(u, y, mid + side) : V(mid + side, y, u);
-            string[] mats = { "PipeSteel", "Rust", "PipeRed", "PipeSteel", "PipeGreen", "Rust" };
-            // The two directions run at different heights, so they pass each other.
-            float lift = alongX ? 0f : -0.24f;
-            int n = 2 + rng.Next(2);
-            for (int k = 0; k < n; k++)
+            Deco("Bulb", at + V(0, H - 0.13f, 0), V(0.15f, 0.12f, 0.15f), "BulbHot");
+            Deco("BulbCage", at + V(0, H - 0.04f, 0), V(0.25f, 0.06f, 0.25f), "HullDark");
+            if (light) Lamp(at + V(0, H - 0.55f, 0), new Color(1f, 0.66f, 0.34f), 8f, 2.0f);
+        }
+
+        /// <summary>One piece of corridor: gratings on the floor, pipes under the ceiling. (The ones on the walls: Side.)</summary>
+        void Hall(bool x, int i, int j, Rng rng, int n)
+        {
+            float a = C(x ? i : j) - W * 0.5f, b = C((x ? i : j) + 1) + W * 0.5f, mid = C(x ? j : i);
+            System.Func<float, float, float, Vector3> p = (u, y, side) => x ? V(u, y, mid + side) : V(mid + side, y, u);
+            for (float u = a + W + 0.3f; u < b - W; u += 1.24f)
             {
-                float side = (k - (n - 1) * 0.5f) * 0.42f + (rng.Next(3) - 1) * 0.22f, r = 0.06f + (float)rng.NextDouble() * 0.06f;
-                Tube(p(a, H - 0.15f + lift, side), p(b, H - 0.15f + lift, side), r, mats[rng.Next(mats.Length)]);
+                Deco("Rib", p(u, 0.012f, 0), x ? V(0.07f, 0.024f, W - 0.3f) : V(W - 0.3f, 0.024f, 0.07f), "HullDark");
+                foreach (int s in new[] { -1, 1 }) Deco("Drain", p(u + 0.62f, 0.006f, s * 0.38f), x ? V(0.9f, 0.012f, 0.05f) : V(0.05f, 0.012f, 0.9f), "Black");
             }
-            for (float u = a + 1.2f; u < b; u += 4.2f) Deco("Bracket", p(u, H - 0.05f + lift * 0.5f, 0), alongX ? V(0.06f, 0.05f, 1.7f) : V(1.7f, 0.05f, 0.06f), "HullDark");
-            if (rng.Next(2) == 0 && to - from > 3 && !Hall(from, to, row))
+            // The two directions run at different heights, so they pass each other at the crossings.
+            float lift = x ? 0f : -0.17f;
+            int many = 3 + rng.Next(2);
+            for (int k = 0; k < many; k++)
             {
-                // Low on the wall, out of the way, but only where there is a wall: stop short of the corners.
-                float wall = (rng.Next(2) * 2 - 1) * (Cell * 0.5f - 0.13f), u0 = Mathf.Lerp(a, b, 0.5f);
-                Tube(p(u0, 0.02f, wall), p(u0, H - 0.3f, wall), 0.075f, "PipeRed");
-                Deco("Wheel", p(u0, 1.15f, wall * 0.93f), alongX ? V(0.34f, 0.34f, 0.05f) : V(0.05f, 0.34f, 0.34f), "Red");
-                Deco("Hub", p(u0, 1.15f, wall * 0.90f), V(0.09f, 0.09f, 0.09f), "Metal");
+                float side = (k - (many - 1) * 0.5f) * 0.4f, r = 0.05f + (float)rng.NextDouble() * 0.045f;
+                if (Mathf.Abs(side) < 0.14f) continue; // that's where the bulbs are
+                Tube(p(a, H - 0.12f + lift, side), p(b, H - 0.12f + lift, side), r, Pipes[rng.Next(Pipes.Length)]);
+            }
+            for (float u = a + 1.9f; u < b - 1f; u += 3.1f) Deco("Bracket", p(u, H - 0.24f + lift, 0), x ? V(0.05f, 0.04f, W - 0.3f) : V(W - 0.3f, 0.04f, 0.05f), "HullDark");
+            if (n % 3 != 1) Bulb(p((a + b) * 0.5f, 0, 0), n % 3 == 0);
+        }
+
+        /// <summary>What's between four corridors: two rooms, with a door to wherever there's a corridor.</summary>
+        void Block(int i, int j, Rng rng)
+        {
+            float x0 = C(i) + W * 0.5f, x1 = C(i + 1) - W * 0.5f, z0 = C(j) + W * 0.5f, z1 = C(j + 1) - W * 0.5f;
+            bool cut = rng.Next(2) == 0; // the wall in the middle runs along x
+            float mx = (x0 + x1) * 0.5f + (float)rng.NextDouble() * 1.6f - 0.8f, mz = (z0 + z1) * 0.5f + (float)rng.NextDouble() * 1.6f - 0.8f;
+            bool[] open = { _across[i, j], _across[i, j + 1], _along[i, j], _along[i + 1, j] }; // south, north, west, east
+            var doors = new[] { new List<Vector3>(), new List<Vector3>(), new List<Vector3>(), new List<Vector3>() };
+            var way = new bool[2];
+            const float dw = 1.2f, dh = 2.02f;
+            for (int r = 0; r < 2; r++)
+            {
+                float rx0 = cut ? x0 : r == 0 ? x0 : mx, rx1 = cut ? x1 : r == 0 ? mx : x1, rz0 = !cut ? z0 : r == 0 ? z0 : mz, rz1 = !cut ? z1 : r == 0 ? mz : z1;
+                var sides = new List<int>();
+                for (int s = 0; s < 4; s++)
+                    if (open[s] && (cut ? s >= 2 || s == r : s < 2 || s == r + 2)) sides.Add(s);
+                for (int n = 0; n < 2 && sides.Count > 0; n++)
+                {
+                    int s = sides[rng.Next(sides.Count)];
+                    sides.Remove(s);
+                    float a = s < 2 ? rx0 : rz0, b = s < 2 ? rx1 : rz1;
+                    doors[s].Add(V(Mathf.Lerp(a + 1.1f, b - 1.1f, (float)rng.NextDouble()), dw, dh));
+                    way[r] = true;
+                    if (rng.Next(3) > 0) break;
+                }
+            }
+            if (!way[0] && !way[1]) { } // nobody will ever know
+            bool inner = way[0] != way[1] || way[0] && rng.Next(3) == 0;
+            var hole = inner ? new[] { V(cut ? Mathf.Lerp(x0 + 1.4f, x1 - 1.4f, (float)rng.NextDouble()) : Mathf.Lerp(z0 + 1.4f, z1 - 1.4f, (float)rng.NextDouble()), dw, dh) } : new Vector3[0];
+            string wall = rng.Next(3) == 0 ? "PipeBrick" : "PipeWall";
+            WallX("Wall", z0, x0, x1, H, wall, doors[0].ToArray()); WallX("Wall", z1, x0, x1, H, wall, doors[1].ToArray());
+            WallZ("Wall", x0, z0, z1, H, wall, doors[2].ToArray()); WallZ("Wall", x1, z0, z1, H, wall, doors[3].ToArray());
+            if (cut) WallX("Inside", mz, x0, x1, H, wall, hole); else WallZ("Inside", mx, z0, z1, H, wall, hole);
+            if (open[0]) Side(true, z0 - 0.15f, -1, x0, x1, doors[0], rng); if (open[1]) Side(true, z1 + 0.15f, 1, x0, x1, doors[1], rng);
+            if (open[2]) Side(false, x0 - 0.15f, -1, z0, z1, doors[2], rng); if (open[3]) Side(false, x1 + 0.15f, 1, z0, z1, doors[3], rng);
+            if (!way[0] && !way[1]) return;
+            for (int r = 0; r < 2; r++)
+                Room(cut ? x0 : r == 0 ? x0 : mx, cut ? x1 : r == 0 ? mx : x1, !cut ? z0 : r == 0 ? z0 : mz, !cut ? z1 : r == 0 ? mz : z1, i * 11 + j * 3 + r, rng);
+        }
+
+        /// <summary>Pipes along a corridor's wall, from door to door. They go up into the ceiling where a door is in the way.</summary>
+        void Side(bool x, float at, int o, float from, float to, List<Vector3> doors, Rng rng)
+        {
+            System.Func<float, float, float, Vector3> p = (u, y, d) => x ? V(u, y, at + o * d) : V(at + o * d, y, u);
+            var cuts = new List<float> { from + 0.1f };
+            doors.Sort((a, b) => a.x.CompareTo(b.x));
+            foreach (var d in doors)
+            {
+                cuts.Add(d.x - d.y * 0.5f - 0.14f); cuts.Add(d.x + d.y * 0.5f + 0.14f);
+                foreach (int s in new[] { -1, 1 }) Deco("Frame", p(d.x + s * (d.y * 0.5f + 0.03f), d.z * 0.5f, -0.13f), x ? V(0.07f, d.z, 0.36f) : V(0.36f, d.z, 0.07f), "PipeRust");
+                Deco("Frame", p(d.x, d.z + 0.03f, -0.13f), x ? V(d.y + 0.13f, 0.07f, 0.36f) : V(0.36f, 0.07f, d.y + 0.13f), "PipeRust");
+            }
+            cuts.Add(to - 0.1f);
+            float[] high = { 0.35f + (float)rng.NextDouble() * 0.25f, 0.85f + (float)rng.NextDouble() * 0.2f, 1.35f + (float)rng.NextDouble() * 0.2f, 1.72f + (float)rng.NextDouble() * 0.12f };
+            for (int k = 0; k < high.Length; k++)
+            {
+                if (rng.Next(4) == 0) continue;
+                float r = 0.035f + (float)rng.NextDouble() * 0.05f;
+                string m = Pipes[rng.Next(Pipes.Length)];
+                for (int c = 0; c + 1 < cuts.Count; c += 2)
+                {
+                    float a = cuts[c], b = cuts[c + 1];
+                    if (b - a < 0.5f) continue;
+                    Tube(p(a, high[k], r + 0.015f), p(b, high[k], r + 0.015f), r, m, r > 0.05f);
+                    if (c > 0) Tube(p(a, high[k], r + 0.015f), p(a, H, r + 0.015f), r, m);
+                    if (c + 2 < cuts.Count) Tube(p(b, high[k], r + 0.015f), p(b, H, r + 0.015f), r, m);
+                    for (float u = a + 1.1f; u < b - 0.3f; u += 2.3f) Deco("Collar", p(u, high[k], r + 0.015f), x ? V(0.07f, r * 2.5f, r * 2.5f) : V(r * 2.5f, r * 2.5f, 0.07f), "HullDark");
+                }
+            }
+            // A wheel, or a box with a gauge on it.
+            float w0 = cuts[0], w1 = cuts[1];
+            if (w1 - w0 > 2f)
+            {
+                float u = Mathf.Lerp(w0 + 0.6f, w1 - 0.6f, (float)rng.NextDouble());
+                if (rng.Next(2) == 0) { Wheel(p(u, 1.12f, 0.2f), x, o); }
+                else { Deco("Box", p(u, 1.15f, 0.07f), x ? V(0.42f, 0.55f, 0.14f) : V(0.14f, 0.55f, 0.42f), "PipeGreen"); Deco("Dial", p(u, 1.26f, 0.145f), x ? V(0.18f, 0.18f, 0.012f) : V(0.012f, 0.18f, 0.18f), "White"); Deco("Needle", p(u, 1.28f, 0.154f), x ? V(0.014f, 0.08f, 0.006f) : V(0.006f, 0.08f, 0.014f), "Red"); }
+            }
+        }
+
+        void Wheel(Vector3 at, bool x, int o)
+        {
+            for (int k = 0; k < 12; k++)
+            {
+                float a = k * Mathf.PI / 6f;
+                var b = Make.Box(Geo, "Wheel", at + (x ? V(Mathf.Cos(a) * 0.17f, Mathf.Sin(a) * 0.17f, 0) : V(0, Mathf.Sin(a) * 0.17f, Mathf.Cos(a) * 0.17f)), V(0.10f, 0.035f, 0.035f), "Red", 0f, false);
+                b.transform.localRotation = x ? Quaternion.Euler(0, 0, a * Mathf.Rad2Deg + 90f) : Quaternion.Euler(0, 90f, 0) * Quaternion.Euler(0, 0, 90f - a * Mathf.Rad2Deg);
+            }
+            for (int k = 0; k < 2; k++) Deco("Spoke", at, k == 0 ? V(x ? 0.32f : 0.025f, 0.03f, x ? 0.025f : 0.32f) : V(0.03f, 0.32f, 0.03f), "Red");
+            Deco("Hub", at - (x ? V(0, 0, o * 0.09f) : V(o * 0.09f, 0, 0)), x ? V(0.06f, 0.06f, 0.2f) : V(0.2f, 0.06f, 0.06f), "Metal");
+        }
+
+        void Room(float x0, float x1, float z0, float z1, int k, Rng rng)
+        {
+            Vector3 c = V((x0 + x1) * 0.5f, 0, (z0 + z1) * 0.5f);
+            float hx = (x1 - x0) * 0.5f - 0.2f, hz = (z1 - z0) * 0.5f - 0.2f;
+            _rooms.Add(c);
+            var hot = new Color(1f, 0.66f, 0.34f);
+            bool wide = hx > hz;
+            switch (k % 7)
+            {
+                case 0: // the boiler
+                    NoNav(Prop("Boiler", c + (wide ? V(hx - 1.4f, 0, 0) : V(0, 0, hz - 1.4f)), wide ? -90f : 180f));
+                    Lamp(c + V(0, 1.2f, 0), new Color(1f, 0.36f, 0.12f), 9f, 2.6f);
+                    break;
+                case 1: // somebody sat here
+                    NoNav(Prop("Stool", c + V(0.4f, 0, 0), 30f)); NoNav(Prop("OldTv", c + (wide ? V(hx - 0.7f, 0, 0.4f) : V(0.4f, 0, hz - 0.7f)), wide ? -90f : 180f));
+                    Lamp(c + (wide ? V(hx - 1.2f, 0.7f, 0.4f) : V(0.4f, 0.7f, hz - 1.2f)), new Color(0.6f, 0.8f, 1f), 6f, 1.9f);
+                    break;
+                case 2: // tanks
+                    for (int n = 0; n < 3; n++)
+                    {
+                        Vector3 t = c + (wide ? V((n - 1) * 2.4f, 0, hz - 0.75f) : V(hx - 0.75f, 0, (n - 1) * 2.4f));
+                        Round("Tank", t + V(0, 0.95f, 0), 0.62f, 1.9f, n == 1 ? "PipeRust" : "PipeGreen");
+                        Tube(t + V(0, 1.9f, 0), t + V(0, H, 0), 0.08f, "PipeSteel");
+                        for (int b = 0; b < 2; b++) Round("Band", t + V(0, 0.5f + b * 0.9f, 0), 0.65f, 0.07f, "HullDark", false);
+                    }
+                    Bulb(c, true);
+                    break;
+                case 3: // water on the floor, one green light
+                    Box("Water", c + V(-hx, 0.02f, -hz), c + V(hx, 0.05f, hz), "Water", false, false);
+                    NoNav(BoxAt("Crate", c + V(hx * 0.5f, 0.3f, -hz * 0.5f), V(0.6f, 0.6f, 0.6f), 20f, "Desk", false));
+                    Deco("Exit", c + V(0, H - 0.2f, 0), V(0.5f, 0.16f, 0.1f), "ButtonOn"); Lamp(c + V(0, 1.8f, 0), new Color(0.4f, 1f, 0.55f), 8f, 1.5f);
+                    break;
+                case 4: // shelves
+                    for (int n = 0; n < 2; n++) NoNav(Prop("Bookcase", c + (wide ? V((n * 2 - 1) * 1.6f, 0, hz - 0.35f) : V(hx - 0.35f, 0, (n * 2 - 1) * 1.6f)), wide ? 180f : -90f));
+                    NoNav(Prop("Mannequin", c + V(-hx * 0.55f, 0, -hz * 0.5f), 40f)); Bulb(c, true);
+                    break;
+                case 5: // where the big ones come up through the floor
+                    for (int n = 0; n < 5; n++) Tube(c + (wide ? V(-2.2f + n * 1.1f, 0, hz - 0.45f) : V(hx - 0.45f, 0, -2.2f + n * 1.1f)), c + (wide ? V(-2.2f + n * 1.1f, H, hz - 0.45f) : V(hx - 0.45f, H, -2.2f + n * 1.1f)), 0.26f, Pipes[(n + k) % Pipes.Length], true);
+                    if (wide) Wheel(c + V(0, 1.1f, hz - 0.85f), true, -1); else Wheel(c + V(hx - 0.85f, 1.1f, 0), false, -1);
+                    Bulb(c, true);
+                    break;
+                default: // a bed
+                    NoNav(Prop("BedSingle", c + V(hx - 0.7f, 0, hz - 0.05f), 180f)); NoNav(BoxAt("Crate", c + V(-hx + 0.5f, 0.25f, hz - 0.5f), V(0.5f, 0.5f, 0.5f), 8f, "Desk", false));
+                    Lamp(c + V(0, 1.7f, 0), hot, 7f, 1.1f); Deco("Bulb", c + V(0, H - 0.3f, 0), V(0.1f, 0.12f, 0.1f), "BulbHot"); Deco("Wire", c + V(0, H - 0.12f, 0), V(0.02f, 0.24f, 0.02f), "Black");
+                    break;
             }
         }
     }

@@ -1084,7 +1084,7 @@ await part('vrlab', async () => {
   // The broken one wants a few slaps.
   await stand(-25.3, 0, -18.05);
   { const b = await find('Cabinet 3'); let r = null; await stand(b[0], 0, b[2] + 0.85);
-    for (let i = 0; i < 8; i++) { r = await p.report(); if (r.toy === 'Slap 4') break; await reach('right', r, [b[0] + 0.55, 0.9, b[2] + 0.3]); await p.rest(400, 1); await reach('right', r, [b[0] + 0.15, 0.9, b[2] + 0.3]); await p.rest(300, 1); }
+    for (let i = 0; i < 8; i++) { r = await p.report(); if (r.toy === 'Slap 4') break; await reach('right', r, [b[0] + 1.0, 0.9, b[2] + 0.3]); await p.rest(400, 1); await reach('right', r, [b[0] + 0.15, 0.9, b[2] + 0.3]); await p.rest(300, 1); }
     r = await p.report(); check('slapping the broken machine helps', r.toy.startsWith('Slap'), r.toy); await p.shot('lab-broken'); }
   // The drums: a finger on the snare, the trigger for the big one, sticks in your fists.
   const kit = await find('DrumKit');
@@ -1096,7 +1096,7 @@ await part('vrlab', async () => {
     const over = at(-0.30, 0.86, -0.22), skin = at(-0.30, 0.44, -0.22);
     await reach('right', r, over); await p.rest(400, 2); await reach('right', r, skin); await p.rest(500, 2);
     r = await p.report(); check('the snare sounds', r.toy.startsWith('DrumKit'), `${r.toy} hand ${r.right}`);
-    await reach('right', r, over); await p.rest(500, 3);
+    await reach('right', r, over); await p.rest(500, 3); await stand(seat[0], seat[1], seat[2]); // reaching pulls you along: sit down again
     await button('left', 'trigger', 1); await p.rest(500, 6);
     r = await p.report(); await button('left', 'trigger', 0); check('the trigger is the big drum', r.toy === 'DrumKit kick', r.toy);
     await p.send('DevTeleport', `${seat},90`); await hang(); await p.page.evaluate(() => { hand('left', -0.22, 1.2, -0.3, [0, 0, 0, 1]); hand('right', 0.22, 1.2, -0.3, [0, 0, 0, 1]); });
@@ -1131,7 +1131,7 @@ await part('vrlab', async () => {
     tv = await press('b-button'); check('B turns the TV off', tv.startsWith('Off'), tv);
     await button('right', 'squeeze', 0); } }
   // The tiny lab with the tiny you in it.
-  { const t = await find('Trophies/TinyLab'); await stand(t[0], 0, t[2] - 0.75); await p.page.evaluate(() => { hand('left', -0.4, 1.1, 0.1, [0, 0, 0, 1]); hand('right', 0.4, 1.1, 0.1, [0, 0, 0, 1]); }); await p.rest(1200, 4); await p.shot('lab-tiny');
+  { await stand(-43.5, 0, -0.6); const t = (await find('Trophies/TinyLab')) || [-43.5, 0.6, 0.2]; await stand(t[0], 0, t[2] - 0.75); await p.page.evaluate(() => { hand('left', -0.4, 1.1, 0.1, [0, 0, 0, 1]); hand('right', 0.4, 1.1, 0.1, [0, 0, 0, 1]); }); await p.rest(1200, 4); await p.shot('lab-tiny');
     const me = await find('Trophies/TinyLab/Folk'); check('you are in the tiny lab too', !!me, `${me}`); }
   await p.page.context().close();
 });
