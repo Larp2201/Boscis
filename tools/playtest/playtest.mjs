@@ -875,8 +875,8 @@ await part('vrrides', async () => {
   const ride = async (n, ok) => { let r; const f0 = (await p.report()).frame; do { await p.rest(60, 1); r = await p.report(); } while (!ok(r) && r.frame - f0 < n); return r; };
   await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox in VR', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1500);
   await p.send('DevSafe', 1);
-  const mine = share('vrrides', 4)(['GoKart', 'Ebike', 'Plane', 'Bomber', 'Skateboard', 'Escooter', 'Supercar', 'Jeep']);
-  for (const [item, at, fast] of [['GoKart', '-60,-0.3,-98,90', 9], ['Ebike', '-60,-0.3,-98,90', 9], ['Escooter', '-60,-0.3,-98,90', 7], ['Supercar', '-60,-0.3,-98,90', 8], ['Jeep', '-60,-0.3,-98,90', 7], ['Skateboard', '-60,-0.3,-98,90', 6]].filter((x) => mine.includes(x[0]))) {
+  const mine = share('vrrides', 6)(['GoKart', 'Ebike', 'Plane', 'Bomber', 'Skateboard', 'Escooter', 'Supercar', 'Jeep', 'Quad', 'MonsterTruck', 'Tank', 'Bus', 'Ufo']);
+  for (const [item, at, fast] of [['GoKart', '-60,-0.3,-98,90', 9], ['Ebike', '-60,-0.3,-98,90', 9], ['Escooter', '-60,-0.3,-98,90', 7], ['Supercar', '-60,-0.3,-98,90', 8], ['Jeep', '-60,-0.3,-98,90', 7], ['Skateboard', '-60,-0.3,-98,90', 6], ['Quad', '-60,-0.3,-98,90', 9], ['MonsterTruck', '-60,-0.3,-98,90', 8], ['Tank', '-60,-0.3,-98,90', 5], ['Bus', '-60,-0.3,-98,90', 6]].filter((x) => mine.includes(x[0]))) {
     let r = await get(item, at);
     if (!r.ride) continue;
     r = await p.report();
@@ -915,6 +915,21 @@ await part('vrrides', async () => {
     r = await ride(90, (x) => !x.ride || Math.abs(((x.carYaw - yaw + 540) % 360) - 180) > 25);
     check(`${item} turns right`, r.ride && ((r.carYaw - yaw + 540) % 360) - 180 > 25, `${yaw} -> ${r.carYaw}`);
     await p.shot('turn-' + item);
+    if (item === 'Tank') {
+      await rest(); await ride(60, () => false);
+      const was = await p.report();
+      await stick('left', 0.9, 0); r = await ride(120, (x) => !x.ride || Math.abs(((x.carYaw - was.carYaw + 540) % 360) - 180) > 25); await stick('left', 0, 0);
+      check('the tank turns where it stands', r.ride && Math.abs(((r.carYaw - was.carYaw + 540) % 360) - 180) > 25 && Math.hypot(r.ride.at[0] - was.ride.at[0], r.ride.at[2] - was.ride.at[2]) < 4, JSON.stringify(r.ride));
+      await button('right', 'a-button', 1); await p.rest(200, 2); await button('right', 'a-button', 0); await p.shot('tank-fires');
+      r = await ride(120, (x) => x.shells > was.shells && x.booms > was.booms);
+      check('A fires the big gun and it lands', r.shells > was.shells && r.booms > was.booms && r.ride, `${was.shells} -> ${r.shells}, ${was.booms} -> ${r.booms}`);
+      await p.shot('tank-hit');
+    }
+    if (item === 'Bus') {
+      await p.send('DevType', '38E'); r = await ride(20, (x) => x.bus === '38E'); check('you type a number on the bus', r.bus === '38E', r.bus);
+      await p.send('DevLook', '35'); await p.shot('bus-keyboard'); await p.send('DevLook', '0');
+      await rest(); await ride(60, () => false);
+    }
     await rest();
     await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
     check(`B gets off the ${item}`, !r.ride);
@@ -971,6 +986,23 @@ await part('vrrides', async () => {
     await rest();
     r = await ride(500, (x) => !/Chute/.test(x.doing));
     check('and land on your feet', !/Chute/.test(r.doing) && !r.dead, `${r.doing} ${r.head}`);
+  }
+  if (mine.includes('Ufo')) {
+    await p.send('DevFrames', 0); await p.send('DevTeleport', '0,0,-4,0'); await p.rest(500); await p.send('DevClear', ''); await p.rest(500);
+    await p.send('DevSpawn', 'Barrel,-60,1,-98,0');
+    r = await get('Ufo', '-60,-0.3,-98,90');
+    if (r.ride) {
+      check('the saucer stands on its feet', r.ride.up > 0.95, JSON.stringify(r.ride)); await p.shot('ride-Ufo');
+      await button('right', 'trigger', 1); r = await ride(200, (x) => !x.ride || x.ride.at[1] > 7); await button('right', 'trigger', 0);
+      check('it goes straight up', r.ride && r.ride.at[1] > 7 && r.ride.up > 0.9, JSON.stringify(r.ride));
+      await ride(40, () => false);
+      await button('right', 'a-button', 1); await p.rest(200, 2); await button('right', 'a-button', 0);
+      const was = r.lifted; await p.send('DevLook', '40'); r = await ride(150, (x) => x.lifted > was + 20); await p.shot('ufo-beam'); await p.send('DevLook', '0');
+      check('the beam pulls things up', r.lifted > was + 20, `${was} -> ${r.lifted}`);
+      const x0 = r.ride.at; await stick('left', 0, 1); r = await ride(120, (x) => !x.ride || Math.hypot(x.ride.at[0] - x0[0], x.ride.at[2] - x0[2]) > 15); await stick('left', 0, 0);
+      check('and it flies', r.ride && Math.hypot(r.ride.at[0] - x0[0], r.ride.at[2] - x0[2]) > 15, JSON.stringify(r.ride)); await p.shot('ufo-flies');
+      await rest(); await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0); await ride(200, (x) => !/Chute/.test(x.doing));
+    }
   }
   if (mine.includes('Bomber')) {
     await p.send('DevFrames', 0); await p.send('DevTeleport', '0,0,-4,0'); await p.rest(500); await p.send('DevClear', ''); await p.rest(500); // what you drove before may stand on the runway
@@ -1746,7 +1778,10 @@ await part('vrscary', async () => {
   for (let i = 0; i < 25 && r.hunger < 0.05; i++) { await p.send('DevBot', '0,0,8,0'); await p.send('DevTeleport', '0,0.1,0,0'); await p.rest(900); r = await p.report(); }
   check('behind somebody you get hungry', r.hunger > 0.02, `${r.hunger}`); await p.shot('stalker-behind');
   await p.send('DevHide'); r = await p.until('HIDE', (x) => x.goal === 'HIDE', 5000); check('they hear HIDE', r.goal === 'HIDE', r.goal);
-  await p.rest(5000); await p.shot('stalker-hunt');
+  r = await p.report(); check('its eyes go dark and there are edges to hear', r.eyes === 2 && r.edges > 500, `eyes ${r.eyes}, ${r.edges} edges`); await p.shot('stalker-dusk');
+  r = await p.until('it hunts blind', (x) => x.eyes === 3, 12000); const rings = r.rings;
+  for (let i = 0; i < 4; i++) { await p.rest(1100); await p.shot('stalker-blind-' + i); }
+  r = await p.report(); check('noises make rings', r.rings > rings, `${rings} -> ${r.rings}`);
   await p.send('DevHub');
 });
 

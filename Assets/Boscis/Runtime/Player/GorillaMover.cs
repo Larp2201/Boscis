@@ -241,6 +241,7 @@ namespace Boscis
             RaycastHit hit;
             if (!Physics.Raycast(at + normal * 0.05f, -normal, out hit, 0.3f, _mask, QueryTriggerInteraction.Ignore)) return;
             Sfx.Play(Sfx.Tap(Palette.Feel(hit.collider)), at, Mathf.Clamp(0.25f + _lastVelocity.magnitude * 0.06f, 0.25f, 0.7f));
+            Sonar.Made(at, 0.7f + Mathf.Min(1.2f, _lastVelocity.magnitude * 0.12f));
         }
 
         bool FloorUnder(Vector3 head, out RaycastHit hit)

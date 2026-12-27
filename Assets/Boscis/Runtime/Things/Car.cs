@@ -111,6 +111,7 @@ namespace Boscis
             }
             Hang();
             KnowBig();
+            if (Spec.Model == "Bus") BusSign.Put(this);
             if (spec.Alive && _model != null) _steed = Steed.Of(gameObject, _model);
             if (_model != null) _modelRest = _model.localRotation;
             if (Kind == RideKind.Plane) _prop = new[] { Make.Find(transform, "Wood_Prop"), Make.Find(transform, "Yellow_PropTips") };

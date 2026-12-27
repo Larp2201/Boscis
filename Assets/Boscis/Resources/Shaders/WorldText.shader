@@ -48,6 +48,7 @@ Shader "Boscis/WorldText"
                 half4 _Color;
                 float _ZTest;
             CBUFFER_END
+            float _SonarOn;
             half _BoscisBlack;      // Blackout: signs don't glow, only what's right in front of you can be read
 
             Varyings vert(Attributes v)
@@ -58,6 +59,7 @@ Shader "Boscis/WorldText"
                 o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
                 o.color = v.color * _Color;
                 if (_ZTest < 5.0) o.color.a *= 1.0 - _BoscisBlack * smoothstep(1.3, 2.4, distance(TransformObjectToWorld(v.positionOS.xyz), GetCameraPositionWS()));
+                if (_ZTest < 5.0) o.color.a *= 1.0 - _SonarOn;
                 o.uv = TRANSFORM_TEX(v.uv, _MainTex);
                 return o;
             }

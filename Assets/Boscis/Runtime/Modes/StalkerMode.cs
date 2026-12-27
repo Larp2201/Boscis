@@ -59,9 +59,12 @@ namespace Boscis
     {
         protected override int Fill => 5;
         protected override float Length => G.Voted(LobbyRules.OneMinute) ? 60f : G.Voted(LobbyRules.TwoMinutes) ? 120f : 180f;
-        const float Warning = 4f, Hunt = 17f;
+        const float Warning = 4f, Hunt = 26f, Bust = 10f;
         /// <summary>0 to 1: how much it wants it. Under 0: it isn't hunting.</summary>
-        float _hunger, _hunt = -1f, _seen, _steps, _bang;
+        float _hunger, _hunt = -1f, _seen, _steps, _bang, _at;
+        PipeDoor _door;
+        readonly Dictionary<int, Vector3> _walked = new Dictionary<int, Vector3>();
+        readonly Dictionary<int, float> _fidget = new Dictionary<int, float>();
         int _said;
         bool _slow;
         Vector3 _was;
@@ -75,7 +78,8 @@ namespace Boscis
             _map = (PipesMap)Map;
             base.Setup();
             Info.Goal = "Don't look back";
-            foreach (var a in People) a.Hud(a == _hunter ? "You are THE STALKER\nFollow them. Don't let them see you.\nWhen you're hungry: ability button" : "Something is following you\nWhen it says HIDE: into a room, turn the wheel", 6f);
+            foreach (var a in People) a.Hud(a == _hunter ? "You are THE STALKER\nFollow them. Don't let them see you.\nWhen you're hungry: ability button" : "When he comes dont make a sound", 7f);
+            _hunter.Eyes(Sonar.Snow);
         }
 
         protected override void Think()
@@ -140,24 +144,68 @@ namespace Boscis
         {
             bool before = Hunts;
             _hunt += dt;
-            if (Hunts && !before) { _hunter.Speed(PaceOf(_kind) * 1.45f); _hunter.Hud("TAKE THEM", 1.2f); }
+            if (Hunts && !before) { _hunter.Eyes(Sonar.Hunt); _hunter.Speed(PaceOf(_kind) * 1.45f); _hunter.Hud("TAKE THEM", 1.2f); }
             PipeBots.Lock(_map, Bots, _spot);
-            // Standing at a locked door: it shakes.
-            _bang -= dt;
-            if (Hunts && _bang <= 0f)
-                foreach (var d in _map.Doors)
-                    if (d.State == DoorState.Locked && (_map.Nearest(d.Middle, _hunter.Body) - d.Middle).sqrMagnitude < 2.4f) { _bang = 1.1f; PipeDoor.Ask(d.Id, DoorState.Shake); break; }
-            if (_hunt < Warning + Hunt) return;
+            Listen(dt);
+            if (Hunts) Break(dt);
+            // Never called off with the door halfway in.
+            if (_hunt < Warning + Hunt || _at > 0f && _hunt < Warning + Hunt + Bust) return;
             _hunt = -1f;
             _hunger = 0f;
             _said = 0;
             _slow = false;
             _hunter.Speed(PaceOf(_kind) * 0.85f);
             _hunter.Hud("You had your chance. Back into the dark", 2f);
+            _hunter.Eyes(Sonar.Snow);
+            _at = 0f; _door = null;
             PipeBots.Out(Bots, _spot);
             Info.Goal = "It's gone. Isn't it?";
             foreach (var p in People) if (p.Alive && p != _hunter) { p.Score++; p.Reward(8); }
             Dirty();
+        }
+
+        /// <summary>Stay at a locked door: it shakes, and after ten seconds it gives way.</summary>
+        void Break(float dt)
+        {
+            PipeDoor near = null;
+            foreach (var d in _map.Doors)
+                if (d.State == DoorState.Locked && (_map.Nearest(d.Middle, _hunter.Body) - d.Middle).sqrMagnitude < 2.6f) { near = d; break; }
+            if (near == null || near != _door) { if (near != null || (_at -= dt * 2f) <= 0f) { _door = near; _at = 0f; } if (near == null) return; }
+            float was = _at;
+            _at += dt;
+            _bang -= dt;
+            if (_bang <= 0f)
+            {
+                _bang = Mathf.Lerp(1.3f, 0.55f, _at / Bust);
+                PipeDoor.Ask(near.Id, DoorState.Shake);
+                G.Emit(new NetAct { Kind = ActKind.Fx, A = 57, B = -1, P = Num.N(near.Middle), F = 1.3f });
+            }
+            if (Mathf.CeilToInt(Bust - _at) != Mathf.CeilToInt(Bust - was) && _at < Bust) _hunter.Hud(Mathf.CeilToInt(Bust - _at).ToString(), 0.9f);
+            if (_at < Bust) return;
+            _at = 0f; _door = null;
+            foreach (var k in _spot.Where(p => p.Value == near.Id).Select(p => p.Key).ToList()) _spot.Remove(k); // run!
+            PipeDoor.Ask(near.Id, DoorState.Burst);
+        }
+
+        /// <summary>Bots aren't as quiet as they think: they run, and in a room one of them always touches something.</summary>
+        void Listen(float dt)
+        {
+            foreach (var b in Bots)
+            {
+                if (!b.Actor.Alive || b.Actor == _hunter) continue;
+                Vector3 was, at = b.Actor.Feet;
+                if (!_walked.TryGetValue(b.Actor.Id, out was) || (was - at).sqrMagnitude > 16f) { _walked[b.Actor.Id] = at; continue; }
+                float wait;
+                if (!_fidget.TryGetValue(b.Actor.Id, out wait)) wait = Random.Range(3f, 7f);
+                wait -= dt;
+                bool step = (was - at).sqrMagnitude > 1.7f, tap = wait <= 0f;
+                if (tap) wait = Random.Range(4f, 9f);
+                _fidget[b.Actor.Id] = wait;
+                if (!step && !tap) continue;
+                _walked[b.Actor.Id] = at;
+                G.Emit(new NetAct { Kind = ActKind.Fx, A = 57, B = b.Actor.Id, P = Num.N(at + Vector3.up * (tap ? 0.8f : 0.1f)), F = tap ? 1f : 0.75f });
+                if (tap && Hunts && (_map.Nearest(at, _hunter.Body) - at).sqrMagnitude < 100f) G.Emit(new NetAct { Kind = ActKind.Fx, A = 60, P = Num.N(at) });
+            }
         }
 
         public override void Request(Actor who, NetAct a)
@@ -174,7 +222,9 @@ namespace Boscis
             _hunt = 0f;
             Info.Goal = "HIDE";
             foreach (var p in People) if (p != _hunter) p.Hud("HIDE", 3f);
-            _hunter.Hud("Wait... let them run", 2f);
+            _hunter.Hud("You can't see. Listen", 2.5f);
+            _hunter.Eyes(Sonar.Dusk, Warning);
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 59, P = Num.N(_hunter.Head) });
             G.Emit(new NetAct { Kind = ActKind.Fx, A = 55, P = Num.N(Vector3.zero), F = Warning });
             PipeBots.Run(_map, Bots, _spot);
             Dirty();

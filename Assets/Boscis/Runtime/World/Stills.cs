@@ -66,6 +66,12 @@ namespace Boscis
             }
         }
 
+        /// <summary>One poured mesh, kept so its edges can be drawn as lines (Sonar.cs).</summary>
+        public sealed class Trace_ { public List<Vector3> V; public List<int> T; }
+        public static readonly List<Trace_> Traced = new List<Trace_>();
+        /// <summary>On while a map is built that somebody might only hear.</summary>
+        public static bool Tracing;
+
         /// <summary>On before a map is built: remember what's where.</summary>
         public static bool Keep;
         public static readonly List<Piece> Kept = new List<Piece>();
@@ -256,6 +262,7 @@ namespace Boscis
             if (p.Lit) m.SetUVs(1, p.L);
             m.SetTriangles(p.T, 0);
             m.RecalculateBounds();
+            if (Tracing) Traced.Add(new Trace_ { V = p.V, T = p.T });
             m.UploadMeshData(!Keep);
             p.Mesh = m;
             p.Look = p.Lit ? Palette.Still(p.Mat) : p.Mat;

@@ -391,7 +391,7 @@ namespace Boscis
             }
             m.Done();
             // A red bus full of tourists, stuck here since this morning
-            Prop("DoubleDecker", V(14.2f, 0, -46f), 0f); Sign("SEE THE NOSE", V(14.2f, 2.44f, -40.6f), 0f, 0.24f, Ink("#FFB020"));
+            Decker(V(14.2f, 0, -46f), 0f);
         }
         static readonly string[] Goods1 = { "NeonPink", "Blue", "LineYellow", "RoyalRed" };
 

@@ -200,6 +200,7 @@ namespace Boscis
             World = info;
             _serial = info.Serial;
             Round = new RoundInfo();
+            GameMap.Garaged = info.Mode == (int)GameMode.Sandbox || info.Mode == (int)GameMode.OpenWorld;
             Stills.Keep = info.Mode == (int)GameMode.Sandbox && (info.Rules & (ushort)LobbyRules.Destroy) != 0 && MapCatalog.Breaks(info.Map);
             Flood.Expect(Voted(LobbyRules.Flood) && Flood.Suits(info.Mode));
             if (same) { }
@@ -454,6 +455,7 @@ namespace Boscis
                     else if (a.A == 4) Player.Boost(a.F, a.P.X);
                     else if (a.A == 5) Player.Stun(a.F);
                     else if (a.A == 6) OreSack.Lose(Monsters.Clamp(a.B));
+                    else if (a.A == 9) Sonar.Phase(a.B, a.F);
                     else if (a.A == 8) EchoMark.Ping(a.S, a.F);
                     else if (a.A == 7) Player.Seized(a.B, a.F > 0f, Num.U(a.P));
                     else { Player.Buzz(0.8f, 0.12f); Player.Avatar.Flash(); if (View != null) View.Hurt(); }
@@ -492,16 +494,25 @@ namespace Boscis
         }
 
         Transform _hudBack;
+        PixelText _dots;
         /// <summary>A dark plate behind the message, so you can read it in front of a board full of buttons.</summary>
         void Back()
         {
-            if (_hudBack == null) _hudBack = Make.HudPlate(_hud.transform);
+            if (_hudBack == null)
+            {
+                // Square letters on half a black plate; the plain ones only keep what it says.
+                _hudBack = Make.HudPlate(_hud.transform, new Color(0, 0, 0, 0.5f));
+                _dots = PixelText.On(_hud.transform, "Dots", 0.0026f, Color.white, true, Layers.HudOnly);
+                _hud.GetComponent<MeshRenderer>().enabled = false;
+            }
+            _dots.Text = _hud.text;
             bool on = !string.IsNullOrEmpty(_hud.text);
             _hudBack.gameObject.SetActive(on);
             if (!on) return;
-            var b = _hud.GetComponent<MeshRenderer>().localBounds;
-            _hudBack.localPosition = b.center + Vector3.forward * 0.002f;
-            _hudBack.localScale = new Vector3(b.size.x + 0.05f, b.size.y + 0.03f, 1f);
+            _dots.transform.localScale = Vector3.one * Mathf.Min(1f, 0.74f / Mathf.Max(0.01f, _dots.Size.x)); // a long line gets smaller, not wider than you can see
+            Vector2 b = _dots.Size * _dots.transform.localScale.x;
+            _hudBack.localPosition = Vector3.forward * 0.002f;
+            _hudBack.localScale = new Vector3(b.x + 0.024f, b.y + 0.02f, 1f);
         }
 
         public void SetObjective(string text) { if (_objective != null && _objective.text != text) _objective.text = text; }
@@ -811,6 +822,7 @@ namespace Boscis
             return best == null ? "null" : "{\"at\":" + v(best.Middle) + ",\"in\":" + v(best.In) + ",\"wheel\":" + v(best.Wheel) + ",\"state\":" + best.State + ",\"safe\":" + (m.Safe(me) ? "true" : "false") + "}";
         }
         /// <summary>Pipe Dreams: it comes now.</summary>
+        public void DevType(string word) { var s = Player.Car != null ? Player.Car.GetComponent<BusSign>() : null; if (s != null) s.TypeAll(word); }
         public void DevHide(string _) { var m = Mode as PipeMode; if (m != null) m.DevHide(); var s = Mode as StalkerMode; if (s != null) s.Go(); }
 
         /// <summary>One line about everything, for the automatic playtest.</summary>
@@ -822,7 +834,7 @@ namespace Boscis
                 + ",\"rules\":" + Round.Rules + ",\"stage\":" + Round.Stage + ",\"goal\":\"" + (Round.Goal ?? "").Replace("\n", " ").Replace("\"", "'") + "\",\"color\":[" + Save.Profile.ColorLevel(0) + "," + Save.Profile.ColorLevel(1) + "," + Save.Profile.ColorLevel(2) + "],\"name\":\"" + Save.Data.Name + "\",\"monsters\":[" + DevMonsters(v) + "]"
                 + ",\"booms\":" + ModeController.Booms + ",\"door\":" + (_devRide != null ? _devRide.Swung : 0f).ToString("0", CultureInfo.InvariantCulture) + ",\"tv\":\"" + (Telly.Here != null ? Telly.Here.State : "") + "\",\"music\":\"" + Music.Now + "\",\"said\":\"" + string.Join(" ", Speech.Said.Select(x => x.ToString()).ToArray()) + "\",\"boards\":" + WoodWall.All.Count + ",\"mended\":" + WoodWall.Mended + ",\"broken\":" + WoodWall.Broken + ",\"roping\":" + (p.Roping ? "true" : "false") + ",\"team\":" + (InfoOf(MyId).HasValue ? InfoOf(MyId).Value.Team : 0) + ",\"bites\":" + Wrecks.Bites + ",\"downs\":" + Wrecks.Downs + ",\"wreckMs\":" + (int)Wrecks.Worst + ",\"roadmen\":" + Nightlife.Out.Count + ",\"roadAt\":" + (Nightlife.Out.Count > 0 ? v(Nightlife.Out[0].transform.position) : "null") + ",\"ride\":" + DevRiding(v) + ",\"toy\":\"" + Toys.Last + "\",\"locals\":[" + string.Join(",", NetThing.All.Values.Where(t => t != null && t.Kind == NetThing.Runner).Select(t => "[\"" + t.Act + "\"," + v(t.transform.position) + "]").ToArray()) + "]"
                 + ",\"flood\":" + (Flood.On ? "true" : "false") + ",\"bubbles\":" + Flood.Blown + ",\"breath\":" + F(Flood.Breath) + ",\"hush\":" + (Flood.Holding ? "true" : "false") + ",\"reefs\":" + Map.Reefs.Count + ",\"tape\":" + (Tape.On ? "true" : "false")
-                + ",\"steps\":" + PipeMode.Heard + ",\"hands\":" + PeekHand.Shown + ",\"hunts\":" + PipeMode.Hunts + ",\"cuts\":" + ModeController.Cuts + ",\"hunger\":" + F(Mode is StalkerMode ? ((StalkerMode)Mode).Hunger : -1f) + ",\"covers\":" + Covers.Shown + ",\"pipe\":" + DevPipe(v)
+                + ",\"steps\":" + PipeMode.Heard + ",\"hands\":" + PeekHand.Shown + ",\"hunts\":" + PipeMode.Hunts + ",\"cuts\":" + ModeController.Cuts + ",\"rings\":" + Sonar.Rings + ",\"edges\":" + Sonar.Edges + ",\"eyes\":" + Sonar.State + ",\"burst\":" + PipeDoor.Bursts + ",\"shells\":" + Car.Shells + ",\"lifted\":" + Car.Lifted + ",\"bus\":\"" + BusSign.Last + "\",\"hunger\":" + F(Mode is StalkerMode ? ((StalkerMode)Mode).Hunger : -1f) + ",\"covers\":" + Covers.Shown + ",\"pipe\":" + DevPipe(v)
                 + ",\"othersShod\":" + Net.Shod + ",\"jobs\":" + IslandMode.Finished + ",\"taken\":" + IslandMode.Taken + ",\"marks\":" + PartyView.Shown + ",\"kills\":" + ModeController.Kills + ",\"stunts\":" + PlayerRig.Stunts + ",\"farthest\":" + F(PlayerRig.Farthest) + ",\"slide\":" + (Avalanche.Now != null ? F(Avalanche.Now.S) : "-1") + ",\"worked\":" + Gizmo.Worked + ",\"firstPower\":" + (int)Ability.Grapple + ",\"wears\":\"" + Save.Data.Hat + "," + Save.Data.Face + "," + Save.Data.Jacket + "\"" + ",\"odd\":[" + ModeController.Burned + "," + ModeController.Frozen_ + "," + ModeController.Pulled + "," + ModeController.Holed + "],\"caught\":" + ModeController.Caught + ",\"bulk\":" + p.Avatar.transform.localScale.x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ",\"puffs\":" + Vapour.Count + ",\"drawn\":" + p.Tools.Drawn_.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ",\"pinch\":" + v((p.Fingertip(false, 0) + p.Fingertip(false, 2)) * 0.5f) + ",\"botFingers\":" + (DevNearest == null ? 6 : Enumerable.Range(0, 6).Count(i => DevNearest.Actor.Avatar.Has(FingerPart.Of(i < 3, i % 3)))) + ",\"film\":\"" + Film.Now + "\",\"job\":\"" + DevRound + "\",\"map\":\"" + World.Map + "\",\"mode\":" + World.Mode + ",\"phase\":\"" + Round.Phase + "\",\"time\":" + Round.Time.ToString("0.0", CultureInfo.InvariantCulture)
                 + ",\"actors\":" + Round.Actors.Count + ",\"things\":" + NetThing.All.Count + ",\"room\":\"" + Net.Code + "\",\"players\":" + Net.PlayerCount + ",\"host\":" + (IsHost ? "true" : "false")
                 + ",\"topSpeed\":" + p.Mover.maxJumpSpeed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ",\"vr\":" + (p.InVR ? "true" : "false") + ",\"dead\":" + (p.Dead ? "true" : "false") + ",\"head\":" + v(p.HeadPosition) + ",\"left\":" + v(p.LeftHandVisual.position) + ",\"right\":" + v(p.RightHandVisual.position)

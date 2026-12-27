@@ -88,6 +88,7 @@ namespace Boscis
             loud = Mathf.Sqrt(loud / Chunk);
             _hold = loud > 0.012f ? 0.5f : _hold - (float)Chunk / Rate;
             Talking = _hold > 0f;
+            if (Talking && Game.Instance != null && Game.Instance.Player != null) Sonar.Made(Game.Instance.Player.HeadPosition, 1.5f);
             if (!Talking) { FinishClip(Game.Instance.MyId); return; }
             var bytes = new byte[Chunk];
             for (int i = 0; i < Chunk; i++) bytes[i] = NetProtocol.ToMuLaw(_buffer[i]);

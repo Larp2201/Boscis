@@ -4,7 +4,7 @@ using Boscis.Core;
 
 namespace Boscis
 {
-    public static class DoorState { public const int Open = 0, Shut = 1, Locked = 2, Shake = 3; }
+    public static class DoorState { public const int Open = 0, Shut = 1, Locked = 2, Shake = 3, Burst = 4; }
 
     /// <summary>
     /// A steel door in Pipe Dreams with a wheel on both sides. Hit the wheel inside the room: it slams and locks. Hit it again: it opens. From the outside it only shuts,
@@ -77,13 +77,29 @@ namespace Boscis
         {
             Vector3 at = Middle;
             if (state == DoorState.Shake) { _shake = 0.35f; Sfx.Play(Sfx.Bang, at, 1f); return; }
-            if (state == State) return;
+            if (state == DoorState.Burst)
+            {
+                // Kicked in: it hangs open, and nobody locks it again this round.
+                Broken = true;
+                Bursts++;
+                State = DoorState.Open;
+                Tried = 0f;
+                _speed = 14f;
+                Sfx.Play(Sfx.Bang, at, 1f); Sfx.Play(Sfx.Boom, at, 0.6f);
+                Gore.Dust(at, -In * -2f, 30);
+                Fx.Shake(at, 8f);
+                return;
+            }
+            if (state == State || Broken) return;
             Sfx.Play(state == DoorState.Open ? Sfx.Creak : Sfx.Slam, at, state == DoorState.Open ? 0.5f : 0.8f);
             if (state == DoorState.Locked) Sfx.Play(Sfx.Bell, at, 0.12f);
             State = state;
             Tried = 0f;
         }
 
+        /// <summary>For the playtest.</summary>
+        public static int Bursts;
+        public bool Broken { get; private set; }
         public Vector3 Wheel => _leaf.TransformPoint(new Vector3(0.63f, 1.05f, 0));
 
         void Touched()
@@ -91,7 +107,8 @@ namespace Boscis
             if (_wait > 0f || Game.Instance.Player.Dead) return;
             _wait = 0.7f;
             bool inside = Vector3.Dot(Game.Instance.Player.HeadPosition - Middle, In) > 0.1f;
-            if (State == DoorState.Locked && !inside) { _shake = 0.2f; Sfx.Play(Sfx.Knock, Middle, 0.8f); return; }
+            if (Broken) { _shake = 0.2f; Sfx.Play(Sfx.Knock, Middle, 0.6f); return; }
+            if (State == DoorState.Locked && !inside) { Sonar.Made(Middle, 1.6f); _shake = 0.2f; Sfx.Play(Sfx.Knock, Middle, 0.8f); return; }
             Ask(Id, State != DoorState.Open ? DoorState.Open : inside ? DoorState.Locked : DoorState.Shut);
         }
 

@@ -122,3 +122,6 @@ Order: test results and bugs first, then the five monsters that were already pro
 - Buses you can drive (Duke Street's and in the Sandbox). (to do)
 - Duke Street: the little blue bar next to Dunia, with flags and "WE ARE THE PEOPLE" on it (no club badges, name changed a little). (to do)
 - Beer you can drink: for 20 seconds you see funny and moving is a little harder. (to do)
+
+## Bus screen (27 Dec)
+- The drivable bus has a little screen on the front; a small keyboard beside the driver lets you type 3 characters on it, in bright orange (38E, 41).

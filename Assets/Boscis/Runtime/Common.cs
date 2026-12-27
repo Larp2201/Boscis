@@ -210,11 +210,11 @@ namespace Boscis
         }
 
         /// <summary>A see-through dark rectangle, drawn just before the on-screen text.</summary>
-        public static Transform HudPlate(Transform parent)
+        public static Transform HudPlate(Transform parent, Color? tint = null)
         {
             var go = new GameObject("Plate") { layer = Layers.HudOnly };
             go.transform.SetParent(parent, false);
-            var c = new Color(0.02f, 0.03f, 0.06f, 0.88f);
+            var c = tint ?? new Color(0.02f, 0.03f, 0.06f, 0.88f);
             var m = new Mesh { name = "Plate" };
             m.vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f), new Vector3(0.5f, -0.5f) };
             m.uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right };

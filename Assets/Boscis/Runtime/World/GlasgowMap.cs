@@ -871,7 +871,8 @@ namespace Boscis
         /// <summary>A double-decker, with where it's going over the window.</summary>
         void Bus(Vector3 at, float yaw, string to)
         {
-            NoNav(Prop("DoubleDecker", at, yaw));
+            Decker(at, yaw);
+            if (Garaged) return;
             var q = Quaternion.Euler(0, yaw, 0);
             Sign(to, at + q * V(0, 2.44f, 5.4f), yaw, 0.24f, Ink("#FFB020"));
         }

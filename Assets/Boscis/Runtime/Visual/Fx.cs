@@ -73,7 +73,11 @@ namespace Boscis
                     else if (a.A == 50) BeastFx.Invite(p);
                     else if (a.A == 51) Doom.Mark(p, 1.7f, a.F);
                     else if (a.A == 52) PipeDoor.Take(a);
-                    else if (a.A == 53) { Sfx.Play(Sfx.Step, p, a.F); if (a.F > 1f) { Sfx.Play(Sfx.Thud, p, 0.8f); Shake(p, 1.2f); } }
+                    else if (a.A == 57) { if (a.B != g.MyId) Sonar.Noise(p, a.F, true); }
+                    else if (a.A == 58) BusSign.Take(a);
+                    else if (a.A == 60) Sfx.Play(Sfx.Knock, p, 0.3f);
+                    else if (a.A == 59) { Sfx.Play(Sfx.Scream, p, 1f); Sfx.Play(Sfx.Roar, p, 0.8f); Shake(p, 14f); }
+                    else if (a.A == 53) { Sonar.Noise(p, a.F > 1f ? 1.1f : 0.7f, false); Sfx.Play(Sfx.Step, p, a.F); if (a.F > 1f) { Sfx.Play(Sfx.Thud, p, 0.8f); Shake(p, 1.2f); } }
                     else if (a.A == 54) { var from = (a.S ?? "").Split(' '); if (from.Length == 2) PeekHand.Show(p, q, new Vector3(from[0] == "0" ? 0f : from[0][0] == '-' ? -1f : 1f, 0, from[1] == "0" ? 0f : from[1][0] == '-' ? -1f : 1f), Mathf.Clamp(a.F, 1f, 9f)); }
                     else if (a.A == 55)
                     {

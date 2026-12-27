@@ -38,6 +38,10 @@ namespace Boscis
         /// <summary>Can you fly here? (Not over New York.)</summary>
         public virtual bool Planes => true;
         protected void Leave(SpawnItem item, Vector3 pos, float yaw) => Garage.Add(new Parked { Item = item, At = new Pose(pos, Quaternion.Euler(0, yaw, 0)) });
+        /// <summary>On before a map is built for a mode where you can take what's parked there.</summary>
+        public static bool Garaged;
+        /// <summary>A double-decker: one you can drive where things can be driven, otherwise it only stands there.</summary>
+        protected void Decker(Vector3 at, float yaw) { if (Garaged) Leave(SpawnItem.Bus, at + Vector3.up * 0.06f, yaw); else NoNav(Prop("Bus", at, yaw)); }
         /// <summary>Don't Splash: water height at the start and at the end.</summary>
         public float WaterFrom { get; protected set; } = -0.6f;
         public float WaterTo { get; protected set; } = 9f;
@@ -118,7 +122,10 @@ namespace Boscis
             if (Flood.Coming) Reef();
             yield return 0.5f;
             Join();
+            Stills.Traced.Clear();
+            Stills.Tracing = Game.Instance != null && this is PipesMap && Game.Instance.World.Mode == (int)GameMode.BeTheMonster;
             Stills.Merge(Geo, Lights.Painted());
+            Stills.Tracing = false;
             yield return 0.65f;
             WoodWall.Forget();
             if (Stills.Keep) Wrecks.Create(this, Geo); else Wrecks.Forget();

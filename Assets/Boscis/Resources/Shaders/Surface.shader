@@ -70,7 +70,26 @@ Shader "Boscis/Surface"
         half4 _BoscisLamps;             // how bright the painted lamps are: good ones, flickering ones
         half _BoscisBlack;              // 1 = not a single light on (Blackout)
         half _BoscisFlood;              // 1 = the map is under water
+        float4 _SonarAt[8], _SonarHow[8]; // the Stalker's ears (Sonar.cs)
+        float _SonarOn;
         half _BoscisFine;               // 1 = this machine can afford bumps (Pace.cs)
+
+        // Blind: only where a ring of sound goes through, and the rims of round things it just passed.
+        half3 Heard(half3 col, float3 p, half3 n, half3 v)
+        {
+            half ring = 0, after = 0;
+            for (int k = 0; k < 8; k++)
+            {
+                float d = _SonarAt[k].w - distance(p, _SonarAt[k].xyz);
+                ring += saturate(1.0 - abs(d) * 9.0) * _SonarHow[k].x;
+                half here = d < 0.0 ? 0.0 : saturate(1.0 - d / max(0.1, _SonarHow[k].y));
+                after += here * here * _SonarHow[k].x;
+            }
+            half rim = smoothstep(0.62, 0.9, 1.0 - abs(dot(n, v)));
+            half own = saturate(1.5 - 1.6 * distance(p, GetCameraPositionWS())) * rim * 0.5;
+            half white = min(ring * 0.5 + min(after, 1.0) * rim * 0.85 + own, 1.0);
+            return lerp(col, white.xxx, saturate(_SonarOn));
+        }
 
         half3 TorchLight(float3 p, half3 n)
         {
@@ -294,6 +313,8 @@ Shader "Boscis/Surface"
                 if (_BoscisFlood > 0.0) { albedo = albedo * half3(0.74, 0.97, 1.06) * (1.0 + Ripples(i.positionWS, n) * 1.1); }
                 // The mesh knows how light it is, but not about the texture's bumps: lit a little from above.
                 if (_Baked > 0.0) albedo *= (1.0 - _BoscisBlack) * saturate(1.0 + dot(n - even, half3(0.25, 0.8, 0.35)) * 0.9);
+                UNITY_BRANCH if (_SonarOn > 0.99) return half4(Heard(0, i.positionWS, even, v), 1);
+                if (_Baked > 0.0 && _SonarOn > 0.0) return half4(Heard((albedo + paint * torch * 0.75) * gloom, i.positionWS, even, v), 1);
                 if (_Baked > 0.0) return half4(MixFog((albedo + paint * torch * 0.75) * gloom, i.fogFactor), 1);
                 half gloss = _Smoothness * _Smoothness * 0.7 * min(skin.g, 1.5);
                 #if defined(_HOLES)
@@ -330,6 +351,7 @@ Shader "Boscis/Surface"
 
                 half alpha = saturate(_BaseColor.a + fres * _Smoothness * (1.0 - _BaseColor.a)) * i.color.a;
                 col = MixFog(col, i.fogFactor);
+                if (_SonarOn > 0.0) col = Heard(col, i.positionWS, even, v);
                 return half4(col, alpha);
             }
             ENDHLSL

@@ -223,7 +223,7 @@ namespace Boscis
             m.Done();
             for (int i = 0; i < 12; i++) Prop("LampPost", V(-93f + i * 17f, 0, -22.6f), 180f);
             for (int i = 0; i < 8; i++) Prop("Cone", V(-13f + i * 3.4f, 0.02f, 44f + i % 2), 0f);
-            Prop("BusStop", V(-20f, 0.05f, -21.5f), 180f); Prop("DoubleDecker", V(-18f, 0.02f, -27f), 90f); foreach (float x in new[] { 6f, 13f, 20f }) Prop("Car", V(x, 0.02f, -26.6f), 90f, true, null, "Paint", new Color(1f, 0.8f, 0.1f));
+            Prop("BusStop", V(-20f, 0.05f, -21.5f), 180f); Decker(V(-18f, 0.02f, -27f), 90f); foreach (float x in new[] { 6f, 13f, 20f }) Prop("Car", V(x, 0.02f, -26.6f), 90f, true, null, "Paint", new Color(1f, 0.8f, 0.1f));
             for (int i = 0; i < 10; i++) Prop("Tree", V(-96f + i * 21f, 0, -35f + i % 2), i * 50f);
             Leave(SpawnItem.Plane, V(-62f, 0.2f, -6f), 0f); Leave(SpawnItem.Plane, V(-86f, 0.2f, 73f), 90f); Leave(SpawnItem.Jeep, V(4f, 0.2f, 40f), 90f); Leave(SpawnItem.Car, V(34f, 0.2f, 46f), 270f); Leave(SpawnItem.Escooter, V(-2f, 0.2f, -7f), 90f);
         }

@@ -37,6 +37,7 @@ namespace Boscis
             _calm = Random.Range(17f, 24f);
             Info.Goal = "Don't look back";
             foreach (var a in Actors) a.Give(WeaponId.None, true);
+            foreach (var a in People) a.Hud("When he comes dont make a sound", 7f);
         }
 
         protected override void Tick(float dt)
