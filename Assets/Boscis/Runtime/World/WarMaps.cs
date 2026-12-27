@@ -617,7 +617,7 @@ namespace Boscis
         void Water(float x, float z, float r, float y)
         {
             var m = new Mason(Geo, "Puddle", V(x, y, z), 0f);
-            m.Round("Water", V(0, -0.02f, 0), r, r, 0.02f, 14, false);
+            m.Round("MudWater", V(0, -0.02f, 0), r, r, 0.02f, 14, false);
             m.Done(false);
         }
 

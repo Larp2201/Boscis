@@ -137,6 +137,7 @@ namespace Boscis
             { "HouseB", new Entry("#A8C6E0", texture: "plaster", tile: 1.6f) },
             { "HouseC", new Entry("#E2A6A6", texture: "plaster", tile: 1.6f) },
             { "Water", new Entry("#2F8FD0C8", Kind.Water, smooth: 0.85f) },
+            { "MudWater", new Entry("#5A4A34D8", Kind.Water, smooth: 0.8f) },
 
             // New maps
             { "MallFloor", new Entry("#D9D2C6", texture: "marble", tile: 3.6f, smooth: 0.6f) },
