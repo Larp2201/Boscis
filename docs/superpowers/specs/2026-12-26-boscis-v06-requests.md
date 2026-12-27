@@ -52,3 +52,48 @@ While building: do double what's on the list (surprises are welcome), send lots 
 - No real brands. No twin towers or anything like them. Planes never damage buildings; no planes on New York. Nothing corny. Only CC0 things. VR only.
 
 - (27 Dec) Larp: "make the elevator in the mine more wooden and broken down"
+
+---
+
+# Second list (Larp, 27 Dec, 02:20 UTC): "if you done most of it alr may as well add more"
+
+Reference pictures were sent in chat. They are other people's work: look at them for the mood only, never copy them into the repo or the game.
+Everything is our own model with our own look; names a little different from other games' (house rule: no real brands).
+Order: test results and bugs first, then the five monsters that were already promised, then this list in sets, bug hunt every 3 sets.
+
+## Backrooms, big, more levels
+- **More levels for the Backrooms, and make them big.** The yellow one gets bigger too.
+- **Pool level** (4 pictures): white square tiles with thin dark grout on walls, floor, ceiling and round pillars; clear turquoise water, about waist-deep, floor tiles ripple through it;
+  rounded walls and wide pillars, low tiled ledges to walk on; a spiral staircase round a thick tiled column going up through a round hole in the ceiling; a black half-round tunnel mouth;
+  a row of round openings one behind the other fading into the dark (dark green water there); bright and empty, light from nowhere. Something in the water: a long black hairy body, a pale skull-like
+  mask of a face with round orange eyes and a thin smile, only the head out of the water = the **Whispering Wyrm**.
+- **Pipes level** ("pipe dreams"): a narrow, long, low service tunnel; stained concrete ceiling; one fat dusty insulated pipe and thinner ones along the right, coloured pipes (red, blue, green) and cables along the left
+  wall, rusty posts and brackets, brown and dark, one bare bulb far away. Hot, hissing.
+- **Party level** (3 pictures): orange-brown walls with white skirting, dark blue carpet with confetti and streamers; folding tables with white tops, white folding chairs, red cups, a bottle of lemonade,
+  bunches of shiny red balloons, strip lights; another room with odd painted cartoon figures on white walls and a red patterned carpet; another with a chequered floor in many colours, picnic tables with balloon tablecloths, a blue and a yellow wall.
+  **Party goers live here. Under a table they can't see you.**
+- **Party goer** (4 pictures): tall, dirty mustard-yellow, rubbery folded skin; head like a thumb with two upright slits for eyes and a curved smile cut in; arms end in flat fingerless paddles with a ring of teeth in the palm;
+  legs flare wide at the bottom, no feet; always a red balloon on a string; walks with swaying, crossing steps, arms out.
+- **Bacteria monster** (1 picture): very tall and thin, a black wire-like tangle of limbs, long arms nearly to the floor, small lumpy head; peeks round corners in the yellow rooms.
+- **Something that chases you**: hears/sees you once and doesn't stop until you lose it.
+- **"YOU CHEATED"** (2 pictures), a level and a mode: an endless dim corridor in deep red light, dark doors both sides, handrails, a row of red ceiling panels with small EXIT signs one behind the other,
+  shiny floor that reflects them. **Every monster in the game chases you down it.** You also land there when you cheat (use a mod in a round).
+
+## Votes
+- New vote settings that make a round scarier; first one **VHS camera** (grain, date and time in the corner, REC, battery; on the pictures: "PM 0:02:48 MAR. 07 1991"). More: only a torch, no music, fog, one life, monsters faster, nobody can hear chat, ...
+  It must stay comfortable in VR and fast on a Quest 2.
+
+## New modes
+- **Battle Royale**: big map, everybody starts with nothing, loot, a circle that closes.
+- **Pirate mode**: you run a ship and sail. Every minute something happens: islands, other pirate ships with cannons that attack, storms, leaks. Loot = coins for the shops; **the longer you last the higher the multiplier**.
+  You have to carry chests and barrels of food yourself or you starve.
+- **Block world** (survival and building with blocks, own look and own name): a very big map made at random; punch trees, mine ores, craft; build an **aether portal** to a new dimension with **2 new ores and a boss fight**.
+- **Band mode**: you've been kidnapped and have to play on stage with friends and bots, while a hitman behind the curtain points a handgun at you. Play badly and ...
+- More instruments in the lab's music corner.
+- "Hallucinate" more modes, monsters and maps.
+
+## Vehicles
+- A **tank** you can drive (so far only a wreck exists) and more vehicles.
+
+## Under the lab
+- More things down where the lift goes (the shopping centre), like a **barber**: a list of **haircuts** that you buy from the watch.
