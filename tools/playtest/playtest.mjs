@@ -1878,7 +1878,8 @@ await part('vrsea', async () => {
   const before = sea(await p.report()).loot;
   // It only stays in your hand while you hold on. (And be quick: the crew carries it off if you don't.)
   await button('right', 'squeeze', 1); await p.rest(400, 2);
-  await p.send('DevSea', 'load'); await p.send('DevSea', 'pick'); r = await p.until('a chest in your arms', (x) => x.loads[1] > 0, 15000); check('you can pick a chest up', r.loads[1] > 0, r.loads.join()); await p.shot('sea-carrying');
+  // (Both in one go: between two pictures one of the crew can get to it before you.)
+  await p.page.evaluate(() => { for (const what of ['load', 'pick']) window.unityInstance.SendMessage('Boscis', 'DevSea', what); }); r = await p.until('a chest in your arms', (x) => x.loads[1] > 0, 15000); check('you can pick a chest up', r.loads[1] > 0, r.loads.join()); await p.shot('sea-carrying');
   await p.send('DevTeleport', '0,3.1,0.9,180'); r = await p.until('in the hold', (x) => sea(x).loot > before, 20000); check('a chest at the hatch is loot', sea(r).loot > before, `${before} -> ${sea(r).loot}`); await button('right', 'squeeze', 0);
   // A hole in the deck and a hammer
   await go('hole', 900); r = await p.report(); check('there is a hole in the deck', +r.sea.split(' ')[8] > 0, r.sea); 
