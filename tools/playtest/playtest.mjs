@@ -2415,7 +2415,7 @@ await part('vrtalent', async () => {
 
 // ---------------------------------------------------------------- THE WAY OUT: through the levels of the Backrooms, one after the other
 const WAYS = ['backrooms', 'backrooms_zone', 'backrooms_pipes', 'backrooms_power', 'backrooms_office', 'backrooms_hotel', 'backrooms_dark', 'backrooms_ocean', 'backrooms_suburbs', 'backrooms_wheat', 'backrooms_pool', 'backrooms_party', 'backrooms_run'];
-for (const half of [0, 1]) await part(`vrway:${half}`, async () => {
+await part('vrway', async () => { for (const half of share('vrway', 2)([0, 1])) {
   const [p, r0] = await putOnHeadset(`vrwy${half}`);
   if (!check('VR starts', r0.vr)) return;
   const { rest } = handsOf(p), from = half ? 7 : 0, to = half ? 12 : 6;
@@ -2435,10 +2435,10 @@ for (const half of [0, 1]) await part(`vrway:${half}`, async () => {
     await p.send('DevWay', 'out');
     r = await p.until('and out', (x) => x.wayOut > n, 60000); check('it remembers how far you got', r.wayOut === n + 1, r.wayOut);
   }
-  if (!half) return;
+  if (!half) continue;
   await p.send('DevWay', 'out'); const r = await p.until("you're out", (x) => x.phase === 'Over', 30000); check("you're out", r.phase === 'Over'); await p.shot('way-out');
   check('next time it starts again', r.wayOut === 0, r.wayOut);
-});
+}});
 
 // ---------------------------------------------------------------- The accelerator: in the tunnel when it fires, and too near the collision
 await part('vrtube', async () => {

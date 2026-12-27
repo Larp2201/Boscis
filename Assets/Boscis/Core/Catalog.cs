@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police, Royale, Wilds, Snowball, Talent, Backrooms
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police, Royale, Wilds, Snowball, Talent, Backrooms, General
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -51,6 +51,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.KingOfTheHill, "King of the Hill", "Hold the glowing hill to score.", ModeGroup.Fights),
             new ModeInfo(GameMode.Siege, "Siege", "Attack or defend: two bombs, or a hostage.", ModeGroup.Fights),
             new ModeInfo(GameMode.War, "War", "Fifteen against fifteen. Take the flags, pick your class.", ModeGroup.Fights),
+            new ModeInfo(GameMode.General, "The General", "A war on a table. Move your armies, then fight the battles yourself. It remembers.", ModeGroup.Fights),
             new ModeInfo(GameMode.Duel, "1v1", "Same gun for both. First to five.", ModeGroup.Fights),
             new ModeInfo(GameMode.GunGame, "Gun Game", "Every kill, a new gun. The last one's a frying pan.", ModeGroup.Fights),
             new ModeInfo(GameMode.Juggernaut, "Juggernaut", "One of you is huge. Bring it down and it's your turn.", ModeGroup.Fights),
@@ -109,7 +110,7 @@ namespace Boscis.Core
 
         static readonly string[] BigOnes = { "island", "town", "glasgow", "newyork", "paris", "egypt", "airfield", "war_trench", "war_japan", "volcano" };
         /// <summary>Made for one mode only.</summary>
-        bool Own => Id == "club" || Id == "highseas" || Id == "cabin" || Id == "wilds" || Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby" || Id == "backrooms_ocean";
+        bool Own => Id == "club" || Id == "highseas" || Id == "cabin" || Id == "wilds" || Id == "backrooms_run" || Id == "sumo" || Id == "skycourse" || Id == "derby" || Id == "backrooms_ocean" || Id == "warroom";
 
         /// <summary>Empty list = every mode except the ones that have their own maps.</summary>
         public bool Fits(GameMode mode)
@@ -226,6 +227,10 @@ namespace Boscis.Core
             new MapInfo("war_japan", "Frozen Shrine", true, Battlefield),
             new MapInfo("war_trench", "No Monkey's Land", true, Battlefield),
             new MapInfo("war_ancient", "Legion Fields", true, Battlefield),
+            new MapInfo("war_castle", "Two Castles", true, Battlefield),
+            new MapInfo("war_beach", "Landing Day", true, Battlefield),
+            new MapInfo("war_desert", "Dust Town", true, Battlefield),
+            new MapInfo("warroom", "The War Room", true, GameMode.General),
             new MapInfo("saloon", "Banana Saloon", true, GameMode.RussianRoulette, GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.Infection, GameMode.PvP, GameMode.PvE,
                 GameMode.HideAndSeek, GameMode.KingOfTheHill, GameMode.Blackout),
         };

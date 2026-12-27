@@ -52,9 +52,29 @@ namespace Boscis.Core
             new WarClass { Name = "Standard Bearer", Blurb = "Friends near your flag heal", First = WeaponId.Sword, Second = WeaponId.None, Hp = 130, Hat = "LegionHelmet", Coat = "LegionArmour", Banner = true, Heals = true },
         };
 
-        public static readonly string[] Maps = { "war_japan", "war_trench", "war_ancient" };
+        static readonly WarClass[] Castle =
+        {
+            new WarClass { Name = "Knight", Blurb = "Sword, shield, a lot of iron", First = WeaponId.Sword, Second = WeaponId.None, Hp = 155, Speed = 0.9f, Hat = "GreatHelm", Coat = "Tabard", Shield = true },
+            new WarClass { Name = "Crossbowman", Blurb = "Crossbow and a knife", First = WeaponId.Crossbow, Second = WeaponId.Knife, Hp = 90, Hat = "KettleHat", Coat = "Tabard" },
+            new WarClass { Name = "Hammerer", Blurb = "Slow. One hit is enough", First = WeaponId.WarHammer, Second = WeaponId.None, Hp = 140, Speed = 0.9f, Hat = "KettleHat", Coat = "Tabard" },
+            new WarClass { Name = "Horseman", Blurb = "A horse and a spear", First = WeaponId.Spear, Second = WeaponId.Sword, Hp = 125, Hat = "GreatHelm", Coat = "Tabard", Horse = true },
+            new WarClass { Name = "Banner Bearer", Blurb = "Friends near your flag heal", First = WeaponId.Spear, Second = WeaponId.None, Hp = 125, Hat = "KettleHat", Coat = "Tabard", Banner = true, Heals = true },
+        };
+        static readonly WarClass[] Desert =
+        {
+            new WarClass { Name = "Soldier", Blurb = "Rifle and a pistol", First = WeaponId.Rifle, Second = WeaponId.Pistol, Hp = 110, Hat = "DustHelmet", Coat = "FieldVest" },
+            new WarClass { Name = "Gunner", Blurb = "Slow, loud, a lot of bullets", First = WeaponId.Minigun, Second = WeaponId.Knife, Hp = 135, Speed = 0.8f, Hat = "DustHelmet", Coat = "FieldVest" },
+            new WarClass { Name = "Rocketeer", Blurb = "For tanks. And everybody else", First = WeaponId.Launcher, Second = WeaponId.Pistol, Hp = 110, Speed = 0.95f, Hat = "DustHelmet", Coat = "FieldVest" },
+            new WarClass { Name = "Sniper", Blurb = "One shot at a time", First = WeaponId.Sniper, Second = WeaponId.Silenced, Hp = 80, Hat = "DustScarf", Coat = "FieldVest" },
+            new WarClass { Name = "Medic", Blurb = "Friends near you heal", First = WeaponId.Smg, Second = WeaponId.None, Hp = 100, Speed = 1.1f, Hat = "DustHelmet", Coat = "FieldVest", Heals = true },
+        };
+
+        public static readonly string[] Maps = { "war_japan", "war_trench", "war_ancient", "war_castle", "war_beach", "war_desert" };
+        /// <summary>On the general's table there are only three kinds of soldiers: who's which, here.</summary>
+        public static Troop KindOf(WarClass c) =>
+            c.Horse || c.First == WeaponId.Minigun || c.Speed > 1.12f ? Troop.Horse : c.First == WeaponId.Bow || c.First == WeaponId.Crossbow || c.First == WeaponId.Sniper || c.First == WeaponId.Shuriken || c.First == WeaponId.Launcher ? Troop.Bows : Troop.Foot;
         public static bool Has(string map) => Array.IndexOf(Maps, map) >= 0;
-        public static IReadOnlyList<WarClass> Of(string map) => map == "war_trench" ? Trench : map == "war_ancient" ? Legion : Japan;
+        public static IReadOnlyList<WarClass> Of(string map) => map == "war_trench" || map == "war_beach" ? Trench : map == "war_ancient" ? Legion : map == "war_castle" ? Castle : map == "war_desert" ? Desert : Japan;
         public static WarClass Get(string map, int i) { var all = Of(map); return all[i >= 0 && i < all.Count ? i : 0]; }
         /// <summary>The two sides, by the colour they wear.</summary>
         public static string SideName(int side) => side == 0 ? "RED" : "BLUE";

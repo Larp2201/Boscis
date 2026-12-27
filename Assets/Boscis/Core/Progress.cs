@@ -287,6 +287,8 @@ namespace Boscis.Core
         public bool Music = true;
         public bool Comfort = true;              // darker edges when you go really fast
         public int WayOut;                       // THE WAY OUT: the level you wake up in (Core.WayOut)
+        public string Realm = "";                // the general's table (Core.Realm)
+        public int Realms;                       // how many wars you've won on it
         public int WayOuts;                      // how often you got all the way out
         public int StoryUnlocked = 1;            // highest story level you can play (1..3)
         public int StoryCompleted;               // highest finished

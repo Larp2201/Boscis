@@ -53,6 +53,7 @@ namespace Boscis.Core
                 case GameMode.Cheated:
                 case GameMode.PipeDreams:
                 case GameMode.Backrooms:
+                case GameMode.General:
                 case GameMode.Band:
                 case GameMode.Talent:
                 case GameMode.Parkour:
