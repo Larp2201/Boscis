@@ -324,7 +324,8 @@ namespace Boscis
             Suit();
             bool held = InVR ? XRInputs.Primary(XRNode.RightHand) : Controls.AbilityHeld && !Tools.MenuOpen;
             bool press = InVR ? _abilityButton.Pressed(held) : Controls.Ability && !Tools.MenuOpen;
-            if (Car != null && _seat == 0 && Car.WantsA) return; // that button does something on what you ride
+            if (Using(Core.Ability.Drone)) { if (press) BlowDrone(); return; }
+            if (Car != null && (_seat == 0 && Car.WantsA || Car.CanHijack(_seat))) return; // that button does something on what you ride
             if (AsMonster == MonsterKind.Hollow && Game.Instance.Playing.HasValue && !Dead) { Shift(held); return; }
             _holding = -1f;
             if (!press || Dead) return;
@@ -750,6 +751,7 @@ namespace Boscis
             LeftGrab.Tick();
             RightGrab.Tick();
             Tools.PlaceTool();
+            HoldRemote();
         }
 
         /// <summary>The headset gives a fresher pose right before each frame is drawn: use it, or your hands trail behind.</summary>
@@ -759,6 +761,7 @@ namespace Boscis
             ReadTracking();
             PlaceHands(false);
             Tools.PlaceTool();
+            HoldRemote();
         }
 
         void PlaceHands(bool step)
@@ -874,7 +877,8 @@ namespace Boscis
             _stick = 0f;
             _liftL = _liftR = 0f;
             _chute = false;
-            Game.Instance.ShowHud(seat > 0 ? "Along for the ride!\nB: get off" : HowTo(car), 5f);
+            _hijack = 0f;
+            Game.Instance.ShowHud(car.CanHijack(seat) ? "Along for the ride!\nHold " + (InVR ? "A" : "Q") + ": HIJACK THE PLANE" + (InVR ? "   B: get off" : "") : seat > 0 ? "Along for the ride!\nB: get off" : HowTo(car), 5f);
         }
 
         string HowTo(Car car)
@@ -974,7 +978,7 @@ namespace Boscis
             if (Car == null) { LeaveCar(true); return; } // it's gone
             bool exit = InVR ? _out.Pressed(XRInputs.Secondary(XRNode.RightHand)) : (Controls.Jump || Controls.Grab) && !Tools.MenuOpen;
             if (exit) { Car.AskOut(); return; }
-            if (_seat != 0) return;
+            if (_seat != 0) { Hijacking(); return; }
             float steer, gas, brake, lift = 0f;
             int trick = 0;
             if (InVR)
@@ -1037,6 +1041,19 @@ namespace Boscis
             _lifted = lift;
             Game.Instance.Do(new NetAct { Kind = ActKind.Steer, A = Car.Thing.Id, P = Num.N(now), B = trick, F = lift });
         }
+
+        /// <summary>Banana Air flies itself, until you hold A.</summary>
+        void Hijacking()
+        {
+            bool held = Car.CanHijack(_seat) && !Dead && (InVR ? XRInputs.Primary(XRNode.RightHand) && !Tools.HandBusy(XRNode.RightHand) : Controls.AbilityHeld && !Tools.MenuOpen);
+            if (!held) { _hijack = 0f; return; }
+            float was = _hijack;
+            _hijack += Time.deltaTime;
+            if (was < HijackFor && Mathf.Floor(was * 5f) != Mathf.Floor(_hijack * 5f)) Buzz(0.2f + _hijack * 0.5f, 0.06f);
+            if (was < HijackFor && _hijack >= HijackFor) Game.Instance.Do(new NetAct { Kind = ActKind.Deal, A = IslandMode.Hijack, B = Car.Thing.Id });
+        }
+        const float HijackFor = 1f;
+        float _hijack;
 
         float Up(bool right) { var n = right ? XRNode.RightHand : XRNode.LeftHand; float t = Tools.HandBusy(n) ? 0f : XRInputs.Trigger(n); return t < 0.1f ? 0f : t; }
 

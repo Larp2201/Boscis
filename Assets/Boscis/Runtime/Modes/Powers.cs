@@ -36,9 +36,45 @@ namespace Boscis
                     StartCoroutine(Freeze(who, at));
                     break;
                 case Ability.Magnet: StartCoroutine(Pull(who)); break;
+                case Ability.Drone: Launch(who); break;
                 default: return;
             }
             _powerAt[who.Id] = Time.time + 6f;
+        }
+
+        /// <summary>For the automatic playtest: drones that went off.</summary>
+        public static int Drones;
+        void Launch(Actor who)
+        {
+            Vector3 f = Vector3.ProjectOnPlane(who.HeadRot * Vector3.forward, Vector3.up);
+            f = f.sqrMagnitude > 0.01f ? f.normalized : who.Forward;
+            RaycastHit hit;
+            // In front of you, or over you when there's a wall.
+            bool wall = Physics.SphereCast(who.Head, 0.3f, f, out hit, 1.3f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            Vector3 at = wall ? who.Head + Vector3.up * 0.55f : who.Head + f * 1.1f;
+            var go = Props.Build(SpawnItem.Drone, at, Quaternion.LookRotation(f).eulerAngles.y);
+            go.transform.SetParent(GameMap.Loose, true);
+            var thing = NetThing.Host(go, NetThing.Prop, (byte)SpawnItem.Drone);
+            thing.Body = go.GetComponent<Rigidbody>();
+            var car = go.GetComponent<Car>();
+            car.Steered(who);
+            who.Command(new NetAct { Kind = ActKind.Seat, A = thing.Id, B = -3 });
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 5, P = Num.N(at) });
+            StartCoroutine(Later(Abilities.Duration(Ability.Drone), () =>
+            {
+                if (car == null) return;
+                G.Emit(new NetAct { Kind = ActKind.Fx, A = 5, P = Num.N(car.transform.position) });
+                Destroy(car.gameObject);
+            }));
+        }
+
+        /// <summary>The red button on the remote. Where nobody can be hurt it only knocks people over.</summary>
+        public void DroneBoom(Actor by, Vector3 at)
+        {
+            Drones++;
+            if (Combat) { Boom(by, at, 90, 4.5f); return; }
+            G.Emit(new NetAct { Kind = ActKind.Explosion, P = Num.N(at), F = 2.6f });
+            if (by != null) Perks.Slam(this, Perks.User.Of(by), at, 4f, 9f, 0, 2f);
         }
 
         /// <summary>Whoever is closest to where you point, a bit of help included.</summary>

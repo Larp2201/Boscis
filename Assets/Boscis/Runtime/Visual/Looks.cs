@@ -213,6 +213,7 @@ namespace Boscis
                     for (int i = 0; i < 9; i++) Ball(t, Quaternion.Euler(0, 0, i * 22.5f) * new Vector3(0.2f, 0, 0) + Vector3.up * -0.02f, new Vector3(0.13f, 0.13f, 0.1f), "Red");
                     foreach (int s in new[] { -1, 1 }) { Rod(t, new Vector3(s * 0.2f, -0.12f, 0), new Vector3(0.13f, 0.1f, 0.1f), "Red", Quaternion.identity); Rod(t, new Vector3(s * 0.2f, -0.25f, 0), new Vector3(0.13f, 0.045f, 0.1f), "Metal", Quaternion.identity); }
                     break;
+                case Core.Ability.Drone: Make.Model("Drone", t); break;
                 case Core.Ability.Getaway: Make.Model(Save.Data.RideScooter ? "Escooter" : "Ebike", t); break;
                 case Core.Ability.Shockwave:
                     for (int i = 0; i < 3; i++) Rod(t, new Vector3(0, -0.2f + i * 0.012f, 0), new Vector3(0.7f - i * 0.2f, 0.008f, 0.7f - i * 0.2f), i == 1 ? "Orange" : "Yellow", Quaternion.identity);

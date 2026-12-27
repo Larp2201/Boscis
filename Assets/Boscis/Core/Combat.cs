@@ -106,7 +106,7 @@ namespace Boscis.Core
         }
     }
 
-    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength, Jet, Ghost, Shockwave, IronBoscis, Getaway, Grapple, Teleport, Clone, ForceGrab, Giant, Tiny, Wings, Bubble, Lightning, IceFloor, Magnet }
+    public enum Ability { BananaGun, Parry, SuperSpeed, SuperStrength, Jet, Ghost, Shockwave, IronBoscis, Getaway, Grapple, Teleport, Clone, ForceGrab, Giant, Tiny, Wings, Bubble, Lightning, IceFloor, Magnet, Drone }
 
     public static class Abilities
     {
@@ -129,10 +129,11 @@ namespace Boscis.Core
                 case Ability.Clone: case Ability.Bubble: case Ability.Magnet: return 5f;
                 case Ability.Grapple: case Ability.Wings: case Ability.Tiny: return 12f;
                 case Ability.Giant: return 10f;
+                case Ability.Drone: return 30f;
                 default: return 4f;
             }
         }
-        public static float Cooldown(Ability a) => a == Ability.Parry ? 4f : a == Ability.Shockwave ? 9f : a == Ability.IronBoscis ? 40f : a == Ability.Getaway ? 25f : a == Ability.Teleport ? 6f : a == Ability.Grapple ? 8f : a == Ability.Giant ? 20f : 14f;
+        public static float Cooldown(Ability a) => a == Ability.Parry ? 4f : a == Ability.Shockwave ? 9f : a == Ability.IronBoscis ? 40f : a == Ability.Getaway ? 25f : a == Ability.Teleport ? 6f : a == Ability.Grapple ? 8f : a == Ability.Giant || a == Ability.Drone ? 20f : 14f;
         public static string Name(Ability a)
         {
             switch (a)
@@ -156,6 +157,7 @@ namespace Boscis.Core
                 case Ability.Lightning: return "Lightning";
                 case Ability.IceFloor: return "Ice Floor";
                 case Ability.Magnet: return "Magnet";
+                case Ability.Drone: return "Drone";
                 default: return "Parry";
             }
         }

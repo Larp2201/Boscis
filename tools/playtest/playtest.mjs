@@ -1805,6 +1805,60 @@ await part('vrisle', async () => {
   await p.send('DevHub');
 });
 
+// ---------------------------------------------------------------- Banana Air: sit down, wait until it flies, hold A, and it's yours
+await part('vrhijack', async () => {
+  const [p, r0] = await putOnHeadset('vrh');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, rest } = handsOf(p);
+  const stick = (w, x, y) => p.page.evaluate(([w, x, y]) => xr.controllers[w].updateAxes("thumbstick", x, y), [w, x, y]);
+  await rest();
+  await p.send('DevMode', 'OpenWorld,island');
+  let r = await p.until('the Open World', (x) => x.map === 'island' && x.mode >= 0, 120000); if (!check('the Open World opens', r.map === 'island')) return;
+  await p.send('DevSafe', 1); await p.send('DevIsle', 'home'); await p.rest(200, 2);
+  await p.send('DevTeleport', '-70,1.1,-15,0'); await p.rest(300, 3); await p.send('DevIsle', 'fly');
+  r = await p.until('it takes off with you in it', (x) => x.isle.plane === 1 && x.ride, 30000); await p.shot('hijack-seat');
+  await p.send('DevFrames', 30);
+  r = await p.until('it is in the air', (x) => x.ride && x.ride.at[1] > 14, 120000);
+  await button('right', 'a-button', 1);
+  r = await p.until('holding A hijacks it', (x) => x.isle.hijacked > 0, 60000); check('holding A hijacks it', r.isle.hijacked === 1, `${r.isle.hijacked}`);
+  await button('right', 'a-button', 0);
+  check('and the police want you', r.isle.stars > 0 || (await p.until('stars', (x) => x.isle.stars > 0, 20000)).isle.stars > 0, '');
+  await button('right', 'trigger', 1); await p.rest(1500); r = await p.report();
+  check('you sit in the front', r.ride && Math.abs(r.head[1] - r.ride.at[1] - 2.1) < 1.6, `${r.head} ${JSON.stringify(r.ride)}`); await p.shot('hijack-front');
+  const yaw = r.carYaw, x0 = r.ride ? r.ride.at : null;
+  await stick('left', 0.9, 0.2);
+  r = await p.until('it turns where you want', (x) => !x.ride || Math.abs(((x.carYaw - yaw + 540) % 360) - 180) > 70, 120000);
+  check('it turns where you want', r.ride && r.ride.at[1] > 4, `${yaw} -> ${r.carYaw}, ${x0} -> ${JSON.stringify(r.ride)}`); await p.shot('hijack-turn');
+  await stick('left', 0, 0);
+  await p.rest(12000); r = await p.report(); check('and keeps flying', r.ride && r.ride.at[1] > 4 && r.ride.speed > 14, JSON.stringify(r.ride)); await p.shot('hijack-fly');
+  r = await p.wait('the airline sends another one', (x) => x.isle.plane === 0 && x.isle.next, 240000); check('the airline sends another one', !!r.isle.next, `${r.isle.plane}`);
+  await button('right', 'b-button', 1); r = await p.until('you jump out', (x) => !x.ride, 30000); await button('right', 'b-button', 0); check('B: out you go', !r.ride && !r.dead, `${r.doing}`);
+  await p.shot('hijack-jump'); await p.send('DevFrames', 0); await rest(); await p.send('DevHub');
+});
+
+// ---------------------------------------------------------------- The Drone: a remote in your hands, a screen that shows what it sees, and a red button
+await part('vrdrone', async () => {
+  const [p, r0] = await putOnHeadset('vrd');
+  if (!check('VR starts', r0.vr)) return;
+  const { button } = handsOf(p);
+  const stick = (w, x, y) => p.page.evaluate(([w, x, y]) => xr.controllers[w].updateAxes('thumbstick', x, y), [w, x, y]);
+  await p.send('DevMode', 'PvP,town'); await p.until('PvP', (x) => x.map === 'town' && x.mode >= 0, 60000); await p.send('DevSkip'); await p.send('DevSafe', 1);
+  await p.send('DevTeleport', '-6,0.1,-12.6,30'); await p.rest(800);
+  await p.page.evaluate(() => { hand('left', -0.12, 1.22, -0.32, [0, 0, 0, 1]); hand('right', 0.12, 1.22, -0.32, [0, 0, 0, 1]); });
+  let r = await p.report(); const mine = r.firstPower + 11; // (after the Magnet)
+  await p.send('DevAbility', mine);
+  r = await p.until('a drone comes out', (x) => x.drone, 30000); check('a drone comes out', !!r.drone, `${r.drone}`); await p.rest(1500); await p.shot('drone-remote');
+  await p.send('DevFrames', 30);
+  r = await p.report(); const from = r.drone || [0, 0, 0], me = r.head;
+  await button('right', 'trigger', 1); r = await p.until('the right trigger takes it up', (x) => !x.drone || x.drone[1] > from[1] + 3, 60000); check('the right trigger takes it up', r.drone && r.drone[1] > from[1] + 3, `${from} -> ${r.drone}`);
+  await button('right', 'trigger', 0); await stick('left', 0, 1);
+  r = await p.until('the stick flies it away', (x) => !x.drone || Math.hypot(x.drone[0] - from[0], x.drone[2] - from[2]) > 6, 60000); check('the stick flies it away', r.drone && Math.hypot(r.drone[0] - from[0], r.drone[2] - from[2]) > 6, `${from} -> ${r.drone}`);
+  check('and you stay where you are', Math.hypot(r.head[0] - me[0], r.head[2] - me[2]) < 0.6, `${me} -> ${r.head}`);
+  await stick('left', 0, 0); await p.send('DevFrames', 0); await p.rest(600); await p.shot('drone-away');
+  await p.send('DevFrames', 30); await button('right', 'a-button', 1); r = await p.until('A: boom', (x) => x.drones > 0 && !x.drone, 30000); await button('right', 'a-button', 0);
+  check('A: boom', r.drones > 0 && !r.drone, `${r.drones} ${r.drone}`); await p.send('DevFrames', 0); await p.rest(1200); await p.shot('drone-boom');
+});
+
 // ---------------------------------------------------------------- Pirates: a voyage, with your hands
 await part('vrsea', async () => {
   const [p, r0] = await putOnHeadset('vrs');

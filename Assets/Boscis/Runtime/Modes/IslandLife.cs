@@ -12,7 +12,7 @@ namespace Boscis
     public partial class IslandMode
     {
         /// <summary>What a request (ActKind.Deal) is about.</summary>
-        public const int Gun = 1, Ride = 2, Rob = 3, Bag = 4, Eat = 5, Gold = 6;
+        public const int Gun = 1, Ride = 2, Rob = 3, Bag = 4, Eat = 5, Gold = 6, Hijack = 7;
         const float Drilling = 18f, VaultRest = 300f, TillRest = 180f, LootRest = 240f;
 
         protected override bool Combat => true;
@@ -45,7 +45,7 @@ namespace Boscis
         bool _open, _changed;
         Shuttle _plane;
         /// <summary>For the automatic playtest.</summary>
-        public static int Robbed, Sold, Guards, Cops, Flights;
+        public static int Robbed, Sold, Guards, Cops, Flights, Hijacked;
 
         /// <summary>Is the bank's vault open?</summary>
         public static bool Open;
@@ -54,7 +54,7 @@ namespace Boscis
         void Begins()
         {
             Open = false;
-            Robbed = Sold = Guards = Cops = Flights = 0;
+            Robbed = Sold = Guards = Cops = Flights = Hijacked = 0;
             _till = new float[IslandMap.Shops.Count];
             _loot = new float[IslandMap.Riches.Count];
             foreach (var d in IslandMap.Hideouts) _posts.Add(new Post { Den = d });
@@ -112,6 +112,21 @@ namespace Boscis
                     return;
                 }
                 case Rob: Hold(who, c, a.B); return;
+                case Hijack:
+                {
+                    var car = Car.Of(NetThing.Get(a.B));
+                    if (car == null) return;
+                    bool first = !car.Taken;
+                    if (!car.Hijack(who)) return;
+                    G.Emit(new NetAct { Kind = ActKind.Sound, A = 9, P = Num.N(who.Body) });
+                    if (!first) return;
+                    Hijacked++;
+                    _bought.Add(car.Thing);
+                    _next = 30f;
+                    All($"{who.Name} HIJACKED BANANA AIR!", 3f);
+                    Wanted(who, 3, "That plane isn't yours!");
+                    return;
+                }
             }
         }
 
@@ -380,9 +395,25 @@ namespace Boscis
             Put(one.Actor, Street(who[Rng.Next(who.Count)], 30f, 65f));
         }
 
+        float _next;
+        /// <summary>Somebody took the plane: the airline sends another one, to whichever end is free.</summary>
+        void Planes(float dt)
+        {
+            if (_plane.Here) { _plane.Tick(dt, People); return; }
+            if ((_next -= dt) > 0f) return;
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 at = IslandMap.Stands[i].position;
+                if (NetThing.All.Values.Any(t => t != null && Car.Of(t) != null && (t.transform.position - at).sqrMagnitude < 300f)) continue;
+                _plane = new Shuttle(Bring(SpawnItem.Airliner, at, IslandMap.Stands[i].rotation.eulerAngles.y), i);
+                return;
+            }
+            _next = 5f;
+        }
+
         void Living(float dt)
         {
-            _plane.Tick(dt, People);
+            Planes(dt);
             Robberies(dt);
             Stealing(dt);
             _think -= dt;
@@ -445,7 +476,9 @@ namespace Boscis
         bool _told;
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
-        public Shuttle(NetThing thing) { _thing = thing; _car = Car.Of(thing); if (thing.Body != null) thing.Body.isKinematic = true; Set(IslandMap.Stands[0].position, IslandMap.Stands[0].rotation); }
+        public Shuttle(NetThing thing, int at = 0) { _thing = thing; _car = Car.Of(thing); _at = at; if (thing.Body != null) thing.Body.isKinematic = true; Set(IslandMap.Stands[at].position, IslandMap.Stands[at].rotation); }
+        /// <summary>Still the airline's? (Not hijacked, not in pieces.)</summary>
+        public bool Here => _thing != null && _car != null && !_car.Taken;
 
         void Set(Vector3 p, Quaternion r)
         {
@@ -457,14 +490,14 @@ namespace Boscis
         /// <summary>For the automatic playtest: off you go.</summary>
         public void Hurry() { if (_state == 0) _t = Wait; }
         /// <summary>For the automatic playtest: back at the first stand, doors open.</summary>
-        public void Home() { _car.Empty(); _at = 0; _state = 0; _t = 0f; _told = false; Set(IslandMap.Stands[0].position, IslandMap.Stands[0].rotation); }
+        public void Home() { if (!Here) return; _car.Empty(); _at = 0; _state = 0; _t = 0f; _told = false; Set(IslandMap.Stands[0].position, IslandMap.Stands[0].rotation); }
         public static Shuttle Now;
         public int State => _state;
 
         public void Tick(float dt, IEnumerable<Actor> people)
         {
             Now = this;
-            if (_thing == null || _car == null) return;
+            if (!Here) return;
             var end = IslandMap.Stands[_at];
             _t += dt;
             switch (_state)

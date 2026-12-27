@@ -31,6 +31,7 @@ namespace Boscis
         public float Beside = 1.45f;
         public float PitchLow = 0.7f, PitchHigh = 2.2f, Loud = 0.46f;
         public bool Electric, Bombs;
+        public bool Remote;                 // nobody sits in it: Player/Pilot.cs
         public bool Tracks, Gun, Beam;      // turns on the spot; a turret that shoots; a beam that pulls things up
         public Vector3 Turret, Breech;      // what the turret turns round, and where the gun sits on it
         public bool Auto;                   // it flies itself: the first seat stays empty (Shuttle.cs)
@@ -155,8 +156,16 @@ namespace Boscis
             { SpawnItem.Airliner, new RideSpec {
                 Model = "Airliner", Name = "Banana Air", Tip = "It leaves by itself. Get in!", Kind = RideKind.Plane, Auto = true, Props = new[] { "Black_PropL", "Black_PropR" },
                 Eyes = new[] { V(0, 2.1f, 6.1f), V(-0.72f, 1.98f, 1.95f), V(0.72f, 1.98f, 1.95f), V(-0.72f, 1.98f, 0.6f), V(0.72f, 1.98f, 0.6f), V(-0.72f, 1.98f, -0.75f), V(0.72f, 1.98f, -0.75f), V(-0.72f, 1.98f, -2.1f), V(0.72f, 1.98f, -2.1f) },
-                Hubs = new Vector3[0], Wheels = new string[0], Radius = new float[0], Mass = 2000f, Spin = V(9000f, 9000f, 9000f), Fast = 45f,
+                // (nobody flies it until somebody hijacks it: Car.Hijack)
+                Hubs = new[] { V(-1.3f, 0.32f, -0.6f), V(1.3f, 0.32f, -0.6f), V(0, 0.32f, 5.4f) }, Wheels = new[] { "FL", "FR", "N" }, Front = 0, Radius = new[] { 0.32f, 0.32f, 0.32f },
+                Top = 1.2f, Sink = 0.08f, Shift = 0f, SteerAt = V(0, 1.7f, 6.36f), SteerPivot = V(0, 1.2f, 6.42f), SteerParts = new[] { "Black_Stick" }, Reach = 0.36f, Lock = 22f,
+                Fast = 30f, Pull = 7f, Stop = 9f, Drag = 0.12f, Grip = 12f, Base = 6f, Wide1 = 26f, Wide2 = 4f, Mass = 2000f, Spin = V(9000f, 9000f, 9000f), Centre = V(0, 1f, 1.4f),
                 DoorAt = V(0, 1.9f, 1f), DoorSize = V(2.9f, 2f, 7f), Box = V(1.4f, 2f, 7f), Beside = 2.6f, PitchLow = 0.45f, PitchHigh = 1.05f, Loud = 0.6f } },
+            { SpawnItem.Drone, new RideSpec {
+                Model = "Drone", Name = "Drone", Tip = "Left stick: fly. Triggers: up and down. A: BOOM!", Kind = RideKind.Saucer, Remote = true, Electric = true, Props = new[] { "Black_Prop1", "Black_Prop2", "Black_Prop3", "Black_Prop4" },
+                Eyes = new[] { V(0, 0.3f, 0) }, Hubs = new[] { V(-0.11f, 0.05f, -0.11f), V(0.11f, 0.05f, -0.11f), V(0, 0.05f, 0.13f) }, Wheels = new[] { "A", "B", "C" }, Front = 0, Radius = new[] { 0.05f, 0.05f, 0.05f },
+                Top = 0.14f, Sink = 0.02f, Shift = 0f, SteerParts = new string[0], Fast = 12f, Pull = 0f, Stop = 0f, Drag = 1f, Grip = 9f, Mass = 4f, Spin = V(0.12f, 0.16f, 0.12f), Centre = V(0, 0.11f, 0),
+                DoorAt = V(0, 0.1f, 0), DoorSize = V(0.02f, 0.02f, 0.02f), Box = V(0.35f, 0.2f, 0.35f), Beside = 0.5f, PitchLow = 2.0f, PitchHigh = 2.9f, Loud = 0.34f } },
             { SpawnItem.Ufo, new RideSpec {
                 Model = "Ufo", Name = "Flying saucer", Tip = "Left stick: go. Triggers: up and down. A: the beam!", Kind = RideKind.Saucer, Beam = true, Electric = true,
                 Eyes = new[] { V(0, 1.6f, -0.08f) },

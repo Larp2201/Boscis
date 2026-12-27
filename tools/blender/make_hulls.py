@@ -30,6 +30,7 @@ THINGS = {
     'Quad': {'Paint_Body': (7, 0.05), 'Black_Seat': (1, 0.3), 'Metal_Engine': (1, 0.5), 'Gunmetal_Frame': (2, 0.2)},
     'Bus': {'Trim_Body': (1, 0.9), 'White_Face': (1, 0.9), 'Purple_Skirt': (1, 0.9)},
     'Ufo': {'Chrome_Body': (6, 0.05), 'Glass_Dome': (1, 0.3), 'Gunmetal_Trim': (4, 0.2)},
+    'Drone': {'Yellow_Skin': (1, 0.5), 'Gunmetal_Guards': (4, 0.2)},
     'Skateboard': {'Paint_Deck': (3, 0.05)},
     'Ebike': {'Metal_Frame': (4, 0.1), 'Black_Seat': (2, 0.1), 'Paint_Body': (2, 0.2), 'Gunmetal_Battery': (1, 0.5)},
     'Escooter': {'Paint_Body': (2, 0.1), 'Black_Steer': (4, 0.1)},

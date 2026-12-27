@@ -10,7 +10,7 @@ namespace Boscis
         GoKart, Skateboard, Ebike, Escooter, Plane, Football, Bomber, AirBomb, Supercar, Jeep, Horse,
         Trampoline, SpeedPad, BigFan, MagnetBall, Booster, Doorway, BeachBall, BowlingBall, Pin, Domino, DiscoBall, Fireworks, SmokeMachine,
         Monkey = 40, Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra, Sporeback, Shard, Cinder,
-        Stitches, Longneck, Clown, Diver, Conductor, Bacteria, Partygoer, Wyrm, Lurch, Warden, Krampus, Wendigo,
+        Stitches, Longneck, Clown, Diver, Conductor, Bacteria, Partygoer, Wyrm, Lurch, Warden, Krampus, Wendigo, Drone, // (the last one isn't alive: the Drone ability's)
         Ramp = 70, GlassPane, Snowman, BigDuck, JellyCube, Piano, Dynamite, Fridge, Toilet, Sofa, Vending, Tank, MonsterTruck, Quad, Bus, Ufo, Airliner,
         Gnome, RubberDuck, Toaster, HotPotato, MoneyBag, BananaMoon, BarberChair, DrumKit, Jukebox, LootChest, Booth, Tent, Mannequin, // the last one is 99: from 100 on they are tools
     }
@@ -18,11 +18,11 @@ namespace Boscis
     /// <summary>What each spawnable thing looks like and weighs.</summary>
     public static class Props
     {
-        public static bool IsAlive(SpawnItem i) => i >= SpawnItem.Monkey && i < SpawnItem.Ramp;
+        public static bool IsAlive(SpawnItem i) => i >= SpawnItem.Monkey && i < SpawnItem.Drone;
         public static string Label(SpawnItem i)
         {
             if (i == SpawnItem.Monkey) return "Monkey";
-            if (i > SpawnItem.Monkey && i < SpawnItem.Ramp) return Monsters.Get((MonsterKind)(i - SpawnItem.Brute)).Name;
+            if (i > SpawnItem.Monkey && i < SpawnItem.Drone) return Monsters.Get((MonsterKind)(i - SpawnItem.Brute)).Name;
             switch (i)
             {
                 case SpawnItem.SpeedPad: return "Speed pad";

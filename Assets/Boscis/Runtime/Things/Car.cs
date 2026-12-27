@@ -133,7 +133,7 @@ namespace Boscis
             if (Spec.Model == "Bus") BusSign.Put(this);
             if (spec.Alive && _model != null) _steed = Steed.Of(gameObject, _model);
             if (_model != null) _modelRest = _model.localRotation;
-            if (Kind == RideKind.Plane) _prop = new[] { Make.Find(transform, spec.Props[0]), Make.Find(transform, spec.Props[1]) };
+            if (Kind == RideKind.Plane || spec.Remote) { _prop = new Transform[spec.Props.Length]; for (int i = 0; i < _prop.Length; i++) _prop[i] = Make.Find(transform, spec.Props[i]); }
         }
 
         void Start()
@@ -304,6 +304,7 @@ namespace Boscis
         public void Sit(Actor who, bool on, Vector3 at)
         {
             if (Thing == null) Thing = GetComponent<NetThing>(); // made this very moment: Start hasn't run yet
+            if (Spec.Remote) return;
             int was = SeatOf(who);
             if (!on)
             {
@@ -315,7 +316,7 @@ namespace Boscis
                 return;
             }
             if (was >= 0 || !who.Alive || (who.Body - transform.position).sqrMagnitude > Mathf.Max(36f, (Spec.Box.z + 4f) * (Spec.Box.z + 4f))) return;
-            int best = _in[0] == null && !Spec.Auto ? 0 : -1;
+            int best = _in[0] == null && (!Spec.Auto || _taken) ? 0 : -1;
             float bestD = float.MaxValue;
             for (int i = 1; best != 0 && i < Seats; i++)
             {
@@ -335,6 +336,31 @@ namespace Boscis
         /// <summary>How fast something else is moving it (Shuttle).</summary>
         public float Drift;
         public bool Anybody { get { foreach (var a in _in) if (a != null) return true; return false; } }
+        /// <summary>Somebody took the stick of a plane that flies itself. It's theirs now.</summary>
+        public bool Taken => _taken;
+        bool _taken;
+        /// <summary>You sit in the back of something that flies itself: hold A and it's yours.</summary>
+        public bool CanHijack(int seat) => Spec.Auto && seat > 0;
+        /// <summary>Host: a passenger goes up front.</summary>
+        public bool Hijack(Actor who)
+        {
+            int was = SeatOf(who);
+            if (!CanHijack(was) || Thing.Body == null) return false;
+            if (_in[0] != null) { who.Hud("Somebody's flying already!", 1.5f); return false; }
+            _in[was] = null;
+            _in[0] = who;
+            if (!_taken)
+            {
+                _taken = true;
+                Thing.Body.isKinematic = false;
+                Thing.Body.linearVelocity = transform.forward * Drift;
+                Thing.Body.angularVelocity = Vector3.zero;
+                _power = Drift > 8f ? 0.75f : 0f;
+            }
+            _heard = Time.time;
+            who.Command(new NetAct { Kind = ActKind.Seat, A = Thing.Id, B = 0 });
+            return true;
+        }
         /// <summary>Host: everybody off.</summary>
         public void Empty() { for (int i = 0; i < Seats; i++) if (_in[i] != null) Sit(_in[i], false, transform.position); }
 
@@ -364,7 +390,20 @@ namespace Boscis
             if (trick > 0 && trick <= (int)Trick.Backflip) Do((Trick)trick);
             else if (trick == Bomb) Drop(who);
             else if (trick == Shoot) Fire(who);
+            else if (trick == Blow && Spec.Remote) Boom();
             else if (trick == Suck && Spec.Beam) { _beam = !_beam; Thing.Act = (Gesture)(_beam ? 1 : 0); }
+        }
+
+        /// <summary>Host: somebody holds the remote for this.</summary>
+        public void Steered(Actor by) { Thing = GetComponent<NetThing>(); _in[0] = by; _heard = Time.time; }
+        public const int Blow = 103;
+        /// <summary>Host: the drone goes off.</summary>
+        public void Boom()
+        {
+            if (_over) return;
+            _over = true;
+            if (G.Mode != null) G.Mode.DroneBoom(_in[0], transform.position + Vector3.up * 0.15f);
+            Destroy(gameObject);
         }
 
         /// <summary>What the driver's A button asks for on a bomber, where a board has its tricks.</summary>
@@ -422,6 +461,7 @@ namespace Boscis
             Thing.Anim = (NetThing.Mood)(byte)Mathf.RoundToInt(128f + _steer * 100f);
             if (transform.position.y < G.Map.FallY - 3f)
             {
+                if (_taken) { Crash(transform.position, Vector3.up); return; } // nobody parks a hijacked plane in the sea twice
                 rb.position = _parked.position + Vector3.up * 0.5f;
                 rb.rotation = _parked.rotation;
                 rb.linearVelocity = rb.angularVelocity = Vector3.zero;
@@ -431,7 +471,7 @@ namespace Boscis
             if (Held) _gas = _brake = _lift = 0f;
             Vector3 vel = rb.linearVelocity;
             Thing.Speed = vel.magnitude;
-            if (Spec.Auto) { Thing.Speed = Drift; return; }
+            if (Spec.Auto && !_taken) { Thing.Speed = Drift; return; }
             if (rb.isKinematic || rb.IsSleeping() && !driver) return;
             if (Slide(rb, dt)) return;
 
@@ -514,7 +554,7 @@ namespace Boscis
                 }
                 else if (_ground == 0) rb.AddTorque(Vector3.Cross(transform.up, Vector3.up) * rb.mass * 2.5f);
             }
-            if (vel.sqrMagnitude > 9f && G.Mode != null) G.Mode.RunOver(_in[0], this, vel);
+            if (vel.sqrMagnitude > 9f && !Spec.Remote && G.Mode != null) G.Mode.RunOver(_in[0], this, vel);
         }
         Vector3 _was;
 
@@ -839,14 +879,14 @@ namespace Boscis
             Quaternion q;
             if (!_propWas.TryGetValue(p, out q)) _propWas[p] = q = Quaternion.Inverse(transform.rotation) * p.rotation;
             // Round the way it flies, whatever way the model's own axes point.
-            return Quaternion.Inverse(p.parent.rotation) * transform.rotation * Quaternion.AngleAxis(_turned, Vector3.forward) * q;
+            return Quaternion.Inverse(p.parent.rotation) * transform.rotation * Quaternion.AngleAxis(_turned, Spec.Remote ? Vector3.up : Vector3.forward) * q;
         }
 
         void Sound(float speed)
         {
             if (_engine == null) return;
             var me = G.Player;
-            bool on = speed > 0.4f || me != null && me.Car == this || _in[0] != null;
+            bool on = speed > 0.4f || me != null && me.Car == this || _in[0] != null || Spec.Remote;
             float fast = Mathf.Clamp01(speed / Spec.Fast);
             float vol = !on ? 0f : Kind == RideKind.Board ? (_flipped ? 0f : fast * Spec.Loud) : Spec.Loud * (0.35f + fast * 0.65f);
             if (Spec.Electric) vol = on ? Spec.Loud * (0.05f + fast * 0.95f) : 0f;

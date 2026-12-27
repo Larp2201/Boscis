@@ -15,7 +15,7 @@ namespace Boscis
         static readonly float _step = Time.fixedDeltaTime;
 
         /// <summary>That trigger does something else now: whatever you were holding is put away.</summary>
-        public bool PowerHands => Using(Core.Ability.IronBoscis) || Using(Core.Ability.Jet) || Using(Core.Ability.Grapple) || Using(Core.Ability.ForceGrab);
+        public bool PowerHands => Using(Core.Ability.IronBoscis) || Using(Core.Ability.Jet) || Using(Core.Ability.Grapple) || Using(Core.Ability.ForceGrab) || Using(Core.Ability.Drone);
 
         /// <summary>1 = as big as ever.</summary>
         float WantBulk => AsMonster.HasValue || Dead || Driving ? 1f : Using(Core.Ability.Giant) || Mods.Giant ? 2.3f : Using(Core.Ability.Tiny) || Mods.Tiny ? 0.42f : 1f;
@@ -30,7 +30,8 @@ namespace Boscis
             switch (a)
             {
                 case Core.Ability.Teleport: Blink(); break;
-                case Core.Ability.Clone: case Core.Ability.ForceGrab: case Core.Ability.Lightning: case Core.Ability.Magnet:
+                case Core.Ability.Clone: case Core.Ability.ForceGrab: case Core.Ability.Lightning: case Core.Ability.Magnet: case Core.Ability.Drone:
+                    if (a == Core.Ability.Drone) Game.Instance.ShowHud(InVR ? "Left stick: fly   Triggers: up and down\nA: BOOM" : "WASD, shift and ctrl. Q: BOOM", 4f);
                     Game.Instance.Do(new NetAct { Kind = ActKind.Power, A = (int)a, P = Num.N(HeadPosition), Q = Num.N(AimRay.direction) });
                     break;
                 case Core.Ability.IceFloor:
@@ -111,6 +112,7 @@ namespace Boscis
             if (Time.timeScale != scale) { Time.timeScale = scale; Time.fixedDeltaTime = _step * scale; }
             GorillaMover.Slick = IceRink.Slippery(BodyPosition);
             Grapples();
+            Piloting(dt);
             if (Using(Core.Ability.ForceGrab) && Time.time > _threw && !Dead && (InVR ? XRInputs.Trigger(XRNode.RightHand) > 0.5f : Controls.UseHeld))
             {
                 Game.Instance.Do(new NetAct { Kind = ActKind.Power, A = (int)Core.Ability.ForceGrab, B = 1 });
