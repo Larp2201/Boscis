@@ -15,7 +15,7 @@ namespace Boscis
         {
             Id = "watertowers";
             Sky = new Color(0.36f, 0.56f, 0.86f); Horizon = new Color(1f, 0.72f, 0.44f); Below = new Color(0.4f, 0.44f, 0.34f);
-            SunAngles = new Vector3(19f, 118f, 0f); SunColor = new Color(1f, 0.76f, 0.48f); SunIntensity = 1.2f; Ambient = new Color(0.62f, 0.58f, 0.62f);
+            SunAngles = new Vector3(24f, 52f, 0f); SunColor = new Color(1f, 0.76f, 0.48f); SunIntensity = 1.35f; Ambient = new Color(0.62f, 0.58f, 0.62f);
             Clouds = 0.5f; Fog = true; FogColor = new Color(0.86f, 0.7f, 0.58f); FogStart = 70f; FogEnd = 330f;
             Deadly = true; FallY = 1.5f; High = 40f; Centre = V(0, Low_, 0);
             Roam = new Bounds(V(0, 28f, 0), V(100f, 26f, 40f));

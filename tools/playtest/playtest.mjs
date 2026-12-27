@@ -559,7 +559,7 @@ await part('maps', async () => {
     glasgow: ['', '-30,0.1,1.5,82', '-74,0.1,0,75', '60,0.1,-1,262', '120,0.1,0,80', '-100,0.1,-4,130', '130,0.2,-16,180', '126.6,7.3,-15.4,278', '124.9,7.3,-13.2,20'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
     raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'], stadium: ['', '-22,0.1,-10,60', '0,0.1,14,180'], mountain: ['', '0,230.2,-396,0', '9,0.5,352,30', '-2,30,180,180', '0,3,346,0'],
     raceway_neon: ['-24,1.2,-44,90', '36,7.6,9,290', '0,0,-31,180'], raceway_jungle: ['-24,1.2,-44,90', '70,1,-28,20', '36,5.4,29,230'], raceway_ice: ['-24,1.2,-44,90', '80,1,-34,20', '-70,1,-10,80'],
-    club: [''], wilds: [''], cabin: [''], highseas: [''],
+    club: [''], wilds: [''], cabin: [''], highseas: [''], watertowers: ['', '-13,20.3,0,90', '24,20.3,-9,300', '-47.6,20.3,0,20'],
     waterpark: ['0,0.2,-36,0', '-30,0.2,-4,45', '0,12.1,14,180'], themepark: ['0,0.2,-37,0', '2,0.2,4,305', '20,0.2,-14,175'], station: ['0,0.2,-5,0', '0,0.2,9,0', '22,0.2,0,90'], volcano: ['0,0.2,-13,0', '0,0.2,13,30'], hospital: ['0,0.2,-13,0', '-33,0.2,0,90', '10,0.2,4.4,0'], train: ['0,1.3,-28,0', '0,1.3,7,180'], airport: ['0,0.2,-13,0', '-28,3.1,21,90', '0,0.2,44,190'], airfield: ['12,0.2,20,200', '-24,0.2,14,185'], island: ['-30,0.3,-50,85', '0,0.3,-80,0'], arena_dojo: ['-9.5,0.1,-6.5,52', '0,0.1,0,0'], arena_pit: ['0,0.1,-11.5,8', '0,0.1,8,180'], arena_yard: ['-14.5,0.1,-9.5,50', '3,0.1,5,200'], sumo: ['-4,0.1,-3,50', ''], skycourse: ['0,0.1,-2,8', ''], derby: ['0,0.3,-18,0', '12,0.3,-6,300'],
     war_japan: ['', '0,9,-40,0'], war_trench: ['', '-36,2,-13,340'], war_ancient: ['', '-34,4,-14,310'],
   };
@@ -569,7 +569,7 @@ await part('maps', async () => {
     paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-30,0.1,1.5,82', -6]], egypt: [['0,0.1,-46,15', -8]], raceway: [['-30,1,-46,40', -4]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
     raceway_neon: [['36,7.6,9,290', -2]], raceway_jungle: [['70,1,-28,20', -2]], raceway_ice: [['-70,1,-10,80', -2]], arena_dojo: [['-9.5,0.6,-6.5,52', -4]], arena_pit: [['0,0.6,-11.5,8', 2]], arena_yard: [['-14.5,1.2,-9.5,50', -2]],
     waterpark: [['34,14,-36,322', 14]], themepark: [['-6,9,-38,12', 6]], station: [['0,0.9,-5,0', 0]], volcano: [['0,1.2,-14,0', -8]], hospital: [['0,0.6,-13,0', 0]], train: [['1.2,4.6,-16,0', 6]], airport: [['-60,20,60,150', 16]], airfield: [['30,9,58,215', 10]], island: [['-30,3,-50,85', 2]], sumo: [['-4,0.9,-3.4,50', -8]], skycourse: [['0,0.6,-2,8', 4]], derby: [['0,1.4,-20,0', -2]],
-    club: [['0,0.1,-4,0', -2]], wilds: [['', 0]], cabin: [['-4,1.2,-16,8', -2]], highseas: [['', -4]],
+    watertowers: [['36,20.3,-11,290', -6]], club: [['0,0.1,-4,0', -2]], wilds: [['', 0]], cabin: [['-4,1.2,-16,8', -2]], highseas: [['', -4]],
     war_japan: [['0,9,-40,0', 6]], war_trench: [['-36,2,-13,340', 0]], war_ancient: [['-34,4,-14,310', -4]],
   };
   for (const [map, at] of share('maps', 4)(Object.entries(views))) {
@@ -2188,6 +2188,20 @@ await part('vrpaws', async () => {
   r = await p.until('they pop', (x) => x.party[1] >= popped + 7, 30000); check('and every one of them pops', r.party[1] === popped + 7 && r.party[0] === 0, `${popped} -> ${r.party}`);
   // A monkey again: monkey hands.
   await p.send('DevHub'); r = await p.until('back in the lab', (x) => x.map === 'hub', 60000); check('monkey hands again', r.paws === '' && r.look < 0, `"${r.paws}" ${r.look}`); await p.rest(800); await p.shot('paws-monkey');
+});
+
+// The water towers: you start on top, and falling off kills you, also where nobody normally dies.
+await part('vrtowers', async () => {
+  const [p, r0] = await putOnHeadset('vrwt');
+  if (!check('VR starts', r0.vr)) return;
+  for (const mode of ['PvP', 'HideAndSeek', 'Sandbox']) {
+    await p.send('DevMode', `${mode},watertowers`); await p.until(mode, (x) => x.mode >= 0 && x.map === 'watertowers', 60000); await p.send('DevSkip'); await p.rest(1500);
+    let r = await p.report(); check(`${mode}: you start on a roof`, r.head[1] > 19 && !r.dead, `${r.head}`); await p.shot(`towers-${mode}`);
+    await p.send('DevTeleport', '0,20.3,0,90'); await p.rest(1500); r = await p.report(); check(`${mode}: the bridge holds you`, r.head[1] > 20, `${r.head}`);
+    await p.send('DevTeleport', '0,17,-6,0'); r = await p.until('down', (x) => x.dead, 30000); check(`${mode}: falling off kills you`, r.dead, `${r.head}`); await p.shot(`towers-${mode}-down`);
+    if (mode === 'HideAndSeek') continue; // (caught is caught there)
+    r = await p.until('back', (x) => !x.dead && x.head[1] > 19, 40000); check(`${mode}: and back on top`, !r.dead && r.head[1] > 19, `${r.head}`);
+  }
 });
 
 await part('vrpeople', async () => {
