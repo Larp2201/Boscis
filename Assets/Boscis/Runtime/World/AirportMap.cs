@@ -21,96 +21,31 @@ namespace Boscis
             }
         }
 
-        /// <summary>An airliner, 40 metres. Nose towards +z, doors on the +x side at z 10 and z -11, floor 2.85 up.</summary>
-        protected void Airliner(Vector3 at, float yaw, string body, string stripe, string tail, bool wreck = false)
+        /// <summary>An airliner, 44 metres. Nose towards +z, doors on the +x side at z 10 and z -11, floor 2.85 up.</summary>
+        protected void Airliner(Vector3 at, float yaw, string model, Color? paint = null)
         {
-            var m = new Mason(Geo, "Airliner", at, yaw) { Grime = wreck ? 0.6f : 0.1f };
-            const float Y = 3.6f, R = 2.1f;
-            float[] z = wreck ? new[] { -3f, 1f, 5f, 9f, 11f, 16f } : new[] { -16f, -12f, -10f, -5f, 0f, 5f, 9f, 11f, 16f };
-            for (int i = 0; i + 1 < z.Length; i++)
-            {
-                bool door = z[i] == 9f || z[i] == -12f;
-                int hole = wreck && i % 2 == 0 ? 4 : -9;
-                Tube(m, body, V(0, Y, z[i]), R, V(0, Y, z[i + 1]), R, 0.12f, k => door && (k == 15 || k == 0 || k == 1) || k == hole ? null : k == 14 || k == 9 ? stripe : k > 9 && k < 14 ? "Zinc" : body);
-            }
-            Tube(m, body, V(0, Y, 16f), R, V(0, Y - 0.35f, 19.4f), 1.3f, 0.12f);
-            Tube(m, body, V(0, Y - 0.35f, 19.4f), 1.3f, V(0, Y - 0.6f, 21f), 0.3f, 0.12f);
-            m.Box("Black", -0.95f, Y + 0.35f, 18f, 0.95f, Y + 0.85f, 18.75f, false);
-            float from = z[0];
-            if (!wreck)
-            {
-                Tube(m, body, V(0, Y, -16f), R, V(0, Y + 1.2f, -23f), 0.5f, 0.12f);
-                m.Hexa(tail, V(-0.12f, Y + 1.6f, -22.6f), V(0.12f, Y + 1.6f, -22.6f), V(0.12f, Y + 1.6f, -17f), V(-0.12f, Y + 1.6f, -17f), V(-0.08f, Y + 7f, -23.6f), V(0.08f, Y + 7f, -23.6f), V(0.08f, Y + 7f, -21f), V(-0.08f, Y + 7f, -21f));
-                foreach (int s in new[] { -1, 1 }) Slab(m, tail, V(s * 0.6f, Y + 1.2f, -20f), 2.6f, V(s * 6f, Y + 1.5f, -22f), 1.3f, 0.16f);
-            }
-            foreach (int s in new[] { -1, 1 })
-            {
-                if (wreck && s > 0) continue;
-                Slab(m, body == "White" ? "Zinc" : body, V(s * 1.7f, Y - 1f, 0), 6f, V(s * 15f, Y - 0.4f, -5f), 2f, 0.3f);
-                Tube(m, stripe, V(s * 6f, Y - 1.95f, -1f), 0.85f, V(s * 6f, Y - 1.95f, 2.6f), 1f, 0.12f, null, 12);
-                m.Box("Black", s * 6f - 0.5f, Y - 2.4f, 0.2f, s * 6f + 0.5f, Y - 1.5f, 0.5f, false);
-                if (!wreck) { m.Beam("Metal", V(s * 1.9f, 0, -2f), V(s * 1.5f, Y - 1.4f, -2f), 0.3f); m.Beam("Rubber", V(s * 1.9f - 0.3f, 0.5f, -2f), V(s * 1.9f + 0.3f, 0.5f, -2f), 1f, true, 1f); }
-            }
-            if (!wreck) { m.Beam("Metal", V(0, 0, 14f), V(0, Y - 2f, 14f), 0.24f); m.Beam("Rubber", V(-0.3f, 0.4f, 14f), V(0.3f, 0.4f, 14f), 0.8f, true, 0.8f); }
-            // Inside: a floor, windows, rows of seats
-            m.Box(wreck ? "Rust" : "Carpet", -1.88f, Y - 0.85f, from, 1.88f, Y - 0.75f, 16f);
-            m.Box(body, -1.9f, Y - 1.2f, 16f, 1.9f, Y + 1.95f, 16.1f);
-            for (float p = from + 1f; p < 15.5f; p += 1.25f)
-            {
-                if (p > 8.6f && p < 11.4f || p > -12.4f && p < -9.6f) continue;
-                foreach (int s in new[] { -1, 1 }) m.Box(wreck ? "Black" : "Window", s * 2.03f - 0.09f, Y + 0.32f, p, s * 2.03f + 0.09f, Y + 0.76f, p + 0.42f, false, Mason.Side.None);
-            }
-            m.Done();
+            Prop(model, at, yaw, true, null, paint.HasValue ? "Paint" : null, paint);
+            bool wreck = model == "JetWreck", old = wreck || model == "JetOld";
             var q = Quaternion.Euler(0, yaw, 0);
-            for (float p = from + 1.5f; p < 15f; p += 1.5f)
+            for (int i = 0; i < 17; i++)
             {
-                if (p > 8f && p < 12f || p > -13f && p < -9f) continue;
-                for (int k = 0; k < 4; k++) if (!wreck || (Mathf.RoundToInt(p * 2f) + k) % 3 == 0) Small(Prop("CinemaSeat", at + q * V(new[] { -1.4f, -0.8f, 0.8f, 1.4f }[k], Y - 0.75f, p), yaw));
+                float z = i < 15 ? -8.4f + i * 1.15f : 12.3f + (i - 15) * 1.2f;
+                if (wreck && z < 0.5f) continue;
+                for (int s = -1; s < 2; s += 2)
+                {
+                    // Somebody took a few of the old ones home
+                    if (old && (i * 5 + s) % 7 < 2) continue;
+                    Small(Prop("JetSeats", at + q * V(s * 1.2f, 2.85f, z), yaw));
+                }
             }
-            if (!wreck) { Lamp(at + q * V(0, Y + 1.3f, 8f), new Color(1f, 0.96f, 0.86f), 9f, 1f); Lamp(at + q * V(0, Y + 1.3f, -7f), new Color(1f, 0.96f, 0.86f), 9f, 1f); }
+            if (!old) foreach (float z in new[] { 12f, 5f, -2f, -8.6f }) Lamp(at + q * V(0, 5f, z), new Color(1f, 0.96f, 0.88f), 7f, 1.1f);
         }
 
-        static void Slab(Mason m, string mat, Vector3 a, float deepA, Vector3 b, float deepB, float thick)
+        /// <summary>A control tower: a stair winds up to the deck 14.4 m up.</summary>
+        protected void Tower(Vector3 at, bool old)
         {
-            Vector3 l = a.x < b.x ? a : b, r = a.x < b.x ? b : a, up = Vector3.up * thick;
-            float dl = (a.x < b.x ? deepA : deepB) * 0.5f, dr = (a.x < b.x ? deepB : deepA) * 0.5f;
-            Vector3 zl = Vector3.forward * dl, zr = Vector3.forward * dr;
-            m.Hexa(mat, l - zl, r - zr, r + zr, l + zl, l - zl + up, r - zr + up, r + zr + up, l + zl + up);
-        }
-
-        protected void Tower(Vector3 at, string wall, string trim, bool old)
-        {
-            var m = new Mason(Geo, "Tower", at, 0f) { Grime = old ? 0.6f : 0.15f };
-            m.Round(wall, V(0, -0.2f, 0), 2.6f, 2f, 14.2f, 12); m.Round(trim, V(0, 14f, 0), 2f, 4.4f, 1.2f, 12); m.Round(trim, V(0, 18.2f, 0), 4.9f, 4.4f, 0.5f, 12);
-            for (int i = 0; i < 12; i++)
-            {
-                var a = Quaternion.Euler(0, i * 30f, 0) * V(0, 0, 4.2f);
-                var b = Quaternion.Euler(0, i * 30f + 30f, 0) * V(0, 0, 4.2f);
-                m.Beam("Gunmetal", a + V(0, 15.2f, 0), a + V(0, 18.2f, 0), 0.14f);
-                if (i % 3 != 0) m.Beam(trim, a + V(0, 15.6f, 0), b + V(0, 15.6f, 0), 0.1f, true, 0.8f);
-            }
-            for (int i = 0; i < 31; i++) { float y = 0.9f + i * 0.47f; var q = Quaternion.Euler(0, i * 24f, 0); float r = 2.6f - y / 14f * 0.6f; m.Beam("Orange", q * V(0, y, r - 0.2f), q * V(0, y, (y > 13.6f ? 4.6f : r + 0.5f)), 0.2f); }
-            m.Beam("Metal", V(0, 18.7f, 0), V(0, 23f, 0), 0.12f);
-            m.Done(false);
-            for (int i = 0; i < 3; i++) Prop("OfficeDesk", at + Quaternion.Euler(0, i * 120f + 45f, 0) * V(0, 15.2f, 2.9f), i * 120f + 45f);
-            if (!old) Lamp(at + V(0, 17.6f, 0), new Color(0.6f, 0.9f, 1f), 10f, 1.2f);
-        }
-
-        /// <summary>A round hangar, open at the front (+z).</summary>
-        protected void Hangar(Vector3 at, float yaw, float wide, float deep, string mat, bool holes)
-        {
-            var m = new Mason(Geo, "Hangar", at, yaw) { Grime = holes ? 0.7f : 0.2f };
-            const int N = 14;
-            for (int k = 0; k < 5; k++) for (int i = 0; i < N; i++)
-            {
-                if (holes && (i * 7 + k * 5) % 11 == 0) continue;
-                float a = Mathf.PI * i / N, b = Mathf.PI * (i + 1) / N, z0 = -deep + k * deep / 5f, z1 = z0 + deep / 5f, r = wide * 0.5f, h = wide * 0.42f;
-                Vector3 p = V(Mathf.Cos(a) * r, Mathf.Sin(a) * h, 0), q = V(Mathf.Cos(b) * r, Mathf.Sin(b) * h, 0);
-                m.Hexa(mat, p + V(0, 0, z0), p + V(0, 0, z1), q + V(0, 0, z1), q + V(0, 0, z0), p * 1.02f + V(0, 0, z0), p * 1.02f + V(0, 0, z1), q * 1.02f + V(0, 0, z1), q * 1.02f + V(0, 0, z0));
-            }
-            for (int i = 0; i < 9; i++) { float x0 = -wide * 0.5f + i * wide / 9f, x1 = x0 + wide / 9f, mid = (x0 + x1) / wide, h = wide * 0.42f * Mathf.Sqrt(Mathf.Max(0.05f, 1f - mid * mid)); if (!holes || i % 4 != 1) m.Box(mat, x0, -0.1f, -deep - 0.15f, x1, h, -deep); }
-            m.Box("Concrete", -wide * 0.5f, -0.4f, -deep, wide * 0.5f, 0.05f, 0.5f);
-            m.Done();
+            Prop(old ? "OldTower" : "AirTower", at, 0f);
+            if (!old) Lamp(at + V(0, 16.8f, 0), new Color(0.6f, 0.9f, 1f), 9f, 1.2f);
         }
 
         protected void Runway(float z, float half, string mat, bool old)
@@ -141,11 +76,11 @@ namespace Boscis
             Terminal();
             foreach (int s in new[] { -1, 1 })
             {
-                Airliner(V(s * 24f - 6f, 0, 21f), 90f, "White", s < 0 ? "Yellow" : "Blue", s < 0 ? "Yellow" : "Blue");
-                Bridge(s * 24f + 4f);
+                Airliner(V(s * 24f - 6f, 0, 21f), 90f, "JetLiner", s < 0 ? new Color(0.96f, 0.68f, 0.03f) : new Color(0.05f, 0.42f, 0.55f));
+                Prop("JetBridge", V(s * 24f + 4f, 0, 0), 0f);
             }
-            Tower(V(56f, 0, -8f), "White", "Blue", false);
-            Hangar(V(-62f, 0, 6f), 0f, 24f, 22f, "Zinc", false);
+            Tower(V(56f, 0, -8f), false);
+            Prop("Hangar", V(-62f, 0, 6f), 0f);
             Yard();
             Spawn = new Pose(V(0, 0.1f, -12f), Quaternion.identity);
             for (int i = 0; i < 8; i++) RunnerSpawns.Add(V(-14f + i * 4f, 0.1f, -11f));
@@ -157,26 +92,24 @@ namespace Boscis
 
         void Terminal()
         {
-            const float X = 38f, Z0 = -18f, H = 7f;
-            var m = new Mason(Geo, "Terminal", Vector3.zero, 0f) { Grime = 0.05f };
-            m.Box("Tile", -X, -0.3f, Z0, X, 0.06f, 0);
-            m.Box("White", -X, 0, Z0, -X + 0.3f, H, 0); m.Box("White", X - 0.3f, 0, Z0, X, H, 0);
-            // The street side: glass with three doors
-            foreach (float z in new[] { Z0, -0.2f }) for (int i = 0; i < 19; i++)
+            const float X = 38f, Z0 = -18f;
+            Box("HallFloor", V(-X, -0.3f, Z0), V(X, 0.06f, 0), "Tile");
+            // Nineteen bays of glass under a roof like a gull's wings
+            for (int i = 0; i < 19; i++)
             {
-                float a = -X + i * 4f, b = a + 4f;
-                bool door = z < -1f ? i == 4 || i == 9 || i == 14 : i == 9 || i == 1 || i == 17 || i == 4 || i == 16;
-                bool gate = z > -1f && (Mathf.Abs(a + 2f - 28f) < 3f || Mathf.Abs(a + 2f + 20f) < 3f);
-                m.Beam("Gunmetal", V(a, 0, z + 0.1f), V(a, H, z + 0.1f), 0.2f);
-                if (!gate) m.Box("Window", a, door ? 2.6f : 0f, z + 0.05f, b, H, z + 0.15f, true, Mason.Side.None); else m.Box("White", a, 3.3f, z, b, H, z + 0.2f);
-                m.Box("Gunmetal", a, 2.6f, z, b, 2.75f, z + 0.2f);
+                float x = -36f + i * 4f;
+                Prop("HallRoof", V(x, 0, 0), 0f);
+                Prop(i == 4 || i == 9 || i == 14 ? "HallDoor" : "HallGlass", V(x, 0, Z0), 180f);
+                Prop(i == 4 || i == 16 ? "HallGate" : i == 1 || i == 9 || i == 17 ? "HallDoor" : "HallGlass", V(x, 0, 0), 0f);
             }
-            m.Box("White", -X - 1.5f, H, Z0 - 4f, X + 1.5f, H + 0.5f, 1.6f, true, Mason.Side.None);
-            for (int i = 0; i < 8; i++) { float x = -31.5f + i * 9f; m.Round("White", V(x, 0, -9f), 0.35f, 0.35f, H, 12); m.Box("Light", x - 2.4f, H - 0.12f, -14f, x + 2.4f, H - 0.02f, -4f, false, Mason.Side.None); }
-            // Check-in: six desks, each with its belt
-            for (int i = 0; i < 6; i++) Prop("CheckIn", V(-31.5f + i * 3f, 0.06f, -14.5f), 0f);
+            Prop("HallEnd", V(X, 0, -9f), 90f); Prop("HallEnd", V(-X, 0, -9f), 270f);
+            foreach (float x in new[] { -31.5f, -22.5f, -13.5f, -4.5f, 4.5f, 13.5f, 21.8f, 32.6f }) Prop("HallColumn", V(x, 0.06f, -9f), 0f);
+            for (int i = 0; i < 6; i++) Lamp(V(-31f + i * 12.4f, 5.4f, -9f), new Color(1f, 0.95f, 0.85f), 13f, 0.7f);
+            Prop("HallName", V(0, 10.7f, -21.7f), 180f);
+            foreach (int g in new[] { 1, 2 }) Sign(g == 1 ? "GATE 1   PARIS" : "GATE 2   GLASGOW", V(g == 1 ? -20f : 28f, 3.2f, -0.27f), 180f, 0.3f, new Color(1f, 0.82f, 0.2f));
+            // Check-in: six desks, each with its belt and a screen over it
+            for (int i = 0; i < 6; i++) { Prop("CheckIn", V(-31.5f + i * 3f, 0.06f, -14.5f), 0f); Prop("DeskGantry", V(-31.5f + i * 3f, 0.06f, -14.5f), 0f); Sign("CHECK-IN " + (i + 1), V(-31.5f + i * 3f, 2.78f, -14.39f), 0f, 0.26f, Color.white); }
             for (int i = 0; i < 5; i++) { Prop("RopePost", V(-32f + i * 3.2f, 0.06f, -11.4f), 0f); if (i < 4) Prop("RopePost", V(-30.4f + i * 3.2f, 0.06f, -9.9f), 0f); }
-            m.Box("Yellow", -34f, 2.8f, -16f, -15f, 3.6f, -15.8f, true, Mason.Side.None);
             // Security: arches and a scanner
             for (int i = 0; i < 3; i++) { Prop("SecurityGate", V(-4f + i * 4f, 0.06f, -6.6f), 180f); Prop("BagScanner", V(-2f + i * 4f, 0.06f, -6.6f), 180f); }
             // Baggage claim: the plates turn and the suitcases with them
@@ -186,34 +119,15 @@ namespace Boscis
             Prop("BagPlates", Vector3.zero, 0f, false, ring.transform);
             string[] bag = { "SuitcaseRed", "SuitcaseOld", "SuitcaseBlue", "SuitcaseGreen", "Duffel", "SuitcaseOld", "SuitcaseBlue" };
             for (int i = 0; i < 7; i++) { float a = i * 51f + i % 2 * 9f; Prop(bag[i], Quaternion.Euler(0, a, 0) * V(0, 0.52f, 2.95f), a + 80f + i * 7f, false, ring.transform); }
-            m.Done();
-            Sign("BANANA INTERNATIONAL", V(0, 8.4f, -21.9f), 180f, 2.2f, new Color(1f, 0.82f, 0.15f)); Box("NameBoard", V(-15f, 7.5f, -21.8f), V(15f, 9.4f, -21.6f), "Blue");
-            Sign("CHECK-IN", V(-24.5f, 3.2f, -15.78f), 0f, 0.6f, Color.black); Sign("BAGGAGE", V(27f, 2.78f, -9.17f), 180f, 0.32f, Color.white); Sign("BAGGAGE", V(27f, 2.78f, -9.03f), 0f, 0.32f, Color.white);
-            Box("Board", V(-5f, 3.4f, -0.5f), V(5f, 6.4f, -0.3f), "Black");
-            Sign("DEPARTURES\nPARIS          GATE 1   ON TIME\nGLASGOW     GATE 2   RAINING\nTHE MOON    GATE 9   DELAYED\nNOWHERE     GATE 0   BOARDING", V(0, 4.95f, -0.52f), 180f, 0.42f, new Color(1f, 0.8f, 0.2f));
+            Sign("BAGGAGE", V(27f, 2.78f, -9.17f), 180f, 0.32f, Color.white); Sign("BAGGAGE", V(27f, 2.78f, -9.03f), 0f, 0.32f, Color.white);
+            Prop("FlightBoard", V(0, 4.9f, -1f), 0f);
+            Sign("DEPARTURES\nPARIS          GATE 1   ON TIME\nGLASGOW     GATE 2   RAINING\nTHE MOON    GATE 9   DELAYED\nNOWHERE     GATE 0   BOARDING", V(0, 4.95f, -1.17f), 180f, 0.42f, new Color(1f, 0.8f, 0.2f));
             for (int i = 0; i < 6; i++) foreach (int s in new[] { -1, 1 }) Prop("GateSeats", V(s * (10f + i % 3 * 2.7f), 0.06f, i < 3 ? -2.6f : -3.6f), i < 3 ? 0f : 180f);
             Prop("MallKiosk", V(-29f, 0.06f, -4.4f), 0f); foreach (float x in new[] { -34.4f, -33.2f }) Prop("Vending", V(x, 0.06f, -1f), 180f);
             // What people left standing about
             Prop("SuitcaseRed", V(-11.2f, 0.06f, -1.7f), 25f); Prop("SuitcaseOld", V(12.9f, 0.06f, -1.5f), 8f); Prop("SuitcaseBlue", V(15.1f, 0.06f, -4.7f), 200f); Prop("SuitcaseGreen", V(-27.6f, 0.06f, -12.7f), 170f); Prop("SuitcaseBlue", V(-27f, 0.06f, -12.5f), 190f);
             Prop("HousePlant", V(-7.4f, 0.06f, -1.2f), 0f); Prop("HousePlant", V(7.4f, 0.06f, -1.2f), 0f); Prop("KitBin", V(18.4f, 0.06f, -3.1f), 0f); Prop("KitBin", V(-18.4f, 0.06f, -3.1f), 0f);
             Prop("Vending", V(14f, 0.06f, -17.2f), 0f); Prop("Vending", V(12.4f, 0.06f, -17.2f), 0f); Prop("HousePlant", V(-36.8f, 0.06f, -1.4f), 0f); Prop("HousePlant", V(36.8f, 0.06f, -1.4f), 0f); Prop("Statue", V(0, 0.06f, -14.5f), 180f); Prop("ArcadeCab", V(17f, 0.06f, -17f), 0f);
-        }
-
-        /// <summary>The bridge from the terminal up to a plane's front door.</summary>
-        void Bridge(float x)
-        {
-            var m = new Mason(Geo, "Bridge", Vector3.zero, 0f) { Grime = 0.15f };
-            const float Z = 18.95f, Y = 2.85f;
-            m.Hexa("Rubber", V(x - 1.2f, -0.2f, 0), V(x + 1.2f, -0.2f, 0), V(x + 1.2f, Y - 0.25f, Z), V(x - 1.2f, Y - 0.25f, Z), V(x - 1.2f, 0.06f, 0), V(x + 1.2f, 0.06f, 0), V(x + 1.2f, Y, Z), V(x - 1.2f, Y, Z));
-            foreach (int s in new[] { -1, 1 })
-            {
-                float a = x + s * 1.2f - 0.08f, b = a + 0.16f;
-                m.Hexa("White", V(a, 0, 0), V(b, 0, 0), V(b, Y, Z), V(a, Y, Z), V(a, 1f, 0), V(b, 1f, 0), V(b, Y + 1f, Z), V(a, Y + 1f, Z));
-                m.Hexa("Window", V(a, 1f, 0), V(b, 1f, 0), V(b, Y + 1f, Z), V(a, Y + 1f, Z), V(a, 2.5f, 0), V(b, 2.5f, 0), V(b, Y + 2.4f, Z), V(a, Y + 2.4f, Z));
-            }
-            m.Hexa("White", V(x - 1.35f, 2.5f, 0), V(x + 1.35f, 2.5f, 0), V(x + 1.35f, Y + 2.4f, Z), V(x - 1.35f, Y + 2.4f, Z), V(x - 1.35f, 2.65f, 0), V(x + 1.35f, 2.65f, 0), V(x + 1.35f, Y + 2.55f, Z), V(x - 1.35f, Y + 2.55f, Z));
-            m.Beam("Metal", V(x, 0, 15f), V(x, 2.1f, 15f), 0.5f);
-            m.Done();
         }
 
         void Yard()
@@ -226,6 +140,7 @@ namespace Boscis
             for (int i = 0; i < 8; i++) Prop("KitCone", V(-13f + i * 3.4f, 0.02f, 44f + i % 2), 0f);
             BusStop(V(-20f, 0.05f, -21.5f), 180f); BusStop(V(38f, 0.05f, -21.5f), 180f); Decker(V(-18f, 0.02f, -27f), 90f); foreach (float x in new[] { 6f, 13f, 20f }) Prop("Car", V(x, 0.02f, -26.6f), 90f, true, null, "Paint", new Color(1f, 0.8f, 0.1f));
             for (int i = 0; i < 10; i++) Prop("Tree", V(-96f + i * 21f, 0, -35f + i % 2), i * 50f);
+            Prop("PushTug", V(39.1f, 0.02f, 21f), 90f); Prop("PushTug", V(-44f, 0.02f, 9.5f), 200f); Prop("FuelTruck", V(-26f, 0.02f, 32f), 90f); Prop("StairTruck", V(7f, 0.02f, 14.5f), 0f); Prop("StairTruck", V(47f, 0.02f, 34f), 160f); Prop("WindSock", V(72f, 0, 60f), 120f); Prop("WindSock", V(-88f, 0, 61f), 120f);
             Leave(SpawnItem.Plane, V(-62f, 0.2f, -6f), 0f); Leave(SpawnItem.Plane, V(-86f, 0.2f, 73f), 90f); Leave(SpawnItem.Jeep, V(4f, 0.2f, 40f), 90f); Leave(SpawnItem.Car, V(34f, 0.2f, 46f), 270f); Leave(SpawnItem.Escooter, V(-13f, 0.2f, -8.6f), 90f);
         }
     }
@@ -244,14 +159,12 @@ namespace Boscis
             Box("Apron", V(-50, -0.3f, -2), V(50, 0.02f, 44), "Concrete");
             Fence(-75, 75, -30, 74, -4, 60);
             Runway(57f, 74f, "Asphalt", true);
-            Hangar(V(-28f, 0, 6f), 0f, 26f, 26f, "Rust", true); Hangar(V(6f, 0, 4f), 0f, 20f, 20f, "Zinc", true);
-            Tower(V(40f, 0, -4f), "Concrete", "Rust", true);
+            Prop("OldHangar", V(-28f, 0, 6f), 0f); Prop("OldHangar2", V(6f, 0, 4f), 0f);
+            Tower(V(40f, 0, -4f), true);
             // The front half of one airliner on its belly, and one that never left
-            Airliner(V(4f, -2.35f, 38f), 122f, "Zinc", "Rust", "Rust", true);
-            Airliner(V(-44f, 0, 34f), 24f, "Zinc", "Rust", "RustPaint");
-            var m = new Mason(Geo, "Steps", V(-44f, 0, 34f), 24f);
-            m.Stairs("Rust", 2.2f, 4.2f, V(0, 0, 4.5f), 0.36f, 0.24f, 12); m.Box("Rust", 1.9f, 2.6f, 8.8f, 4.2f, 2.84f, 11f);
-            m.Done();
+            Airliner(V(4f, -2.35f, 38f), 122f, "JetWreck");
+            Airliner(V(-44f, 0, 34f), 24f, "JetOld");
+            Prop("StairTruck", V(-44f, 0, 34f) + Quaternion.Euler(0, 24f, 0) * V(6.55f, 0.02f, 10f), 294f, true, null, "PaintBlue", new Color(0.42f, 0.2f, 0.1f)); Prop("WindSock", V(50f, 0, 46f), 150f); Prop("FuelTruck", V(19f, 0.02f, -7f), 8f, true, null, "PaintWhite", new Color(0.5f, 0.42f, 0.33f));
             for (int i = 0; i < 26; i++)
             {
                 float a = i * 2.39996f, r = 20f + i * 2f; Vector3 p = V(Mathf.Cos(a) * r, 0, 20f + Mathf.Sin(a) * r * 0.7f);

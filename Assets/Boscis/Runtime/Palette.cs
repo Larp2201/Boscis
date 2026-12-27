@@ -143,6 +143,7 @@ namespace Boscis
             { "Marble", new Entry("#E9E7E2", texture: "marble", tile: 0.9f, smooth: 0.75f) },
             { "MirrorGlass", new Entry("#AEBFC8", smooth: 0.97f) },
             { "StageCurtain", new Entry("#7A0D16", texture: "carpet", tile: 0.7f, smooth: 0.2f) },
+            { "PaintYellow", new Entry("#F4C31A", smooth: 0.7f) },
             { "PaintBlue", new Entry("#1D4FB3", smooth: 0.7f) },
             { "PaintWhite", new Entry("#E9E9E9", smooth: 0.7f) },
 
