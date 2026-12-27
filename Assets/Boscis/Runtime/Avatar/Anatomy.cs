@@ -150,13 +150,13 @@ namespace Boscis
             Pair(k, Limb.LegL, "Uniform_Leg", V(-0.105f, 1.06f, -0.03f), V(-0.15f, 0.05f, 0.18f), V(-0.118f, 0.923f, -0.003f), V(-0.096f, -0.977f, 0.191f), 0.095f, 0.095f);
 
             k = MonsterKind.Bacteria;
-            Head(k, V(0f, 2.4f, 0f), V(0.049f, 3.174f, -0.087f), V(0f, 2.4f, 0.006f), V(0f, 1f, 0f), 0.197f, 0.052f, V(0.002f, 2.45f, 0.011f), V(0f, 1f, 0f), 0.113f, 0.037f, "Wire_Body", "Wire_HeadWraps", "Wire_Head");
-            Pair(k, Limb.ArmL, "Wire_Arm", V(-0.47f, 2.27f, -0.02f), V(-0.6f, 0.2f, 0.26f), V(-0.486f, 2.133f, -0.046f), V(-0.11f, -0.98f, -0.166f), 0.024f, 0.022f);
-            Pair(k, Limb.LegL, "Wire_Leg", V(-0.13f, 1.29f, -0.04f), V(-0.22f, 0.03f, 0.14f), V(-0.167f, 1.164f, 0.011f), V(-0.202f, -0.935f, 0.293f), 0.025f, 0.027f);
+            Head(k, V(0f, 2.4f, 0f), V(0.016f, 3.17f, -0.092f), V(0f, 2.4f, 0.006f), V(0f, 1f, 0f), 0.197f, 0.052f, V(-0f, 2.45f, 0.003f), V(0f, 1f, 0f), 0.111f, 0.042f, "Wire_Body", "Wire_HeadWraps", "Wire_Head");
+            Pair(k, Limb.ArmL, "Wire_Arm", V(-0.47f, 2.27f, -0.02f), V(-0.6f, 0.2f, 0.26f), V(-0.483f, 2.133f, -0.046f), V(-0.11f, -0.98f, -0.166f), 0.022f, 0.028f);
+            Pair(k, Limb.LegL, "Wire_Leg", V(-0.13f, 1.29f, -0.04f), V(-0.22f, 0.03f, 0.14f), V(-0.161f, 1.158f, -0.005f), V(-0.202f, -0.935f, 0.293f), 0.047f, 0.028f);
 
             k = MonsterKind.Partygoer;
-            Head(k, V(0f, 1.68f, 0.01f), V(-0f, 2.169f, 0.031f), V(-0.002f, 1.68f, -0.006f), V(0f, 1f, 0.03f), 0.244f, 0.170f, V(0.001f, 1.73f, 0.019f), V(0f, 1f, 0.03f), 0.182f, 0.173f, "Partygoer_Body", "Partygoer_Head");
-            Pair(k, Limb.ArmL, "Partygoer_Arm", V(-0.345f, 1.52f, -0.02f), V(-0.63f, 0.5f, 0.13f), V(-0.394f, 1.41f, -0.057f), V(-0.408f, -0.894f, -0.184f), 0.108f, 0.108f);
+            Head(k, V(0f, 1.842f, 0.01f), V(-0f, 2.331f, 0.031f), V(-0.003f, 1.842f, -0.006f), V(0f, 1f, 0.03f), 0.246f, 0.169f, V(0.001f, 1.892f, 0.019f), V(0f, 1f, 0.03f), 0.182f, 0.173f, "Partygoer_Body", "Partygoer_Head");
+            Pair(k, Limb.ArmL, "Partygoer_Arm", V(-0.345f, 1.636f, -0.02f), V(-0.63f, 0.616f, 0.13f), V(-0.394f, 1.526f, -0.057f), V(-0.408f, -0.894f, -0.184f), 0.108f, 0.108f);
             Pair(k, Limb.LegL, "Partygoer_Leg", V(-0.135f, 1.12f, -0.03f), V(-0.21f, 0.05f, 0.12f), V(-0.159f, 0.985f, 0.001f), V(-0.1f, -0.982f, 0.16f), 0.130f, 0.130f);
 
             k = MonsterKind.Lurch;
@@ -206,7 +206,7 @@ namespace Boscis
                 case MonsterKind.Diver: at = V(0, 1.0f, 0.24f); size = 0.15f; return;
                 case MonsterKind.Conductor: at = V(0, 1.35f, 0.11f); size = 0.1f; return;
                 case MonsterKind.Bacteria: at = V(0, 1.62f, -0.04f); size = 0.06f; return;
-                case MonsterKind.Partygoer: at = V(0, 1.27f, 0.18f); size = 0.13f; return;
+                case MonsterKind.Partygoer: at = V(0, 1.31f, 0.18f); size = 0.13f; return;
                 case MonsterKind.Lurch: at = V(0, 1.35f, -0.08f); size = 0.09f; return;
                 case MonsterKind.Warden: at = V(0, 1.5f, 0.16f); size = 0.1f; return;
                 case MonsterKind.Crawler: at = V(0, 0.52f, -0.05f); outward = V(0, -1f, 0.1f).normalized; size = 0.1f; return;

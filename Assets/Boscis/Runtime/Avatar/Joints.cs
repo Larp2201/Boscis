@@ -59,7 +59,7 @@ namespace Boscis
             Pair(MonsterKind.Conductor, Limb.LegL, V(-0.15f, 0.6f, 0.06f), V(-0.15f, 0.17f, -0.07f), V(-0.15f, 0.05f, 0.18f), 0.05f);
             Pair(MonsterKind.Bacteria, Limb.ArmL, V(-0.55f, 1.56f, -0.14f), V(-0.58f, 0.88f, 0.08f), V(-0.6f, 0.2f, 0.26f), 0.035f);
             Pair(MonsterKind.Bacteria, Limb.LegL, V(-0.24f, 0.78f, 0.12f), V(-0.22f, 0.3f, -0.13f), V(-0.22f, 0.03f, 0.14f), 0.035f);
-            Pair(MonsterKind.Partygoer, Limb.ArmL, V(-0.5f, 1.18f, -0.09f), V(-0.6f, 0.86f, 0.03f), V(-0.63f, 0.5f, 0.13f), 0.055f);
+            Pair(MonsterKind.Partygoer, Limb.ArmL, V(-0.5f, 1.296f, -0.09f), V(-0.6f, 0.976f, 0.03f), V(-0.63f, 0.616f, 0.13f), 0.055f);
             Pair(MonsterKind.Partygoer, Limb.LegL, V(-0.185f, 0.63f, 0.05f), V(-0.2f, 0.2f, -0.035f), V(-0.21f, 0.05f, 0.12f), 0.055f);
             Pair(MonsterKind.Lurch, Limb.ArmL, V(-0.52f, 1.22f, -0.16f), V(-0.53f, 0.68f, 0.12f), V(-0.53f, 0.22f, 0.3f), 0.055f);
             Pair(MonsterKind.Lurch, Limb.LegL, V(-0.22f, 0.6f, 0.12f), V(-0.21f, 0.26f, -0.18f), V(-0.21f, 0.03f, 0.14f), 0.055f);

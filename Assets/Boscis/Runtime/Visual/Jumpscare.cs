@@ -71,7 +71,7 @@ namespace Boscis
                 case MonsterKind.Diver: return 1.88f;
                 case MonsterKind.Conductor: return 2.12f;
                 case MonsterKind.Bacteria: return 2.78f;
-                case MonsterKind.Partygoer: return 1.98f;
+                case MonsterKind.Partygoer: return 2.15f;
                 case MonsterKind.Wyrm: return 1.82f;
                 case MonsterKind.Lurch: return 1.92f;
                 case MonsterKind.Warden: return 2.78f;

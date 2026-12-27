@@ -293,20 +293,17 @@ def Bacteria():
     B += knot((0, .04, 1.34), .085, 5, .017) + [tube([(0, .04, 1.36), (-.20, -.02, 1.40), (-.36, -.03, 1.37)], [.016, .013, .004], 6), tube([(.02, .04, 1.32), (.17, .10, 1.42), (.10, .16, 1.55)], [.014, .011, .003], 6), tube([(-.15, .03, 1.28), (0, .04, 1.30), (.15, .03, 1.28)], [.022] * 3, 6)]
     body = join(B, "Wire_Body")
     P = (0, .0, 2.40)
-    skull = fuse([ball((0, -.03, 2.70), (.215, .19, .165)), ball((0, -.17, 2.66), (.19, .15, .13)), both(tube([(.19, -.02, 2.66), (.20, -.18, 2.56), (.10, -.33, 2.50), (0, -.36, 2.49)], [.05, .042, .036, .036])), tube([(0, .0, 2.38), (0, -.01, 2.58)], [.05, .08])], "Wire_Head", .013, 2, 900, .010, 14)
-    gap = fuse([ball((0, -.17, 2.575), (.165, .165, .055))], "Bone_HeadGap", .012, 1, 260)
-    fangs = join([cone((x, -.13 - .19 * math.sqrt(max(0, 1 - (x / .19) ** 2)), 2.625), (x * .96 + .012, -.14 - .195 * math.sqrt(max(0, 1 - (x / .19) ** 2)), 2.545 - .02 * (i % 2)), .028, .002, 4) for i, x in enumerate([-.165 + k * .047 for k in range(8)])] + [cone((x, -.12 - .19 * math.sqrt(max(0, 1 - (x / .19) ** 2)), 2.515), (x - .008, -.13 - .195 * math.sqrt(max(0, 1 - (x / .19) ** 2)), 2.59 + .015 * (i % 2)), .026, .002, 4) for i, x in enumerate([-.14 + k * .047 for k in range(7)])], "Wire_HeadFangs")
-    holes = join([cone((s * .085 + .01, -.285, 2.735), (s * .085 + .01, -.312 + .012 * (s < 0), 2.73), .034 - .008 * (s < 0), .020, 5) for s in (1, -1)], "Bone_HeadEyes")
+    skull = fuse([ball((0, -.03, 2.70), (.215, .19, .165)), ball((0, -.13, 2.66), (.18, .14, .14)), tube([(0, .0, 2.38), (0, -.01, 2.58)], [.05, .08])], "Wire_Head", .013, 2, 900, .010, 14)
     wraps = []
-    for i in range(9): # and the wire goes round its head like wool round a ball
-        a, tilt, z = rng.uniform(0, 6), rng.uniform(-.35, .35), 2.69 + .012 * (i - 4) + (.05 if i > 6 else 0); wraps.append(tube([(math.cos(a + t) * .228, -.05 + math.sin(a + t) * .225, z + math.cos(a + t + i) * tilt * .30) for t in [k * .62 for k in range(9 + i % 3)]], [.012 + .004 * (i % 3)] * (9 + i % 3), 6))
+    for i in range(15): # and the wire goes round its head like wool round a ball
+        a, tilt, z = rng.uniform(0, 6), rng.uniform(-.45, .45), 2.59 + .014 * i; wraps.append(tube([(math.cos(a + t) * .228, -.05 + math.sin(a + t) * .225, z + math.cos(a + t + i) * tilt * .30) for t in [k * .62 for k in range(9 + i % 3)]], [.012 + .004 * (i % 3)] * (9 + i % 3), 6))
     wraps += [tube([(.12, .02, 2.84), (.02, .06, 2.98), (-.14, .02, 2.95), (-.22, -.02, 2.80)], [.014] * 4, 6), tube([(-.19, .03, 2.80), (-.27, .05, 2.93), (-.255, .03, 2.99)], [.013, .010, .003], 6), tube([(.20, -.05, 2.62), (.33, -.10, 2.60), (.40, -.04, 2.66)], [.016, .013, .004], 6), tube([(-.20, -.05, 2.60), (-.34, -.02, 2.57), (-.31, -.10, 2.50), (-.18, -.08, 2.53)], [.014] * 4, 6)] + knot((0, -.01, 2.44), .10, 3, .015)
     wraps = join(wraps, "Wire_HeadWraps")
-    for o in (skull, gap, fangs, holes, wraps):
+    for o in (skull, wraps):
         for v in o.data.vertices:
             if v.co.z > 2.47: v.co = V((0, -.03, 2.47)) + (v.co - V((0, -.03, 2.47))) * 1.32
         pivot(o, P)
-    out = [body, skull, gap, fangs, holes, wraps]
+    out = [body, skull, wraps]
     sh, hip = (.47, .02, 2.27), (.13, .04, 1.29); A = ((.55, .14, 1.56), (.58, -.08, .88), (.60, -.26, .20)); L = ((.24, -.12, .78), (.22, .13, .30), (.22, -.14, .03)); arms, legs = [], []
     for s, side in ((1, "L"), (-1, "R")):
         w = [crook(S(s, sh), S(s, A[0]), 5, .012, .024, .018), crook(S(s, sh), S(s, A[0]), 3, .03, .012), crook(S(s, A[0]), S(s, A[1]), 5, .012, .019, .015), crook(S(s, A[0]), S(s, A[1]), 3, .028, .010)] + knot(S(s, A[1]), .034, 2, .010)
@@ -316,7 +313,7 @@ def Bacteria():
         a = join(w, "Wire_Arm" + side)
         g = join([crook(S(s, hip), S(s, L[0]), 4, .035, .022, .020), crook(S(s, hip), S(s, L[0]), 3, .055, .013), crook(S(s, L[0]), S(s, L[1]), 4, .035, .020, .016), crook(S(s, L[0]), S(s, L[1]), 3, .05, .012), tube(SS(s, L[1], (.22, .11, .06), (.22, -.02, .025), (.23, -.22, .01)), [.017, .018, .016, .004], 6), tube(SS(s, (.22, .02, .03), (.15, -.10, .022), (.13, -.17, .008)), [.014, .011, .003], 6)] + knot(S(s, L[0]), .040, 3, .011) + knot(S(s, L[1]), .028, 2, .010), "Wire_Leg" + side)
         out += [a, g]; arms.append(a); legs.append(g); pivot(a, S(s, sh)); pivot(g, S(s, hip))
-    trim(out, 260, Wire_Body=3000, ArmL=1500, ArmR=1500, LegL=1100, LegR=1100, HeadWraps=1900, Wire_Head=900)
+    trim(out, 260, Wire_Body=3000, ArmL=1500, ArmR=1500, LegL=1100, LegR=1100, HeadWraps=2900, Wire_Head=900)
     def rot(p, n): k = .7 + nz(p, 9) * .5; return (k, k, k)
     shade(out, {o.name: rot for o in out if o.name.startswith("Wire_")}, ao=.35, dist=.10); export("Bacteria", out)
     measure("Bacteria", (P, (0, 0, 1), .05), body, wraps, sh, arms, A, hip, legs, L, .035, ("Wire_Head",))
@@ -329,13 +326,15 @@ def Partygoer():
     def fold(z, rx, ry, cy, r, dip=0.0, a0=0.0, a1=6.2832, n=22): return tube([(math.sin(a0 + (a1 - a0) * i / n) * rx, cy - math.cos(a0 + (a1 - a0) * i / n) * ry, z - dip * max(0, math.cos(a0 + (a1 - a0) * i / n))) for i in range(n + 1)], [r] * (n + 1), 7)
     body = fuse([ball((0, .02, 1.45), (.31, .20, .17)), both(ball((.15, -.085, 1.475), (.165, .115, .105))), both(ball((.315, .02, 1.515), (.135, .135, .115))), both(tube([(.05, .04, 1.66), (.17, .04, 1.62), (.31, .03, 1.57)], [.09, .085, .085])), ball((0, .03, 1.27), (.225, .165, .15)), ball((0, .03, 1.15), (.225, .17, .105)), both(tube([(.24, .03, 1.42), (.22, .04, 1.28), (.21, .04, 1.16)], [.075, .055, .06])), tube([(0, .0, 1.55), (0, -.01, 1.70)], [.155, .135])]
                 + [fold(1.365 - i * .050, .243 - .003 * i, .196 - .002 * i, .03, .0175, .020 + .006 * i, -1.5, 1.5, 14) for i in range(5)] + [fold(1.605 + i * .042, .200 - i * .014, .180 - i * .012, .0, .021, .03) for i in range(3)] + [both(tube([(.03, -.205, 1.50), (.03, -.200, 1.41), (.13, -.200, 1.375), (.26, -.13, 1.40)], [.012, .016, .018, .012]))], "Partygoer_Body", .0105, 1, 3600, .003, 24)
-    P = (0, -.01, 1.68)
+    F, UP, ARM = 1.29, .162, .116 # his back is longer than it was: everything over the hips goes up
+    for v in body.data.vertices: v.co.z = max(v.co.z, min(v.co.z, 1.12) + (v.co.z - 1.12) * F)
+    P = (0, -.01, 1.68 + UP)
     head = fuse([ball((0, -.03, 2.02), (.150, .140, .150)), tube([(0, -.02, 1.66), (0, -.03, 1.80), (0, -.03, 2.02)], [.142, .145, .148]), both(tube([(.045, -.155, 2.06), (.022, -.170, 1.97), (.030, -.165, 1.90)], [.016, .018, .012])), both(tube([(.075, -.140, 2.075), (.103, -.120, 1.98), (.095, -.125, 1.91)], [.014, .020, .012]))]
                 + [fold(1.690 + i * .046, .170 - i * .004, .162 - i * .004, -.02, .0185, .014 * math.sin(i * 2)) for i in range(4)], "Partygoer_Head", .0095, 1, 2300, .003, 24)
     # Two long slits, and one line that runs from under one of them down and up to the other.
     eyes = join(both(ball((.063, -.158, 1.985), (.0165, .022, .072), (0, 4, 0), sub=3)), "Black_HeadEyes")
     grin = join([tube([(-.118, -.116, 1.975), (-.112, -.128, 1.915), (-.075, -.156, 1.868), (0, -.172, 1.850), (.075, -.156, 1.868), (.112, -.128, 1.915), (.118, -.116, 1.975)], [.004, .010, .0135, .015, .0135, .010, .004], 8)], "Black_HeadGrin")
-    for o in (head, eyes, grin): pivot(o, P)
+    for o in (head, eyes, grin): o.data.transform(Matrix.Translation((0, 0, UP))); pivot(o, P)
     out = [body, head, eyes, grin]
     sh, hip = (.345, .02, 1.52), (.135, .03, 1.12); A = ((.50, .09, 1.18), (.60, -.03, .86), (.63, -.13, .50)); L = ((.185, -.05, .63), (.20, .035, .20), (.21, -.12, .05)); arms, legs = [], []
     for s, side in ((1, "L"), (-1, "R")):
@@ -348,10 +347,12 @@ def Partygoer():
         g = fuse([tube(SS(s, hip, (.17, -.02, .90), L[0]), [.138, .128, .098]), tube(SS(s, L[0], (.195, .02, .42), L[1]), [.098, .105, .092]), cone(S(s, (.195, .03, .40)), S(s, (.21, -.025, .012)), .088, .168, 26), cone(S(s, (.205, -.03, .16)), S(s, (.21, -.085, .010)), .10, .150, 26)]
                  + [tube([V(S(s, L[0])) + V((s * math.cos(t) * .102, math.sin(t) * .108, .07 - .050 * i + .014 * math.sin(t + i))) for t in [q * .7 for q in range(10)]], [.0165] * 10, 6) for i in range(4)] + [tube([V(S(s, (.20, .01, .30 - i * .075))) + V((s * math.cos(t) * (.108 + .019 * i), math.sin(t) * (.108 + .019 * i), .010 * math.sin(t * 2 + i))) for t in [q * .7 for q in range(10)]], [.011] * 10, 6) for i in range(3)], "Partygoer_Leg" + side, .0110, 1, 1500, .003, 24)
         out += [a, maw, tt, g]; arms.append(a); legs.append(g)
-        for o in (a, maw, tt): pivot(o, S(s, sh))
+        for o in (a, maw, tt): o.data.transform(Matrix.Translation((0, 0, ARM))); pivot(o, V(S(s, sh)) + V((0, 0, ARM)))
         pivot(g, S(s, hip))
     st = join([tube([(-.62, -.13, .60), (-.74, -.16, .95), (-.70, -.12, 1.35), (-.80, -.14, 1.78)], [.004] * 4, 4)], "White_ArmStringR"); bl = join([ball((-.80, -.14, 1.985), (.155, .155, .195), sub=3), cone((-.80, -.14, 1.768), (-.80, -.14, 1.81), .026, .010, 8)], "Red_ArmBalloonR")
-    pivot(st, S(-1, sh)); pivot(bl, S(-1, sh)); out += [st, bl]
+    sh = (sh[0], sh[1], sh[2] + ARM); A = tuple((x, y, z + ARM) for x, y, z in A)
+    for o in (st, bl): o.data.transform(Matrix.Translation((0, 0, ARM))); pivot(o, S(-1, sh))
+    out += [st, bl]
     skins(out, "Partygoer"); trim(out, 260, Balloon=320)
     def skin(p, n):
         k = .80 + nz(p, 10) * .34; c = mix((k, k, k), (.50, .36, .20), step(.10, .5, nz(p + V((1, 7, 1)), 3.4)) * .55)

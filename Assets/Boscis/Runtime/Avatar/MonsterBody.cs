@@ -41,7 +41,7 @@ namespace Boscis
             { MonsterKind.Diver, B(1.7f, 1.65f, "DiverSuit", "Rubber", "Brass", 2.1f, 2.2f) },
             { MonsterKind.Conductor, B(1.95f, 1.8f, "Uniform", "White", "White", 1.4f, 1.9f) },
             { MonsterKind.Bacteria, B(2.1f, 1.9f, "Wire", "Wire", "Wire", 0.8f, 1.9f) },
-            { MonsterKind.Partygoer, B(1.75f, 1.7f, "Partygoer", "Partygoer", "Partygoer", 1.9f, 2.2f) },
+            { MonsterKind.Partygoer, B(1.85f, 1.8f, "Partygoer", "Partygoer", "Partygoer", 1.9f, 2.2f) },
             { MonsterKind.Wyrm, B(1.75f, 1.7f, "Wyrm", "Wyrm", "Teeth", 1.0f, 1.5f) },
             { MonsterKind.Lurch, B(1.8f, 1.75f, "Lurch", "Lurch", "Claw", 1.5f, 2.2f) },
             { MonsterKind.Warden, B(2.4f, 2.2f, "WardenStone", "WardenStone", "Gold", 2.4f, 2.9f) },
