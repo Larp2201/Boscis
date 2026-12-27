@@ -6,7 +6,9 @@ using System.Numerics;
 namespace Boscis.Core
 {
     public enum WeaponId { None, Pistol, Revolver, Shotgun, Sniper, Minigun, Launcher, BananaGun, Smg, Rifle, Crossbow, Knife, Bat, Katana, Silenced, Taser,
-        Bow, Spear, Sword, BoltRifle, Shuriken }
+        Bow, Spear, Sword, BoltRifle, Shuriken,
+        Vape, Chainsaw, Flamer, FreezeGun, Railgun, BlackHole, Harpoon, Grenade, StickyBomb, WarHammer, Boomerang, DoubleBarrel, GoldCannon,
+        FryingPan, BigFish, RubberChicken, PlungerGun, Firework }
 
     public sealed class Weapon
     {
@@ -23,9 +25,17 @@ namespace Boscis.Core
         public float Reach { get; }      // a blade or a bat: how far it sticks out of your fist, 0 = it shoots
         public bool Melee => Reach > 0f;
         /// <summary>It flies: how fast it leaves, in metres per second (0 = it's there at once), and how much it falls.</summary>
-        public float Flies => Id == WeaponId.Bow ? 46f : Id == WeaponId.Shuriken ? 30f : 0f;
-        public float Falls => Id == WeaponId.Bow ? 8f : 4f;
-        public bool Sharp => Melee && Id != WeaponId.Bat;
+        public float Flies => Id == WeaponId.Bow ? 46f : Id == WeaponId.Shuriken ? 30f : Id == WeaponId.PlungerGun ? 27f : Id == WeaponId.BlackHole ? 17f : Thrown ? 14f : 0f;
+        public float Falls => Id == WeaponId.Bow || Id == WeaponId.PlungerGun ? 8f : Id == WeaponId.Grenade || Id == WeaponId.StickyBomb ? 9.8f : 4f;
+        /// <summary>You throw it: pull the trigger to get it ready, let go while your arm moves.</summary>
+        public bool Thrown => Id == WeaponId.Grenade || Id == WeaponId.StickyBomb || Id == WeaponId.Boomerang;
+        public bool Blunt => Id == WeaponId.Bat || Id == WeaponId.WarHammer || Id == WeaponId.FryingPan || Id == WeaponId.BigFish || Id == WeaponId.RubberChicken;
+        public bool Sharp => Melee && !Blunt || Id == WeaponId.Chainsaw;
+        /// <summary>A bullet: one in the head is enough, and it leaves a hole.</summary>
+        public bool Bullet => !Melee && Splash <= 0f && !Thrown && Id != WeaponId.Launcher && Id != WeaponId.Chainsaw && Id != WeaponId.Flamer && Id != WeaponId.FreezeGun && Id != WeaponId.PlungerGun
+            && Id != WeaponId.BlackHole && Id != WeaponId.Harpoon && Id != WeaponId.Vape && Id != WeaponId.Taser;
+        /// <summary>How hard somebody flies when this hits them, on top of the pain.</summary>
+        public float Shove => Id == WeaponId.WarHammer ? 9f : Id == WeaponId.RubberChicken ? 13f : Id == WeaponId.BigFish ? 7f : Id == WeaponId.FryingPan ? 5f : Id == WeaponId.DoubleBarrel ? 4f : 0f;
         public Weapon(WeaponId id, string name, int damage, float delay, float spread, float range, int pellets = 1, bool auto = false, float splash = 0f, float reach = 0f)
         { Id = id; Name = name; Model = id.ToString(); Damage = damage; Delay = delay; Spread = spread; Range = range; Pellets = pellets; Auto = auto; Splash = splash; Reach = reach; }
     }
@@ -54,6 +64,24 @@ namespace Boscis.Core
             new Weapon(WeaponId.Sword, "Sword", 45, 0.42f, 0f, 2.4f, reach: 0.68f),
             new Weapon(WeaponId.BoltRifle, "Bolt Rifle", 72, 1.25f, 0.25f, 150f),
             new Weapon(WeaponId.Shuriken, "Throwing Stars", 26, 0.32f, 1.2f, 40f),
+            new Weapon(WeaponId.Vape, "\"Weapon\" (not weapon)", 0, 0.5f, 0f, 1f),
+            new Weapon(WeaponId.Chainsaw, "Chainsaw", 17, 0.14f, 0f, 1.6f, auto: true),
+            new Weapon(WeaponId.Flamer, "Flamethrower", 6, 0.12f, 7f, 7.5f, auto: true),
+            new Weapon(WeaponId.FreezeGun, "Freeze Gun", 9, 0.8f, 0.4f, 40f),
+            new Weapon(WeaponId.Railgun, "Railgun", 95, 1.6f, 0f, 160f),
+            new Weapon(WeaponId.BlackHole, "Black Hole Gun", 20, 6f, 0f, 30f),
+            new Weapon(WeaponId.Harpoon, "Harpoon", 38, 1.3f, 0f, 32f),
+            new Weapon(WeaponId.Grenade, "Grenade", 85, 1.1f, 0f, 30f, splash: 3.6f),
+            new Weapon(WeaponId.StickyBomb, "Sticky Bomb", 95, 1.3f, 0f, 30f, splash: 3f),
+            new Weapon(WeaponId.WarHammer, "War Hammer", 85, 0.95f, 0f, 2.7f, reach: 0.95f),
+            new Weapon(WeaponId.Boomerang, "Boomerang Banana", 40, 0.3f, 0f, 14f),
+            new Weapon(WeaponId.DoubleBarrel, "Double Barrel", 11, 0.18f, 7.5f, 18f, pellets: 10),
+            new Weapon(WeaponId.GoldCannon, "Gold Cannon", 110, 2.1f, 0.4f, 90f, splash: 4.6f),
+            new Weapon(WeaponId.FryingPan, "Frying Pan", 32, 0.45f, 0f, 2.2f, reach: 0.6f),
+            new Weapon(WeaponId.BigFish, "Big Fish", 16, 0.4f, 0f, 2.3f, reach: 0.64f),
+            new Weapon(WeaponId.RubberChicken, "Rubber Chicken", 1, 0.35f, 0f, 2.2f, reach: 0.6f),
+            new Weapon(WeaponId.PlungerGun, "Plunger Gun", 6, 0.45f, 0.8f, 40f),
+            new Weapon(WeaponId.Firework, "Firework Box", 45, 0.75f, 1.4f, 60f, splash: 2.6f),
         };
         public static Weapon Get(WeaponId id) => All.FirstOrDefault(w => w.Id == id);
 

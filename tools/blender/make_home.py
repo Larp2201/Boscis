@@ -217,12 +217,13 @@ def Washer():
 def GamerDesk():
     """A wooden top with a wavy front edge. 1.5 x .7, .72 high."""
     reset(); bm = bmesh.new(); n = 30; up, dn = [], []
-    for z, l in ((.74, up), (.70, dn)):
-        l += [bm.verts.new((-.75 + 1.5 * i / n, -.66 - .035 * math.sin(i * .62) - .02 * math.sin(i * 1.31 + 1), z)) for i in range(n + 1)] + [bm.verts.new((.75, 0, z)), bm.verts.new((-.75, 0, z))]
-    bm.faces.new(up); bm.faces.new(dn[::-1])
-    for i in range(len(up)): j = (i + 1) % len(up); bm.faces.new((up[i], dn[i], dn[j], up[j]))
+    f = lambda i: -.66 - .035 * math.sin(i * .62) - .02 * math.sin(i * 1.31 + 1)
+    for z, l in ((.74, up), (.70, dn)): l += [(bm.verts.new((-.75 + 1.5 * i / n, 0, z)), bm.verts.new((-.75 + 1.5 * i / n, f(i), z))) for i in range(n + 1)]
+    for i in range(n):
+        for (a, b), (c, e) in ((up[i], up[i + 1]), (dn[i], dn[i + 1]), ((up[i][0], dn[i][0]), (up[i + 1][0], dn[i + 1][0])), ((up[i][1], dn[i][1]), (up[i + 1][1], dn[i + 1][1]))): bm.faces.new((a, b, e, c))
+    for i in (0, n): bm.faces.new((up[i][0], up[i][1], dn[i][1], dn[i][0]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new("d"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("d", me); bpy.context.collection.objects.link(o)
-    done("GamerDesk", {"Desk": [o], "Black": [fb((s * .66, y, .35), (.05, .05, .70), .006) for s in (1, -1) for y in (-.08, -.58)] + [fb((s * .66, -.33, .67), (.05, .50, .04), .006) for s in (1, -1)] + [fb((0, -.05, .55), (1.3, .03, .08), .006)] + [fb((.05, -.46, .7435), (.80, .32, .004), .001)]})
+    done("GamerDesk", {"Desk": [o], "Black": [fb((s * .66, -.30, .36), (.055, .085, .68), .006) for s in (1, -1)] + [fb((s * .66, -.33, .02), (.07, .60, .035), .01) for s in (1, -1)] + [fb((s * .66, -.33, .685), (.06, .54, .03), .006) for s in (1, -1)] + [fb((0, -.05, .55), (1.3, .03, .08), .006)] + [fb((.05, -.46, .7435), (.80, .32, .004), .001)]})
 
 
 def CurvedMonitor():
@@ -240,25 +241,51 @@ def CurvedMonitor():
     done("CurvedMonitor", {"PcScreen": [o], "Black": back + [fb((0, .102, .20), (.09, .05, .38), .01), fb((0, .04, .012), (.34, .22, .018), .006)]}, ao=.2)
 
 
+def rounded(c, w, r, thick, axis="Y", n=5):
+    """The light round a fan: a square with round corners."""
+    ps = []
+    for k, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        for i in range(n):
+            a = (k + i / (n - 1)) * math.pi / 2; ps.append((sx * (w / 2 - r) + r * math.cos(a), sy * (w / 2 - r) + r * math.sin(a)))
+    ps.append(ps[0]); ps.append(ps[1])
+    return pipe([(c[0] + u, c[1], c[2] + v) if axis == "Y" else (c[0], c[1] + u, c[2] + v) for u, v in ps], thick, 5)
+
+
+def WHITE(p, n): return (1, 1, 1)
+
+
 def PcTower():
-    """A glass side with fans in all colours."""
-    reset()
-    fans = [at(turn(ring((0, 0, 0), .058, .006, a=18, b=5), 90, "Y"), (-.112, y, z)) for y, z in ((-.12, .36), (-.27, .36), (-.12, .20), (-.27, .20))] + [at(turn(ring((0, 0, 0), .058, .006, a=18, b=5), 90, "X"), (0, -.424, z)) for z in (.12, .26, .40)]
-    blades = [box((-.110, y, z), (.004, .10, .014), (a, 0, 0), 0) for y, z in ((-.12, .36), (-.27, .36), (-.12, .20), (-.27, .20)) for a in (0, 60, 120)]
-    done("PcTower", {"Black": [fb((.0, -.20, .015), (.22, .44, .03), .004), fb((0, -.20, .475), (.22, .44, .02), .004), fb((.105, -.20, .245), (.01, .44, .45), .003), fb((0, .012, .245), (.22, .012, .45), .003), fb((0, -.415, .245), (.21, .01, .45), .003), fb((.02, -.20, .28), (.10, .26, .03), .004)] + blades, "FanGlow": fans, "Glass": [fb((-.112, -.20, .245), (.006, .43, .44), 0)]}, ao=.2)
+    """A glass box lying in the room with its long side: fans with lights that change colour (RgbGlow), and everything in it to be seen."""
+    reset(); W, D, H = .46, .29, .44
+    def fan(x, z, y): return [box((x, y, z), (.105, .006, .018), (0, a, 0), 0) for a in range(0, 180, 30)] + [cyl((x, y + .004, z), (x, y - .010, z), .019, seg=14)]
+    side = [turn(o, 90, "Z") for o in fan(0, 0, 0)]
+    for o in side: at(o, (-.196, -.15, .285))
+    black = [fb((0, -D / 2, .022), (W, D, .044), .005), fb((0, -D / 2, H - .018), (W, D, .036), .005), fb((-W / 2 + .006, -D / 2, H / 2), (.012, D, H - .06), .002), fb((0, -.006, H / 2), (W, .012, H - .06), .002)]
+    black += [fb((s * .17, -d, -.004), (.07, .05, .012), .003) for s in (1, -1) for d in (.05, .24)] + [fb((x, -D / 2, H + .001), (.004, D - .06, .003), 0) for x in [-.20 + .0125 * k for k in range(33)]]
+    black += fan(.128, .315, -.055) + fan(.128, .180, -.055) + side + [fb((-.055, -.115, .275), (.075, .11, .14), .006), fb((-.055, -.115, .352), (.085, .12, .014), .004), fb((-.075, -.15, .125), (.27, .12, .036), .005)]
+    black += [pipe([(.05 + k * .006, -.05, .345 - k * .004), (.045 + k * .006, -.10, .30), (.055 + k * .004, -.11, .22), (.0 + k * .005, -.13, .145)], .0028, 5) for k in range(6)]
+    metal = [fb((-.075, -.028, .245), (.27, .008, .29), .002), fb((-.12, -.034, .335), (.05, .014, .07), .003), fb((-.10, -.036, .175), (.18, .008, .022), .002), fb((.13, -.16, .052), (.17, .20, .008), .002)] + [fb((.055 + .022 * k, -.16, .0575), (.006, .17, .002), 0) for k in range(8)]
+    rings = [rounded((.128, -.062, .180), .124, .030, .0032), rounded((.128, -.062, .315), .124, .030, .0032), rounded((-.188, -.15, .285), .124, .030, .0032, "X")]
+    done("PcTower", {"Black": black, "Metal": metal, "Rgb0": [rings[0]], "Rgb1": [rings[1]], "Rgb2": [rings[2]],
+                     "Rgb3": [fb((.012 + .011 * k, -.045, .285), (.004, .034, .13), 0) for k in range(3)], "RgbDim": [fb((0, -.0135, .235), (W - .03, .003, .37), 0), fb((-.075, -.0325, .245), (.262, .001, .28), 0), fb((.0, -.15, .0455), (W - .04, .24, .002), 0)],
+                     "NeonBlue": [fb((-.02, -.2105, .128), (.034, .002, .007), 0), fb((.018, -.2105, .132), (.008, .002, .012), 0)],
+                     "Glass": [fb((0, -D + .002, H / 2 + .004), (W - .012, .004, H - .078), 0), fb((W / 2 - .002, -D / 2, H / 2 + .004), (.004, D - .012, H - .078), 0)]},
+         {m + "_PcTower": WHITE for m in ("Rgb0", "Rgb1", "Rgb2", "Rgb3", "RgbDim")}, ao=.2)
 
 
 def GlowKeyboard():
-    """Light keys, light of all colours under them; with a mouse beside it."""
+    """Light keys, light of all colours under them (six strips that change colour one after the other); with a mouse beside it."""
     reset(); K = [fb((-.165 + c * .0236 + (r % 2) * .004, -.045 + r * .024, .024), (.020, .020, .010), .003) for r in range(5) for c in range(15)]
-    done("GlowKeyboard", {"PaintWhite": K + [soft((.30, -.01, .016), (.058, .10, .032), .014)], "FanGlow": [fb((0, .003, .017), (.372, .128, .006), 0)], "White": [fb((0, .003, .009), (.385, .140, .014), .005)]}, ao=.25)
+    parts = {"PaintWhite": K + [soft((.30, -.01, .016), (.058, .10, .032), .014)], "White": [fb((0, .003, .009), (.385, .140, .014), .005)]}
+    for i in range(6): parts["Rgb%d" % i] = [fb((-.155 + .062 * i, .003, .017), (.062, .128, .006), 0)]
+    done("GlowKeyboard", parts, {"Rgb%d_GlowKeyboard" % i: WHITE for i in range(6)}, ao=.25)
 
 
 def OfficeChair():
     """Light grey mesh."""
     reset(); bars = [cyl((0, 0, .06), (.30 * math.cos(a), .30 * math.sin(a), .045), .022, .014, 8) for a in [TAU * i / 5 + .3 for i in range(5)]]; w = [cyl((.30 * math.cos(a) - .015 * math.sin(a), .30 * math.sin(a) + .015 * math.cos(a), .028), (.30 * math.cos(a) + .015 * math.sin(a), .30 * math.sin(a) - .015 * math.cos(a), .028), .028, seg=10) for a in [TAU * i / 5 + .3 for i in range(5)]]
     frame = [pipe([(s * .21, .20, .60), (s * .23, .25, .84), (s * .17, .27, 1.10)], .014) for s in (1, -1)] + [pipe([(-.17, .27, 1.10), (.17, .27, 1.10)], .014), pipe([(-.21, .20, .60), (.21, .20, .60)], .014), pipe([(0, .05, .43), (0, .24, .47), (0, .27, .72)], .02)] + [pipe([(s * .24, .05, .46), (s * .29, .04, .62), (s * .29, -.16, .63)], .014) for s in (1, -1)]
-    done("OfficeChair", {"Limb": [soft((0, -.02, .47), (.48, .46, .07), .03)], "Mesh": [fb((0, .245, .84), (.40, .012, .50), .004, (-7, 0, 0))], "White": frame, "Metal": [cyl((0, 0, .06), (0, 0, .44), .025, seg=10)] + bars, "Black": w + [soft((s * .29, -.07, .645), (.05, .22, .025), .01) for s in (1, -1)]}, sharp=False)
+    done("OfficeChair", {"SeatGrey": [soft((0, -.02, .47), (.48, .46, .07), .03)], "Mesh": [fb((0, .245, .84), (.40, .012, .50), .004, (-7, 0, 0))], "White": frame, "Metal": [cyl((0, 0, .06), (0, 0, .44), .025, seg=10)] + bars, "Black": w + [soft((s * .29, -.07, .645), (.05, .22, .025), .01) for s in (1, -1)]}, sharp=False)
 
 
 def CubeShelf():
@@ -332,8 +359,132 @@ def WaterCooler():
     done("WaterCooler", {"PaintWhite": [soft((0, -.17, .46), (.32, .32, .92), .02)], "Glass": [at(lathe([(.05, 0), (.13, .06), (.135, .32), (.10, .36), (0, .365)], 18), (0, -.17, .92))], "Blue": [fb((-.05, -.34, .70), (.03, .03, .05), .004)], "Red": [fb((.05, -.34, .70), (.03, .03, .05), .004)], "Black": [fb((0, -.335, .56), (.20, .03, .02), .003)]})
 
 
+# ------------------------------------------------------------------ one room, as it is
+def loft(rows, cut=22, fold=.10, seed=0):
+    """Cloth that hangs: rows of (height, half width, half depth, middle x), folds along it. Its back is flat, at y = 0."""
+    bm = bmesh.new(); g = []
+    for r, (z, w, d, x) in enumerate(rows):
+        g.append([])
+        for i in range(cut):
+            a = TAU * i / cut; f = 1 + fold * math.sin(a * 5 + seed) + fold * .7 * noise.noise(V((math.cos(a) * 2, math.sin(a) * 2, z * 3 + seed)))
+            g[-1].append(bm.verts.new((x + math.cos(a) * w * (1 + (f - 1) * .4), min(0, -d + math.sin(a) * d * f), z)))
+    for a, b in zip(g, g[1:]):
+        for i in range(cut): j = (i + 1) % cut; bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(g[0]); bm.faces.new(g[-1][::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("l"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("l", me); bpy.context.collection.objects.link(o); return o
+
+
+def BedBlack():
+    """A double bed, black all over: a padded headboard, and a duvet that hangs nearly to the floor."""
+    reset(); w, L = 1.40, 2.02
+    done("BedBlack", {"Black": [soft((0, -.045, .50), (w + .08, .09, .98), .025), fb((0, -L / 2, .16), (w, L - .06, .22), .01)] + [fb((s * w * .27, -.092, .74), (.004, .006, .46), 0) for s in (1, -1)] + legs(w / 2 - .06, L / 2 - .1, .06, .022, -L / 2),
+                      "Bedding": [soft((0, -L / 2, .38), (w, L - .05, .24), .05), cloth((0, -1.22, .37), (w + .13, 1.66, .40), amp=.035)] + [soft((x, -.33, .58), (.66, .42, .17), .07, (-14, 3, 3 * x)) for x in (-.35, .35)] + [soft((.36, -.23, .68), (.60, .32, .15), .07, (-42, 0, -5))]}, sharp=False)
+
+
+def Closet():
+    """Brown wood: two doors, two drawers under them, long black handles."""
+    reset(); w, h, d = 1.04, 1.86, .55; f = -d - .011
+    done("Closet", {"Wood": [fb((0, -d / 2, h / 2), (w, d, h), .008), fb((0, -d / 2 - .012, h + .014), (w + .03, d + .045, .032), .006)] + [fb((s * w / 4, f, 1.21), (w / 2 - .008, .022, 1.22), .004) for s in (1, -1)] + [fb((0, f, z), (w - .008, .022, .255), .004) for z in (.195, .462)],
+                    "Black": [fb((0, -d + .001, h / 2), (w - .02, .004, h - .04), 0)] + [fb((s * .055, f - .024, 1.12), (.018, .026, .17), .004) for s in (1, -1)] + [fb((0, f - .024, z), (.17, .026, .018), .004) for z in (.255, .522)]})
+
+
+def BoxPile():
+    """What piles up between a bed and a wardrobe: boxes of boxes, against the wall, .8 wide."""
+    reset(); P = {k: [] for k in ("Cardboard", "Red", "White", "Black", "BoxBlue", "BoxLilac", "BoxGreen", "Sock")}
+    def b(m, x, y, z, w, d, h, r=0, tip=0): P[m].append(fb((x, y, z + h / 2), (w, d, h), .003, (tip, 0, r)))
+    # a big flat white box leaning on the wall, with headphones printed on it (front -Y; the bed is on the right)
+    lean = [fb((0, 0, .15), (.30, .055, .30), .004)]; pic = [pipe([(.075 * math.cos(a), -.029, .165 + .085 * math.sin(a)) for a in [math.pi * k / 12 for k in range(13)]], .006, 6)] + [fb((s * .075, -.030, .135), (.034, .006, .07), .003) for s in (1, -1)]
+    for o in lean + pic: turn(o, -13, "X"); at(o, (.22, -.09, .20))
+    P["White"] += lean; P["Black"] += pic
+    b("Black", .20, -.24, 0, .40, .27, .06, 3); b("White", .19, -.25, .06, .37, .26, .065, -2); b("Cardboard", .17, -.23, .125, .33, .23, .05, 4); b("Red", .22, -.25, .175, .28, .19, .085, -6); b("Black", .27, -.23, .26, .23, .17, .075, 9)
+    P["Gold"] = [fb((.24, -.318, .30), (.06, .003, .035), 0, (0, 0, 9)), fb((.31, -.307, .295), (.04, .003, .03), 0, (0, 0, 9))]
+    P["Sock"] += [slab(soft((.06, -.10, .24), (.22, .16, .14), .05, (0, 10, 12)), 3, .05), slab(soft((-.02, -.12, .15), (.20, .17, .12), .05, (0, 0, -15)), 5, .05)]
+    b("Black", .36, -.42, 0, .11, .11, .13, 14); b("Red", .02, -.17, 0, .20, .16, .12, 8)
+    b("Cardboard", -.02, -.34, .0, .17, .13, .09, -8); b("White", -.09, -.36, .0, .06, .13, .15, -4)
+    for i, (m, h) in enumerate((("White", .19), ("BoxBlue", .21), ("BoxLilac", .17), ("BoxGreen", .19), ("White", .23), ("BoxBlue", .16))): b(m, -.115 - i * .032, -.15 - .01 * (i % 2), 0, .027, .19, h, 0, -4)
+    # and one box somebody opened
+    b("Cardboard", -.35, -.17, 0, .13, .22, .16, 6); b("Cardboard", -.36, -.32, 0, .10, .08, .10, -12)
+    P["Cardboard"] += [fb((-.35, -.295, .165), (.13, .07, .004), 0, (24, 0, 6)), fb((-.35, -.045, .18), (.13, .06, .004), 0, (-60, 0, 6))]
+    done("BoxPile", P, ao=.5)
+
+
+def SprayTray():
+    """A cardboard tray of black spray cans, a band of another colour on each."""
+    reset(); W, D = .36, .20; card = [fb((0, 0, .004), (W, D, .006), 0)] + [fb((0, s * D / 2, .045), (W, .005, .09), 0) for s in (1, -1)] + [fb((s * W / 2, 0, .045), (.005, D, .09), 0) for s in (1, -1)]
+    cans = []; rng = random.Random(4)
+    names = ("Red", "BoxBlue", "BoxGreen", "Gold"); P = {n: [] for n in names}
+    for k in range(12):
+        x, y = -.145 + (k % 6) * .058, -.045 + (k // 6) * .072
+        cans += [at(lathe([(.024, 0), (.025, .004), (.025, .125), (.018, .135), (.019, .138), (.019, .165), (.016, .170), (0, .170)], 14), (x, y, .008))]; P[names[rng.randrange(4)]].append(at(lathe([(.0253, .06), (.0256, .062), (.0256, .098), (.0253, .10)], 14), (x, y, .008)))
+    P["Cardboard"] = card; P["Black"] = cans; done("SprayTray", P, ao=.4)
+
+
+def SweetTub():
+    """A round red tub of chocolates, nearly empty."""
+    reset(); star = []
+    bm = bmesh.new(); n = 24; ps = [bm.verts.new((math.cos(TAU * i / n) * (.085 if i % 2 else .068), math.sin(TAU * i / n) * (.052 if i % 2 else .036), 0)) for i in range(n)]; bm.faces.new(ps)
+    g = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:]); bmesh.ops.translate(bm, vec=(0, 0, .002), verts=[v for v in g["geom"] if isinstance(v, bmesh.types.BMVert)]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("s"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("s", me); bpy.context.collection.objects.link(o); at(o, (0, 0, .1205)); star = [o]
+    P = {"Red": [lathe([(0, 0), (.105, 0), (.118, .09), (.126, .092), (.127, .112), (.121, .118), (.112, .1185), (.110, .1205), (0, .1205)], 40)], "White": star, "Black": [], "BoxBlue": [], "Gold": []}
+    for i in range(12): a = TAU * (i + .5) / 12; P[("Gold", "BoxBlue", "Black")[i % 3]].append(fb((.088 * math.cos(a), .084 * math.sin(a), .1215), (.026, .011, .003), .001, (0, 0, math.degrees(a) + 90)))
+    for i in range(5): P["BoxBlue" if i % 2 else "Red"].append(fb((-.044 + i * .022, 0, .1228), (.013, .024, .002), 0, (0, 0, (-1) ** i * 9)))
+    done("SweetTub", P, ao=.3)
+
+
+def GymMat():
+    """A black mat, rolled up, on its end."""
+    reset(); n = 64; R = lambda t: .020 + .060 * t; bm = bmesh.new(); rows = []
+    for z in (0, .55): rows.append([bm.verts.new((R(i / n) * math.cos(i / n * TAU * 4), R(i / n) * math.sin(i / n * TAU * 4), z)) for i in range(n + 1)])
+    for i in range(n): bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.008); me = bpy.data.meshes.new("m"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("m", me); bpy.context.collection.objects.link(o)
+    done("GymMat", {"Black": [o], "White": [fb((x, -.0815, z), (.016, .004, .004), 0) for x in (-.012, .012) for z in [.12 + .012 * k for k in range(14)]], "NeonOrange": [fb((0, -.0815, .46), (.012, .004, .10), 0)]}, ao=.4, sharp=False)
+
+
+def PixelCarton():
+    """A black box with coloured squares all over, its lid torn open."""
+    reset(); w, d, h = .30, .20, .36; rng = random.Random(9); t = .005
+    P = {"Black": [fb((0, s * d / 2, h / 2), (w, t, h), 0) for s in (1, -1)] + [fb((s * w / 2, 0, h / 2), (t, d, h), 0) for s in (1, -1)] + [fb((0, 0, .004), (w, d, t), 0)], "Cardboard": [fb((0, s * (d / 2 - .004), h / 2), (w - .01, .002, h), 0) for s in (1, -1)] + [fb((s * (w / 2 - .004), 0, h / 2), (.002, d - .01, h), 0) for s in (1, -1)]}
+    P["Cardboard"] += [fb((0, -d / 2 - .055, h + .035), (w, .13, .004), 0, (-32, 0, 0)), fb((0, d / 2 + .045, h + .055), (w, .13, .004), 0, (48, 0, 0)), fb((-w / 2 - .05, 0, h - .03), (.12, d, .004), 0, (0, -34, 0)), fb((w / 2 + .03, 0, h + .05), (.12, d, .004), 0, (0, -58, 0))]
+    q = .03
+    for k in range(34):
+        m = ("Red", "BoxBlue", "BoxGreen", "BoxLilac", "NeonPurple")[rng.randrange(5)]; e = rng.randrange(3); u = rng.randrange(-4, 5) * q; v = .03 + min(rng.randrange(12), rng.randrange(12)) * q
+        P.setdefault(m, []).append(fb((u, -d / 2 - .003, v), (q, .002, q), 0) if e == 0 else fb(((1 if e == 1 else -1) * (w / 2 + .003), u * .7, v), (.002, q, q), 0))
+    done("PixelCarton", P, ao=.4)
+
+
+def StandBase():
+    """The foot of a stand without its stand."""
+    reset(); done("StandBase", {"Black": [lathe([(0, 0), (.125, 0), (.127, .004), (.12, .009), (.02, .014), (0, .014)], 40)], "Metal": [cyl((0, 0, .012), (0, 0, .045), .006, seg=10)]}, ao=.2)
+
+
+def VrHeadset():
+    """A white headset, put down on the floor."""
+    reset(); strap = [pipe([(s * .088, .04, .055), (s * .098, .10, .07), (s * .07, .17, .085), (0, .195, .09)], .008, 6) for s in (1, -1)]
+    done("VrHeadset", {"White": [soft((0, -.02, .053), (.19, .085, .10), .035)] , "SeatGrey": strap + [pipe([(0, .02, .10), (0, .10, .135), (0, .19, .095)], .007, 6)], "Black": [soft((0, .03, .053), (.165, .05, .082), .02)] + [cyl((s * .07, -.0625, z), (s * .07, -.066, z), .005, seg=8) for s in (1, -1) for z in (.026, .08)]}, ao=.35, sharp=False)
+
+
+def RoomDoor():
+    """A white door with a coat on it, and a scarf on the handle. Origin: the hinge, on the floor. The room is on its front."""
+    reset(); w, h = .87, 2.02; x = w * .56
+    leaf = [fb((w / 2, .02, h / 2 + .005), (w, .04, h), .004)]; hook = [fb((x, -.003, h - .025), (.018, .006, .10), .001), pipe([(x, -.006, h - .07), (x, -.035, h - .075), (x, -.045, h - .05)], .004, 6)]
+    handle = [cyl((w - .07, 0, .98), (w - .07, -.012, .98), .024, seg=16), cyl((w - .07, 0, .98), (w - .07, -.05, .98), .009, seg=8), pipe([(w - .07, -.05, .98), (w - .13, -.052, .98), (w - .185, -.048, .978)], .009, 8), cyl((w - .07, .04, .98), (w - .07, .09, .98), .009, seg=8), pipe([(w - .07, .09, .98), (w - .185, .088, .978)], .009, 8)]
+    coat = [loft([(1.95, .012, .02, x), (1.90, .034, .035, x), (1.78, .062, .055, x), (1.62, .085, .06, x), (1.50, .098, .055, x), (1.44, .108, .055, x + .002), (1.20, .145, .06, x), (.98, .168, .062, x - .004), (.82, .175, .06, x - .006)], seed=1), loft([(1.0, .10, .055, x + .005), (.80, .112, .055, x + .01), (.60, .108, .052, x + .012), (.47, .105, .05, x + .012)], seed=4),
+            loft([(1.42, .035, .035, x - .10), (1.1, .045, .04, x - .135), (.86, .05, .042, x - .15), (.80, .05, .04, x - .15)], 12, seed=2), loft([(1.42, .035, .035, x + .10), (1.1, .045, .04, x + .13), (.82, .05, .042, x + .14), (.76, .048, .04, x + .14)], 12, seed=3)]
+    # the scarf: over the handle, a short end and two long ones; bands of blue, white and red, and a fringe
+    P = {"PaintWhite": leaf, "Metal": hook, "Black": handle, "Coat": coat, "ScarfBlue": [], "White": [], "Red": []}; sx = w - .085
+    def end(cx, wide, y, top, low, lean, start):
+        z, k = top, start; plan = (("ScarfBlue", .10), ("White", .012), ("Red", .016), ("White", .012), ("ScarfBlue", .035), ("White", .012), ("Red", .016), ("White", .012))
+        while z > low + 1e-4:
+            m, t = plan[k % 8]; t = min(t, z - low); f = (top - z) / (top - low); P[m].append(fb((cx + lean * f, y - .006 * math.sin(f * 7), z - t / 2), (wide * (.62 + .38 * min(1, f * 3)), .016, t + .001), 0)); z -= t; k += 1
+        for i in range(8): P["White"].append(fb((cx + lean + (i - 3.5) * wide / 8.2, y, low - .022), (wide / 13, .008, .05), 0, (0, (i % 3 - 1) * 5, 0)))
+    end(sx - .01, .115, -.078, 1.0, .13, .035, 0); end(sx + .012, .11, -.060, 1.0, .10, .06, 3); end(sx - .045, .10, -.096, 1.0, .56, -.03, 5)
+    P["ScarfBlue"].append(soft((sx - .015, -.055, 1.005), (.10, .075, .045), .018))
+    done("RoomDoor", P, ao=.35, sharp=False)
+
+
 ALL = [Bed, BedSingle, BunkBed, Wardrobe, Nightstand, Dresser, HomeSofa, Armchair, CoffeeTable, TvStand, FloorLamp, TableLamp, HousePlant, SmallPlant, WallPicture, Radiator, Curtain, KitchenUnits, Fridge, KitchenTable, KitchenChair,
        Bathtub, Basin, Washer, GamerDesk, CurvedMonitor, PcTower, GlowKeyboard, OfficeChair, CubeShelf, Tumbler, ShoeBox, DumbbellRack, WeightBench, Treadmill, MountainBike, PoolTable, FilingCabinet, OfficeDesk, WaterCooler]
+ALL += [BedBlack, Closet, BoxPile, SprayTray, SweetTub, GymMat, PixelCarton, StandBase, VrHeadset, RoomDoor]
 if __name__ == "__main__":
     want = sys.argv[1:]
     for f in ALL:

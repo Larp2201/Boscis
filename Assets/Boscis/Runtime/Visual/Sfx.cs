@@ -116,6 +116,18 @@ namespace Boscis
         public static AudioClip String => Get("string", 0.4f, t => (Mathf.Repeat(t * 38f, 1f) < 0.12f ? 0.5f : 0f) * Noise() * (0.3f + t));
         /// <summary>A horn over the whole field.</summary>
         public static AudioClip Horn => Get("horn", 2.6f, t => { float e = Mathf.Clamp01(t * 6f) * Mathf.Clamp01((2.6f - t) * 1.6f), f = 146f + 6f * Mathf.Clamp01(t * 3f); return (Mathf.Sin(t * f * 6.283f) + 0.6f * Mathf.Sin(t * f * 12.566f) + 0.35f * Mathf.Sin(t * f * 18.85f) + 0.2f * Mathf.Sin(t * f * 25.13f)) * 0.36f * e; });
+        /// <summary>A pan, a fish, a rubber chicken, a plunger, something that pops out of a pipe, and somebody who shouldn't have.</summary>
+        public static AudioClip Bong => Get("bong", 1.3f, t => (Mathf.Sin(t * 612f * 6.283f) * 0.5f + Mathf.Sin(t * 1387f * 6.283f) * 0.28f + Mathf.Sin(t * 2210f * 6.283f) * 0.16f) * Mathf.Exp(-t * 4.2f) + Noise() * 0.5f * Mathf.Exp(-t * 160f));
+        public static AudioClip Slap => Get("slap", 0.22f, t => (Noise() * 0.8f + Low(0.4f)) * Mathf.Exp(-t * 34f) + Low(0.15f) * 1.6f * Mathf.Exp(-t * 18f));
+        public static AudioClip Squawk => Get("squawk", 0.62f, t => { float f = 720f + 420f * Mathf.Sin(Mathf.Clamp01(t / 0.62f) * 3.1416f) + 26f * Mathf.Sin(t * 190f); return Mathf.Clamp(Mathf.Sin(t * f * 6.283f) * 1.8f, -0.55f, 0.55f) * Mathf.Sin(Mathf.Clamp01(t / 0.62f) * 3.1416f); });
+        public static AudioClip Plunge => Get("plunge", 0.3f, t => Mathf.Sin(6.283f * (180f * t + 520f * t * t)) * 0.6f * Mathf.Sin(Mathf.Clamp01(t / 0.3f) * 3.1416f) + Noise() * 0.4f * Mathf.Exp(-t * 90f));
+        public static AudioClip Pop => Get("pop", 0.16f, t => Mathf.Sin(6.283f * (260f * t + 900f * t * t)) * Mathf.Exp(-t * 26f) * 0.9f);
+        public static AudioClip Cough => Get("cough", 0.9f, t => { float u = Mathf.Repeat(t, 0.32f); return t > 0.88f ? 0f : (Low(0.5f) * 2f + Mathf.Sin(t * 210f * 6.283f + Mathf.Sin(t * 60f) * 3f) * 0.3f) * Mathf.Exp(-u * 17f) * Mathf.Clamp01(u * 90f); });
+        public static AudioClip Charge => Get("charge", 1.0f, t => (Mathf.Sin(6.283f * (180f * t + 520f * t * t)) * 0.35f + Mathf.Sin(6.283f * (363f * t + 1040f * t * t)) * 0.18f) * Mathf.Clamp01(t * 2f));
+        public static AudioClip Zap => Get("zap", 0.9f, t => (Mathf.Sin(6.283f * (1500f * t - 1150f * t * t)) * 0.45f + Noise() * 0.5f * Mathf.Exp(-t * 22f)) * Mathf.Exp(-t * 4.5f) + Low(0.1f) * 2.4f * Mathf.Exp(-t * 8f));
+        public static AudioClip Chain => Loop("chainsaw", 1f, t => Mathf.Clamp((Mathf.Repeat(t * 96f, 1f) - 0.5f) * 1.3f + Mathf.Sin(t * 288f * 6.283185f) * 0.35f + Noise() * 0.22f, -0.8f, 0.8f) * (0.75f + 0.25f * Mathf.Sin(t * 24f * 6.283185f)));
+        public static AudioClip ChainIdle => Loop("chainidle", 1f, t => (Mathf.Repeat(t * 26f, 1f) - 0.5f) * 0.6f * (Mathf.Repeat(t * 13f, 1f) < 0.5f ? 1f : 0.55f) + Low(0.2f) * 0.8f);
+        public static AudioClip FireLoop => Loop("fireloop", 1.5f, t => Low(0.3f) * 1.5f + Noise() * 0.06f);
         public static AudioClip Clink => Get("tap_metal", 0.12f, t => Mathf.Sin(t * 5200f * 6.283f) * Mathf.Exp(-t * 60f) * 0.5f);
         public static AudioClip Knock => Get("tap_wood", 0.12f, t => Low(0.3f) * Mathf.Exp(-t * 50f) * 1.4f);
         public static AudioClip Twang => Get("twang", 0.45f, t => (Mathf.Sin(t * 170f * 6.283f) * Mathf.Exp(-t * 12f) * 0.7f + Low(0.4f) * Mathf.Exp(-t * 45f) * 1.5f));
@@ -166,7 +178,7 @@ namespace Boscis
                 case 6: return Boom; case 7: return Splash; case 8: return Power; case 9: return Bell; case 10: return ClickEmpty; case 11: return Squeak;
                 case 12: return Scream; case 13: return Win; case 14: return Lose; case 16: return Laser; case 17: return Slam; case 18: return Echo;
                 case 19: return Bang; case 20: return Whisper; case 21: return Rip; case 22: return Pick; case 23: return RockBreak; case 24: return Torch; case 25: return Laugh;
-                case 26: return Cock; case 27: return Whirr; case 28: return Clink; case 29: return Swish; case 30: return Click; case 31: return Ice; case 32: return Hiss; case 33: return Horn; case 34: return Neigh;
+                case 26: return Cock; case 27: return Whirr; case 28: return Clink; case 29: return Swish; case 30: return Click; case 31: return Ice; case 32: return Hiss; case 33: return Horn; case 34: return Neigh; case 35: return Bong; case 36: return Squawk; case 37: return Slap; case 38: return Cough; case 39: return Pop;
                 default: return Step;
             }
         }

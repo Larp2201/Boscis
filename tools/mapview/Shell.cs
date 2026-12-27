@@ -62,6 +62,8 @@ namespace Boscis
     public static class Sfx { public const string Roar = "", CrowdHum = "", Motor = "", Crowd = "", Click = "", Bell = ""; public static AudioSource Looped(params object[] a) => new AudioSource(); public static void Play(params object[] a) { } }
     public class Nightlife : MonoBehaviour { public void Init(Vector3[] corners, System.Func<Vector2Int, Vector3> cross, int side) { } }
     public class Weather : MonoBehaviour { public enum Kind { Snow, Rain, Ash } public Kind What; public float Much; public bool Shells; public Vector3[] Fires; }
+    public class RgbGlow : MonoBehaviour { public static RgbGlow On(params object[] a) => null; }
+    public class SwingDoor : MonoBehaviour { public static SwingDoor Add(params object[] a) => null; }
     public sealed class Walkable { public void Remove() { } }
     public static class Stills { public static float Shine = 1f; }
     public sealed class Lift : MonoBehaviour

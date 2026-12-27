@@ -115,7 +115,7 @@ namespace Boscis.Core
     {
         None,
         // requests to the host
-        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RouletteAim, Disguise, Perk, MinedNear, ThrowPart, Explode, Stow, Unstow, Sit, Steer, Rule, Laser, Slam, Noise, Kick, Stunt, Getaway, Smash,
+        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RouletteAim, Disguise, Perk, MinedNear, ThrowPart, Explode, Stow, Unstow, Sit, Steer, Rule, Gadget, Laser, Slam, Noise, Kick, Stunt, Getaway, Smash,
         // orders to one player
         Teleport = 60, Freeze, Hud, Weapon, Die, Revive, Push, Buzz, Reward, QuestTick, Stowed, Seat,
         // shown to everybody
@@ -129,7 +129,7 @@ namespace Boscis.Core
         /// <summary>Things per packet, so an unreliable packet never needs splitting.</summary>
         public const int ThingsPerPacket = 34;
         /// <summary>Goes up whenever the messages change, so old and new versions don't mix.</summary>
-        public const byte Version = 13;
+        public const byte Version = 14;
 
         delegate void Writer(BinaryWriter w);
         static byte[] Pack(byte type, Writer f)

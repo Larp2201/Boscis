@@ -117,21 +117,24 @@ namespace Boscis
             m.Box("Laminate", 1f, y - 0.16f, 0.3f, 7f, y, Deep, true, Mason.Side.None);
             m.Quad("White", V(1f, t - 0.01f, 0.3f), V(7f, t - 0.01f, 0.3f), V(7f, t - 0.01f, Deep), V(1f, t - 0.01f, Deep), false);
             Pierce(m, "White", false, 0.42f, Inner, y, t, 1f, 1.08f, 7.2f, 8.1f, y, D);                   // to the stairs
-            Pierce(m, "White", false, 3.9f, Inner, y, t, 2.3f, 2.4f, 4.95f, 5.75f, y, D, 7.55f, 8.35f, y, D);  // hall: bedroom and kitchen
+            Pierce(m, "White", false, 3.9f, Inner, y, t, 2.3f, 2.4f, 4.0f, 4.88f, y, D, 7.55f, 8.35f, y, D);  // hall: bedroom and kitchen
+            m.Box("White", 2.4f, y, 4.96f, 2.95f, t, 7f, true, Mason.Side.None);                             // the bedroom's door is at the end of a short strip
             Pierce(m, "White", true, 1.08f, 6.75f, y, t, 3.8f, 3.9f, 1.3f, 2.1f, y, D);                   // the living room
             Pierce(m, "White", true, 2.4f, 6.75f, y, t, 7f, 7.1f);
             Pierce(m, "White", true, 1.08f, 2.3f, y, t, 8.55f, 8.65f, 1.3f, 2.05f, y, D);                 // the wee toilet
             // Frames round the doors
-            foreach (var d in new[] { V(2.35f, 4.95f, 1), V(2.35f, 5.75f, 1), V(2.35f, 7.55f, 1), V(2.35f, 8.35f, 1), V(1.04f, 7.2f, 1), V(1.04f, 8.1f, 1), V(1.3f, 3.85f, 0), V(2.1f, 3.85f, 0), V(1.3f, 8.6f, 0), V(2.05f, 8.6f, 0) })
+            foreach (var d in new[] { V(2.35f, 4.0f, 1), V(2.35f, 4.88f, 1), V(2.35f, 7.55f, 1), V(2.35f, 8.35f, 1), V(1.04f, 7.2f, 1), V(1.04f, 8.1f, 1), V(1.3f, 3.85f, 0), V(2.1f, 3.85f, 0), V(1.3f, 8.6f, 0), V(2.05f, 8.6f, 0) })
             {
                 float a = d.z > 0.5f ? 0.08f : 0.035f, b = d.z > 0.5f ? 0.035f : 0.08f;
                 m.Box("PaintWhite", d.x - a, y, d.y - b, d.x + a, D + 0.04f, d.y + b, false);
             }
             // Skirting in the hall and the two big rooms
-            m.Box("PaintWhite", 2.4f, y, 6.97f, 6.75f, y + 0.12f, 7f, false); m.Box("PaintWhite", 2.12f, y, 3.77f, 6.75f, y + 0.12f, 3.8f, false); m.Box("PaintWhite", 1.08f, y, 0.42f, 6.75f, y + 0.12f, 0.45f, false);
+            m.Box("PaintWhite", 2.95f, y, 4.93f, 2.98f, y + 0.12f, 7f, false); m.Box("PaintWhite", 2.4f, y, 4.93f, 2.98f, y + 0.12f, 4.96f, false); m.Box("PaintWhite", 2.95f, y, 6.97f, 6.75f, y + 0.12f, 7f, false); m.Box("PaintWhite", 2.12f, y, 3.77f, 6.75f, y + 0.12f, 3.8f, false); m.Box("PaintWhite", 1.08f, y, 0.42f, 6.75f, y + 0.12f, 0.45f, false);
+            // The bedroom's door fills the end of its strip: a wide flat frame from the slats to the corner.
+            m.Box("PaintWhite", 2.4f, y, 3.945f, 2.425f, D + 0.09f, 4.0f, false); m.Box("PaintWhite", 2.4f, y, 4.88f, 2.425f, D + 0.09f, 4.958f, false); m.Box("PaintWhite", 2.4f, D, 4.0f, 2.425f, D + 0.09f, 4.88f, false);
             // The long wall of the bedroom: slats on a dark board.
-            m.Box("Black", 2.42f, y, 3.9f, 6.74f, t - 0.02f, 3.915f, false);
-            for (float x = 2.45f; x < 6.7f; x += 0.066f) m.Box("Slat", x, y + 0.02f, 3.915f, x + 0.042f, t - 0.04f, 3.945f, false, Mason.Side.Back | Mason.Side.Bottom | Mason.Side.Top);
+            m.Box("Black", 2.41f, y, 3.9f, 6.74f, t - 0.02f, 3.915f, false);
+            for (float x = 2.43f; x < 6.7f; x += 0.066f) m.Box("Slat", x, y + 0.02f, 3.915f, x + 0.042f, t - 0.04f, 3.945f, false, Mason.Side.Back | Mason.Side.Bottom | Mason.Side.Top);
             // The other windows from inside: the ones on the street are models with only an outside.
             const float K = 11.4f / 11.2f, Two = -4.4f + 7.2f * K, One = 7f - 1.2f * K;
             foreach (var w in new[] { V(Two - 0.99f * K, Two - 0.13f * K, 0.4f), V(Two + 0.13f * K, Two + 0.99f * K, 0.4f), V(One - 0.525f * K, One + 0.525f * K, 0.4f), V(2.45f, 3.18f, 9.77f), V(4.86f, 5.86f, 9.77f) })
@@ -169,7 +172,7 @@ namespace Boscis
             Lamp(On(m, V(0, G + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f); Lamp(On(m, V(0, y + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f); Lamp(On(m, V(0, y + Floor + 2.6f, 7.2f)), new Color(1f, 0.92f, 0.75f), 6f, 1f);
             for (int f = 0; f < 3; f++) LightPanel(On(m, V(0, G + f * Floor + 3.1f, 7.2f)), V(0.3f, 0.05f, 0.6f), Color.white);
             // Doors standing open
-            foreach (var d in new[] { V(1.46f, 8.1f, 82f), V(2.72f, 5.78f, 76f), V(2.72f, 8.4f, 80f) }) BoxAt("OpenDoor", On(m, V(d.x, y + 1.01f, d.y)), V(0.78f, 2f, 0.045f), turn + 90f - d.z, "PaintWhite", false);
+            foreach (var d in new[] { V(1.46f, 8.1f, 82f), V(2.72f, 8.4f, 80f) }) BoxAt("OpenDoor", On(m, V(d.x, y + 1.01f, d.y)), V(0.78f, 2f, 0.045f), turn + 90f - d.z, "PaintWhite", false);
             Sign("2/2", On(m, V(0.93f, y + 2.25f, 7.65f)), turn + toHall, 0.12f, new Color(0.15f, 0.15f, 0.17f));
 
             // ---- the hall and the toilet
@@ -188,29 +191,34 @@ namespace Boscis
             put("Washer", 4.75f, 0, 7.1f, toYard);
 
             // ---- the bedroom
-            dye("Curtain", 6.69f, 2.62f, 4.92f, toHall, "Drape", black); dye("Curtain", 6.69f, 2.62f, 6.3f, toHall, "Drape", black).transform.localScale = V(0.72f, 1f, 1f);
-            put("Wardrobe", 6.0f, 0, 7f, toStreet); put("ShoeBox", 6.05f, 2.03f, 6.75f, toStreet + 6f);
-            put("GamerDesk", 5.72f, 0, 3.95f, toYard);
-            put("CurvedMonitor", 5.65f, 0.74f, 4.2f, toYard); put("GlowKeyboard", 5.7f, 0.745f, 4.44f, toYard);
-            put("Tumbler", 6.3f, 0.74f, 4.3f, 0f); put("SmallPlant", 6.38f, 0.74f, 4.1f, 0f); put("TableLamp", 5.12f, 0.74f, 4.12f, 0f);
-            put("PcTower", 5.3f, 0, 4.0f, toYard); put("OfficeChair", 5.55f, 0, 5.05f, toStreet + 16f);
-            put("MountainBike", 3.55f, 0, 4.22f, toEnd);
+            foreach (float z in new[] { 4.98f, 6.08f }) dye("Curtain", 6.72f, 2.66f, z, toHall, "Drape", black).transform.localScale = V(1f, 1.13f, 1f);
+            put("Closet", 6.54f, 0, 6.45f, toHall); put("ShoeBox", 6.3f, 1.89f, 6.2f, toHall + 6f);
+            dye("GamerDesk", 5.86f, 0, 3.95f, toYard, "Desk", new Color(0.47f, 0.28f, 0.17f));
+            put("CurvedMonitor", 5.8f, 0.74f, 4.2f, toYard); put("GlowKeyboard", 5.85f, 0.745f, 4.44f, toYard);
+            put("Tumbler", 6.4f, 0.74f, 4.3f, 0f); put("SmallPlant", 6.48f, 0.74f, 4.1f, 0f); put("TableLamp", 5.25f, 0.74f, 4.12f, 0f);
+            put("OfficeChair", 5.75f, 0, 5.08f, toStreet + 16f);
+            // The computer lies along the wall under the desk, its glass to the room. It shines on the floor, on the slats and on the desk's leg.
+            put("PcTower", 6.03f, 0.01f, 4.02f, toYard + 4f);
+            System.Func<float, float, float, Vector3> flat = (x, h, z) => m.Root.rotation * V(x, h, z);
+            RgbGlow.On(Dynamic, new[] { On(m, V(5.98f, y + 0.012f, 4.62f)), On(m, V(5.56f, y + 0.013f, 4.2f)), On(m, V(5.62f, y + 0.3f, 3.952f)) }, new[] { Vector3.up, Vector3.up, flat(0, 0, 1f) }, new[] { 0.62f, 0.4f, 0.42f });
+            BoxAt("PowerStrip", On(m, V(5.32f, y + 0.025f, 4.06f)), V(0.3f, 0.04f, 0.06f), turn + 5f, "PaintWhite", false);
+            foreach (var c in new[] { V(5.62f, 0.006f, 4.1f), V(5.5f, 0.006f, 4.17f), V(5.68f, 0.006f, 4.05f) }) BoxAt("Cable", On(m, V(c.x, y + c.y, c.z)), V(0.42f, 0.01f, 0.01f), turn + (c.z - 4.1f) * 260f, "Black", false, false);
+            put("VrHeadset", 4.74f, 0, 4.08f, toYard + 25f);
+            put("MountainBike", 4.13f, 0, 4.36f, toEnd);
             BoxAt("Telly", On(m, V(3.9f, y + 1.62f, 3.97f)), V(1.1f, 0.63f, 0.04f), turn, "Black"); Deco("Telly", On(m, V(3.9f, y + 1.62f, 3.993f)), V(1.06f, 0.59f, 0.006f), "TvScreen", turn);
-            dye("BedSingle", 5.4f, 0, 6.5f, toHall, "Bedding", black).transform.localScale = V(0.98f, 1f, 1f);
-            put("Dresser", 2.94f, 0, 7f, toStreet).transform.localScale = V(0.86f, 1f, 1f);
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 p = On(m, V(2.55f + i * 0.19f, y + 0.045f, 6.35f));
-                BoxAt("Dumbbell", p, V(0.03f, 0.03f, 0.22f), turn, "Metal", false);
-                foreach (int s in new[] { -1, 1 }) BoxAt("Dumbbell", p + Quaternion.Euler(0, turn, 0) * V(0, 0, s * 0.1f), V(0.09f, 0.09f, 0.07f), turn, "Black", false);
-            }
-            put("CubeShelf", 2.4f, 0, 4.4f, toEnd).transform.localScale = V(0.7f, 1f, 0.9f);
-            Make.Shape(PrimitiveType.Cylinder, Geo, "Cushion", On(m, V(4.3f, y + 0.07f, 5.45f)), V(0.42f, 0.07f, 0.42f), "Red").layer = Layers.Small;
-            Shirt(m, V(2.41f, y + 1.62f, 6.25f), turn + toEnd);
+            // The door, with a coat and a scarf on it.
+            var door = Make.Model("RoomDoor", Dynamic);
+            if (door != null) { door.transform.localPosition = On(m, V(2.4f, y, 4.005f)); door.transform.localRotation = Quaternion.Euler(0, turn + toEnd, 0); Layers.SetRecursive(door, Layers.Small); SwingDoor.Add(door, 74f); }
+            // The double bed in the corner, then everything that piles up between it and the wardrobe.
+            dye("BedBlack", 2.97f, 0, 6.27f, toEnd, "Bedding", black);
+            put("BoxPile", 5.44f, 0, 6.985f, toStreet);
+            put("SprayTray", 5.83f, 0, 6.42f, toEnd); put("GymMat", 5.84f, 0, 6.08f, toHall); put("PixelCarton", 6.02f, 0, 5.74f, toHall + 8f);
+            put("StandBase", 5.58f, 0, 6.24f, 0f); put("SweetTub", 5.63f, 0, 5.93f, toHall + 20f);
+            BoxAt("Socket", On(m, V(5.93f, y + 0.36f, 6.992f)), V(0.147f, 0.087f, 0.012f), turn, "PaintWhite", false, false);
             // Black and white, over the bed: swirls, and a dog made of balloons.
             for (int i = 0; i < 3; i++)
             {
-                float x = 3.75f + i * 0.62f;
+                float x = 3.45f + i * 0.62f;
                 dye("WallPicture", x, 1.72f, 6.985f, toStreet, "Canvas", white);
                 System.Action<float, float, float, float, float> blob = (px, py, w, h, roll) =>
                 {
@@ -237,20 +245,6 @@ namespace Boscis
             Picture(On(m, V(3.1f, y + 1.6f, 3.785f)), turn + toStreet, 8);
             foreach (float x in new[] { 1.55f, 4.32f }) dye("Curtain", x, 2.95f, 0.43f, toYard, "Drape", new Color(0.42f, 0.44f, 0.47f)).transform.localScale = V(0.6f, 1.22f, 1f);
             HillSpots.Add(On(m, V(1.7f, y + 0.1f, 2.6f)));
-        }
-
-        /// <summary>A football shirt on a hook: blue with red and white, and nobody's club.</summary>
-        void Shirt(Mason m, Vector3 at, float yaw)
-        {
-            var q = Quaternion.Euler(0, yaw, 0);
-            System.Action<float, float, float, float, float, string> bit = (x, y, w, h, roll, mat) =>
-            {
-                var b = Deco("Shirt", On(m, at) + q * V(x, y, 0.02f + (mat == "Blue" ? 0f : 0.004f)), V(w, h, 0.022f), mat);
-                b.transform.localRotation = Quaternion.Euler(0, yaw, roll);
-            };
-            bit(0, -0.3f, 0.42f, 0.6f, 0f, "Blue"); bit(0.25f, -0.12f, 0.18f, 0.24f, 32f, "Blue"); bit(-0.25f, -0.12f, 0.18f, 0.24f, -32f, "Blue");
-            bit(0, -0.2f, 0.42f, 0.05f, 0f, "Red"); bit(0, -0.25f, 0.42f, 0.035f, 0f, "White"); bit(0, -0.015f, 0.16f, 0.03f, 0f, "White");
-            bit(0.3f, -0.2f, 0.17f, 0.03f, 32f, "Red"); bit(-0.3f, -0.2f, 0.17f, 0.03f, -32f, "Red");
         }
     }
 }

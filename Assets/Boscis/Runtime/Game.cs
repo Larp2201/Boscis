@@ -394,6 +394,7 @@ namespace Boscis
                 case ActKind.MinedNear: foreach (var m in Mode.Monsters) if (m != null && (m.Kind == MonsterKind.OreGolem || m.Kind == MonsterKind.Gnash || m.Kind >= MonsterKind.Sporeback && m.Kind <= MonsterKind.Cinder)) m.Wake(Num.U(a.P)); return;
                 case ActKind.Laser: Mode.Laser(who, a.A, Num.U(a.P)); return;
                 case ActKind.Getaway: Mode.Wheels(who, a.A == 1); return;
+                case ActKind.Gadget: if (who.Alive) Mode.Gadget(who, a.A, a.B, Num.U(a.P), Num.U(a.Q)); return;
                 case ActKind.Slam: Mode.Slam(who, Num.U(a.P), a.A == 1); return;
                 default: Mode.Ask(who, a); return;
             }

@@ -15,7 +15,8 @@ namespace Boscis
             {
                 case ActKind.Shot:
                     var flies = Weapons.Get((WeaponId)a.A);
-                    if (flies != null && flies.Flies > 0f) Dart.Fly(flies, p, q - p, a.F > 0f ? a.F : 0f, a.B == g.MyId);
+                    if (flies != null && (flies.Thrown || flies.Id == WeaponId.BlackHole)) Lob.Fly(flies, p, q - p, a.F, a.B == g.MyId, a.B);
+                    else if (flies != null && flies.Flies > 0f) Dart.Fly(flies, p, q - p, a.F > 0f ? a.F : 0f, a.B == g.MyId);
                     else Shot((WeaponId)a.A, p, q);
                     var shooter = a.B == g.MyId ? null : NetThing.Get(a.B);
                     if (shooter != null) shooter.Kicks((WeaponId)a.A);
@@ -48,6 +49,10 @@ namespace Boscis
                     else if (a.A == 24) IceSpikes.Show(p, q);
                     else if (a.A == 25) FireBreath.Show(a.B, p, q, Mathf.Clamp(a.F, 0.2f, 4f));
                     else if (a.A == 27) { var who = (a.S ?? "").Split(','); int by, to; if (who.Length == 2 && int.TryParse(who[0], out by) && int.TryParse(who[1], out to)) Film.Play((Finisher)a.B, by, to); }
+                    else if (a.A == 30) Ablaze.On(a.B, a.F);
+                    else if (a.A == 31) Iced.On(a.B, a.F);
+                    else if (a.A == 32) Vapour.Blow(a.B, p, q, a.F, a.S == "o");
+                    else if (a.A == 33) Hole.Open(p, a.F);
                     else if (a.A == 26) Portal.Enter(Game.Instance.Player.Camera.transform, a.S);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }
@@ -207,10 +212,19 @@ namespace Boscis
                     return;
                 case WeaponId.Taser: Sfx.Play(Sfx.Laser, from, 0.8f); TaserWires.Show(from, to); return;
                 case WeaponId.Launcher: Sfx.Play(Sfx.Launch, from); Rocket.Launch(from, to); return;
+                case WeaponId.GoldCannon: Sfx.Play(Sfx.Launch, from); Sfx.Play(Sfx.Coin, from, 0.6f); Rocket.Gold(from, to); MuzzleFire.Show(from, to - from, 0.4f, true); return;
+                case WeaponId.Firework: Sfx.Play(Sfx.Whoosh2, from, 0.9f); Rocket.Party(from, to); return;
+                case WeaponId.Flamer: Gadgets.Fire(from, to - from); return;
+                case WeaponId.FreezeGun: Sfx.Play(Sfx.Ice, from, 0.5f); Gadgets.Frost(from, to); return;
+                case WeaponId.Railgun: Beam.Show(from, to); return;
+                case WeaponId.Harpoon: Sfx.Play(Sfx.Twang, from); HarpoonLine.Show(from, to); return;
+                case WeaponId.Chainsaw: Gadgets.Sparks(to, (from - to).normalized); return;
+                case WeaponId.Vape: return;
                 case WeaponId.BananaGun:
                     Sfx.Play(Sfx.Pew, from, 0.8f);
                     Rocket.Banana(from, to);
                     return;
+                case WeaponId.DoubleBarrel:
                 case WeaponId.Shotgun:
                     Sfx.Play(Sfx.Buckshot, from);
                     float len = Vector3.Distance(from, to);
@@ -222,10 +236,10 @@ namespace Boscis
                 default: Sfx.Play(w == WeaponId.Minigun ? Sfx.Rattle : w == WeaponId.Revolver ? Sfx.Revolver : Sfx.Shot, from, w == WeaponId.Minigun ? 0.55f : 1f); break;
             }
             // A bang you feel: something low under it, and a flame out of the barrel.
-            bool big = w == WeaponId.Sniper || w == WeaponId.BoltRifle || w == WeaponId.Shotgun || w == WeaponId.Revolver, fast = w == WeaponId.Minigun || w == WeaponId.Smg || w == WeaponId.Rifle;
+            bool big = w == WeaponId.Sniper || w == WeaponId.BoltRifle || w == WeaponId.Shotgun || w == WeaponId.DoubleBarrel || w == WeaponId.Revolver, fast = w == WeaponId.Minigun || w == WeaponId.Smg || w == WeaponId.Rifle;
             if (!fast) Sfx.Play(Sfx.Thud, from, big ? 0.8f : 0.5f);
             MuzzleFire.Show(from, to - from, big ? 0.34f : fast ? 0.19f : 0.23f, !fast || Random.value < 0.3f);
-            if (w != WeaponId.Revolver) Casing.Eject(from, to - from, w == WeaponId.Shotgun);
+            if (w != WeaponId.Revolver) Casing.Eject(from, to - from, w == WeaponId.Shotgun || w == WeaponId.DoubleBarrel);
             Gore.Dust(to, (from - to).normalized, 4);
         }
     }
@@ -696,26 +710,32 @@ namespace Boscis
         bool _banana;
         public static void Launch(Vector3 a, Vector3 b) => Make(a, b, false, 38f);
         public static void Banana(Vector3 a, Vector3 b) => Make(a, b, true, 55f);
-        static void Make(Vector3 a, Vector3 b, bool banana, float speed)
+        public static void Gold(Vector3 a, Vector3 b) => Make(a, b, false, 38f, "Gold")._end = 1;
+        public static void Party(Vector3 a, Vector3 b) => Make(a, b, false, 38f, "Red")._end = 2;
+        int _end;
+        static Rocket Make(Vector3 a, Vector3 b, bool banana, float speed, string paint = "Olive")
         {
             var go = new GameObject("Shot");
             go.transform.SetParent(GameMap.Loose, false);
             go.transform.position = a;
             if (banana) Boscis.Make.Model("Banana", go.transform);
-            else { Boscis.Make.Shape(PrimitiveType.Sphere, go.transform, "Shell", Vector3.zero, new Vector3(0.12f, 0.12f, 0.24f), "Olive"); Boscis.Make.Shape(PrimitiveType.Sphere, go.transform, "Fire", new Vector3(0, 0, -0.16f), Vector3.one * 0.12f, "NightGlow"); }
+            else { Boscis.Make.Shape(PrimitiveType.Sphere, go.transform, "Shell", Vector3.zero, new Vector3(0.12f, 0.12f, 0.24f), paint); Boscis.Make.Shape(PrimitiveType.Sphere, go.transform, "Fire", new Vector3(0, 0, -0.16f), Vector3.one * 0.12f, "NightGlow"); }
             Layers.SetRecursive(go, Layers.Actor);
             var r = go.AddComponent<Rocket>();
             r._a = a; r._b = b; r._banana = banana;
             r._time = Mathf.Max(0.03f, Vector3.Distance(a, b) / speed);
             if ((b - a).sqrMagnitude > 0.001f) go.transform.rotation = Quaternion.LookRotation(b - a);
+            return r;
         }
         void Update()
         {
             _t += Time.deltaTime / _time;
             transform.position = Vector3.Lerp(_a, _b, _t);
             if (_banana) transform.Rotate(900f * Time.deltaTime, 0, 0, Space.Self);
+            if (_end == 2) Gore.Flame(transform.position, Random.insideUnitSphere * 0.6f, 0.3f, 0.1f);
             if (_t < 1f) return;
             if (_banana) Gore.Dust(_b, (_a - _b).normalized, 5);
+            if (_end > 0) Sparkle.Show(_b + (_a - _b).normalized * 0.3f, _end == 1);
             Destroy(gameObject);
         }
     }

@@ -10,7 +10,7 @@ namespace Boscis
     /// The rules of one round. Runs only on the host (which is you when you play alone); everyone else sees the result
     /// through <see cref="RoundInfo"/> and <see cref="ModeView"/>. A round goes: countdown, playing, over, back to the hub.
     /// </summary>
-    public abstract class ModeController : MonoBehaviour
+    public abstract partial class ModeController : MonoBehaviour
     {
         protected Game G => Game.Instance;
         protected GameMap Map => Game.Instance.Map;
@@ -103,6 +103,7 @@ namespace Boscis
             float dt = Time.deltaTime;
             Fists();
             Films();
+            Fires();
             if (Info.Phase != RoundPhase.None) Info.Time = Mathf.Max(0f, Info.Time - dt);
             if (Info.Phase == RoundPhase.Countdown)
             {
@@ -253,7 +254,8 @@ namespace Boscis
             if (with == WeaponId.Taser) { Zap(by, monster, G.FindActor(targetId)); return; }
             if (monster != null)
             {
-                Bleed(thing, at, -way);
+                if (Wet(with)) Bleed(thing, at, -way);
+                After(with, by, monster, null, way);
                 if (limb == (int)Limb.Head && Bullet(with)) damage = Mathf.RoundToInt(damage * 2.5f);
                 monster.Hurt(damage, by, limb, way * Mathf.Min(6f, 1.5f + damage * 0.05f));
                 return;
@@ -295,7 +297,7 @@ namespace Boscis
                 if (by != null && by != target && !by.Is(PlayerFlags.Parry)) Hurt(target, by, damage);
                 return;
             }
-            if (!Pierce(targetId, with, holes)) Blood(at, by != null ? at - by.Head : Vector3.up);
+            if (!Pierce(targetId, with, holes) && Wet(with)) Blood(at, by != null ? at - by.Head : Vector3.up);
             if (head)
             {
                 // One in the head is enough. The big guns don't leave much of it.
@@ -306,6 +308,7 @@ namespace Boscis
             }
             bool was = target.Alive;
             Hurt(by, target, damage);
+            After(with, by, null, target, way);
             if (was && !target.InFilm && Weapons.Get(with) != null && Weapons.Get(with).Sharp && target.Avatar != null && !Perks.IsMonster(target)) Cut(target, with, at, way);
             var bot = target as BotActor;
             if (bot != null && by != null && !by.IsBot) bot.Bot.Provoke(by, with != WeaponId.None);
@@ -338,7 +341,7 @@ namespace Boscis
         /// <summary>A katana takes off whatever it went through; a knife only does that when it finishes somebody.</summary>
         void Cut(Actor who, WeaponId with, Vector3 at, Vector3 way)
         {
-            if (with != WeaponId.Katana && who.Alive) return;
+            if (with != WeaponId.Katana && who.Alive && (with != WeaponId.Chainsaw || Random.value > 0.35f)) return;
             var part = BodyPart.LeftArm;
             float best = float.MaxValue;
             foreach (var p in who.Alive ? Arms : Pieces)
@@ -352,7 +355,7 @@ namespace Boscis
         }
         static readonly BodyPart[] Arms = { BodyPart.LeftHand, BodyPart.RightHand, BodyPart.LeftArm, BodyPart.RightArm }, Pieces = { BodyPart.LeftArm, BodyPart.RightArm, BodyPart.Head, BodyPart.Half };
 
-        static bool Bullet(WeaponId w) => w != WeaponId.None && w != WeaponId.Launcher && !Melee(w);
+        static bool Bullet(WeaponId w) { var x = Weapons.Get(w); return x != null && x.Bullet; }
         static bool Melee(WeaponId w) { var x = Weapons.Get(w); return x != null && x.Melee; }
 
         /// <summary>Iron Boscis' laser touched somebody. Monsters stand there twitching for five seconds.</summary>

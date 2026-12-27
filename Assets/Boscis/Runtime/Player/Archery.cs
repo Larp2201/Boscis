@@ -145,11 +145,11 @@ namespace Boscis
                 float t = way.magnitude / w.Flies;
                 d._v = way / t + Vector3.up * (0.5f * w.Falls * t);
             }
-            Make.Model(w.Id == WeaponId.Bow ? "Arrow" : "Shuriken", go.transform);
+            Make.Model(w.Id == WeaponId.Bow ? "Arrow" : w.Id == WeaponId.PlungerGun ? "Plunger" : "Shuriken", go.transform);
             Layers.SetRecursive(go, Layers.Actor);
             foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.transform.SetPositionAndRotation(from, Quaternion.LookRotation(d._v));
-            Sfx.Play(w.Id == WeaponId.Bow ? Sfx.Twang : Sfx.Swish, from, 0.7f);
+            Sfx.Play(w.Id == WeaponId.Bow ? Sfx.Twang : w.Id == WeaponId.PlungerGun ? Sfx.Pop : Sfx.Swish, from, 0.7f);
             Old.Enqueue(d);
             while (Old.Count > 46) { var o = Old.Dequeue(); if (o != null) Destroy(o.gameObject); }
         }
@@ -177,7 +177,7 @@ namespace Boscis
                 return;
             }
             int id = ToolBelt.TargetOf(hit.collider);
-            transform.position = hit.point - step.normalized * (_star ? 0.02f : 0.6f);
+            transform.position = hit.point - step.normalized * (_star ? 0.02f : _w.Id == WeaponId.PlungerGun ? 0.05f : 0.6f);
             if (!_star) transform.rotation = Quaternion.LookRotation(_v);
             _stuck = true;
             _t = 0f;
@@ -186,11 +186,11 @@ namespace Boscis
                 // It stays in them.
                 var on = hit.collider.transform;
                 transform.SetParent(on, true);
-                Sfx.Play(Sfx.Splat, hit.point, 0.5f);
+                Sfx.Play(_w.Id == WeaponId.PlungerGun ? Sfx.Plunge : Sfx.Splat, hit.point, 0.5f);
                 if (id == Game.Instance.MyId) Destroy(gameObject);
                 _t = 6f;
             }
-            else { Sfx.Play(_star ? Sfx.Clink : Sfx.Stuck, hit.point, 0.7f); Gore.Dust(hit.point, hit.normal, 3); }
+            else { Sfx.Play(_star ? Sfx.Clink : _w.Id == WeaponId.PlungerGun ? Sfx.Plunge : Sfx.Stuck, hit.point, 0.7f); Gore.Dust(hit.point, hit.normal, 3); }
             if (!_mine) return;
             if (id >= 0)
             {

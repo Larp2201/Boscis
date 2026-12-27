@@ -50,7 +50,7 @@ namespace Boscis
         /// <summary>It's in your left hand (VR only).</summary>
         public bool Left => _left && _rig.InVR;
         /// <summary>A pickaxe, a knife, a bat: held like a stick, not like a gun.</summary>
-        public bool OnStick => Current == ToolKind.Pickaxe || Current == ToolKind.Weapon && Weapons.Get(Shooting) != null && Weapons.Get(Shooting).Melee;
+        public bool OnStick => Current == ToolKind.Pickaxe || Current == ToolKind.Weapon && Weapons.Get(Shooting) != null && (Weapons.Get(Shooting).Melee || Shooting == WeaponId.Vape);
 
         /// <summary>Your other hand is on the barrel (VR): the gun turns slowly and kicks less.</summary>
         public bool Braced { get; private set; }
@@ -70,6 +70,12 @@ namespace Boscis
                 case WeaponId.Launcher: return new Vector2(0.12f, 0.36f);
                 case WeaponId.Crossbow: return new Vector2(0.14f, 0.34f);
                 case WeaponId.Smg: return new Vector2(0.12f, 0.24f);
+                case WeaponId.Railgun: return new Vector2(0.16f, 0.6f);
+                case WeaponId.Harpoon: return new Vector2(0.15f, 0.44f);
+                case WeaponId.Flamer: return new Vector2(0.15f, 0.34f);
+                case WeaponId.DoubleBarrel: return new Vector2(0.12f, 0.4f);
+                case WeaponId.GoldCannon: return new Vector2(0.14f, 0.3f);
+                case WeaponId.Chainsaw: return new Vector2(0.05f, 0.13f);
                 default: return Vector2.zero;
             }
         }
@@ -401,6 +407,17 @@ namespace Boscis
                 case WeaponId.Bow: return new Vector3(0, 0.02f, 0.05f);
                 case WeaponId.Shuriken: return new Vector3(0, 0.03f, 0.1f);
                 case WeaponId.Crossbow: return new Vector3(0, 0.062f, 0.40f);
+                case WeaponId.Chainsaw: return new Vector3(0, 0.011f, 0.53f);
+                case WeaponId.Flamer: return new Vector3(0, 0.062f, 0.45f);
+                case WeaponId.FreezeGun: return new Vector3(0, 0.06f, 0.31f);
+                case WeaponId.Railgun: return new Vector3(0, 0.06f, 0.76f);
+                case WeaponId.BlackHole: return new Vector3(0, 0.062f, 0.2f);
+                case WeaponId.Harpoon: return new Vector3(0, 0.058f, 0.6f);
+                case WeaponId.DoubleBarrel: return new Vector3(0, 0.058f, 0.51f);
+                case WeaponId.GoldCannon: return new Vector3(0, 0.098f, 0.46f);
+                case WeaponId.PlungerGun: return new Vector3(0, 0.06f, 0.4f);
+                case WeaponId.Firework: return new Vector3(0, 0.07f, 0.34f);
+                case WeaponId.Grenade: case WeaponId.StickyBomb: case WeaponId.Boomerang: return new Vector3(0, 0.03f, 0.08f);
                 default: return new Vector3(0, 0.16f, 0.34f);
             }
         }
@@ -419,7 +436,7 @@ namespace Boscis
             if (OreSack.Mine != null) OreSack.Mine.Place();
             if (_model == null) return;
             // On a screen the gun would cover half the menu.
-            bool show = _rig.InVR || !MenuOpen;
+            bool show = (_rig.InVR || !MenuOpen) && !_away;
             if (_model.activeSelf != show) _model.SetActive(show);
             var hand = Left ? _rig.LeftHandVisual : _rig.RightHandVisual;
             var q = OnStick ? Fist.Stick(hand.rotation, Left)
@@ -439,6 +456,7 @@ namespace Boscis
             Kick = Mathf.MoveTowards(Kick, 0f, Time.deltaTime * 7f);
             // The Banana Gun ability: a gun out of nowhere, gone when it runs out.
             if (_shownKind != Current || _shownGun != Shooting) { if (_rig.Using(Ability.BananaGun) && Slots.Out < 0) _left = false; Changed(); }
+            Strange();
             if (_rig.Dead) return;
             if (Slots.Out >= 0 && !HasHand(_left)) Holster();
 
@@ -478,7 +496,8 @@ namespace Boscis
                     if (use) _spawner.Fire(_rig.AimRay);
                     break;
                 case ToolKind.Weapon:
-                    if (Loan == WeaponId.None && OnStick) { if (vr) Swing(); else if ((use || held) && _wait <= 0f) Stab(); }
+                    if (Shooting == WeaponId.Vape) Puff(held);
+                    else if (Loan == WeaponId.None && OnStick) { if (vr) Swing(); else if ((use || held) && _wait <= 0f) Stab(); }
                     else if (Loan == WeaponId.None) Shoot(use, held);
                     else if (use && Trigger != null) Trigger();
                     break;
@@ -493,6 +512,7 @@ namespace Boscis
             var w = Weapons.Get(Shooting);
             if (w == null) return;
             if (w.Id == WeaponId.Bow) { Draws(w, held); return; }
+            if (Odd(w, pressed, held)) return;
             if (_spin != null)
             {
                 _spinSpeed = Mathf.MoveTowards(_spinSpeed, held ? 1500f : 0f, Time.deltaTime * 2500f);
@@ -504,6 +524,7 @@ namespace Boscis
             Kick = Mathf.Min(1f, Kick + (w.Auto ? 0.3f : 1f));
             XRInputs.Buzz(Node, w.Auto ? 0.35f : 0.8f, 0.05f);
 
+            if (w.Id == WeaponId.DoubleBarrel) Shell();
             Ray ray = _rig.AimRay;
             Vector3 muzzle = _model != null ? _model.transform.TransformPoint(Muzzle(w.Id)) : ray.origin;
             Vector3 end = ray.GetPoint(w.Range);
@@ -688,6 +709,7 @@ namespace Boscis
             Vector3 vel = (tip - _lastPick) / Mathf.Max(Time.deltaTime, 1e-4f) - _rig.Mover.Velocity;
             _lastPick = tip;
             if (vel.magnitude > 5f && Time.time - _swished > 0.35f) { _swished = Time.time; Sfx.Play(Sfx.Swish, tip, Mathf.Clamp01(vel.magnitude * 0.05f)); }
+            if (w.Id == WeaponId.WarHammer && Pounds(tip, vel)) return;
             if (_wait > 0f || vel.magnitude < (w.Sharp ? 1.6f : 2.4f)) return;
             int n = Physics.OverlapCapsuleNonAlloc(root, tip, w.Sharp ? 0.045f : 0.07f, Near, Layers.ActorMask, QueryTriggerInteraction.Collide);
             for (int i = 0; i < n; i++)
@@ -704,9 +726,9 @@ namespace Boscis
         void Strike(Weapon w, Collider c, Vector3 at, float speed)
         {
             int id = TargetOf(c);
-            if (id < 0 || id == Game.Instance.MyId) { Sfx.Play(w.Sharp ? Sfx.Clink : Sfx.Knock, at, 0.5f); if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) c.attachedRigidbody.AddForceAtPosition(_rig.AimRay.direction * 3f, at, ForceMode.Impulse); return; }
+            if (id < 0 || id == Game.Instance.MyId) { Sfx.Play(w.Sharp ? Sfx.Clink : w.Blunt && w.Id != WeaponId.Bat ? Sfx.ByIndex(SoundOf(w)) : Sfx.Knock, at, 0.5f); if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) c.attachedRigidbody.AddForceAtPosition(_rig.AimRay.direction * 3f, at, ForceMode.Impulse); return; }
             XRInputs.Buzz(Node, 0.9f, 0.1f);
-            Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = w.Sharp ? 21 : 1, P = Num.N(at) });
+            Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = SoundOf(w), P = Num.N(at) });
             Game.Instance.Do(new NetAct { Kind = ActKind.Hit, A = id, B = Mathf.RoundToInt(w.Damage * Mathf.Clamp(speed / 5f, 0.6f, 1f)), P = Num.N(at), Q = Limb(LimbAt(c)), F = (int)w.Id });
         }
 
