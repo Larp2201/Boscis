@@ -72,6 +72,15 @@ namespace Boscis
                     else if (a.A == 49) Tendrils.Show(p, Mathf.Clamp(a.F, 0.5f, 5f), 3.2f);
                     else if (a.A == 50) BeastFx.Invite(p);
                     else if (a.A == 51) Doom.Mark(p, 1.7f, a.F);
+                    else if (a.A == 52) PipeDoor.Take(a);
+                    else if (a.A == 53) { Sfx.Play(Sfx.Step, p, a.F); if (a.F > 1f) { Sfx.Play(Sfx.Thud, p, 0.8f); Shake(p, 1.2f); } }
+                    else if (a.A == 54) { var from = (a.S ?? "").Split(' '); if (from.Length == 2) PeekHand.Show(p, q, new Vector3(from[0] == "0" ? 0f : from[0][0] == '-' ? -1f : 1f, 0, from[1] == "0" ? 0f : from[1][0] == '-' ? -1f : 1f), Mathf.Clamp(a.F, 1f, 9f)); }
+                    else if (a.A == 55)
+                    {
+                        g.Map.Lights.Flicker(Mathf.Clamp(a.F, 0.3f, 10f));
+                        if (a.F < 1f) Sfx.Play(Sfx.Echo, g.Player.HeadPosition, 0.6f);
+                        else { Sfx.Play(Sfx.Whisper, g.Player.HeadPosition - g.Player.Camera.transform.forward * 0.4f, 1f); Sfx.Play(Sfx.Sting, g.Player.HeadPosition, 0.7f); g.Player.Buzz(0.7f, 0.5f); }
+                    }
                     else if (a.A == 26) Portal.Enter(Game.Instance.Player.Camera.transform, a.S);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }

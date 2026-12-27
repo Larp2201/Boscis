@@ -89,6 +89,7 @@ namespace Boscis
                 case GameMode.BossFight: m = go.AddComponent<BossMode>(); break;
                 case GameMode.LastMonkey: m = go.AddComponent<LastMode>(); break;
                 case GameMode.Cheated: m = go.AddComponent<CheatedMode>(); break;
+                case GameMode.PipeDreams: m = go.AddComponent<HideMode>(); break;
                 case GameMode.Derby: m = go.AddComponent<DerbyMode>(); break;
                 case GameMode.Blackout: m = go.AddComponent<BlackoutMode>(); break;
                 default: m = go.AddComponent<FreeRoam>(); break;
@@ -966,6 +967,14 @@ namespace Boscis
             var m = SpawnMonster(kind, at, touch, knowsAll);
             m.Frozen = m.Undying = true;
             m.Sight = first.Sight;
+        }
+
+        /// <summary>It's just not there any more.</summary>
+        protected void Remove(MonsterBot m)
+        {
+            if (m == null) return;
+            Monsters.Remove(m);
+            Destroy(m.gameObject);
         }
 
         /// <summary>For the playtest: one that just stands there.</summary>

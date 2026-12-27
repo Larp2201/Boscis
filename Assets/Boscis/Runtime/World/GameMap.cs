@@ -308,6 +308,8 @@ namespace Boscis
             }
         }
 
+        /// <summary>Where to run to when you want to be there: on a map that goes round, the nearest one of all the places that look like it.</summary>
+        public virtual Vector3 Nearest(Vector3 from, Vector3 to) => to;
         /// <summary>Underground?</summary>
         public virtual bool InCave(Vector3 at) => false;
         /// <summary>One of the four deep ones, or null.</summary>

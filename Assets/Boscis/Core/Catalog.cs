@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -60,6 +60,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.Helper, "Monster's Helper", "One of the monkeys works for the monster.", ModeGroup.Scary),
             new ModeInfo(GameMode.BossFight, "Boss Fight", "Everybody against one monster. It's a big one.", ModeGroup.Scary),
             new ModeInfo(GameMode.Cheated, "You Cheated", "A red hallway without an end, and all of them behind you.", ModeGroup.Scary),
+            new ModeInfo(GameMode.PipeDreams, "Don't Look Back", "Footsteps behind you. A hand round the corner. Then: HIDE.", ModeGroup.Scary),
             new ModeInfo(GameMode.OpenWorld, "Open World", "Banana Island: 20 jobs, cars, planes and a piano.", ModeGroup.Crazy),
             new ModeInfo(GameMode.HotPotato, "Hot Potato", "It's going to blow. Give it to somebody else.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Heist, "Heist", "Crack the vault and fill the van.", ModeGroup.Crazy),
@@ -107,6 +108,7 @@ namespace Boscis.Core
             if (mode == GameMode.Siege) return !Own && !War.Has(Id) && Id != "hub" && Id != "mountain" && Id != "chessboard" && Id != "island" && !Id.StartsWith("raceway_"); // any map with doors, walls or something like it
             if (mode == GameMode.Agent) return Id == "town" || Fits(GameMode.BotIsMonster);
             if (mode == GameMode.Helper) return Fits(GameMode.BotIsMonster);
+            if (mode == GameMode.PipeDreams) return Id == "backrooms_pipes"; // it needs the doors
             if (_only.Length > 0) return Array.IndexOf(_only, mode) >= 0;
             switch (mode)
             {

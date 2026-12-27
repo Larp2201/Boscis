@@ -394,22 +394,29 @@ namespace Boscis
     /// Pipe Dreams: hot, tight, and it never stops humming. Corridors so narrow you can touch both walls, metal under your hands, pipes everywhere,
     /// and doors at the side to rooms nobody has been in for a long time.
     /// </summary>
-    public class PipesMap : LevelMap
+    public partial class PipesMap : LevelMap
     {
-        const int L = 6;
-        const float P = 12.4f, W = 2.1f, H = 2.45f, End = (L - 1) * 0.5f * P + W * 0.5f;
+        // It never ends: the same N x N crossings over and over. M more of them stand around it on every side, and whoever walks out of the middle
+        // is back at the other side of it without noticing (Update). What you see there is exactly the same.
+        const int N = 5, M = 2, L = N + 2 * M;
+        const float P = 12.4f, W = 2.1f, H = 2.6f, Turn_ = N * P, Edge = Turn_ * 0.5f + 0.9f, End = (L - 1) * 0.5f * P + W * 0.5f;
         static readonly string[] Pipes = { "PipeSteel", "Rust", "PipeRed", "PipeSteel", "PipeGreen", "Rust" };
-        readonly bool[,] _across = new bool[L, L], _along = new bool[L, L]; // the corridor from this crossing to the next one, in x and in z
+        readonly bool[,] _across = new bool[N, N], _along = new bool[N, N]; // the corridor from this crossing to the next one, in x and in z
         readonly List<Vector3> _rooms = new List<Vector3>();
 
         static float C(int i) => (i - (L - 1) * 0.5f) * P;
         static Vector3 Cross(int i, int j) => V(C(i), 0, C(j));
+        static int R(int i) => (i - M + N * 4) % N;
+        bool A(int i, int j) => _across[R(i), R(j)];
+        bool B(int i, int j) => _along[R(i), R(j)];
+        static bool Core(int i, int j) => i >= M && j >= M && i < M + N && j < M + N;
+        static Rng Dice(int what, int i, int j) => new Rng(77 + what * 1009 + R(i) * 131 + R(j) * 17);
 
         protected override void BuildGeometry()
         {
-            Air("backrooms_pipes", new Color(0.10f, 0.07f, 0.05f), new Color(0.44f, 0.36f, 0.29f), new Color(0.16f, 0.10f, 0.065f), 3f, 24f, 0.12f);
-            var rng = new Rng(77);
-            Dig(rng);
+            Air("backrooms_pipes", new Color(0.10f, 0.07f, 0.05f), new Color(0.44f, 0.36f, 0.29f), new Color(0.10f, 0.065f, 0.045f), 2f, 19f, 0.12f);
+            Far = 30f;
+            Dig(new Rng(77));
             Box("Floor", V(-End, -0.2f, -End), V(End, 0, End), "PipePlate");
             NoNav(Box("Ceiling", V(-End, H, -End), V(End, H + 0.2f, End), "PipeWall"));
             foreach (int s in new[] { -1, 1 }) for (int i = 0; i < L; i++)
@@ -417,30 +424,30 @@ namespace Boscis
                 float a = i == 0 ? -End : C(i - 1) + P * 0.5f, b = i == L - 1 ? End : C(i) + P * 0.5f;
                 WallX("Outer", s * End, a, b, H, "PipeWall"); WallZ("Outer", s * End, a, b, H, "PipeWall");
             }
-            int lamp = 0;
             for (int i = 0; i < L; i++)
                 for (int j = 0; j < L; j++)
                 {
                     // A corridor that isn't there is shut at both ends.
-                    if (i < L - 1) { if (_across[i, j]) Hall(true, i, j, rng, lamp++); else foreach (float x in new[] { C(i) + W * 0.5f, C(i + 1) - W * 0.5f }) WallZ("Shut", x, C(j) - W * 0.5f, C(j) + W * 0.5f, H, "PipeWall"); }
-                    if (j < L - 1) { if (_along[i, j]) Hall(false, i, j, rng, lamp++); else foreach (float z in new[] { C(j) + W * 0.5f, C(j + 1) - W * 0.5f }) WallX("Shut", z, C(i) - W * 0.5f, C(i) + W * 0.5f, H, "PipeWall"); }
-                    if (i < L - 1 && j < L - 1) Block(i, j, rng);
+                    if (i < L - 1) { if (A(i, j)) Hall(true, i, j, Dice(1, i, j), R(i) * 2 + R(j) * 5); else foreach (float x in new[] { C(i) + W * 0.5f, C(i + 1) - W * 0.5f }) WallZ("Shut", x, C(j) - W * 0.5f, C(j) + W * 0.5f, H, "PipeWall"); }
+                    if (j < L - 1) { if (B(i, j)) Hall(false, i, j, Dice(2, i, j), R(i) * 5 + R(j) * 2 + 1); else foreach (float z in new[] { C(j) + W * 0.5f, C(j + 1) - W * 0.5f }) WallX("Shut", z, C(i) - W * 0.5f, C(i) + W * 0.5f, H, "PipeWall"); }
+                    if (i < L - 1 && j < L - 1) Block(i, j, Dice(3, i, j));
                     // A post in the corner of every crossing, with the pipes going up in it.
-                    if ((i + j) % 2 == 0) Bulb(Cross(i, j), true);
+                    if ((R(i) + R(j)) % 2 == 0) Bulb(Cross(i, j), true);
                     Tube(Cross(i, j) + V(W * 0.5f - 0.24f, 0, W * 0.5f - 0.24f), Cross(i, j) + V(W * 0.5f - 0.24f, H, W * 0.5f - 0.24f), 0.07f, "PipeRed", true);
                 }
-            Spawn = new Pose(Cross(0, 0), Quaternion.Euler(0, _across[0, 0] ? 90f : 0f, 0));
-            Exit = new Pose(Cross(L - 1, L - 1), Quaternion.identity);
-            for (int k = 0; k < 12; k++) { int i = k * 5 % L, j = (k * 7 / 3 + k) % L; RunnerSpawns.Add(Cross(i, j)); }
+            int c = M + N / 2;
+            Spawn = new Pose(Cross(c, c), Quaternion.Euler(0, A(c, c) ? 90f : A(c - 1, c) ? 270f : B(c, c) ? 0f : 180f, 0));
+            Exit = new Pose(Cross(M, M), Quaternion.identity);
+            for (int k = 0; k < 12; k++) RunnerSpawns.Add(Cross(M + k * 2 % N, M + (k * 3 + k / N) % N));
             for (int k = 0; k < _rooms.Count; k += 5) HillSpots.Add(_rooms[k]);
-            MonsterSpawns.Add(Cross(3, 3)); MonsterSpawns.Add(Cross(4, 1)); MonsterSpawns.Add(Cross(1, 4));
+            MonsterSpawns.Add(Cross(M, M + 3)); MonsterSpawns.Add(Cross(M + 4, M + 1)); MonsterSpawns.Add(Cross(M + 1, M));
             for (int k = 0; k < _rooms.Count; k += 3) ItemSpots.Add(_rooms[k] + V(0.8f, 0.05f, 0.6f));
         }
 
         /// <summary>Which corridors there are: enough to get everywhere, and some more so you can go round.</summary>
         void Dig(Rng rng)
         {
-            var seen = new bool[L, L];
+            var seen = new bool[N, N];
             var stack = new Stack<Vector2Int>();
             stack.Push(new Vector2Int(0, 0));
             seen[0, 0] = true;
@@ -453,14 +460,20 @@ namespace Boscis
                 for (int k = 0; k < 4 && !dug; k++)
                 {
                     var n = c + ways[(first + k) % 4];
-                    if (n.x < 0 || n.y < 0 || n.x >= L || n.y >= L || seen[n.x, n.y]) continue;
+                    if (n.x < 0 || n.y < 0 || n.x >= N || n.y >= N || seen[n.x, n.y]) continue;
                     seen[n.x, n.y] = dug = true;
                     if (n.x != c.x) _across[Mathf.Min(n.x, c.x), c.y] = true; else _along[c.x, Mathf.Min(n.y, c.y)] = true;
                     stack.Push(n);
                 }
                 if (!dug) stack.Pop();
             }
-            for (int i = 0; i < L; i++) for (int j = 0; j < L; j++) { if (rng.Next(100) < 45) _across[i, j] = true; if (rng.Next(100) < 45) _along[i, j] = true; }
+            for (int i = 0; i < N; i++)
+                for (int j = 0; j < N; j++)
+                {
+                    // Round the back (from the last one to the first) there are more of them, or it would look like an edge.
+                    if (rng.Next(100) < (i == N - 1 ? 70 : 42)) _across[i, j] = true;
+                    if (rng.Next(100) < (j == N - 1 ? 70 : 42)) _along[i, j] = true;
+                }
         }
 
         void Bulb(Vector3 at, bool light)
@@ -499,9 +512,10 @@ namespace Boscis
             float x0 = C(i) + W * 0.5f, x1 = C(i + 1) - W * 0.5f, z0 = C(j) + W * 0.5f, z1 = C(j + 1) - W * 0.5f;
             bool cut = rng.Next(2) == 0; // the wall in the middle runs along x
             float mx = (x0 + x1) * 0.5f + (float)rng.NextDouble() * 1.6f - 0.8f, mz = (z0 + z1) * 0.5f + (float)rng.NextDouble() * 1.6f - 0.8f;
-            bool[] open = { _across[i, j], _across[i, j + 1], _along[i, j], _along[i + 1, j] }; // south, north, west, east
+            bool[] open = { A(i, j), A(i, j + 1), B(i, j), B(i + 1, j) }; // south, north, west, east
             var doors = new[] { new List<Vector3>(), new List<Vector3>(), new List<Vector3>(), new List<Vector3>() };
             var way = new bool[2];
+            var at = new[] { -1, -1 };
             const float dw = 1.2f, dh = 2.02f;
             for (int r = 0; r < 2; r++)
             {
@@ -509,18 +523,19 @@ namespace Boscis
                 var sides = new List<int>();
                 for (int s = 0; s < 4; s++)
                     if (open[s] && (cut ? s >= 2 || s == r : s < 2 || s == r + 2)) sides.Add(s);
-                for (int n = 0; n < 2 && sides.Count > 0; n++)
+                if (sides.Count > 0)
                 {
                     int s = sides[rng.Next(sides.Count)];
                     sides.Remove(s);
                     float a = s < 2 ? rx0 : rz0, b = s < 2 ? rx1 : rz1;
                     doors[s].Add(V(Mathf.Lerp(a + 1.1f, b - 1.1f, (float)rng.NextDouble()), dw, dh));
                     way[r] = true;
-                    if (rng.Next(3) > 0) break;
+                    at[r] = s;
                 }
             }
             if (!way[0] && !way[1]) { } // nobody will ever know
-            bool inner = way[0] != way[1] || way[0] && rng.Next(3) == 0;
+            bool inner = way[0] != way[1];
+            int id = (R(i) * N + R(j)) * 2;
             var hole = inner ? new[] { V(cut ? Mathf.Lerp(x0 + 1.4f, x1 - 1.4f, (float)rng.NextDouble()) : Mathf.Lerp(z0 + 1.4f, z1 - 1.4f, (float)rng.NextDouble()), dw, dh) } : new Vector3[0];
             string wall = rng.Next(3) == 0 ? "PipeBrick" : "PipeWall";
             WallX("Wall", z0, x0, x1, H, wall, doors[0].ToArray()); WallX("Wall", z1, x0, x1, H, wall, doors[1].ToArray());
@@ -530,7 +545,24 @@ namespace Boscis
             if (open[2]) Side(false, x0 - 0.15f, -1, z0, z1, doors[2], rng); if (open[3]) Side(false, x1 + 0.15f, 1, z0, z1, doors[3], rng);
             if (!way[0] && !way[1]) return;
             for (int r = 0; r < 2; r++)
-                Room(cut ? x0 : r == 0 ? x0 : mx, cut ? x1 : r == 0 ? mx : x1, !cut ? z0 : r == 0 ? z0 : mz, !cut ? z1 : r == 0 ? mz : z1, i * 11 + j * 3 + r, rng);
+            {
+                // Two rooms behind one door are one place to hide.
+                int one = id + (way[r] ? r : 1 - r);
+                _places.Add(new Place { Id = one, X0 = cut ? x0 : r == 0 ? x0 : mx, X1 = cut ? x1 : r == 0 ? mx : x1, Z0 = !cut ? z0 : r == 0 ? z0 : mz, Z1 = !cut ? z1 : r == 0 ? mz : z1 });
+                if (at[r] < 0) continue;
+                int s = at[r];
+                Vector3 d = doors[s][0], n = s == 0 ? Vector3.forward : s == 1 ? Vector3.back : s == 2 ? Vector3.right : Vector3.left;
+                Vector3 hole0 = s < 2 ? V(d.x, 0, s == 0 ? z0 : z1) : V(s == 2 ? x0 : x1, 0, d.x);
+                Leaves.Add(new Leaf { Id = one, At = hole0, In = n, Wide = d.y });
+            }
+            // Corners somebody could stand behind: of this block, and of its doors.
+            foreach (float cx in new[] { x0 - 0.15f, x1 + 0.15f }) foreach (float cz in new[] { z0 - 0.15f, z1 + 0.15f })
+            {
+                Vector3 nx = V(cx < x0 ? -1 : 1, 0, 0), nz = V(0, 0, cz < z0 ? -1 : 1);
+                Corners.Add(new Corner { At = V(cx, 0, cz), Seen = nx, From = nz }); Corners.Add(new Corner { At = V(cx, 0, cz), Seen = nz, From = nx });
+            }
+            for (int r = 0; r < 2; r++)
+                Room(cut ? x0 : r == 0 ? x0 : mx, cut ? x1 : r == 0 ? mx : x1, !cut ? z0 : r == 0 ? z0 : mz, !cut ? z1 : r == 0 ? mz : z1, R(i) * 11 + R(j) * 3 + r, rng, Core(i, j));
         }
 
         /// <summary>Pipes along a corridor's wall, from door to door. They go up into the ceiling where a door is in the way.</summary>
@@ -584,11 +616,20 @@ namespace Boscis
             Deco("Hub", at - (x ? V(0, 0, o * 0.09f) : V(o * 0.09f, 0, 0)), x ? V(0.06f, 0.06f, 0.2f) : V(0.2f, 0.06f, 0.06f), "Metal");
         }
 
-        void Room(float x0, float x1, float z0, float z1, int k, Rng rng)
+        // ---------------------------------------------------------------- doors, hiding, and going round and round
+
+        struct Place { public int Id; public float X0, X1, Z0, Z1; }
+        public struct Leaf { public int Id; public Vector3 At, In; public float Wide; }
+        public struct Corner { public Vector3 At, Seen, From; }
+        readonly List<Place> _places = new List<Place>();
+        public readonly List<Leaf> Leaves = new List<Leaf>();
+        public readonly List<Corner> Corners = new List<Corner>();
+
+        void Room(float x0, float x1, float z0, float z1, int k, Rng rng, bool core)
         {
             Vector3 c = V((x0 + x1) * 0.5f, 0, (z0 + z1) * 0.5f);
             float hx = (x1 - x0) * 0.5f - 0.2f, hz = (z1 - z0) * 0.5f - 0.2f;
-            _rooms.Add(c);
+            if (core) _rooms.Add(c);
             var hot = new Color(1f, 0.66f, 0.34f);
             bool wide = hx > hz;
             switch (k % 7)

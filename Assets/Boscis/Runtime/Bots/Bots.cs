@@ -947,7 +947,7 @@ namespace Boscis
                 _searchLeft -= 0.2f;
                 if (_searchLeft <= 0f || (transform.position - _lastSeen).sqrMagnitude < 2f) { Mind = State.Patrol; _home = transform.position; return; }
             }
-            Vector3 goal = Prey != null ? Prey.Feet : _lastSeen;
+            Vector3 goal = Game.Instance.Map.Nearest(transform.position, Prey != null ? Prey.Feet : _lastSeen);
             if (GameMap.NavPoint(goal, 2.5f, out np) || GameMap.NavPoint(goal, 8f, out np)) _agent.SetDestination(np);
         }
 

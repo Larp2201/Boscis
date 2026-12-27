@@ -541,6 +541,23 @@ namespace Boscis
         /// <summary>How heavily it treads: 0 floats, 1 makes the cups rattle.</summary>
         static float Weight(MonsterKind k) => k == MonsterKind.OreGolem || k == MonsterKind.Cinder || k == MonsterKind.Warden || k == MonsterKind.Diver ? 1f : k == MonsterKind.Brute || k == MonsterKind.Sporeback || k == MonsterKind.Clown ? 0.85f : k == MonsterKind.Stitches || k == MonsterKind.Partygoer ? 0.6f : k == MonsterKind.Gnash ? 0.45f : k == MonsterKind.Wilt ? 0.35f : 0.2f;
 
+        float _roof, _bent = 1f, _bend = 1f;
+        /// <summary>The tall ones make themselves smaller under a low ceiling, or their heads would be in the floor above.</summary>
+        float Stoop(float dt)
+        {
+            float tall = Kind == MonsterKind.Bacteria ? 3.05f : Kind == MonsterKind.Longneck ? 3.1f : Kind == MonsterKind.Hollow || Kind == MonsterKind.Warden ? 2.95f : 0f;
+            if (tall <= 0f || Worn || Game.Instance == null) return 1f;
+            _roof -= dt;
+            if (_roof <= 0f)
+            {
+                _roof = 0.2f;
+                RaycastHit hit;
+                float size = Mathf.Max(0.1f, transform.lossyScale.y);
+                _bend = Physics.Raycast(transform.position + Vector3.up * 0.9f, Vector3.up, out hit, tall * size, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? Mathf.Clamp((hit.distance + 0.8f) / (tall * size), 0.6f, 1f) : 1f;
+            }
+            return _bent = Mathf.MoveTowards(_bent, _bend, dt * 1.5f);
+        }
+
         public void Animate(float speed, bool chasing)
         {
             float dt = Time.deltaTime;
@@ -679,7 +696,7 @@ namespace Boscis
             Bite(dt);
             float squash = Kind == MonsterKind.OreGolem ? Mathf.Lerp(0.42f, 1f, _wake) : 1f;
             float air = Kind == MonsterKind.OreGolem ? 0f : breath * 0.009f * (1f + _hunt); // breathing
-            _model.localScale = new Vector3(1f + (1f - squash) * 0.25f + air, squash - air * 0.4f, 1f + (1f - squash) * 0.25f + air);
+            _model.localScale = new Vector3(1f + (1f - squash) * 0.25f + air, squash - air * 0.4f, 1f + (1f - squash) * 0.25f + air) * Stoop(dt);
             var belly = Belly(Kind);
             float fall = _down * _down * (3f - 2f * _down);
             _model.localRotation = Quaternion.Euler(belly.x * fall + hunch, twist, _lean * (1f - _down) + roll);

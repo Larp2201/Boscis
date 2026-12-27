@@ -215,6 +215,14 @@ namespace Boscis
                     Monkey(Vector3.zero, 180f, Gold);
                     eye = new Vector3(0, 0.75f, -2.5f); look = new Vector3(0, 0.85f, 0.6f);
                     break;
+                case GameMode.PipeDreams:
+                    _back = new Color(0.03f, 0.02f, 0.015f); Ground("PipePlate");
+                    foreach (int s in new[] { -1, 1 }) Make.Box(_set, "Wall", new Vector3(s * 1.15f, 1.3f, 1.2f), new Vector3(0.1f, 2.8f, 7f), "PipeWall", 0f, false);
+                    for (int i = 0; i < 4; i++) Make.Box(_set, "Pipe", new Vector3(i % 2 == 0 ? -1.02f : 1.02f, 0.5f + i * 0.4f, 1.2f), new Vector3(0.13f, 0.13f, 7f), i == 1 ? "PipeRed" : "PipeSteel", 0f, false);
+                    Beast(MonsterKind.Bacteria, new Vector3(0.1f, 0, 3.1f), 180f, 0.85f);
+                    Monkey(new Vector3(0, 0, 0.1f), 180f, Gold);
+                    eye = new Vector3(0, 0.75f, -2.3f); look = new Vector3(0, 0.95f, 0.8f);
+                    break;
                 case GameMode.LastMonkey:
                     _back = new Color(0.4f, 0.16f, 0.6f); Ground("Grass");
                     Armed(Monkey(Vector3.zero, 0, Brown, "HatMiner"), new Vector3(0, 0, -0.2f), 165f, WeaponId.Rifle);
