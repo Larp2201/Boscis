@@ -1268,7 +1268,10 @@ await part('vrbeasts', async () => {
     check(`${name}: the body stays on the ground`, lying && lying[1][1] > -0.5 && lying[1][1] < 2, JSON.stringify(lying));
     // Pulled across, a leg only bends at the hip: it has to go away from the body. How it lies is different every time, so like you would: one way, then another.
     for (const [leg, side, up, on] of [['LegL', 0.05, 0.08, 0], ['LegR', 0.05, 0.08, 0], ['LegL', 0.04, 0.05, -0.1], ['LegR', 0.04, 0.05, -0.1], ['LegL', 0.11, 0.05, 0], ['LegR', 0.11, 0.05, 0], ['LegL', 0.02, 0.06, 0.1], ['LegR', 0.02, 0.06, 0.1]]) {
-      await button('right', 'squeeze', 0); await p.send('DevLimb', leg); const at = (await p.report()).found;
+      await button('right', 'squeeze', 0); await p.send('DevLimb', leg); let q = await p.report(); const at = q.found;
+      // It fell over there, out of reach? Go to it, like you would.
+      if (at) { const d = Math.hypot(at[0] - q.head[0], at[2] - q.head[2]);
+        if (d > 1) { const k = (d - 0.7) / d; await p.send('DevTeleport', `${q.head[0] + (at[0] - q.head[0]) * k},0,${q.head[2] + (at[2] - q.head[2]) * k},0`); await p.rest(900, 3); } }
       const out = at ? Math.sign(at[0] - lying[1][0]) || 1 : 1;
       r = await rip(leg, [out * side, up, on]);
       if (beast(r)[3] !== lying[3]) { console.log(`      ${leg} came off, pulled ${[out * side, up, on]} from ${at}`); break; }
