@@ -97,6 +97,9 @@ namespace Boscis
             return m;
         }
 
+        /// <summary>The round is over: hands again, and your own clothes.</summary>
+        public void Undress() { PutOn(Footwear.None, Color.white); Jacket("", Color.white); Issue(null); }
+
         /// <summary>Boots or skis instead of hands, in this colour. None: hands again.</summary>
         public void PutOn(Footwear what, Color colour)
         {

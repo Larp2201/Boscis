@@ -374,6 +374,9 @@ namespace Boscis
             SayRoom();
         }
 
+        /// <summary>For the automatic playtest: how many of the others have boots or skis instead of hands.</summary>
+        public int Shod { get { int n = 0; foreach (var r in _remotes.Values) if (r != null && r.Avatar.Shoes != Footwear.None) n++; return n; } }
+
         /// <summary>A new map: everyone disappears until they've arrived too.</summary>
         public void WorldChanged()
         {
@@ -434,6 +437,7 @@ namespace Boscis
         {
             Here = false;
             _snap = true;
+            Avatar.Undress(); // no skis, boots or uniform from the last round
             Avatar.SetCostume(0, false);
             Avatar.SetTint(null);
             Avatar.Heal();

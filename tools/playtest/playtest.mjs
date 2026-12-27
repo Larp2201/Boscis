@@ -1933,8 +1933,14 @@ await part('online', async () => {
   const [a, b, done] = await twoPlayers('APES', `ws://127.0.0.1:${port}/peerjs`);
   await a.send('DevTeleport', '0,0,-3,180'); await b.send('DevTeleport', '0,0,-6,0'); await wait(2500);
   await a.shot('sees-guest'); await b.shot('sees-host');
+  // Skis are only for skiing: nobody sees yours any more once you're back.
+  await a.send('DevMode', 'Skiing,mountain');
+  let r = await b.until('you see the other one on skis', (x) => x.map === 'mountain' && x.othersShod === 1, 120000);
+  await a.send('DevHub');
+  r = await b.until('both back in the lab', (x) => x.map === 'hub', 120000); await wait(3000); r = await b.report();
+  check('and without skis back in the lab', r.map === 'hub' && r.othersShod === 0, `${r.map} ${r.othersShod}`);
   await a.send('DevMode', 'Infection,school');
-  let r = await b.until('guest follows into the game', (x) => x.map === 'school' && x.mode >= 0 && x.actors > 1);
+  r = await b.until('guest follows into the game', (x) => x.map === 'school' && x.mode >= 0 && x.actors > 1);
   check('guest is in the same round', r.map === 'school', JSON.stringify(r));
   await a.send('DevSkip'); await a.send('DevTorch', 1); await wait(6000); await b.shot('playing');
   await a.page.close();

@@ -115,7 +115,7 @@ namespace Boscis
         {
             if (_red != null) Destroy(_red.gameObject);
             MonkeyAvatar.Nameless = false;
-            if (_dressed && G != null && G.Player != null) { G.Player.Avatar.PutOn(Footwear.None, Color.white); G.Player.Avatar.Jacket("", Color.white); G.Player.Avatar.Issue(null); G.Player.ApplyLook(); }
+            if (_dressed && G != null && G.Player != null) { G.Player.Avatar.Undress(); G.Player.ApplyLook(); }
         }
 
         ActorInfo? Me => G.InfoOf(G.MyId);
