@@ -52,6 +52,7 @@ namespace Boscis
         {
             { 0, -60, 45, 12 }, { 68, 12, 22, 10 }, { 84, -62, 10, 8 }, { 60, 74, 10, 8 }, { -66, -70, 15, 10 }, { -16, 14, 17, 9 }, { -90, 12, 11, 7 }, { 30, -84, 9, 8 },
             { 150, 4, 74, 14 }, { 0, 326, 78, 14 },
+            { 146, -132, 58, 14 }, { -172, 12, 32, 12 }, { -165, -56, 22, 10 }, { 122, 376, 38, 12 }, { 154, 306, 16, 9 }, { 84, 296, 10, 8 }, { -230, 325, 78, 8 },
         };
 
         static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
@@ -67,15 +68,29 @@ namespace Boscis
         /// <summary>How far from the sea this is (below 0: in it). The first island is two circles that melted together.</summary>
         static float Shore(float x, float z)
         {
-            if (z > 175f) return Round(x, z, 0, 330f, 99f, 6f, 4f);
+            bool whole = Whole;
+            if (z > 175f) return More(x, z, Round(x, z, 0, 330f, 99f, 6f, 4f));
             float a = Round(x, z, 0, 0, 113f, 7f, 5f), b = Round(x, z, 148f, 6f, 87f, 4f, 3f), d = Mathf.Abs(a - b);
-            return Mathf.Max(a, b) + (d < 40f ? (40f - d) * (40f - d) / 160f : 0f);
+            a = Mathf.Max(a, b) + (d < 40f ? (40f - d) * (40f - d) / 160f : 0f);
+            return whole ? More(x, z, a) : a;
         }
 
+        static readonly Dictionary<long, List<Vector3>> _squares = new Dictionary<long, List<Vector3>>();
+        static int _sorted;
+        static long Square(float x, float z, int i, int k) => (Mathf.FloorToInt(x / 20f) + i) * 100000L + Mathf.FloorToInt(z / 20f) + k;
         static float RoadAway(float x, float z)
         {
+            // Only what's near counts, and this is asked a hundred thousand times: the points lie in a grid of squares.
+            int n = 0; foreach (var r in _roads) n += r.P.Length;
+            if (n != _sorted)
+            {
+                _sorted = n; _squares.Clear();
+                foreach (var r in _roads) foreach (var p in r.P) { long k = Square(p.x, p.z, 0, 0); List<Vector3> l; if (!_squares.TryGetValue(k, out l)) _squares[k] = l = new List<Vector3>(); l.Add(p); }
+            }
             float road = 1e6f;
-            foreach (var r in _roads) foreach (var p in r.P) { float dx = p.x - x, dz = p.z - z, d = dx * dx + dz * dz; if (d < road) road = d; }
+            List<Vector3> near;
+            for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++)
+                if (_squares.TryGetValue(Square(x, z, i, k), out near)) foreach (var p in near) { float dx = p.x - x, dz = p.z - z, d = dx * dx + dz * dz; if (d < road) road = d; }
             return Mathf.Sqrt(road);
         }
 
@@ -104,21 +119,21 @@ namespace Boscis
             Sky = new Color(0.24f, 0.56f, 0.95f); Horizon = new Color(0.8f, 0.93f, 0.98f); Below = new Color(0.1f, 0.45f, 0.6f);
             SunAngles = new Vector3(50f, -30f, 0f); SunColor = new Color(1f, 0.95f, 0.82f); Clouds = 0.5f;
             Fog = true; FogColor = new Color(0.72f, 0.88f, 0.95f); FogStart = 150f; FogEnd = Whole ? 640f : 420f; Far = Whole ? 640f : 400f;
-            Roam = Whole ? new Bounds(V(60, 6f, 0), V(338f, 34f, 222f)) : new Bounds(V(0, 6f, 0), V(214f, 34f, 214f));
-            if (Whole) Roam2 = new Bounds(V(0, 6f, 330f), V(200f, 30f, 200f));
-            RoamDetail = 0.34f;
+            Roam = Whole ? new Bounds(V(-16, 6f, -50f), V(536f, 34f, 356f)) : new Bounds(V(0, 6f, 0), V(214f, 34f, 214f));
+            if (Whole) Roam2 = new Bounds(V(-50f, 6f, 348f), V(532f, 30f, 226f));
+            RoamDetail = Whole ? 0.42f : 0.34f;
             FallY = -9f; OpenSea = -0.85f;
             PlaneRoom = 40f;
             Forget();
-            _roads.Clear();
+            _roads.Clear(); _sorted = 0;
             _road = new Track(Loop, true, 3f);
             _roads.Add(_road);
-            if (Whole) { _roads.Add(new Track(EastRoad, false, 3f)); _roads.Add(new Track(FortRoad, false, 3f)); }
+            if (Whole) { _roads.Add(new Track(EastRoad, false, 3f)); _roads.Add(new Track(FortRoad, false, 3f)); MoreRoads(); }
 
-            Ground(-132, Whole ? 240 : 132, -132, 132);
-            if (Whole) Ground(-112, 112, 218, 442);
-            Box("Sea", V(-460, -0.95f, -460), V(560, -0.85f, 780), "Water", false, false);
-            Fence(-132, Whole ? 244 : 128, -128, Whole ? 446 : 128, -6, 90);
+            if (Whole) { Ground(-292, 252, -236, 132); Ground(-324, 228, 226, 470); }
+            else Ground(-132, 132, -132, 132);
+            Box("Sea", V(-620, -0.95f, -560), V(560, -0.85f, 800), "Water", false, false);
+            Fence(Whole ? -330 : -132, Whole ? 252 : 128, Whole ? -250 : -128, Whole ? 474 : 128, -6, 90);
             foreach (var r in _roads) Road(r);
             RoadPoints.Clear();
             foreach (var r in _roads) for (int i = 4; i < r.P.Length - 4; i += 5) RoadPoints.Add(G(r.P[i].x, r.P[i].z, 0.05f));
@@ -130,12 +145,13 @@ namespace Boscis
             Crater();
             BeachBar();
             Camping();
-            if (Whole) { East(); Fort(); Dens(); }
+            if (Whole) { East(); Fort(); Dens(); More(); }
             Wild();
             Work();
 
             Spawn = new Pose(G(0, -44f, 0.1f), Quaternion.Euler(0, 180f, 0));
             for (int i = 0; i < 8; i++) RunnerSpawns.Add(G(-10.5f + i * 3f, -46f, 0.1f));
+            if (Whole) foreach (var at in new[] { "motel", "bureau", "camp", "villa", "village" }) RunnerSpawns.Add(Spots[at]);
             RunnerSpawns.Add(G(62, 2f, 0.1f)); RunnerSpawns.Add(G(-58, 10f, 0.1f)); RunnerSpawns.Add(G(-62, -64f, 0.1f)); RunnerSpawns.Add(G(56, 70f, 0.1f));
             MonsterSpawns.Add(G(56, 70, 0.1f)); HillSpots.Add(G(0, -62f, 0.1f)); HillSpots.Add(G(62, 6f, 0.1f)); HillSpots.Add(G(-62, 10f, 0.1f));
             foreach (var j in Jobs) if (j.Kind == JobKind.Gather) ItemSpots.Add(j.Way[0]);
@@ -144,8 +160,8 @@ namespace Boscis
 
         void Ground(float x0, float x1, float z0, float z1)
         {
-            Land(High, x0, x1, z0, z1, 4f, "Grass", (x, z) => 0.84f + 0.16f * Mathf.PerlinNoise(x * 0.05f + 3f, z * 0.05f + 9f));
-            Cover("Sand", x0, x1, z0, z1, (x, z) => 11f - Shore(x, z));
+            Land(High, x0, x1, z0, z1, 4f, "Grass", (x, z) => 0.84f + 0.16f * Mathf.PerlinNoise(x * 0.05f + 3f, z * 0.05f + 9f), (x, z) => Whole && Shore(x, z) < -26f);
+            Cover("Sand", x0, x1, z0, z1, (x, z) => { float s = Shore(x, z); return s < -26f ? -1f : 11f - s; });
             if (z0 < 0f) Cover("Rock", -28, 40, 32, 100, (x, z) => 23f - Vector2.Distance(new Vector2(x, z), new Vector2(Volcano.x, Volcano.z)));
         }
 
@@ -163,7 +179,7 @@ namespace Boscis
                     if (!here(x, z) && !here(x + Step, z) && !here(x, z + Step) && !here(x + Step, z + Step)) continue;
                     int a = v.Count;
                     foreach (var c in new[] { V(x, 0, z), V(x, 0, z + Step), V(x + Step, 0, z + Step), V(x + Step, 0, z) }) v.Add(G(c.x, c.z, Mathf.Clamp(inside(c.x, c.z) * 0.05f, -0.2f, 0.05f)));
-                    int i = Mathf.RoundToInt((x - (mat == "Rock" ? -132f : x0)) / Step), k = Mathf.RoundToInt((z - (mat == "Rock" ? -132f : z0)) / Step);
+                    int i = Mathf.RoundToInt((x - (mat == "Rock" ? Whole ? -292f : -132f : x0)) / Step), k = Mathf.RoundToInt((z - (mat == "Rock" ? Whole ? -236f : -132f : z0)) / Step);
                     if ((i % 40 + k % 40) % 2 == 0) t.AddRange(new[] { a, a + 1, a + 2, a, a + 2, a + 3 }); else t.AddRange(new[] { a, a + 1, a + 3, a + 3, a + 1, a + 2 });
                 }
                 if (t.Count > 0) Piece("Ground " + mat, v, t, mat, false, true);
@@ -318,7 +334,7 @@ namespace Boscis
         {
             foreach (var b in new[] { V(Volcano.x, 25, Volcano.z), V(Camp.x, 9, Camp.z), V(Beach.x, 17, Beach.z), V(66, 9, 10), V(76, 9, -4) }) _built.Add(b);
             Grow(300, 0, 0, 108f, 31);
-            if (Whole) { Grow(150, 150f, 4f, 84f, 32); Grow(170, 0, 330f, 94f, 33); }
+            if (Whole) { Grow(150, 150f, 4f, 84f, 32); Grow(170, 0, 330f, 94f, 33); Grow(130, 148f, -128f, 86f, 34); Grow(170, -170f, 10f, 100f, 35); Grow(230, 118f, 358f, 94f, 36); Grow(60, -230f, 325f, 78f, 37); }
         }
 
         void Grow(int many, float cx, float cz, float far, int seed)
@@ -328,7 +344,7 @@ namespace Boscis
             {
                 float a = i * 2.39996f + seed, r = Mathf.Sqrt((i + 0.5f) / many) * far, x = cx + Mathf.Cos(a) * r, z = cz + Mathf.Sin(a) * r, shore = Shore(x, z);
                 float size = 0.85f + (float)rng.NextDouble() * 0.6f;
-                if (shore < 3f || cx > 0f && x * x + z * z < 108f * 108f || RoadAway(x, z) < 5.5f || Mathf.Abs(x - Strip.x) < 21f && Mathf.Abs(z - Strip.z) < 38f || Mathf.Abs(x) < 5f && z < -60f && z > -140f) continue;
+                if (shore < 3f || cx > 0f && cz < 50f && x * x + z * z < 108f * 108f || cz > 340f && x * x + (z - 330f) * (z - 330f) < 94f * 94f || cx < -160f && cz < 50f && x * x + z * z < 104f * 104f || RoadAway(x, z) < 5.5f || Mathf.Abs(x - Strip.x) < 21f && Mathf.Abs(z - Strip.z) < 38f || Mathf.Abs(x) < 5f && z < -60f && z > -140f) continue;
                 bool free = true;
                 foreach (var b in _built) free &= (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) > b.y * b.y;
                 foreach (var g in Garage) free &= (g.At.position.x - x) * (g.At.position.x - x) + (g.At.position.z - z) * (g.At.position.z - z) > 9f;

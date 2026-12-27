@@ -349,8 +349,8 @@ namespace Boscis
 
         static readonly Texture2D[] Drawn = new Texture2D[2];
         const int Wide = 384, High = 240;
-        const float Metres = 0.95f;         // one dot of the map
-        static Vector2 Middle(bool abroad) => abroad ? new Vector2(0, 330f) : new Vector2(58f, 0);
+        const float Metres = 1.5f;         // one dot of the map
+        static Vector2 Middle(bool abroad) => abroad ? new Vector2(-48f, 345f) : new Vector2(-18f, -52f);
         /// <summary>Where on the picture (-0.5 to 0.5) something is.</summary>
         public static Vector2 OnMap(Vector3 p, bool abroad) { var m = Middle(abroad); return new Vector2((p.x - m.x) / (Wide * Metres), (p.z - m.y) / (High * Metres)); }
         public static Vector3 FromMap(Vector2 at, bool abroad) { var m = Middle(abroad); return new Vector3(m.x + at.x * Wide * Metres, 0, m.y + at.y * High * Metres); }
