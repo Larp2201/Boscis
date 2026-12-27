@@ -87,6 +87,7 @@ namespace Boscis
             var g = new GameObject("Map");
             var map = (GameMap)typeof(GameObject).GetMethod("AddComponent").MakeGenericMethod(type).Invoke(g, null);
             map.Start0();
+            if (a.Length > 2) return Walk.Check(map, a[0], a[2]) > 0 ? 1 : 0;
             int tris = 0, solids = 0;
             using (var w = new StreamWriter(a[1]))
             {

@@ -148,7 +148,7 @@ namespace Boscis
                 var m = new Mason(Geo, "Container", p, yaw);
                 string c = paint[(n * 5 + n / 3) % 6];
                 n++;
-                m.Box(c, -3f, 0.1f, -1.2f, 3f, 2.5f, 1.2f);
+                m.Box(c, -3f, 0.02f, -1.2f, 3f, 2.5f, 1.2f);
                 for (int i = 0; i < 14; i++) foreach (int s in new[] { -1, 1 }) m.Box(c, -2.85f + i * 0.42f, 0.2f, s * 1.2f - 0.05f, -2.65f + i * 0.42f, 2.4f, s * 1.2f + 0.05f, false, Mason.Side.None);
                 foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) m.Box("Gunmetal", x * 3f - 0.09f, 0, z * 1.2f - 0.09f, x * 3f + 0.09f, 2.6f, z * 1.2f + 0.09f);
                 foreach (float z in new[] { -0.7f, -0.25f, 0.25f, 0.7f }) m.Beam("Zinc", V(3.06f, 0.2f, z), V(3.06f, 2.4f, z), 0.05f, false);
@@ -159,7 +159,7 @@ namespace Boscis
             box(V(0, 0, 0), 0f); box(V(0, 2.6f, 0), 90f);
             box(V(-7f, 0, 5f), 90f); box(V(7f, 0, -5f), 90f); box(V(-6.6f, 0, -6.5f), 20f); box(V(6.6f, 0, 6.5f), 20f);
             box(V(-11f, 0, 0.5f), 0f); box(V(11f, 0, -0.5f), 0f); box(V(-11f, 2.6f, 0.5f), 0f);
-            Ramp(V(3.2f, 0, 2.6f), V(-2.4f, 2.6f, 2.0f), 1.3f, "Plank");
+            Ramp(V(2.15f, 0, 6.9f), V(2.15f, 2.52f, 1.1f), 1.4f, "Plank");
             foreach (var p in new[] { V(3.4f, 0, -2.4f), V(-3.4f, 0, 8f), V(10.5f, 0, 4.6f), V(-10.5f, 0, -4.4f) }) { Prop("Crate", p, p.x * 13f); Prop("Crate", p + V(0.9f, 0, 0.5f), p.z * 9f); }
             foreach (int s in new[] { -1, 1 }) foreach (int t in new[] { -1, 1 })
             {
@@ -171,7 +171,7 @@ namespace Boscis
             for (int i = 0; i < 9; i++) Round("Puddle", V(-13f + i * 37 % 27, 0.005f, -10f + i * 23 % 20), 0.5f + i % 3 * 0.35f, 0.012f, "Water", false);
             Spawn = new Pose(V(0, 0.1f, -4.5f), Quaternion.identity);
             Starts(V(-14.5f, 0.1f, -9.5f), V(14.5f, 0.1f, 9.5f), 13.2f, 9.8f);
-            MonsterSpawns.Add(V(3.5f, 0.1f, 6f));
+            MonsterSpawns.Add(V(4.4f, 0.1f, 3f)); HillSpots.Clear(); HillSpots.Add(V(-3.2f, 0.1f, -3.6f));
         }
         protected override void AfterBuild() { var w = Dynamic.gameObject.AddComponent<Weather>(); w.What = Weather.Kind.Rain; w.Much = 120f; }
     }

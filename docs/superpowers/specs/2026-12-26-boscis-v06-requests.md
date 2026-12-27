@@ -77,7 +77,7 @@ Order: test results and bugs first, then the five monsters that were already pro
 - **Bacteria monster** (1 picture): very tall and thin, a black wire-like tangle of limbs, long arms nearly to the floor, small lumpy head; peeks round corners in the yellow rooms.
 - **Something that chases you**: hears/sees you once and doesn't stop until you lose it.
 - **"YOU CHEATED"** (2 pictures), a level and a mode: an endless dim corridor in deep red light, dark doors both sides, handrails, a row of red ceiling panels with small EXIT signs one behind the other,
-  shiny floor that reflects them. **Every monster in the game chases you down it.** You also land there when you cheat (use a mod in a round).
+  shiny floor that reflects them. **Every monster in the game chases you down it.** Only a map and a mode: using mods never sends anybody there (Larp, 27 Dec).
 
 ## Votes
 - New vote settings that make a round scarier; first one **VHS camera** (grain, date and time in the corner, REC, battery; on the pictures: "PM 0:02:48 MAR. 07 1991"). More: only a torch, no music, fog, one life, monsters faster, nobody can hear chat, ...

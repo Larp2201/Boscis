@@ -66,7 +66,7 @@ namespace Boscis
             m.Box("Wall", -Shaft, 0, ShaftZ, -Shaft + 0.06f, d3 + 0.05f, Inner);
             m.Box("Wall", -Shaft, 0, ShaftZ, -1f, d3 + 0.05f, ShaftZ + 0.05f);
             m.Box("Wall", -1f, G - 0.16f, ShaftZ, 1f, d3 + 0.05f, ShaftZ + 0.05f);
-            Pierce(m, "Wall", false, ShaftZ, Inner, G - 0.16f, d3 + 0.05f, 0.95f, 1f, 7.2f, 8.1f, Up2, Up2 + 2.05f);
+            Pierce(m, "Wall", false, ShaftZ, Inner, G - 0.16f, d3 + 0.05f, 0.95f, 1f, 7.14f, 8.16f, Up2, Up2 + 2.05f);
             m.Box("Sidewalk", -Shaft, -0.15f, ShaftZ, 1f, 0.03f, Deep);
             m.Quad("White", V(-Shaft, d3 + 0.04f, ShaftZ), V(1f, d3 + 0.04f, ShaftZ), V(1f, d3 + 0.04f, Inner), V(-Shaft, d3 + 0.04f, Inner), false);
             for (int f = 0; f <= 3; f++)
@@ -77,8 +77,8 @@ namespace Boscis
                     m.Box("Sidewalk", -1f, y - 0.16f, ShaftZ, 1f, y, Inner, true, Mason.Side.None);
                     m.Box("Sidewalk", -Shaft, y - 0.16f, ShaftZ, -1f, y, 6.1f, true, Mason.Side.None);
                     Railing(m, "Iron", V(-1f, y, 8.6f), V(-1f, y, Inner), 0.85f, 0.2f, 0.03f);
-                    m.Box("Dado", 0.93f, y, ShaftZ, 0.95f, y + 1.35f, f == 2 ? 7.2f : Inner, false); if (f == 2) m.Box("Dado", 0.93f, y, 8.1f, 0.95f, y + 1.35f, Inner, false);
-                    m.Box("Black", 0.925f, y + 1.35f, ShaftZ, 0.95f, y + 1.4f, f == 2 ? 7.2f : Inner, false);
+                    m.Box("Dado", 0.93f, y, ShaftZ, 0.95f, y + 1.35f, f == 2 ? 7.14f : Inner, false); if (f == 2) m.Box("Dado", 0.93f, y, 8.16f, 0.95f, y + 1.35f, Inner, false);
+                    m.Box("Black", 0.925f, y + 1.35f, ShaftZ, 0.95f, y + 1.4f, f == 2 ? 7.14f : Inner, false);
                     m.Box("Dado", -1f, y, ShaftZ + 0.05f, 1f, y + 1.35f, ShaftZ + 0.07f, false);
                 }
                 m.Box("Dado", -Shaft + 0.06f, y, ShaftZ, -Shaft + 0.08f, y + 1.35f, Inner, false);
@@ -116,14 +116,14 @@ namespace Boscis
             float t = up3;
             m.Box("Laminate", 1f, y - 0.16f, 0.3f, 7f, y, Deep, true, Mason.Side.None);
             m.Quad("White", V(1f, t - 0.01f, 0.3f), V(7f, t - 0.01f, 0.3f), V(7f, t - 0.01f, Deep), V(1f, t - 0.01f, Deep), false);
-            Pierce(m, "White", false, 0.42f, Inner, y, t, 1f, 1.08f, 7.2f, 8.1f, y, D);                   // to the stairs
-            Pierce(m, "White", false, 3.9f, Inner, y, t, 2.3f, 2.4f, 4.0f, 4.88f, y, D, 7.55f, 8.35f, y, D);  // hall: bedroom and kitchen
+            Pierce(m, "White", false, 0.42f, Inner, y, t, 1f, 1.08f, 7.14f, 8.16f, y, D);                   // to the stairs
+            Pierce(m, "White", false, 3.9f, Inner, y, t, 2.3f, 2.4f, 3.94f, 4.96f, y, D, 7.44f, 8.46f, y, D);  // hall: bedroom and kitchen
             m.Box("White", 2.4f, y, 4.96f, 2.95f, t, 7f, true, Mason.Side.None);                             // the bedroom's door is at the end of a short strip
-            Pierce(m, "White", true, 1.08f, 6.75f, y, t, 3.8f, 3.9f, 1.3f, 2.1f, y, D);                   // the living room
+            Pierce(m, "White", true, 1.08f, 6.75f, y, t, 3.8f, 3.9f, 1.2f, 2.2f, y, D);                   // the living room
             Pierce(m, "White", true, 2.4f, 6.75f, y, t, 7f, 7.1f);
             Pierce(m, "White", true, 1.08f, 2.3f, y, t, 8.55f, 8.65f, 1.3f, 2.05f, y, D);                 // the wee toilet
             // Frames round the doors
-            foreach (var d in new[] { V(2.35f, 4.0f, 1), V(2.35f, 4.88f, 1), V(2.35f, 7.55f, 1), V(2.35f, 8.35f, 1), V(1.04f, 7.2f, 1), V(1.04f, 8.1f, 1), V(1.3f, 3.85f, 0), V(2.1f, 3.85f, 0), V(1.3f, 8.6f, 0), V(2.05f, 8.6f, 0) })
+            foreach (var d in new[] { V(2.35f, 4.0f, 1), V(2.35f, 4.88f, 1), V(2.35f, 7.44f, 1), V(2.35f, 8.46f, 1), V(1.04f, 7.14f, 1), V(1.04f, 8.16f, 1), V(1.2f, 3.85f, 0), V(2.2f, 3.85f, 0), V(1.3f, 8.6f, 0), V(2.05f, 8.6f, 0) })
             {
                 float a = d.z > 0.5f ? 0.08f : 0.035f, b = d.z > 0.5f ? 0.035f : 0.08f;
                 m.Box("PaintWhite", d.x - a, y, d.y - b, d.x + a, D + 0.04f, d.y + b, false);

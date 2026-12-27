@@ -54,7 +54,8 @@ namespace Boscis
                 }
             }
             foreach (float x in new[] { -X, X - 0.25f }) m.Box("Brick", x, 0, -Z, x + 0.25f, H * 2f, Z);
-            m.Stairs("Concrete", 29.4f, 31.8f, V(0, 0, -1.6f), 0.2f, H / 15f, 15);
+            var st = new Mason(Geo, "Stairs", V(33.5f, 0.06f, 0), -90f) { Grime = 0.5f };
+            st.Stairs("Concrete", -1.95f, 0.75f, Vector3.zero, 4.5f, H, 15); st.Done();
             // The steps to the roof, over the others
             m.Beam("Metal", V(34f, H, 1.7f), V(34f, H * 2f + 1.2f, 1.7f), 0.1f); m.Beam("Metal", V(33.2f, H, 1.7f), V(33.2f, H * 2f + 1.2f, 1.7f), 0.1f); for (int i = 0; i < 11; i++) m.Beam("Metal", V(33.2f, H + 0.4f + i * 0.4f, 1.7f), V(34f, H + 0.4f + i * 0.4f, 1.7f), 0.1f);
             m.Done();
@@ -187,9 +188,9 @@ namespace Boscis
             _m.Done();
             Desert();
             Spawn = new Pose(V(0, Deck + 0.1f, 0f), Quaternion.identity);
-            foreach (float z in new[] { -50f, -46f, -34f, -21f, -9f, -5f, 5f, 9f, 21f, 35f, 38f }) RunnerSpawns.Add(V(0.4f, Deck + 0.1f, z));
+            foreach (float z in new[] { -50f, -46f, -34f, -21f, -9f, -5f, 5f, 9f, 21f, 35f, 38f }) RunnerSpawns.Add(V(z == -9f || z == -5f ? 1.15f : 0.4f, Deck + 0.1f, z));
             MonsterSpawns.Add(V(0, Deck + 0.1f, -50f)); HillSpots.Add(V(0, Deck + 0.1f, 7f)); HillSpots.Add(V(0, Deck + 0.1f, -22f));
-            foreach (float z in new[] { -48f, -32f, -19f, -4f, 10f, 24f, 38f }) ItemSpots.Add(V(-0.4f, Deck + 0.1f, z));
+            foreach (float z in new[] { -48f, -32f, -19f, -4f, 10f, 24f, 38f }) ItemSpots.Add(V(z == -4f ? 1.1f : -0.4f, Deck + 0.1f, z));
             Centre = V(0, Deck, 0);
         }
 
@@ -209,12 +210,12 @@ namespace Boscis
                     Prop("Armchair", V(0.9f, Deck, z + 3f), 200f); Prop("Piano", V(-1.3f, Deck, z + 4f), 90f); Lamp(V(0, Deck + 2.3f, z + 2f), new Color(1f, 0.75f, 0.45f), 8f, 1.4f);
                     break;
                 case 1: // Crates and barrels on a flat car
-                    for (int k = 0; k < 12; k++) { float s = 0.7f + k % 3 * 0.25f; Prop(k % 4 == 3 ? "Barrel" : "Crate", V(-1.2f + k % 3 * 1.2f, Deck, a + 1.5f + k * 0.92f), k * 33f).transform.localScale = Vector3.one * (k % 4 == 3 ? 1f : 1.4f + s); }
+                    for (int k = 0; k < 12; k++) { float s = 0.7f + k % 3 * 0.25f; Prop(k % 4 == 3 ? "Barrel" : "Crate", V(k % 2 == 0 ? -1.35f : 1.35f, Deck, a + 1.3f + k * 0.92f), k * 33f).transform.localScale = Vector3.one * (k % 4 == 3 ? 1f : 0.8f + s); }
                     break;
                 case 2: Cabin(a, b, "Green", "Wood", false); for (int k = 0; k < 7; k++) foreach (int s in new[] { -1, 1 }) Prop("CinemaSeat", V(s * 1.35f, Deck, a + 1.9f + k * 1.5f), k % 2 == 0 ? 0f : 180f); Lamp(V(0, Deck + 2.3f, z), new Color(1f, 0.8f, 0.5f), 9f, 1.3f); break;
-                case 3: // A tank to run over
-                    for (int k = 0; k < 14; k++) { float t0 = k * Mathf.PI * 2f / 14f, t1 = (k + 1) * Mathf.PI * 2f / 14f; Vector3 p = V(Mathf.Cos(t0) * 1.5f, Deck + 1.75f + Mathf.Sin(t0) * 1.5f, 0), q = V(Mathf.Cos(t1) * 1.5f, Deck + 1.75f + Mathf.Sin(t1) * 1.5f, 0), c = V(0, Deck + 1.75f, 0); m.Quad(k % 7 < 5 ? "Yellow" : "Black", q + V(0, 0, a + 1f), q + V(0, 0, b - 1f), p + V(0, 0, b - 1f), p + V(0, 0, a + 1f)); m.Tri("Yellow", c + V(0, 0, b - 1f), p + V(0, 0, b - 1f), q + V(0, 0, b - 1f)); m.Tri("Yellow", c + V(0, 0, a + 1f), q + V(0, 0, a + 1f), p + V(0, 0, a + 1f)); }
-                    m.Round("Gunmetal", V(0, Deck + 3.15f, z), 0.7f, 0.7f, 0.5f, 12); foreach (int s in new[] { -1, 1 }) { m.Beam("Metal", V(s * 1.8f, Deck + 0.5f, a), V(s * 1.8f, Deck + 0.5f, b), 0.08f); Sign("BANANA OIL", V(s * 1.56f, Deck + 1.9f, z), s * 90f, 1f, Color.black); }
+                case 3: // A tank: along it, or over it
+                    for (int k = 0; k < 14; k++) { float t0 = k * Mathf.PI * 2f / 14f, t1 = (k + 1) * Mathf.PI * 2f / 14f; Vector3 p = V(-0.75f + Mathf.Cos(t0) * 1.15f, Deck + 1.4f + Mathf.Sin(t0) * 1.15f, 0), q = V(-0.75f + Mathf.Cos(t1) * 1.15f, Deck + 1.4f + Mathf.Sin(t1) * 1.15f, 0), c = V(-0.75f, Deck + 1.4f, 0); m.Quad(k % 7 < 5 ? "Yellow" : "Black", q + V(0, 0, a + 1f), q + V(0, 0, b - 1f), p + V(0, 0, b - 1f), p + V(0, 0, a + 1f)); m.Tri("Yellow", c + V(0, 0, b - 1f), p + V(0, 0, b - 1f), q + V(0, 0, b - 1f)); m.Tri("Yellow", c + V(0, 0, a + 1f), q + V(0, 0, a + 1f), p + V(0, 0, a + 1f)); }
+                    m.Round("Gunmetal", V(-0.75f, Deck + 2.45f, z), 0.6f, 0.6f, 0.45f, 12); foreach (float w in new[] { a + 2f, z, b - 2f }) m.Box("Gunmetal", -1.7f, Deck, w - 0.2f, 0.2f, Deck + 0.5f, w + 0.2f); foreach (int s in new[] { -1, 1 }) { m.Beam("Metal", V(s * 1.95f, Deck + 0.9f, a), V(s * 1.95f, Deck + 0.9f, b), 0.08f); Sign("BANANA OIL", V(-0.75f + s * 1.2f, Deck + 1.45f, z), s * 90f, 1f, Color.black); }
                     break;
                 case 4: // An empty boxcar with its doors open: the ring of this place
                     m.Box("RustPaint", -2f, Deck, a, -1.85f, Deck + 2.9f, z - 2.2f); m.Box("RustPaint", -2f, Deck, z + 2.2f, -1.85f, Deck + 2.9f, b); m.Box("RustPaint", 1.85f, Deck, a, 2f, Deck + 2.9f, z - 2.2f); m.Box("RustPaint", 1.85f, Deck, z + 2.2f, 2f, Deck + 2.9f, b);

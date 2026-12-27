@@ -29,6 +29,12 @@ namespace Boscis
                 else m.Box("PyramidStone", -h, y0, -h, h, y1, h, true, Mason.Side.None);
                 m.Box("OldGold", -h - 0.06f, y1 - 0.18f, -h - 0.06f, h + 0.06f, y1 - 0.06f, h + 0.06f, false);
             }
+            // Steps from each terrace to the next, front and back
+            for (int i = 0; i < 4; i++) foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 8; k++)
+            {
+                float x0 = i < 2 ? 1.6f + k * 0.32f : (i == 2 ? 4.3f : 2.4f) - (k + 1) * 0.32f, y0 = i * 1.7f, z = s * half[i];
+                m.Box("Limestone", s > 0 ? x0 : -x0 - 0.32f, y0, Mathf.Min(z, z + s * 1.3f), s > 0 ? x0 + 0.32f : -x0, y0 + (k + 1) * 0.2125f, Mathf.Max(z, z + s * 1.3f));
+            }
             foreach (int s in new[] { -1, 1 }) foreach (int k in new[] { -1, 1 })
             {
                 // Climbing blocks on the outside corners
@@ -72,7 +78,7 @@ namespace Boscis
             for (int i = 0; i < N; i++)
             {
                 Vector3 p = a + along * (i / (float)N), q = a + along * ((i + 0.94f) / N);
-                float w0 = (i * 3 + seed) % 5 == 2 ? -0.1f : -1.5f, w1 = (i * 3 + seed) % 5 == 4 ? 0.1f : 1.5f; // half a slab is missing here and there
+                float w0 = (i * 3 + seed) % 5 == 2 ? -0.7f : -1.5f, w1 = (i * 3 + seed) % 5 == 4 ? 0.7f : 1.5f; // a piece of a slab is missing here and there
                 Vector3 d = Vector3.down * 0.5f;
                 m.Hexa("PyramidStone", p + side * w0 + d, p + side * w1 + d, q + side * w1 + d, q + side * w0 + d, p + side * w0, p + side * w1, q + side * w1, q + side * w0);
             }
@@ -91,7 +97,7 @@ namespace Boscis
             {
                 case 0: for (int k = 0; k < 8; k++) { var p = c + Quaternion.Euler(0, k * 45f + 22f, 0) * V(0, 0, 6.2f); float h = k % 3 == 1 ? 1.6f : 4.6f; m.Round("Limestone", p, 0.55f, 0.45f, h, 10); if (h > 4f) m.Box("Limestone", p.x - 0.7f, p.y + h, p.z - 0.7f, p.x + 0.7f, p.y + h + 0.4f, p.z + 0.7f); } break;
                 case 1: Prop("SkullRock", at(0, 3.3f, 3f), a + 180f); break;
-                case 2: for (int k = 0; k < 14; k++) { var p = c + Quaternion.Euler(0, k * 40f, 0) * V(0, 0, 3.4f - k * 0.1f); m.Round("PyramidStone", p, 0.95f, 0.9f, 0.7f + k * 0.62f, 7); } HillSpots.Add(c + V(0, 0.1f, 0)); break;
+                case 2: for (int k = 0; k < 14; k++) { var p = c + Quaternion.Euler(0, k * 40f, 0) * V(0, 0, 3.4f - k * 0.1f); m.Round("PyramidStone", p, 0.95f, 0.9f, 0.7f + k * 0.62f, 7); } HillSpots.Add(at(-5.6f, 0.1f, 0)); break;
                 case 3: Prop("GibbetCage", at(-3f, 0, 3f), a); Prop("GibbetCage", at(3f, 0, 3f), a + 40f); Prop("Skeleton", at(0, 0, 4f), a + 180f); m.Box("PyramidStone", at(0, 0, 0).x - 1.2f, c.y, at(0, 0, 0).z - 0.7f, at(0, 0, 0).x + 1.2f, c.y + 1f, at(0, 0, 0).z + 0.7f); break;
                 case 4: Prop("HangVine", at(-3f, 0, 0), a); for (int k = 0; k < 6; k++) Prop(k % 2 == 0 ? "JungleTree" : "Fern", c + Quaternion.Euler(0, k * 60f, 0) * V(0, -0.1f, 4.8f), k * 70f).transform.localScale = Vector3.one * (k % 2 == 0 ? 0.55f : 1.2f); break;
                 case 5: for (int k = 0; k < 5; k++) Prop("Geode", c + Quaternion.Euler(0, k * 72f, 0) * V(0, 0, 4.6f), k * 60f); m.Round("OldGold", c, 1.4f, 1.1f, 0.5f, 12); m.Round("OldGold", c + V(0, 0.5f, 0), 0.5f, 0.9f, 1.3f, 12); break;

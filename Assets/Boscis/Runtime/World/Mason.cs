@@ -71,6 +71,12 @@ namespace Boscis
         /// <summary>A box with its eight corners anywhere: front a b c d (from bottom left, anticlockwise), back e f g h behind them.</summary>
         public void Hexa(string mat, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 e, Vector3 f, Vector3 g, Vector3 h, bool solid = true, Side skip = Side.None)
         {
+            if (Vector3.Dot(Vector3.Cross(c - a, d - b), e + f + g + h - a - b - c - d) < 0f)
+            {
+                // Given the other way round: it would be inside out, and you'd fall through it.
+                Vector3 t = a; a = e; e = t; t = b; b = f; f = t; t = c; c = g; g = t; t = d; d = h; h = t;
+                skip = skip & ~(Side.Front | Side.Back) | ((skip & Side.Front) != 0 ? Side.Back : Side.None) | ((skip & Side.Back) != 0 ? Side.Front : Side.None);
+            }
             if ((skip & Side.Front) == 0) Quad(mat, a, d, c, b, solid);
             if ((skip & Side.Back) == 0) Quad(mat, f, g, h, e, solid);
             if ((skip & Side.Left) == 0) Quad(mat, e, h, d, a, solid);
@@ -147,7 +153,7 @@ namespace Boscis
         public void Flat(string mat, float x0, float y0, float x1, float y1, float z, bool solid = false)
             => Quad(mat, new Vector3(x0, y0, z), new Vector3(x0, y1, z), new Vector3(x1, y1, z), new Vector3(x1, y0, z), solid);
 
-        /// <summary>Steps going up along +Z.</summary>
+        /// <summary>Steps going up along +Z: `deep` and `high` are the whole flight, not one step.</summary>
         public void Stairs(string mat, float x0, float x1, Vector3 foot, float deep, float high, int n)
         {
             for (int i = 0; i < n; i++) Box(mat, x0, foot.y, foot.z + deep * i / n, x1, foot.y + high * (i + 1) / n, foot.z + deep, true, Side.Bottom | (i < n - 1 ? Side.Back : Side.None));

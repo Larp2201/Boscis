@@ -45,7 +45,7 @@ namespace Boscis
             foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) m.Beam("Yellow", V(a * 4.4f, 0, 14f + b * 4.4f), V(a * 4.4f, Top + 3.4f, 14f + b * 4.4f), 0.5f);
             foreach (float y in new[] { 4f, 8f, Top }) { m.Box("Plank", -4.6f, y - 0.25f, 9.4f, 1.8f, y, 18.6f); m.Box("Plank", 1.8f, y - 0.25f, 9.4f, 4.6f, y, 13f); foreach (int s in new[] { -1, 1 }) { m.Beam("Red", V(s * 4.4f, y - 3.6f, 9.6f), V(s * 4.4f, y - 0.4f, 18.4f), 0.16f); } }
             // Stairs that go round in the open corner, and a net of rungs outside
-            for (int f = 0; f < 3; f++) m.Stairs("Blue", 2f, 4.2f, V(0, f * 4f, 13.1f), 0.3f, 4f / 16f, 16);
+            for (int f = 0; f < 3; f++) for (int k = 0; k < 16; k++) m.Box("Blue", 1.8f, f * 4f + k * 0.25f - 0.1f, 13.1f + k * 0.325f, 4.2f, f * 4f + (k + 1) * 0.25f, 13.1f + (k + 1) * 0.325f, true, Mason.Side.None);
             for (int i = 0; i < 30; i++) m.Beam("Orange", V(4.7f, 0.5f + i * 0.4f, 10.4f), V(4.7f, 0.5f + i * 0.4f, 12.8f), 0.12f);
             for (int i = 0; i < 8; i++) { float a = i * 45f; Vector3 p = Quaternion.Euler(0, a, 0) * V(0, 0, 7f), q = Quaternion.Euler(0, a + 45f, 0) * V(0, 0, 7f); Vector3 c = V(0, 0, 14f); m.Tri(i % 2 == 0 ? "Red" : "White", c + p + V(0, Top + 3.3f, 0), c + q + V(0, Top + 3.3f, 0), c + V(0, Top + 7f, 0)); m.Tri(i % 2 == 0 ? "Red" : "White", c + q + V(0, Top + 3.3f, 0), c + p + V(0, Top + 3.3f, 0), c + V(0, Top + 7f, 0)); }
             foreach (int s in new[] { -1, 1 }) m.Beam("White", V(s * 4.4f, Top + 1f, 9.6f + 3f), V(s * 4.4f, Top + 1f, 18.4f), 0.1f);
@@ -199,7 +199,7 @@ namespace Boscis
                 if (i % 3 == 0) for (float y = 2f; y < a.y - 0.6f; y += 2f) m.Beam("White", V(a.x, y, a.z) - r * 1.5f, V(a.x, y, a.z) + r * 1.5f, 0.13f);
             }
             for (int i = 0; i < 3; i++) { Vector3 a = p[1 + i], b = p[2 + i]; var q = Quaternion.LookRotation(b - a); System.Func<float, float, float, Vector3> at = (x, y, z) => a + q * V(x, y, z); m.Hexa(i == 0 ? "Yellow" : "Purple", at(-0.7f, 0.15f, -0.6f), at(0.7f, 0.15f, -0.6f), at(0.7f, 0.15f, 0.6f), at(-0.7f, 0.15f, 0.6f), at(-0.75f, 0.8f, -0.65f), at(0.75f, 0.8f, -0.65f), at(0.75f, 0.8f, 0.65f), at(-0.75f, 0.8f, 0.65f)); }
-            m.Box("Plank", 9f, 0, 14f, 11.2f, 0.9f, 24f); m.Stairs("Plank", 9f, 11f, V(0, 0, 12.8f), 0.3f, 0.225f, 4); m.Done();
+            m.Box("Plank", 9f, 0, 14f, 11.2f, 0.9f, 24f); m.Stairs("Plank", 9f, 11f, V(0, 0, 12.8f), 1.2f, 0.9f, 4); m.Done();
             Sign("THE PEELER", V(10f, 3.4f, 13.9f), 180f, 0.8f, new Color(1f, 0.4f, 0.3f)); Lamp(V(10f, 3f, 16f), new Color(1f, 0.55f, 0.3f), 13f, 1.7f); Lamp(V(33f, 4f, 24f), new Color(0.6f, 0.5f, 1f), 20f, 1.4f);
         }
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Pictures of a map without Unity: tools/mapview/view.sh GlasgowMap out.jpg "x,y,z,yaw,pitch" ["x,y,z,yaw,pitch" ...]
+# view.sh TempleMap out.ppm walk: can everybody get everywhere (Walk.cs)? Green: joined up with the start, red: not.
 # Runs the map's own code on a tiny stand-in for Unity (MiniUnity.cs, Shell.cs) and draws the result with Blender (bpy; PY = the python that has it).
 # Colours, places and shapes are right; the game's own shaders and shadows aren't in it.
 set -euo pipefail
@@ -29,6 +30,7 @@ FILE=${MAPVIEW_FILE:-$(grep -l "class $MAP " $W/*.cs | head -1)}
 # Of the lab: the hall, the west wing and the shopping centre (that stands round (230, 0, 0)).
 [ "$MAP" = HubMap ] && FILE="tools/mapview/Hub.cs $W/HubHall.cs $W/HubWing.cs $W/CentreMap.cs"
 CORE=$(ls Assets/Boscis/Core/*.cs)
-mcs -nologo -langversion:7.2 -nowarn:0649,0067,0169,0414,0436,1591,0660,0661,0659 -out:"$D/view.exe" -main:Boscis.View tools/mapview/MiniUnity.cs tools/mapview/Shell.cs "$D/GameMap.cs" $W/Mason.cs $W/CityKit.cs $W/Track.cs $W/Bulk.cs $W/RoomKit.cs $FILE $EXTRA $CORE -r:System.Numerics.dll -r:System.Numerics.Vectors.dll
+mcs -nologo -langversion:7.2 -nowarn:0649,0067,0169,0414,0436,1591,0660,0661,0659 -out:"$D/view.exe" -main:Boscis.View tools/mapview/MiniUnity.cs tools/mapview/Shell.cs tools/mapview/Walk.cs "$D/GameMap.cs" $W/Mason.cs $W/CityKit.cs $W/Track.cs $W/Bulk.cs $W/RoomKit.cs $FILE $EXTRA $CORE -r:System.Numerics.dll -r:System.Numerics.Vectors.dll
+[ "${1:-}" = walk ] && { LC_ALL=C mono "$D/view.exe" "$MAP" "$D/map.txt" "$OUT"; exit; }
 LC_ALL=C mono "$D/view.exe" "$MAP" "$D/map.txt"
 ${PY:-python3} tools/mapview/draw.py "$D/map.txt" "$OUT" "$@"
