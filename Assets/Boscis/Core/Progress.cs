@@ -271,6 +271,8 @@ namespace Boscis.Core
         public int R = 7, G = 3, B = 1;           // colour code digits 0-9
         public int Bananas = 50;
         public List<string> Owned = new List<string>();
+        /// <summary>The easter eggs you have found.</summary>
+        public List<string> Eggs = new List<string>();
         public string Hat = "";
         public string Face = "";
         public string Jacket = "";

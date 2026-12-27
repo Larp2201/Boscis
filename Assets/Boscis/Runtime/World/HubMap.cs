@@ -34,6 +34,7 @@ namespace Boscis
             Far = 140f;
             AdminRoom();
             MineTunnel();
+            Nowhere();
             FallY = -58f;
         }
 

@@ -1901,6 +1901,38 @@ await part('vrroyale', async () => {
   await p.send('DevSafe', 0);
 });
 
+// What nobody tells you about: the things hidden in the lab.
+await part('vregg', async () => {
+  const [p, r0] = await putOnHeadset('vre');
+  if (!check('VR starts', r0.vr)) return;
+  const { reach, hang } = handsOf(p);
+  const find = async (what) => { await p.send('DevFind', 'obj ' + what); return (await p.report()).found; };
+  const got = (r) => r.eggs.split(';')[0].split(',');
+  // In front of it, a hand on it, and away again.
+  const touch = async (name, up, far, shot) => {
+    const o = await find(name); if (!check(`${name} is there`, !!o)) return null;
+    await hang(); await p.send('DevTeleport', `${o[0]},${o[1] + 0.02},${o[2] - far},0`); await p.rest(1300, 3);
+    if (shot) await p.shot('egg-' + shot);
+    const r = await p.report(); if (Math.hypot(r.head[0] - o[0], r.head[2] - o[2]) > far + 1.2) console.log(`${name}: stands ${Math.hypot(r.head[0] - o[0], r.head[2] - o[2]).toFixed(1)} m away`);
+    await reach('right', r, [o[0], o[1] + up, o[2]]); await p.rest(500, 2);
+    return o;
+  };
+  let r = await p.report(); console.log('eggs', r.eggs);
+  await touch('Egg Gnome', 0.42, 0.55, 'gnome'); r = await p.until('gnome', (x) => got(x).some((e) => e.startsWith('gnome')), 8000); check('the gnome of the lab', got(r).some((e) => e.startsWith('gnome')), r.eggs);
+  await touch('Egg Duck', 0.16, 0.55, 'duck'); r = await p.report(); check('the duck grows', +r.eggs.split(' ')[1] > 1, r.eggs);
+  await hang(); await p.send('DevEgg', 'duck'); await p.rest(1500); await p.shot('egg-duck-big'); await touch('Egg Duck', 0.9, 1.6); r = await p.until('too big a duck', (x) => got(x).includes('duck'), 8000); check('a duck can only get so big', got(r).includes('duck'), r.eggs); await p.shot('egg-ducks');
+  await touch('Egg BigButton', 0.93, 0.5, 'button'); r = await p.report(); check('the button that you should not press', +r.eggs.split(' ')[2] > 0, r.eggs);
+  await hang(); for (let i = 0; i < 11; i++) { await p.send('DevEgg', 'press'); await p.rest(250); if (i === 3) await p.shot('egg-pressed'); } r = await p.report(); check('and it gives up', got(r).includes('button'), r.eggs); await p.shot('egg-rain');
+  const t = await find('Egg Toaster'); if (check('toasters', !!t)) { await p.send('DevTeleport', `${t[0] - 0.75},${t[1] + 0.02},${t[2]},0`); await p.rest(2500); await p.shot('egg-cult'); r = await p.until('the cult', (x) => got(x).includes('cult'), 40000); check('the cult of the toaster', got(r).includes('cult'), r.eggs); }
+  const f = await find('Egg SingingFish'); if (check('a fish on the wall', !!f)) { for (const [dx, dz] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { await p.send('DevTeleport', `${f[0] + dx * 1.1},${f[1] - 1.2},${f[2] + dz * 1.1},${Math.atan2(-dx, -dz) * 180 / Math.PI}`); await p.rest(1200); r = await p.report(); if (Math.hypot(r.head[0] - f[0], r.head[2] - f[2]) < 1.6 && Math.abs(r.head[1] - f[1]) < 1) break; } await p.shot('egg-fish'); r = await p.until('its song', (x) => got(x).includes('fish'), 20000); check('it sings', got(r).includes('fish'), r.eggs); }
+  await touch('Egg Fridge', 0.95, 0.7, 'fridge'); r = await p.until('into the fridge', (x) => x.head[1] > 50, 8000); check('a supermarket in the fridge', r.head[1] > 50, `${r.head}`); await hang(); await p.rest(2200); await p.shot('egg-market');
+  await p.send('DevTeleport', '60,60.05,-7,180'); r = await p.until('back out', (x) => x.head[1] < 20, 10000); check('and back out of it', r.head[1] < 20, `${r.head}`);
+  await touch('Egg Toilet', 0.55, 0.6, 'toilet'); await hang(); r = await p.until('down the toilet', (x) => x.head[1] > 50, 15000); check('down the toilet', r.head[1] > 50, `${r.head}`); await p.rest(2500); await p.shot('egg-court');
+  r = await p.until('guilty', (x) => got(x).includes('guilty'), 60000); check('guilty', got(r).includes('guilty'), r.eggs); await p.shot('egg-guilty');
+  await p.send('DevTeleport', '90,60.05,-7,180'); r = await p.until('out of the court', (x) => x.head[1] < 20, 10000); check('no appeal, but a way out', r.head[1] < 20, `${r.head}`);
+  await p.send('DevEgg', 'three'); await p.rest(1200); if (await touch('Egg RoomDoor', 1, 0.6, 'three')) { r = await p.until('three o clock', (x) => got(x).includes('three'), 8000); check('the door that is only there at three', got(r).includes('three'), r.eggs); }
+});
+
 // The Wilds: a tree, a pickaxe, a house, the night, the gate, the Aether and what lives there.
 await part('vrwilds', async () => {
   const [p, r0] = await putOnHeadset('vrw');

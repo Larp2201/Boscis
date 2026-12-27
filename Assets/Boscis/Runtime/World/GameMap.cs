@@ -95,6 +95,8 @@ namespace Boscis
         protected Transform Geo;
         /// <summary>How much grip tyres have here (1 = all of it).</summary>
         public float Slippery = 1f;
+        /// <summary>Where the sun is.</summary>
+        public Vector3 ToSun { get; private set; } = Vector3.up;
         /// <summary>Lower than this and you fell off.</summary>
         public float Drop = -60f;
         public Transform Dynamic { get; private set; }   // things that move or get interacted with (not static-batched)
@@ -140,6 +142,7 @@ namespace Boscis
             Life = Critters.Fill(this);
             Flood.Fill(this);
             foreach (float k in Finish()) yield return Mathf.Lerp(0.7f, 1f, k);
+            Eggs.Hide(this);
         }
 
         /// <summary>Where the corals stand in a flood.</summary>
@@ -317,6 +320,7 @@ namespace Boscis
                 sun.intensity = SunIntensity * day;
                 sun.color = Color.Lerp(Color.Lerp(new Color(0.62f, 0.72f, 1f), SunColor, day), new Color(1f, 0.6f, 0.35f), dusk * 0.8f);
                 sun.transform.rotation = Quaternion.Euler(angles);
+                ToSun = -sun.transform.forward;
                 sun.shadows = Save.Data.Shadows && !Indoors && Pace.Level == 0 ? LightShadows.Hard : LightShadows.None;
                 sun.shadowStrength = 0.75f;
                 sun.shadowBias = 0.05f;
