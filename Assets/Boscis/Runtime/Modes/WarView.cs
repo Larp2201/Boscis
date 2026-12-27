@@ -34,7 +34,6 @@ namespace Boscis
         {
             var map = G.Map;
             for (int i = 0; i < War.Flags && i < map.HillSpots.Count; i++) _flags.Add(Raise(map.HillSpots[i], "ABC"[i]));
-            Horde.Begin(transform);
         }
 
         Flag Raise(Vector3 at, char letter)

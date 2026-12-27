@@ -158,6 +158,7 @@ namespace Boscis
                 var paint = Palette.Tinted("Paint", Spec.Paint ?? Paints[Thing.Id % Paints.Length]);
                 foreach (var r in GetComponentsInChildren<Renderer>()) if (r.name.StartsWith("Paint_")) r.sharedMaterial = paint;
             }
+            Faraway.On(gameObject, Spec.Model + " " + (Thing != null ? Thing.Id % Paints.Length : 0), Mathf.Clamp(Spec.Box.z * 9f, 14f, 60f));
             _engine = gameObject.AddComponent<AudioSource>();
             _engine.clip = Kind == RideKind.Board ? Sfx.Rolling : Spec.Electric ? Sfx.Motor : Sfx.Engine;
             _engine.loop = true;

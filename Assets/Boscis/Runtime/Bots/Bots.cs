@@ -152,8 +152,25 @@ namespace Boscis
         bool Ready => _agent != null && _agent.enabled && _agent.isOnNavMesh;
         float _tide, _float;
 
+        /// <summary>Nobody's anywhere near and it isn't after anybody: it only thinks every fourth picture. (Its feet go on by themselves.)</summary>
+        bool Lonely()
+        {
+            if (Foe != null || _ragdoll != null || _riding || _hop >= 0f || Thing.HeldBy >= 0 || (Time.frameCount + Thing.Id) % 4 == 0) return false;
+            if (Time.time > _lonelyCheck)
+            {
+                _lonelyCheck = Time.time + 0.7f;
+                var g = Game.Instance;
+                _lonely = g != null && g.Player != null && (g.Player.HeadPosition - transform.position).sqrMagnitude > 4900f;
+                if (_lonely) foreach (var r in g.Net.Remotes) if (r != null && r.Avatar != null && (r.Avatar.Body.position - transform.position).sqrMagnitude < 4900f) _lonely = false;
+            }
+            return _lonely;
+        }
+        bool _lonely;
+        float _lonelyCheck;
+
         void Update()
         {
+            if (Lonely()) return;
             Thing.Anim = _ragdoll != null ? NetThing.Mood.Limp | (_seized && Thing.HeldBy >= 0 ? NetThing.Mood.Angry : 0) : Weapon != WeaponId.None ? Thing.WithWeapon(Weapon) : NetThing.Mood.None;
             bool begs = _ragdoll == null && Temper(Time.deltaTime);
             Thing.Mounted = Horse && _ragdoll == null;

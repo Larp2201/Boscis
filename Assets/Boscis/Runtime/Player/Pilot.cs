@@ -38,6 +38,7 @@ namespace Boscis
             // It sees where it's heading, and hardly leans: your stomach thanks you.
             Vector3 way = Vector3.ProjectOnPlane(car.transform.forward, Vector3.up);
             _lens.transform.SetPositionAndRotation(car.transform.TransformPoint(Lens), Quaternion.LookRotation(way.sqrMagnitude > 0.01f ? way : Vector3.forward) * Quaternion.Euler(9f, 0, 0));
+            Afar.Also(_lens.transform.position);
             _nextPicture -= dt;
             _lens.enabled = _nextPicture <= 0.002f;
             if (_lens.enabled) _nextPicture = Mathf.Max(_nextPicture + 1f / 24f, 0f);

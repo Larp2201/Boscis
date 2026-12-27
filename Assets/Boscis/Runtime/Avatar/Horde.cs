@@ -18,10 +18,12 @@ namespace Boscis
         readonly List<int> _t = new List<int>(8192);
         Mesh _mesh;
         int _n;
+        bool _none;
         readonly HashSet<MonkeyAvatar> _far = new HashSet<MonkeyAvatar>();
 
         public static Horde Begin(Transform on)
         {
+            if (_on != null) return _on;
             var c = new GameObject("Horde").AddComponent<Horde>();
             c.transform.SetParent(on, false);
             return _on = c;
@@ -45,7 +47,9 @@ namespace Boscis
             if (_on == this) _on = null;
         }
 
-        static float Near { get { int p = Pace.Level; return p == 0 ? 22f : p == 1 ? 17f : p == 2 ? 13f : 9f; } }
+        /// <summary>The more there are, the closer you have to be to see them whole.</summary>
+        float Near { get { int p = Pace.Level; return (p == 0 ? 22f : p == 1 ? 17f : p == 2 ? 13f : 9f) * (_crowd < 9 ? 2.2f : _crowd < 18 ? 1.5f : 1f); } }
+        int _crowd;
 
         void LateUpdate()
         {
@@ -58,9 +62,13 @@ namespace Boscis
             _v.Clear(); _nn.Clear(); _c.Clear(); _t.Clear();
             _n = 0;
             float near = Near;
+            int crowd = 0;
             foreach (var t in NetThing.All.Values)
-                if (t != null && t.Avatar != null && (t.Kind == NetThing.Runner || t.Kind == NetThing.Corpse)) One(t.Avatar, t, eye, look, near, film);
-            foreach (var p in g.Net.Remotes) if (p != null && p.Avatar != null) One(p.Avatar, null, eye, look, near, film);
+                if (t != null && t.Avatar != null && (t.Kind == NetThing.Runner || t.Kind == NetThing.Corpse)) { crowd++; One(t.Avatar, t, eye, look, near, film); }
+            foreach (var p in g.Net.Remotes) if (p != null && p.Avatar != null) { crowd++; One(p.Avatar, null, eye, look, near, film); }
+            _crowd = crowd;
+            if (_n == 0 && _none) return;
+            _none = _n == 0;
             _mesh.Clear();
             _mesh.SetVertices(_v);
             _mesh.SetNormals(_nn);

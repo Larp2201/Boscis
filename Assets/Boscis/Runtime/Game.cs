@@ -82,6 +82,7 @@ namespace Boscis
             Net = gameObject.AddComponent<NetSession>();
             gameObject.AddComponent<Voice>();
             gameObject.AddComponent<Pace>();
+            Horde.Begin(transform);
             Dread = gameObject.AddComponent<Dread>();
             gameObject.AddComponent<Music>();
             Wrist = gameObject.AddComponent<WristMenu>();
@@ -888,6 +889,33 @@ namespace Boscis
         }
         bool _blind;
         int _saw;
+        /// <summary>What's being drawn, and whose it is: the biggest first.</summary>
+        public void DevDraws(string _)
+        {
+            var cam = Player.Camera;
+            var planes = GeometryUtility.CalculateFrustumPlanes(cam);
+            var by = new Dictionary<string, int[]>();
+            int all = 0, seen = 0, tris = 0;
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy) continue;
+                float d = Mathf.Sqrt(r.bounds.SqrDistance(cam.transform.position));
+                if (d > cam.farClipPlane || (r.gameObject.layer == Layers.Small || r.gameObject.layer == Layers.StillSmall) && d > 28f) continue;
+                all++;
+                bool see = GeometryUtility.TestPlanesAABB(planes, r.bounds);
+                var f = r.GetComponent<MeshFilter>();
+                int n = f != null && f.sharedMesh != null && f.sharedMesh.subMeshCount > 0 ? (int)(f.sharedMesh.GetIndexCount(0) / 3) : 0;
+                if (see) { seen++; tris += n; }
+                var t = r.transform;
+                string path = t.name.Split(' ')[0];
+                for (int up = 0; t.parent != null && up < 9; up++) { t = t.parent; if (t.GetComponent<NetThing>() != null || t.GetComponent<Keeper>() != null || t.name == "Dynamic") { path = t.name + "/" + path.Split('_')[0]; break; } }
+                int[] k;
+                if (!by.TryGetValue(path, out k)) by[path] = k = new int[3];
+                k[0]++; if (see) { k[1]++; k[2] += n; }
+            }
+            Debug.Log("[Boscis] DRAWS all " + all + " seen " + seen + " tris " + tris + " blocks " + string.Join("/", Afar.Seen) + " horde " + Horde.Count + ": "
+                + string.Join(", ", by.OrderByDescending(x => x.Value[1]).Take(28).Select(x => x.Key + " " + x.Value[1] + "/" + x.Value[0] + " " + x.Value[2]).ToArray()));
+        }
         public void DevFrames(string n) { Time.captureFramerate = (int)Floats(n)[0]; }
         public void DevSkip(string _) { if (Mode != null) Mode.SkipCountdown(); }
         /// <summary>Make one of the scares happen now (6 laugh, 7 writing on the wall, 8 something runs past, 9 somebody stands there).</summary>

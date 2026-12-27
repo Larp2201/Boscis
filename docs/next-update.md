@@ -63,3 +63,6 @@ New:
 17. More maps for the War mode, and a general's map: like a 3D strategy game, and you can take part in the battles.
 18. More weapons, more items.
 19. Drones and the Water Towers (built already).
+20. Graphics modes, on top of performance / normal: **Ray tracing** = detailed geometry, PBR textures, planar reflections, emissive bloom, volumetric fog, colour grading, and rain (greyed out on Quest 2). **Epic** = about half of that (PBR textures, bloom, colour grading).
+21. Whatever nobody is looking at shouldn't be drawn, the open world first of all.
+22. The planes and the airport models are bad (Larp, 27 Dec): make them again, properly (airliner, small plane, bomber, terminal, control tower, what stands around in the airport).

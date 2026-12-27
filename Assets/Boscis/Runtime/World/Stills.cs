@@ -11,13 +11,13 @@ namespace Boscis
     /// </summary>
     public static class Stills
     {
-        const float Cell = 16f, CellUp = 9f;
+        const float CellUp = 9f;
         static readonly int LampsId = Shader.PropertyToID("_BoscisLamps");
 
         /// <summary>A lamp whose light is painted in. Broken ones flicker by themselves (<see cref="MapLights"/>).</summary>
         public struct Lamp { public Vector3 At; public Vector3 Light; public float Range; public bool Broken; }
 
-        sealed class Source { public Vector3[] V, N; public Color32[] C; public Vector2[] U; public int[] T; }
+        sealed class Source { public Vector3[] V, N; public Color32[] C; public Vector2[] U; public int[] T; public Afar.Rough Low; }
 
         /// <summary>One big mesh in the making.</summary>
         sealed class Pour
@@ -32,6 +32,10 @@ namespace Boscis
             public readonly List<int> T = new List<int>();
             public Mesh Mesh;
             public Material Look;
+            public Afar.Block Block;
+            public Color Paint;
+            public Afar.Picture Picture;
+            public float Shines;
         }
 
         /// <summary>Which stretch of a big mesh was which thing: only kept when buildings can break (<see cref="Wrecks"/>).</summary>
@@ -60,6 +64,7 @@ namespace Boscis
             public void Blank()
             {
                 const UnityEngine.Rendering.MeshUpdateFlags quick = UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds | UnityEngine.Rendering.MeshUpdateFlags.DontValidateIndices;
+                if (_p.Block != null) _p.Block.Broken = true;
                 if (_p.Mesh == null || Count == 0) return;
                 if (_p.Mesh.indexFormat == UnityEngine.Rendering.IndexFormat.UInt32) _p.Mesh.SetIndexBufferData(new uint[Count], 0, _from, Count, quick);
                 else _p.Mesh.SetIndexBufferData(new ushort[Count], 0, _from, Count, quick);
@@ -97,36 +102,73 @@ namespace Boscis
             if (!more) Meshes = Triangles = 0;
             float began = Time.realtimeSinceStartup;
             Physics.SyncTransforms();
+            // On a big map the pieces are bigger too: there would be thousands.
+            var all = geo.GetComponentsInChildren<MeshRenderer>();
+            var whole = new Bounds();
+            foreach (var r in all) if (r.enabled && r.bounds.size.sqrMagnitude < 90000f) if (whole.size == Vector3.zero) whole = r.bounds; else whole.Encapsulate(r.bounds);
+            bool wide = Mathf.Max(whole.size.x, whole.size.z) > 130f;
+            float cell = wide ? 24f : 16f;
+            int left = 0;
+            var far = Afar.Begin(geo.parent, wide);
             var pours = new Dictionary<string, Pour>();
             var sources = new Dictionary<Mesh, Source>();
-            foreach (var r in geo.GetComponentsInChildren<MeshRenderer>())
+            foreach (var r in all)
             {
                 var f = r.GetComponent<MeshFilter>();
                 if (!r.enabled || f == null || f.sharedMesh == null || !f.sharedMesh.isReadable || r.GetComponent<TextMesh>() != null) continue;
                 var mat = r.sharedMaterial;
                 // The rock of the caves is in big pieces already, with its own light.
-                if (mat == null || r.sharedMaterials.Length != 1 || f.sharedMesh.vertexCount > 4000 || mat.HasProperty("_Baked") && mat.GetFloat("_Baked") > 0f) continue;
+                if (mat == null || r.sharedMaterials.Length != 1 || f.sharedMesh.vertexCount > 4000 || mat.HasProperty("_Baked") && mat.GetFloat("_Baked") > 0f) { left++; continue; }
                 Source s;
                 if (!sources.TryGetValue(f.sharedMesh, out s)) sources[f.sharedMesh] = s = Read(f.sharedMesh);
                 Vector3 c = r.bounds.center;
                 Vector3 big = r.bounds.size;
                 bool small = r.gameObject.layer == Layers.Small || Mathf.Max(big.x, Mathf.Max(big.y, big.z)) < 0.7f, shadow = r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off && r.bounds.size.sqrMagnitude > 0.16f;
-                string key = mat.GetInstanceID() + " " + (small ? 1 : 0) + (shadow ? 1 : 0) + " " + Mathf.FloorToInt(c.x / Cell) + " " + Mathf.FloorToInt(c.y / CellUp) + " " + Mathf.FloorToInt(c.z / Cell);
+                string key = mat.GetInstanceID() + " " + (small ? 1 : 0) + (shadow ? 1 : 0) + " " + Mathf.FloorToInt(c.x / cell) + " " + Mathf.FloorToInt(c.y / CellUp) + " " + Mathf.FloorToInt(c.z / cell);
                 Pour p;
                 if (!pours.TryGetValue(key, out p))
                     pours[key] = p = new Pour { Mat = mat, Layer = small ? Layers.StillSmall : Layers.Still, Shadow = shadow, Lit = mat.HasProperty("_Still"), Around = mat.HasProperty("_Tri") && mat.GetFloat("_Tri") > 0f };
-                int from = p.T.Count;
+                if (p.Block == null) { p.Block = far.At(c); Afar.Look(mat, out p.Paint, out p.Picture, out p.Shines); }
+                int from = p.T.Count, corner = p.V.Count;
                 Add(p, s, r.transform.localToWorldMatrix, r.bounds);
+                if (!small && p.Paint.a > 0.25f && Mathf.Max(big.x, Mathf.Max(big.y, big.z)) > (wide ? 0.95f : 0.8f)) Rough(p, s, r.transform, corner);
                 if (Keep) Kept.Add(new Piece(p, from, p.T.Count - from, r.bounds, r));
                 r.enabled = false;
             }
             foreach (var p in pours.Values) Finish(p, geo.parent);
+            far.Finish();
             Blocked.Clear();
             Near.Clear();
             Halves.Clear();
             Corners.Clear();
             _lamps = null;
-            Debug.Log("[Boscis] map in " + Meshes + " pieces, " + Triangles + " triangles, " + (int)((Time.realtimeSinceStartup - began) * 1000f) + " ms");
+            Debug.Log("[Boscis] map in " + Meshes + " pieces, " + Triangles + " triangles (from afar " + far.Triangles + " in " + far.Blocks + "), " + left + " left alone, " + (int)((Time.realtimeSinceStartup - began) * 1000f) + " ms");
+        }
+
+        /// <summary>The same thing as you see it from far away: fewer corners, its texture's average colour, the light of the corners it still has.</summary>
+        static void Rough(Pour p, Source s, Transform t, int first)
+        {
+            if (s.Low == null) s.Low = Afar.Simplify(s.V, s.T, t.lossyScale);
+            var low = s.Low;
+            var to = p.Block;
+            var m = t.localToWorldMatrix;
+            var turn = m.inverse.transpose;
+            bool flip = m.determinant < 0f;
+            Vector4 mean = Vector4.zero;
+            if (p.Lit) { for (int i = first; i < p.V.Count; i++) mean += p.L[i]; mean /= Mathf.Max(1, p.V.Count - first); }
+            int k = to.V.Count;
+            for (int i = 0; i < low.V.Length; i++)
+            {
+                int o = low.From[i];
+                to.V.Add(m.MultiplyPoint3x4(low.V[i]));
+                to.N.Add(turn.MultiplyVector(low.Bent ? low.N[i] : s.N[o]).normalized);
+                to.C.Add(Afar.Shade(p.Paint, p.Picture, s.C[o], s.U[o]));
+                Vector4 l = mean;
+                int at;
+                if (p.Lit) for (int side = 0; side < 4; side++) if (Corners.TryGetValue(o * 4 + side, out at)) { l = (l + p.L[at]) * 0.5f; break; }
+                to.L.Add(l + new Vector4(p.Shines, p.Shines, p.Shines, 0f));
+            }
+            for (int i = 0; i < low.T.Length; i += 3) { to.T.Add(k + low.T[i]); to.T.Add(k + low.T[flip ? i + 2 : i + 1]); to.T.Add(k + low.T[flip ? i + 1 : i + 2]); }
         }
 
         static Source Read(Mesh m)
@@ -268,7 +310,8 @@ namespace Boscis
             p.Look = p.Lit ? Palette.Still(p.Mat) : p.Mat;
             go.AddComponent<MeshFilter>().sharedMesh = m;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = p.Lit ? Palette.Still(p.Mat) : p.Mat;
+            r.sharedMaterial = p.Look;
+            if (p.Block != null) p.Block.Has(r, p.Paint.a > 0.25f);
             r.shadowCastingMode = p.Shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;

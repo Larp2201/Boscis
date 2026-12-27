@@ -100,6 +100,7 @@ namespace Boscis
             _mat.SetFloat("_Wide", wide);
             var ray = _rig.AimRay;
             _cam.enabled = true;
+            Afar.Zoom(3f);
             _cam.fieldOfView = 2f * Mathf.Atan(wide / Magnifies) * Mathf.Rad2Deg;
             _cam.transform.SetPositionAndRotation(ray.origin, Quaternion.LookRotation(ray.direction, transform.up));
             _cam.backgroundColor = _rig.Camera.backgroundColor;
