@@ -88,6 +88,7 @@ namespace Boscis
                 first.Frozen = true;
                 first.Undying = true;
                 first.Sight = 9f;
+                Second(first, (m, a) => { if (!Playing) return; Scare(a, m.Kind); Maul(m, a); }, false);
             }
             foreach (var a in people)
                 a.Hud(a == _beast ? $"YOU'RE THE MONSTER\nGet them all before they find {_need} fuses" : (_beast != null ? "IT'S ONE OF YOU" : "IT'S A BOT") + $"\nFind {_need} fuses", 5f);

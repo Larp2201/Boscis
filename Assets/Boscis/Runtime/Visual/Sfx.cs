@@ -28,6 +28,18 @@ namespace Boscis
         public static AudioClip Squeak => Get("squeak", 0.25f, t => Sweep(t, 900f, 1500f, 0.25f) * Env(t, 0.25f) * 0.35f);
         public static AudioClip Win => Get("win", 0.9f, t => Mathf.Sin(t * (t < 0.15f ? 523f : t < 0.3f ? 659f : t < 0.45f ? 784f : 1046f) * 6.283f) * Env(t, 0.9f) * 0.4f);
         public static AudioClip Lose => Get("lose", 0.9f, t => Mathf.Sin(t * (t < 0.25f ? 392f : t < 0.5f ? 330f : 262f) * 6.283f) * Env(t, 0.9f) * 0.4f);
+        /// <summary>A handful of bubbles: each one a short note that slides up.</summary>
+        public static AudioClip Bubbles => Get("bubbles", 0.75f, t =>
+        {
+            float s = 0f;
+            for (int k = 0; k < 7; k++)
+            {
+                float at = t - k * 0.085f - (k * 37 % 11) * 0.004f;
+                if (at > 0f) s += Mathf.Sin(6.283f * (300f + (k * 53 % 7) * 70f) * (at + at * at * 3.2f)) * Mathf.Exp(-at * 24f) * Mathf.Min(1f, at * 300f);
+            }
+            return s * 0.42f;
+        });
+        public static AudioClip Gulp => Get("gulp", 0.3f, t => Mathf.Sin(6.283f * (210f * t - 260f * t * t)) * Mathf.Exp(-t * 11f) * Mathf.Min(1f, t * 120f) * 0.6f);
         public static AudioClip Splash => Get("splash", 0.7f, t => Noise() * Mathf.Exp(-t * 5f) * (0.5f + 0.5f * Mathf.Sin(t * 60f)) * 0.7f);
         public static AudioClip Torch => Get("torch", 0.07f, t => (Mathf.Sin(t * 1700f * 6.283f) * 0.4f + Noise() * 0.4f) * Env(t, 0.02f + 0.05f * (t > 0.03f ? 1f : 0f)));
 

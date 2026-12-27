@@ -127,6 +127,7 @@ namespace Boscis
             { "Rock", new Entry("#857B72", texture: "rock", tile: 2.2f) },
             { "Leaf", new Entry("#3E8A2F", smooth: 0.05f) },
             { "Glass", new Entry("#8FC4DE66", Kind.Clear, smooth: 0.9f) },
+            { "Bubble", new Entry("#D8F4FF70", Kind.Clear, smooth: 0.95f) },
             { "Shade", new Entry("#0000008C", Kind.Clear, smooth: 0f) },
             { "Zone", new Entry("#FFD34D55", Kind.Clear, smooth: 0f) },
             { "Drop", new Entry("#E4F4FFB8", Kind.Clear, smooth: 0.96f) },

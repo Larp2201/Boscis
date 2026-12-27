@@ -27,7 +27,20 @@ namespace Boscis
         protected virtual int Fill => 6;
         /// <summary>With bots switched off there still have to be this many to play at all.</summary>
         protected virtual int Needs => 1;
-        public bool WithBots => World.Mode < 0 || (World.Rules & (byte)LobbyRules.Bots) != 0;
+        /// <summary>Voted for: nobody comes back. (Not where a match is made of rounds, or where you can't really lose.)</summary>
+        bool OneLife
+        {
+            get
+            {
+                if (!G.Voted(LobbyRules.OneLife)) return false;
+                switch ((GameMode)World.Mode)
+                {
+                    case GameMode.Sandbox: case GameMode.Duel: case GameMode.Sumo: case GameMode.Siege: case GameMode.OpenWorld: case GameMode.Skiing: case GameMode.Football: case GameMode.Race: return false;
+                    default: return true;
+                }
+            }
+        }
+        public bool WithBots => World.Mode < 0 || (World.Rules & (ushort)LobbyRules.Bots) != 0;
         protected virtual float CountdownTime => 6f;
         protected virtual float Length => 120f;
         /// <summary>Can somebody who joins halfway play along, or do they watch until the next round?</summary>
@@ -522,7 +535,9 @@ namespace Boscis
             target.LastHitBy = by;
             if (!target.IsBot) Carcass.Leave(target, by != null && by != target ? (target.Body - by.Body).normalized * 2.5f : Vector3.up);
             target.Die();
+            if (OneLife && Playing) target.Over = true;
             OnKill(by, target);
+            if (OneLife && Playing && (People.All(p => p.Over) || Actors.Count > 1 && Actors.Count(p => !p.Over) < 2 && Monsters.Count == 0)) TimeUp();
             Dirty();
         }
         protected virtual void OnKill(Actor by, Actor target) { }
@@ -907,7 +922,7 @@ namespace Boscis
         protected virtual bool CanRip(Actor by, Actor target) => true;
         protected virtual bool CanShove(Actor by, Actor target) => true;
         /// <summary>Do bots hit back here? (Voted for in the lobby. Where everybody's fighting already they do anyway.)</summary>
-        public bool FightBack => !Combat && ((World.Mode < 0 ? Info.Rules : World.Rules) & (byte)LobbyRules.FightBack) != 0;
+        public bool FightBack => !Combat && ((World.Mode < 0 ? Info.Rules : World.Rules) & (ushort)LobbyRules.FightBack) != 0;
         /// <summary>Is this a round where bots have something better to do than mind their own business?</summary>
         public bool AtWar => Combat && World.Mode >= 0;
         /// <summary>Monsters come apart too: you can shoot and tear limbs off them. Only in the Sandbox.</summary>
@@ -938,6 +953,19 @@ namespace Boscis
             m.Hatched = h => Monsters.Add(h);
             Monsters.Add(m);
             return m;
+        }
+
+        /// <summary>Voted for: two monsters. The other one is somebody else, and comes from somewhere else.</summary>
+        protected void Second(MonsterBot first, System.Action<MonsterBot, Actor> touch, bool knowsAll = true)
+        {
+            if (!G.Voted(LobbyRules.Double)) return;
+            var kind = first.Kind;
+            for (int i = 0; i < 8 && kind == first.Kind; i++) kind = Core.Monsters.ForBlackout(Rng);
+            Vector3 at = Map.MonsterSpawns[0];
+            foreach (var s in Map.MonsterSpawns) if ((s - first.transform.position).sqrMagnitude > (at - first.transform.position).sqrMagnitude) at = s;
+            var m = SpawnMonster(kind, at, touch, knowsAll);
+            m.Frozen = m.Undying = true;
+            m.Sight = first.Sight;
         }
 
         /// <summary>For the playtest: one that just stands there.</summary>
@@ -1034,7 +1062,7 @@ namespace Boscis
         protected override void Setup()
         {
             Info.Phase = RoundPhase.None;
-            Info.Rules = (byte)G.Rules;
+            Info.Rules = (ushort)G.Rules;
             if (World.Map != "hub") return;
             // Two of them are out shopping.
             for (int i = 0; i < 2; i++) SpawnBot(HubMap.Mall + new Vector3(i * 4f - 6f, 0, -4f));
@@ -1109,7 +1137,7 @@ namespace Boscis
         void Rules()
         {
             if (G.Net.Public) G.Rules = _rules.Result;
-            Info.Rules = (byte)G.Rules;
+            Info.Rules = (ushort)G.Rules;
             Info.Votes = G.Net.Public ? _rules.Text : "";
             Dirty();
         }

@@ -91,13 +91,13 @@ namespace Boscis.Tests
             Assert.AreEqual(LobbyRules.Usual, v.Result, "a tie leaves it on");
             v.Cast("3", 1, false);
             v.Cast("3", 1, false);
-            Assert.AreEqual("1,1,0,1,0,0,0,0,0,0", v.Text);
+            Assert.AreEqual("1,1,0,1" + string.Concat(Enumerable.Repeat(",0,0", RuleVote.Rules.Length - 2).ToArray()), v.Text);
             Assert.AreEqual(1, RuleVote.Read(v.Text, 1, false));
             Assert.AreEqual(0, RuleVote.Read("", 1, false));
             Assert.AreEqual(LobbyRules.Usual & ~LobbyRules.Torches, v.Result);
             v.Forget("3");
             Assert.AreEqual(LobbyRules.Usual, v.Result);
-            Assert.IsFalse(v.Cast("1", 7, true));
+            Assert.IsFalse(v.Cast("1", RuleVote.Rules.Length, true));
             v.Cast("1", 2, true);
             v.Cast("1", 3, false);
             Assert.AreEqual(LobbyRules.Bots | LobbyRules.Torches | LobbyRules.FightBack, v.Result, "bots only fight back when somebody wants that");
@@ -175,8 +175,8 @@ namespace Boscis.Tests
         [Test] public void RulesAndDoingTravel()
         {
             WorldInfo w;
-            Assert.IsTrue(NetProtocol.TryDecode(NetProtocol.Encode(new WorldInfo { Serial = 1, Map = "school", Mode = 12, Rules = 2 }), out w));
-            Assert.AreEqual(2, w.Rules);
+            Assert.IsTrue(NetProtocol.TryDecode(NetProtocol.Encode(new WorldInfo { Serial = 1, Map = "school", Mode = 12, Rules = (ushort)LobbyRules.TwoMinutes }), out w));
+            Assert.AreEqual((ushort)LobbyRules.TwoMinutes, w.Rules);
             RoundInfo r;
             Assert.IsTrue(NetProtocol.TryDecode(NetProtocol.Encode(new RoundInfo { Rules = 3, Stage = 2, Votes = "1,0,0,2" }), out r));
             Assert.AreEqual("1,0,0,2", r.Votes); Assert.AreEqual(2, r.Stage); Assert.AreEqual(3, r.Rules);

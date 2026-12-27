@@ -42,7 +42,7 @@ namespace Boscis
             var s = map.BoardSpots;
             Computer.Build(s["computer"], transform);
             _lobby = WorldBoard.Create(s["lobby"], new Vector2(10.4f, 3.8f), "", true, transform);
-            _rules = WorldBoard.Create(s["rules"], new Vector2(2.7f, 2.6f), "NEXT ROUND", true, transform);
+            _rules = WorldBoard.Create(s["rules"], new Vector2(4.2f, 2.7f), "NEXT ROUND", true, transform);
             Shop.Build(map, transform);
             _mods = WorldBoard.Create(s["mods"], new Vector2(3.4f, 2.6f), "THE GOOD STUFF", true, transform);
             _keypadBoard = WorldBoard.Create(s["keypad"], new Vector2(0.9f, 1.35f), "STAFF", true, transform);
@@ -191,22 +191,36 @@ namespace Boscis
         void BuildRules()
         {
             _rules.Clear();
-            string[] names = { "BOTS", "FLASHLIGHTS", "BOTS FIGHT BACK", "PVP IN THE LOBBY", "SANDBOX: BLOW UP BUILDINGS" };
-            for (int i = 0; i < RuleVote.Rules.Length; i++)
+            string[] names = { "BOTS", "FLASHLIGHTS", "BOTS FIGHT BACK", "PVP IN THE LOBBY", "SANDBOX: BLOW UP BUILDINGS", "MOON GRAVITY",
+                "VHS CAMERA", "LIGHTS OUT", "THICK FOG", "ONE LIFE", "TWO MONSTERS", "FLOOD" };
+            int[] order = { 0, 1, 2, 3, 4, 11, 5, 6, 7, 8, 9, 10 };
+            for (int n = 0; n < order.Length; n++)
             {
-                int rule = i;
-                float y = 0.8f - i * 0.4f;
-                bool on = (G.Round.Rules & (byte)RuleVote.Rules[i]) != 0;
-                _rules.ContentLabel(names[i], new Vector2(0, y), 0.085f, Color.white);
+                int i = order[n], rule = i;
+                float y = 0.86f - n % 6 * 0.315f, mid = n < 6 ? -1.02f : 1.02f;
+                bool on = (G.Round.Rules & (ushort)RuleVote.Rules[i]) != 0;
+                _rules.ContentLabel(names[n], new Vector2(mid, y), 0.07f, n < 6 ? Color.white : new Color(1f, 0.62f, 0.55f));
                 foreach (bool yes in new[] { true, false })
                 {
                     bool want = yes;
                     string label = (yes ? "ON" : "OFF") + (Public ? "   " + RuleVote.Read(G.Round.Votes, i, yes) : "");
-                    _rules.AddButton(label, new Vector2(yes ? -0.6f : 0.6f, y - 0.18f), new Vector2(1.1f, 0.18f), () => G.Do(new NetAct { Kind = ActKind.Rule, A = rule, B = want ? 1 : 0 }))
+                    _rules.AddButton(label, new Vector2(mid + (yes ? -0.44f : 0.44f), y - 0.145f), new Vector2(0.82f, 0.145f), () => G.Do(new NetAct { Kind = ActKind.Rule, A = rule, B = want ? 1 : 0 }))
                         .SetStyle(on == yes ? yes ? "ButtonOn" : "ButtonRed" : "ButtonOff");
                 }
             }
-            _rules.ContentLabel(Public ? "Most votes win" : Boss ? "Your room, your rules" : "The host decides", new Vector2(0, -1.2f), 0.062f, Gold);
+            // Pipe Dreams never ends by itself: how long do you want it?
+            _rules.ContentLabel("PIPE DREAMS", new Vector2(-1.45f, -1.07f), 0.07f, Color.white);
+            int chosen = (G.Round.Rules & (ushort)LobbyRules.OneMinute) != 0 ? 1 : (G.Round.Rules & (ushort)LobbyRules.TwoMinutes) != 0 ? 2 : 3;
+            for (int m = 1; m <= 3; m++)
+            {
+                int minutes = m;
+                _rules.AddButton(m == 1 ? "1 MIN" : m + " MINS", new Vector2(-1.35f + m * 0.78f, -1.07f), new Vector2(0.7f, 0.15f), () =>
+                {
+                    G.Do(new NetAct { Kind = ActKind.Rule, A = RuleVote.Minutes, B = minutes == 1 ? 1 : 0 });
+                    G.Do(new NetAct { Kind = ActKind.Rule, A = RuleVote.Minutes + 1, B = minutes == 2 ? 1 : 0 });
+                }).SetStyle(m == chosen ? "ButtonOn" : "ButtonOff");
+            }
+            _rules.ContentLabel(Public ? "Most votes win" : Boss ? "Your room, your rules" : "The host decides", new Vector2(0, -1.24f), 0.055f, Gold);
         }
 
         // ------------------------------------------------------------ keypad door, mods, the two tubes

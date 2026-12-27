@@ -208,7 +208,7 @@ namespace Boscis
             BoxAt("Telly", On(m, V(3.9f, y + 1.62f, 3.97f)), V(1.1f, 0.63f, 0.04f), turn, "Black"); Deco("Telly", On(m, V(3.9f, y + 1.62f, 3.993f)), V(1.06f, 0.59f, 0.006f), "TvScreen", turn);
             // The door, with a coat and a scarf on it.
             var door = Make.Model("RoomDoor", Dynamic);
-            if (door != null) { door.transform.localPosition = On(m, V(2.4f, y, 4.005f)); door.transform.localRotation = Quaternion.Euler(0, turn + toEnd, 0); Layers.SetRecursive(door, Layers.Small); SwingDoor.Add(door, 74f); }
+            if (door != null) { Unseen(door); door.transform.localPosition = On(m, V(2.4f, y, 4.005f)); door.transform.localRotation = Quaternion.Euler(0, turn + toEnd, 0); Layers.SetRecursive(door, Layers.Small); SwingDoor.Add(door, 74f); }
             // The double bed in the corner, then everything that piles up between it and the wardrobe.
             dye("BedBlack", 2.97f, 0, 6.27f, toEnd, "Bedding", black);
             put("BoxPile", 5.44f, 0, 6.985f, toStreet);

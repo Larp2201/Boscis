@@ -69,7 +69,7 @@ namespace Boscis
         public float TorchShake { get; private set; } = 1f;
         /// <summary>What everybody should see you doing.</summary>
         public Doing Doing => (Torch.On && !Dead ? Doing.Torch : 0) | (Using(Core.Ability.Jet) ? Doing.Jet : 0) | (Using(Core.Ability.IronBoscis) ? Doing.Iron : 0)
-                            | (Using(Core.Ability.Ghost) ? Doing.Ghost : 0) | (_beam > 0f ? Doing.Laser : 0) | (_chute ? Doing.Chute : 0) | Looks_;
+                            | (Using(Core.Ability.Ghost) ? Doing.Ghost : 0) | (_beam > 0f ? Doing.Laser : 0) | (_chute ? Doing.Chute : 0) | (Flood.Holding ? Doing.Hush : 0) | Looks_;
         /// <summary>No arms, no walking: monkeys have no legs.</summary>
         public bool Armless => !Dead && !AsMonster.HasValue && Avatar.Arms == 0;
         /// <summary>Being a monster changes how big you are, and how high your eyes.</summary>
@@ -394,7 +394,7 @@ namespace Boscis
         }
         readonly ButtonEdge _torchButton = new ButtonEdge();
         static bool InBlackout => Game.Instance != null && Game.Instance.Playing == GameMode.Blackout;
-        public bool TorchAllowed => Game.Instance == null || !Game.Instance.Playing.HasValue || InBlackout || (Game.Instance.World.Rules & (byte)LobbyRules.Torches) != 0;
+        public bool TorchAllowed => Game.Instance == null || !Game.Instance.Playing.HasValue || InBlackout || Game.Instance.Voted(LobbyRules.Dark) || (Game.Instance.World.Rules & (ushort)LobbyRules.Torches) != 0;
 
         /// <summary>One arm: half as fast. None: you're not going anywhere.</summary>
         float Pace => (_boostLeft > 0f ? _boost : 1f) * (Dead || AsMonster.HasValue || Mods.Fly || Flying ? 1f : Avatar.Arms == 2 ? 1f : Avatar.Arms == 1 ? 0.5f : 0f);
@@ -513,6 +513,7 @@ namespace Boscis
             if (RopeStep()) return;
             if (PowerStep()) return;
             Glide();
+            bool swims = Flood.On && !Mods.Fly && !Dead && !Flying;
             Vector3 thrust;
             if (Thrust(out thrust))
             {
@@ -523,6 +524,7 @@ namespace Boscis
                 if (jet) JetHits(real);
                 return;
             }
+            if (swims) { Swim(); return; }
             bool fly = Mods.Fly || Dead || Flying;
             Body.useGravity = !fly;
             if (Mods.LowGravity && !fly) Body.AddForce(-Physics.gravity * 0.65f, ForceMode.Acceleration);
@@ -552,6 +554,53 @@ namespace Boscis
                 float k = Mathf.Exp(-7f * Time.fixedDeltaTime);
                 Body.linearVelocity = new Vector3(v.x * k, v.y, v.z * k);
             }
+        }
+
+        readonly Vector3[] _strokeWas = new Vector3[2];
+        float _strokeNoise;
+        /// <summary>For the playtest: how fast the water lets you go right now.</summary>
+        public float SwimSpeed => Flood.On ? Body.linearVelocity.magnitude : 0f;
+
+        /// <summary>
+        /// Under water: push the water away and you go the other way. Hands on their way forward hardly brake you (you'd turn them flat), a good stroke carries you
+        /// a long way, and it helps a bit in the direction you're looking. Pushing off walls and the floor works like always.
+        /// </summary>
+        void Swim()
+        {
+            float dt = Time.fixedDeltaTime;
+            Body.useGravity = false;
+            Vector3 v = Body.linearVelocity;
+            if (Frozen) { Body.linearVelocity = Vector3.zero; return; }
+            if (InVR)
+            {
+                Vector3 look = _head.forward, push = Vector3.zero;
+                float most = 0f;
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 at = (i == 0 ? _left : _right).localPosition, hand = Vector3.ClampMagnitude((at - _strokeWas[i]) / dt, 5f);
+                    _strokeWas[i] = at;
+                    bool useless = i == 0 ? Mover.LeftGone || Mover.LeftTouching : Mover.RightGone || Mover.RightTouching;
+                    float fast = hand.magnitude;
+                    if (useless || fast < 0.3f || Tools.MenuOpen || WristMenu.IsOpen) continue;
+                    Vector3 world = transform.rotation * hand;
+                    float ahead = Vector3.Dot(world / fast, look);
+                    push -= world * Mathf.Lerp(1f, 0.08f, Mathf.InverseLerp(-0.1f, 0.55f, ahead));
+                    most = Mathf.Max(most, ahead < 0.3f ? fast : 0f);
+                }
+                float strong = push.magnitude;
+                if (strong > 0.01f)
+                {
+                    if (Vector3.Dot(push, look) > 0f) push = Vector3.Slerp(push / strong, look, 0.35f) * strong;
+                    v += push * (3.1f * Pace * SpeedScale * (Mods.Speed || Using(Core.Ability.SuperSpeed) ? 1.8f : 1f) * dt);
+                }
+                _strokeNoise -= dt;
+                if (most > 1.7f && _strokeNoise <= 0f) { _strokeNoise = 0.55f; Sfx.Play(Sfx.Whoosh2, HeadPosition, 0.16f); Buzz(0.12f, 0.05f); }
+            }
+            v *= Mathf.Exp(-(InVR ? 0.65f : 0f) * dt);
+            if (InVR) v.y -= 0.22f * dt;
+            v += Flood.Now.Back(Body.position) * dt * 2f;
+            float cap = 7.5f * Mathf.Max(1f, SpeedScale);
+            Body.linearVelocity = v.sqrMagnitude > cap * cap ? Vector3.MoveTowards(v, v.normalized * cap, 25f * dt) : v;
         }
 
         public bool Grounded()
@@ -606,7 +655,7 @@ namespace Boscis
             if (Shoes == Footwear.Skis && !Dead) { Hands(false, Vector3.zero); return; }
             Vector2 move = Controls.Move;
             if (busy) move = Vector2.zero;
-            bool fly = Mods.Fly || Dead || Flying;
+            bool fly = Mods.Fly || Dead || Flying || Flood.On;
             float speed = (Controls.Run ? 6.8f : 4.4f) * (Mods.Speed ? 2f : 1f) * (Using(Core.Ability.SuperSpeed) ? 2.2f : 1f) * SpeedScale * Pace;
             if (Mods.Fly && !Dead) speed = Save.Data.FlySpeed * (Controls.Run ? 1.6f : 1f);
             Vector3 wish = Frozen ? Vector3.zero : (fly ? _head : transform).TransformDirection(new Vector3(move.x, 0, move.y)) * speed;

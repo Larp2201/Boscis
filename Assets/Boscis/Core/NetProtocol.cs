@@ -39,7 +39,7 @@ namespace Boscis.Core
     public enum Doing : ushort
     {
         None = 0, Torch = 1, Jet = 2, Iron = 4, Ghost = 8, Laser = 16, Chute = 32,
-        Giant = 64, Tiny = 128, Wings = 256, Bubble = 512, BigHead = 1024, Rainbow = 2048, Trail = 4096, Disco = 8192, UpsideDown = 16384,
+        Giant = 64, Tiny = 128, Wings = 256, Bubble = 512, BigHead = 1024, Rainbow = 2048, Trail = 4096, Disco = 8192, UpsideDown = 16384, Hush = 32768,
     }
 
     /// <summary>A bot, monster, prop or item the host is looking after.</summary>
@@ -64,7 +64,7 @@ namespace Boscis.Core
         public int Mode;              // GameMode, or -1 for walking around
         public int Level;             // story level
         public int Seed;
-        public byte Rules;            // Core.LobbyRules
+        public ushort Rules;           // Core.LobbyRules
     }
 
     [Flags]
@@ -92,7 +92,7 @@ namespace Boscis.Core
         public float Hazard;          // water height etc.
         public Vector3 Spot;          // hill / exit / the stool of whoever has the gun
         public int Extra;
-        public byte Rules;            // the lobby: what's switched on right now
+        public ushort Rules;           // the lobby: what's switched on right now
         public float Clock;           // what time it is on maps where it gets dark (seconds)
         public byte Stage;            // the lobby: 0 waiting, 1 voting for a map, 2 for a mode
         public bool OnlyBots;         // everybody's out: stop it here? (Votes: yes,no)
@@ -133,7 +133,7 @@ namespace Boscis.Core
         /// <summary>Things per packet, so an unreliable packet never needs splitting.</summary>
         public const int ThingsPerPacket = 34;
         /// <summary>Goes up whenever the messages change, so old and new versions don't mix.</summary>
-        public const byte Version = 14;
+        public const byte Version = 15;
 
         delegate void Writer(BinaryWriter w);
         static byte[] Pack(byte type, Writer f)
@@ -226,7 +226,7 @@ namespace Boscis.Core
         { w.Write(i.Serial); w.Write(i.Map ?? ""); w.Write(i.Mode); w.Write(i.Level); w.Write(i.Seed); w.Write(i.Rules); });
 
         public static bool TryDecode(byte[] data, out WorldInfo i) => Unpack(data, WorldMessage, r => new WorldInfo
-        { Serial = r.ReadByte(), Map = r.ReadString(), Mode = r.ReadInt32(), Level = r.ReadInt32(), Seed = r.ReadInt32(), Rules = r.ReadByte() }, out i);
+        { Serial = r.ReadByte(), Map = r.ReadString(), Mode = r.ReadInt32(), Level = r.ReadInt32(), Seed = r.ReadInt32(), Rules = r.ReadUInt16() }, out i);
 
         public static byte[] Encode(RoundInfo i) => Pack(RoundMessage, w =>
         {
@@ -244,7 +244,7 @@ namespace Boscis.Core
 
         public static bool TryDecode(byte[] data, out RoundInfo info) => Unpack(data, RoundMessage, r =>
         {
-            var i = new RoundInfo { Phase = (RoundPhase)r.ReadByte(), Time = r.ReadSingle(), Goal = r.ReadString(), Hazard = r.ReadSingle(), Spot = Read(r), Extra = r.ReadInt32(), Rules = r.ReadByte(), Clock = r.ReadSingle(), Stage = r.ReadByte(), OnlyBots = r.ReadBoolean(), Votes = r.ReadString() };
+            var i = new RoundInfo { Phase = (RoundPhase)r.ReadByte(), Time = r.ReadSingle(), Goal = r.ReadString(), Hazard = r.ReadSingle(), Spot = Read(r), Extra = r.ReadInt32(), Rules = r.ReadUInt16(), Clock = r.ReadSingle(), Stage = r.ReadByte(), OnlyBots = r.ReadBoolean(), Votes = r.ReadString() };
             int n = r.ReadByte();
             for (int k = 0; k < n; k++)
                 i.Actors.Add(new ActorInfo

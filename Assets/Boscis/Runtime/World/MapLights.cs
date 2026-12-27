@@ -86,6 +86,8 @@ namespace Boscis
                 case GameMode.BeTheMonster: Set(Until(0.22f), 0.9f, true, true, true); break;
                 case GameMode.Blackout: Set(0f, 0f, true, false, true); Black = _black = true; Shader.SetGlobalFloat(BlackId, Pitch); Show(0f, 0f, true); break;
             }
+            // Voted for: not a light on anywhere.
+            if (mode.HasValue && mode != GameMode.Blackout && Game.Instance.Voted(LobbyRules.Dark)) { Cycle = false; Set(Until(0.035f), 0.02f, true, true, true); }
         }
 
         /// <summary>How far to turn this map's daylight down until it's this dark (night maps are nearly there already).</summary>

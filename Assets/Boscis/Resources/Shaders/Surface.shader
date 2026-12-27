@@ -69,6 +69,7 @@ Shader "Boscis/Surface"
         float4 _BoscisGloom;            // where, how big
         half4 _BoscisLamps;             // how bright the painted lamps are: good ones, flickering ones
         half _BoscisBlack;              // 1 = not a single light on (Blackout)
+        half _BoscisFlood;              // 1 = the map is under water
         half _BoscisFine;               // 1 = this machine can afford bumps (Pace.cs)
 
         half3 TorchLight(float3 p, half3 n)
@@ -86,6 +87,16 @@ Shader "Boscis/Surface"
                 sum += _BoscisTorchColor[k].rgb * (beam * far * far * (saturate(dot(n, l)) * 0.85 + 0.15));
             }
             return sum;
+        }
+
+        // Light that dances over everything under water: thin bright lines where two waves meet.
+        half Ripples(float3 p, half3 n)
+        {
+            float2 q = p.xz * 1.15 + p.y * float2(0.31, 0.22);
+            float t = _Time.y * 0.55;
+            float a = sin(q.x * 2.1 + t * 1.9 + sin(q.y * 1.7 - t) * 1.6), b = sin(q.y * 2.4 - t * 1.6 + sin(q.x * 1.9 + t * 1.2) * 1.5);
+            half k = saturate(1.0 - abs(a + b) * 0.85);
+            return k * k * k * (0.25 + 0.75 * saturate(n.y));
         }
 
         half Gloom(float3 p)
@@ -280,6 +291,7 @@ Shader "Boscis/Surface"
                 #endif
                 half3 torch = TorchLight(i.positionWS, n);
                 half gloom = Gloom(i.positionWS);
+                if (_BoscisFlood > 0.0) { albedo = albedo * half3(0.74, 0.97, 1.06) * (1.0 + Ripples(i.positionWS, n) * 1.1); }
                 // The mesh knows how light it is, but not about the texture's bumps: lit a little from above.
                 if (_Baked > 0.0) albedo *= (1.0 - _BoscisBlack) * saturate(1.0 + dot(n - even, half3(0.25, 0.8, 0.35)) * 0.9);
                 if (_Baked > 0.0) return half4(MixFog((albedo + paint * torch * 0.75) * gloom, i.fogFactor), 1);

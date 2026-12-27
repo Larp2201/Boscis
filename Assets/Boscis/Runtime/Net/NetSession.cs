@@ -365,6 +365,8 @@ namespace Boscis
 
         public RemotePlayer Remote(int id) { RemotePlayer p; return _remotes.TryGetValue(id, out p) ? p : null; }
         public IEnumerable<RemotePlayer> Remotes => _remotes.Values;
+        /// <summary>Flood: are they holding their breath?</summary>
+        public bool Hushed(int id) { RemotePlayer p; return _remotes.TryGetValue(id, out p) && p != null && ((Doing)p.State.Doing & Doing.Hush) != 0; }
 
         void Drop(int id)
         {

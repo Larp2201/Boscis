@@ -43,6 +43,8 @@ namespace Boscis
         public bool IsHost => Net == null || !Net.InRoom || Net.IsHost;
         public int MyId => Net != null && Net.InRoom ? Net.MyId : 0;
         public GameMode? Playing => World.Mode < 0 ? (GameMode?)null : (GameMode)World.Mode;
+        /// <summary>Did they vote for this, for the round that's on?</summary>
+        public bool Voted(LobbyRules rule) => World.Mode >= 0 && ((LobbyRules)World.Rules & rule) != 0;
         /// <summary>Chess pieces shoot from their square while the others move.</summary>
         public bool CanShootFrozen => Playing == GameMode.ChessBattle && Round.Phase == RoundPhase.Playing;
 
@@ -161,7 +163,7 @@ namespace Boscis
             if (!IsHost) { ShowHud("Only the host can start a game in this room", 2f); return; }
             _serial++;
             if (_serial == 0) _serial = 1;
-            var info = new WorldInfo { Serial = _serial, Map = map, Mode = mode, Level = level, Rules = (byte)Rules, Seed = UnityEngine.Random.Range(1, 1 << 30) };
+            var info = new WorldInfo { Serial = _serial, Map = map, Mode = mode, Level = level, Rules = (ushort)Rules, Seed = UnityEngine.Random.Range(1, 1 << 30) };
             Net.SendWorld(info);
             LoadWorld(info);
             foreach (var a in People) a.Arrive(Map.Spawn);
@@ -198,15 +200,18 @@ namespace Boscis
             World = info;
             _serial = info.Serial;
             Round = new RoundInfo();
-            Stills.Keep = info.Mode == (int)GameMode.Sandbox && (info.Rules & (byte)LobbyRules.Destroy) != 0;
+            Stills.Keep = info.Mode == (int)GameMode.Sandbox && (info.Rules & (ushort)LobbyRules.Destroy) != 0;
+            Flood.Expect(Voted(LobbyRules.Flood) && Flood.Suits(info.Mode));
             if (same) { }
             else if (_ready != null && info.Map == "hub") Map = _ready;
             else { if (_ready != null) Destroy(_ready.gameObject); Map = GameMap.Create(info.Map); }
             _ready = null;
             if (!same) Pace.NewMap();
+            if (Voted(LobbyRules.Moon) && Map.Gravity >= 1f) Physics.gravity *= 0.3f;
             Map.Lights.ForMode(info.Mode < 0 ? (GameMode?)null : (GameMode)info.Mode, info.Map);
             ApplyMood();
             Dread.NewWorld();
+            Tape.Show(Voted(LobbyRules.Vhs));
             Wrist.Close();
             Player.SetDead(false);
             Player.FreshStart();

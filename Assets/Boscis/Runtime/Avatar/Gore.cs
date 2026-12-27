@@ -452,6 +452,33 @@ namespace Boscis
             _flakes.Emit(new ParticleSystem.EmitParams { position = from, velocity = way, startSize = Random.Range(0.01f, 0.026f), startLifetime = seconds * Random.Range(0.6f, 1f) }, 1);
         }
 
+        static ParticleSystem _bubbles;
+        /// <summary>One bubble of air under water.</summary>
+        public static void Bubble(Vector3 from, Vector3 way, float size, float seconds)
+        {
+            if (_bubbles == null) { _bubbles = MakeSystem("Bubble", -0.06f, 0.2f, 1f, Ball(), false, 1f); Calm(_bubbles, 0.5f, false); }
+            _bubbles.Emit(new ParticleSystem.EmitParams { position = from, velocity = way, startSize = size * 2f, startLifetime = seconds }, 1);
+        }
+
+        static Mesh _ball;
+        static Mesh Ball()
+        {
+            if (_ball != null) return _ball;
+            const int up = 6, round = 10;
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int j = 0; j <= up; j++) for (int i = 0; i <= round; i++)
+            {
+                float a = j * Mathf.PI / up, b = i * 2f * Mathf.PI / round;
+                v.Add(new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b)) * 0.5f);
+                if (j == up || i == round) continue;
+                int k = j * (round + 1) + i;
+                t.AddRange(new[] { k, k + 1, k + round + 1, k + 1, k + round + 2, k + round + 1 });
+            }
+            _ball = new Mesh { name = "Ball" };
+            _ball.SetVertices(v); _ball.SetTriangles(t, 0); _ball.RecalculateNormals();
+            return _ball;
+        }
+
         /// <summary>One glowing dot that hangs in the air.</summary>
         public static void Spore(Vector3 from, Vector3 way, float seconds)
         {

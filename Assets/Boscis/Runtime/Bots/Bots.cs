@@ -137,6 +137,7 @@ namespace Boscis
         }
 
         bool Ready => _agent != null && _agent.enabled && _agent.isOnNavMesh;
+        float _tide, _float;
 
         void Update()
         {
@@ -157,6 +158,14 @@ namespace Boscis
             }
             _panic -= Time.deltaTime;
             _repath -= Time.deltaTime;
+            if (Flood.On && Ready)
+            {
+                // Swimming about: up and down as they like, but to the same height as whoever they're after.
+                _tide -= Time.deltaTime;
+                if (_tide <= 0f) { _tide = Random.Range(2f, 6f); _float = Random.value < 0.25f ? 0f : Random.Range(0.3f, 3.4f); }
+                Vector3 floor = transform.position - Vector3.up * _agent.baseOffset;
+                _agent.baseOffset = Flood.Rise(floor, _agent.baseOffset, Foe != null && Foe.Alive ? Foe.Body.y - floor.y - 0.6f : _float, 1.1f, Time.deltaTime);
+            }
             _shoot -= Time.deltaTime;
             if (_knock > 0f)
             {
@@ -913,6 +922,11 @@ namespace Boscis
             Thing.Speed = v.magnitude;
             // The Mimic keeps its friendly face on until it's nearly on you.
             if (Mind == State.Chase && (Kind != MonsterKind.Mimic || dist < 4.5f)) Thing.Anim |= NetThing.Mood.Angry;
+            if (Flood.On && Kind != MonsterKind.Swarm && _agent.enabled && _agent.isOnNavMesh)
+            {
+                Vector3 floor = transform.position - Vector3.up * _agent.baseOffset;
+                _agent.baseOffset = Flood.Rise(floor, _agent.baseOffset, Prey != null && Prey.Alive ? Prey.Body.y - floor.y - _agent.height * 0.6f : 0.4f + 0.4f * Mathf.Sin(Time.time * 0.6f), _agent.height, dt);
+            }
             Special(dist, dt);
             Touch();
         }

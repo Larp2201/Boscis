@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Unity.AI.Navigation;
 using UnityEngine;
+using Boscis.Core;
 using UnityEngine.AI;
 
 namespace Boscis
@@ -111,6 +112,7 @@ namespace Boscis
             yield return 0.3f;
             Settle();
             _walk = new Walkable(transform, Roam, RoamDetail);
+            if (Flood.Coming) Reef();
             yield return 0.5f;
             Join();
             Stills.Merge(Geo, Lights.Painted());
@@ -120,7 +122,56 @@ namespace Boscis
             Stills.Kept.Clear();
             Measure();
             Life = Critters.Fill(this);
+            Flood.Fill(this);
             foreach (float k in Finish()) yield return Mathf.Lerp(0.7f, 1f, k);
+        }
+
+        /// <summary>Where the corals stand in a flood.</summary>
+        public readonly List<Vector3> Reefs = new List<Vector3>();
+
+        /// <summary>Under water things start to grow: corals, kelp and rocks along the walls, a good way apart. You swim right through them.</summary>
+        void Reef()
+        {
+            var rng = new System.Random(4711);
+            var t = UnityEngine.AI.NavMesh.CalculateTriangulation();
+            if (t.indices.Length < 3) return;
+            // Pick spots by how much floor there is, not by how many triangles.
+            var sum = new float[t.indices.Length / 3];
+            float all = 0f;
+            for (int i = 0; i < sum.Length; i++)
+            {
+                Vector3 a = t.vertices[t.indices[i * 3]], b = t.vertices[t.indices[i * 3 + 1]], c = t.vertices[t.indices[i * 3 + 2]];
+                sum[i] = all += Vector3.Cross(b - a, c - a).magnitude * 0.5f;
+            }
+            int want = Mathf.Clamp((int)(all / 45f), 10, 42);
+            string[] paints = { "#FF6A5E", "#FF9F45", "#B66BFF", "#FF5FA8", "#4FD6C4", "#FFD75E" };
+            for (int tries = 0; tries < want * 12 && Reefs.Count < want; tries++)
+            {
+                int at = System.Array.BinarySearch(sum, (float)rng.NextDouble() * all);
+                if (at < 0) at = ~at;
+                at = Mathf.Min(at, sum.Length - 1) * 3;
+                float u = (float)rng.NextDouble(), v = (float)rng.NextDouble();
+                if (u + v > 1f) { u = 1f - u; v = 1f - v; }
+                Vector3 o = t.vertices[t.indices[at]], p = o + (t.vertices[t.indices[at + 1]] - o) * u + (t.vertices[t.indices[at + 2]] - o) * v;
+                bool close = (p - Spawn.position).sqrMagnitude < 9f;
+                foreach (var r in Reefs) close |= (r - p).sqrMagnitude < 25f;
+                RaycastHit hit;
+                if (close || !Physics.Raycast(p + Vector3.up * 0.6f, Vector3.down, out hit, 1.4f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.8f) continue;
+                Reefs.Add(hit.point);
+                int n = 3 + rng.Next(3);
+                for (int k = 0; k < n; k++)
+                {
+                    float turn = (float)rng.NextDouble() * 360f, far = k == 0 ? 0f : 0.45f + (float)rng.NextDouble() * 0.75f;
+                    Vector3 w = hit.point + Quaternion.Euler(0, turn, 0) * Vector3.forward * far + Vector3.up * 0.4f;
+                    RaycastHit down;
+                    if (!Physics.Raycast(w, Vector3.down, out down, 1f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || down.normal.y < 0.7f) continue;
+                    string what = new[] { "CoralBrain", "CoralFan", "Kelp", "CoralTubes", "Kelp", "Boulder" }[(k + rng.Next(3)) % 6];
+                    Color c;
+                    ColorUtility.TryParseHtmlString(paints[rng.Next(paints.Length)], out c);
+                    var g = Prop(what, transform.InverseTransformPoint(down.point) - Vector3.up * 0.03f, turn, false, null, what.StartsWith("Coral") ? "Coral" : null, what.StartsWith("Coral") ? c : (Color?)null);
+                    g.transform.localScale = Vector3.one * (what == "Kelp" ? 0.9f + (float)rng.NextDouble() * 0.9f : what == "Boulder" ? 0.25f + (float)rng.NextDouble() * 0.3f : 0.7f + (float)rng.NextDouble() * 0.7f);
+                }
+            }
         }
 
         /// <summary>What comes after the walls stand: things that move. In pieces, when it's a lot.</summary>
@@ -180,6 +231,12 @@ namespace Boscis
             fog = Color.Lerp(fog, glow, dusk * 0.6f);
             amb0 = Color.Lerp(amb0, amb0 * new Color(1.12f, 0.92f, 0.86f), dusk);
             // The sun sinks (or comes up) and the shadows get long.
+            if (Flood.On || Flood.Coming)
+            {
+                sky = dark(Flood.Deep, day);
+                fog = dark(Color.Lerp(Flood.Deep, FogColor, 0.12f), day);
+                amb0 = Color.Lerp(amb0, dark(Flood.Bright, day) * 0.75f, 0.42f);
+            }
             Vector3 angles = SunAngles;
             if (dusk > 0f) angles.x = Mathf.Lerp(SunAngles.x, 7f, dusk);
             if (cam != null) { cam.backgroundColor = sky; if (cam.GetComponentInParent<PlayerRig>() != null) cam.farClipPlane = Lights != null && Lights.Under ? Mathf.Min(Far, Lights.See + 14f) : Far; }
@@ -192,6 +249,7 @@ namespace Boscis
             {
                 Color horizon = dark(Horizon ?? (Fog ? FogColor : Color.Lerp(Sky, Color.white, 0.55f)), day);
                 horizon = Color.Lerp(horizon, glow, dusk * 0.85f);
+                if (Flood.Coming) horizon = fog;
                 _sky.SetColor("_Top", sky);
                 _sky.SetColor("_Horizon", horizon);
                 _sky.SetColor("_Bottom", Below.HasValue ? dark(Below.Value, day) : Color.Lerp(horizon, Color.black, 0.25f));
@@ -220,6 +278,24 @@ namespace Boscis
             RenderSettings.fogColor = black ? Color.black : under ? Lights.Dark : fog;
             RenderSettings.fogStartDistance = black ? 0.8f : under ? 6f : mist ? Mathf.Min(FogStart, 4f) : FogStart;
             RenderSettings.fogEndDistance = black ? Torches.Tiny + 0.5f : under ? Lights.See : mist ? Mathf.Min(FogEnd, 34f) : FogEnd;
+            var g = Game.Instance;
+            if (!black && g != null && g.Voted(LobbyRules.Fog))
+            {
+                RenderSettings.fog = true;
+                RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, dark(new Color(0.62f, 0.64f, 0.68f), day), 0.55f);
+                RenderSettings.fogStartDistance = 0.4f;
+                RenderSettings.fogEndDistance = 9.5f;
+                if (cam != null) cam.backgroundColor = RenderSettings.fogColor;
+                if (_sky != null) foreach (var part in new[] { "_Top", "_Horizon", "_Bottom" }) _sky.SetColor(part, RenderSettings.fogColor);
+                if (_sky != null) { _sky.SetFloat("_Stars", 0f); _sky.SetFloat("_Clouds", 0f); }
+            }
+            if (!black && Flood.Coming)
+            {
+                RenderSettings.fog = true;
+                if (under) RenderSettings.fogColor = Color.Lerp(Lights.Dark, Flood.Deep * 0.35f, 0.6f);
+                RenderSettings.fogStartDistance = Mathf.Min(RenderSettings.fogStartDistance, 1f);
+                RenderSettings.fogEndDistance = Mathf.Min(RenderSettings.fogEndDistance, 36f);
+            }
             if (sun != null)
             {
                 sun.intensity = SunIntensity * day;

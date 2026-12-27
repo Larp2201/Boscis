@@ -91,11 +91,13 @@ namespace Boscis
         /// <summary>Tell this one player to do something.</summary>
         public abstract void Command(NetAct a);
 
-        public void Teleport(Vector3 feet, float yaw) => Command(new NetAct { Kind = ActKind.Teleport, P = Num.N(feet), F = yaw });
+        /// <summary>Voted for: dead is dead. Nothing brings them back this round.</summary>
+        public bool Over { get; set; }
+        public void Teleport(Vector3 feet, float yaw) { if (!Over) Command(new NetAct { Kind = ActKind.Teleport, P = Num.N(feet), F = yaw }); }
         public void Hud(string text, float seconds = 2.5f) => Command(new NetAct { Kind = ActKind.Hud, S = text, F = seconds });
         public void Freeze(bool on) => Command(new NetAct { Kind = ActKind.Freeze, A = on ? 1 : 0 });
         /// <summary>Hand them a gun (None takes it away). <paramref name="abilities"/>: may they use their ability?</summary>
-        public void Give(WeaponId w, bool abilities = false) { Weapon = w; Command(new NetAct { Kind = ActKind.Weapon, A = (int)w, B = abilities ? 1 : 0 }); }
+        public void Give(WeaponId w, bool abilities = false) { if (Over) return; Weapon = w; Command(new NetAct { Kind = ActKind.Weapon, A = (int)w, B = abilities ? 1 : 0 }); }
         /// <summary>A second gun for the other slot (players only; bots stick to the one they have).</summary>
         public void Also(WeaponId w) { if (!IsBot) Command(new NetAct { Kind = ActKind.Weapon, A = (int)w, B = 3 }); }
         public void Push(Vector3 velocity) => Command(new NetAct { Kind = ActKind.Push, P = Num.N(velocity) });
@@ -120,12 +122,12 @@ namespace Boscis
         public void Reward(int bananas, string why = "") { if (bananas > 0) Command(new NetAct { Kind = ActKind.Reward, A = bananas, S = why }); }
 
         public void Die() { if (!Alive) return; Flags |= ActorFlags.Dead; Command(new NetAct { Kind = ActKind.Die }); }
-        public void Revive() { Flags &= ~ActorFlags.Dead; Hp = MaxHp; LastHitBy = null; Command(new NetAct { Kind = ActKind.Revive }); }
+        public void Revive() { if (Over) return; Flags &= ~ActorFlags.Dead; Hp = MaxHp; LastHitBy = null; Command(new NetAct { Kind = ActKind.Revive }); }
 
         /// <summary>Back to an ordinary monkey for the next mode.</summary>
         public void Reset()
         {
-            Team = 0; Flags &= ActorFlags.Bot | ActorFlags.Dead; Score = 0; Look = 0; Timer = PerkAt = StunAt = Pain = FilmRest = 0; InFilm = false; MaxHp = Hp = 100; LastHitBy = null; Seizer = null;
+            Over = false; Team = 0; Flags &= ActorFlags.Bot | ActorFlags.Dead; Score = 0; Look = 0; Timer = PerkAt = StunAt = Pain = FilmRest = 0; InFilm = false; MaxHp = Hp = 100; LastHitBy = null; Seizer = null;
             if (!Alive) Revive();
             Give(WeaponId.None);
             Freeze(false);
