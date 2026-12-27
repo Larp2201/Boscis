@@ -86,6 +86,8 @@ namespace Boscis
 
         // Mood
         protected Color Sky = new Color(0.55f, 0.78f, 0.95f);
+        /// <summary>The same for the lights: from in a cave the world outside keeps its own (MapLights).</summary>
+        public Color Daylight => Ambient;
         protected Color Ambient = new Color(0.62f, 0.62f, 0.68f);
         protected float SunIntensity = 1.05f;
         protected Color SunColor = new Color(1f, 0.96f, 0.88f);
@@ -340,6 +342,8 @@ namespace Boscis
         public virtual bool InCave(Vector3 at) => false;
         /// <summary>One of the four deep ones, or null.</summary>
         public virtual CaveZone CaveAt(Vector3 at) => null;
+        /// <summary>Where the cave ends (which way is out, and how far along it): from inside, what's past it stays as light as it is.</summary>
+        public virtual Vector4? CaveMouth => null;
         /// <summary>Inside solid rock: nobody belongs there (PlayerRig.OutOfRock).</summary>
         public virtual bool InRock(Vector3 at) => false;
         public float Brightness => Ambient.grayscale;

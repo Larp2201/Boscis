@@ -231,6 +231,7 @@ namespace Boscis
         }
 
         public override bool InCave(Vector3 at) => at.z < -24.6f;
+        public override Vector4? CaveMouth => new Vector4(0, 0, 1f, -23.6f);
         CaveMesh _cave;
         public override CaveZone CaveAt(Vector3 at) => CaveZone.At(at);
         public override bool InRock(Vector3 at)

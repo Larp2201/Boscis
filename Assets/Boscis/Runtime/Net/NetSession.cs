@@ -470,6 +470,8 @@ namespace Boscis
             ShowTool(s.Weapon, (s.Fingers & (byte)Fingers.ToolInLeft) != 0);
         }
 
+        /// <summary>They hold a flashlight: this is it.</summary>
+        public Transform Lamp => _held != null && _tool == (int)WeaponId.Flashlight ? _held.transform : null;
         /// <summary>For the automatic playtest: what's in their hand here, and only if it's all there.</summary>
         public string Holding
         {

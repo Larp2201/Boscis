@@ -959,7 +959,7 @@ await part('vrrides', async () => {
     await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
     check(`B gets off the ${item}`, !r.ride);
     if (item === 'Jeep') {
-      // It has doors: the first grab opens one, the next one gets you in. (The hands here only know how to look along +Z.)
+      // It has doors: grab it, the door opens and in you go. (The hands here only know how to look along +Z.)
       r = await get('Jeep', '-60,-0.3,-90,270');
       await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
       check('you step out through the door', !r.ride && r.door > 0, `${r.door} degrees`);
@@ -969,11 +969,11 @@ await part('vrrides', async () => {
       await p.send('DevDoor'); await p.rest(400, 4);
       r = await p.report(); check('nobody there: the door falls shut', r.door === 0, `${r.door}`);
       await p.shot('jeep-door-shut');
-      await put('left', [r.found[0], r.found[1], r.found[2] - 0.12]); /* touch it, don't push: that shoves you away from it */ await button('left', 'squeeze', 1); r = await ride(60, (x) => x.door > 60); await button('left', 'squeeze', 0);
-      check('grab the door and it opens', r.door > 60 && !r.ride, `${r.door} degrees, hand ${r.left} door ${r.found}`);
+      await put('left', [r.found[0], r.found[1], r.found[2] - 0.12]); /* touch it, don't push: that shoves you away from it */ await button('left', 'squeeze', 1); r = await ride(60, (x) => x.door > 40 || x.ride); await button('left', 'squeeze', 0);
+      check('grab the door and it opens', r.door > 0 || !!r.ride, `${r.door} degrees, hand ${r.left} door ${r.found}`);
       await p.shot('jeep-door-open');
-      await p.rest(300, 3); await button('left', 'squeeze', 1); r = await ride(40, (x) => x.ride); await button('left', 'squeeze', 0);
-      check('grab again and you get in', !!r.ride, `${r.door} hand ${r.left}`);
+      r = await ride(80, (x) => x.ride);
+      check('and in you go, without a second grab', !!r.ride, `${r.door} hand ${r.left}`);
       r = await ride(90, (x) => x.door === 0); check('and it shuts behind you', r.door === 0, `${r.door}`);
       await p.shot('jeep-inside');
       await button('right', 'b-button', 1); await ride(40, (x) => !x.ride); await button('right', 'b-button', 0);
@@ -1758,6 +1758,27 @@ await part('vrdrive', async () => {
     check(`${item} turns there`, r.ride && Math.abs(((r.carYaw - yaw + 540) % 360) - 180) > 20, `${yaw} -> ${r.carYaw}`); await p.shot('drove-' + item);
     await button('right', 'trigger', 0); await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0); check(`B gets off the ${item}`, !r.ride);
   }
+});
+
+// In the open world you have guns on your belt, right where the wheel is: driving has to go before drawing.
+await part('vrbelt', async () => {
+  const [p, r0] = await putOnHeadset('vrz');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, put, rest } = handsOf(p);
+  await rest();
+  await p.send('DevMode', 'OpenWorld,island');
+  let r = await p.until('the Open World', (x) => x.map === 'island' && x.mode >= 0, 120000); if (!check('the Open World opens', r.map === 'island')) return;
+  await p.send('DevSkip'); await p.until('it starts', (x) => x.phase === 'Playing' && x.isle, 60000); await p.send('DevSafe', 1);
+  const ride = async (n, ok) => { let r; const f0 = (await p.report()).frame; do { await p.rest(60, 1); r = await p.report(); } while (!ok(r) && r.frame - f0 < n); return r; };
+  await p.send('DevGun', '1'); await p.send('DevGun', '2'); await p.rest(1000); await p.shot('belt-armed');
+  await p.send('DevRide', 'Car,-10,0.4,-51,90'); r = await p.until('you sit in the car', (x) => x.ride, 15000); if (!check('you sit in the car', !!r.ride)) return;
+  await p.send('DevFrames', 30); await ride(20, () => false); r = await p.report();
+  // Hands on your hips, closed: that's where the slots are, and about where a wheel is.
+  const [hx, hy, hz] = r.head; await put('right', [hx + 0.07, hy - 0.40, hz - 0.21]); await put('left', [hx + 0.07, hy - 0.40, hz + 0.21]);
+  await button('right', 'squeeze', 1); await button('left', 'squeeze', 1); await ride(10, () => false); await p.shot('belt-hands');
+  await button('right', 'trigger', 1); r = await ride(200, (x) => !x.ride || x.ride.speed > 5); await p.shot('belt-drives');
+  check('with guns on your belt the car still goes', r.ride && r.ride.speed > 5, `tool ${r.tool} ${JSON.stringify(r.ride)}`);
+  await button('right', 'trigger', 0);
 });
 
 await part('vrisle', async () => {

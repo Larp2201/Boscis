@@ -218,7 +218,7 @@ namespace Boscis
             return any;
         }
 
-        /// <summary>Your hand is on it here: a door opens (or shuts), or you get in.</summary>
+        /// <summary>Your hand is on it here: you get in (through the door, if it has any). On a door that stands open: it shuts.</summary>
         public void Ask(Vector3 at, bool straightIn = false)
         {
             int b = 0;
@@ -229,7 +229,17 @@ namespace Boscis
                 // On a door that's open: that's the door you mean. In front of a shut one: open it first.
                 if (_doorCol[side] != null && (_open & 1 << side) != 0 && _doorCol[side].bounds.Contains(at) && Mathf.Abs(p.x) > 0.86f || (_open & 1 << side) == 0) b = 2 + side;
             }
+            bool opens = b >= 2 && (_open & 1 << b - 2) == 0;
             Game.Instance.Do(new NetAct { Kind = ActKind.Sit, A = Thing.Id, B = b, P = Num.N(at) });
+            if (opens) StartCoroutine(ThenIn(at));
+        }
+
+        /// <summary>One grab is enough: the door swings open, and in you go.</summary>
+        System.Collections.IEnumerator ThenIn(Vector3 at)
+        {
+            yield return new WaitForSeconds(0.45f);
+            var me = Game.Instance != null ? Game.Instance.Player : null;
+            if (me != null && !me.Driving && !me.Dead && !me.JustOut && (me.HeadPosition - at).sqrMagnitude < 9f) Ask(at, true);
         }
 
         // ---------------------------------------------------------------- doors

@@ -333,7 +333,7 @@ namespace Boscis
         {
             var w = Weapons.Get(me.Tools.Gun);
             int at = -1;
-            if (w != null && !w.Show && !me.Dead)
+            if (w != null && !w.Show && !w.Shines && !me.Dead)
                 for (int i = 0; i < _shops.Count; i++)
                 {
                     Vector3 to = _shops[i].Keeper.transform.position + Vector3.up * 0.95f - me.AimRay.origin;

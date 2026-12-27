@@ -68,7 +68,7 @@ namespace Boscis
         /// <summary>1, or flickering when something awful is close.</summary>
         public float TorchShake { get; private set; } = 1f;
         /// <summary>What everybody should see you doing.</summary>
-        public Doing Doing => (Torch.On && !Dead ? Doing.Torch : 0) | (Using(Core.Ability.Jet) ? Doing.Jet : 0) | (Using(Core.Ability.IronBoscis) ? Doing.Iron : 0)
+        public Doing Doing => ((Torch.On || Tools.Shining != null) && !Dead ? Doing.Torch : 0) | (Using(Core.Ability.Jet) ? Doing.Jet : 0) | (Using(Core.Ability.IronBoscis) ? Doing.Iron : 0)
                             | (Using(Core.Ability.Ghost) ? Doing.Ghost : 0) | (_beam > 0f ? Doing.Laser : 0) | (_chute ? Doing.Chute : 0) | (Flood.Holding ? Doing.Hush : 0) | Looks_;
         /// <summary>No arms, no walking: monkeys have no legs.</summary>
         public bool Armless => !Dead && !AsMonster.HasValue && Avatar.Arms == 0;
@@ -92,6 +92,8 @@ namespace Boscis
         /// <summary>The car you're in and your seat; the first seat drives.</summary>
         public Car Car { get; private set; }
         public bool Driving => Car != null;
+        /// <summary>In the driver's seat: the hands belong to the wheel, the right trigger is the gas.</summary>
+        public bool Steering => Car != null && _seat == 0;
         /// <summary>Just got out: the same press of the button shouldn't put you right back in.</summary>
         public bool JustOut => Time.time - _outAt < 0.3f;
         float _outAt = -9f;
@@ -864,7 +866,7 @@ namespace Boscis
             _seat = seat;
             LeftGrab.Drop();
             RightGrab.Drop();
-            Tools.Holster(); // both hands free: the trigger is the gas. You can still take a gun out while you ride.
+            Tools.Holster(); // both hands free: the trigger is the gas. As a passenger you can take a gun out while you ride, as the driver only with your left hand.
             Solid(false);
             _rideHead = InVR ? _head.localPosition * Size : new Vector3(0, Eye, 0);
             _rideYaw = InVR ? -_head.localEulerAngles.y : 0f;
@@ -1101,7 +1103,7 @@ namespace Boscis
         public bool AtTheWheel(Car car) => _seat == 0 && ReferenceEquals(Car, car);
         /// <summary>Where your real hand is, whatever the hand you see is doing.</summary>
         Vector3 TrueHand(bool left) => Mover.CurrentHand(left ? _left : _right);
-        public bool OnWheel(bool left) => Car != null && _seat == 0 && (TrueHand(left) - Car.WheelCentre).sqrMagnitude < Car.Spec.Reach * Car.Spec.Reach;
+        public bool OnWheel(bool left, float more = 0f) => Car != null && _seat == 0 && (TrueHand(left) - Car.WheelCentre).sqrMagnitude < (Car.Spec.Reach + more) * (Car.Spec.Reach + more);
 
         float _lowL, _lowR, _topL, _topR;
         /// <summary>A hand on the steering wheel turns it.</summary>

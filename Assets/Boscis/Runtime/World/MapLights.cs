@@ -31,7 +31,7 @@ namespace Boscis
         bool _black;
         /// <summary>How dark Blackout is: 1 = nothing at all. A little is left, so you see walls right in front of you as shapes.</summary>
         const float Pitch = 0.86f;
-        static readonly int BlackId = Shader.PropertyToID("_BoscisBlack");
+        static readonly int BlackId = Shader.PropertyToID("_BoscisBlack"), MouthId = Shader.PropertyToID("_BoscisMouth"), OutId = Shader.PropertyToID("_BoscisOut");
 
         // Day and night (Town): four minutes of each.
         public const float DayLong = 240f;
@@ -58,7 +58,7 @@ namespace Boscis
             _lamp = Mathf.Lerp(0.35f, 1.15f, Night);
         }
 
-        public void Init(GameMap map) { _map = map; Palette.Dim(1f, 1f); Shader.SetGlobalFloat(BlackId, 0f); }
+        public void Init(GameMap map) { _map = map; Palette.Dim(1f, 1f); Shader.SetGlobalFloat(BlackId, 0f); Shader.SetGlobalVector(OutId, Vector4.zero); }
         /// <summary>For painting them into the map.</summary>
         public List<Stills.Lamp> Painted()
         {
@@ -180,6 +180,11 @@ namespace Boscis
             Day = day;
             if (Game.Instance != null) Game.Instance.ApplyMood();
             Day = real;
+            // From down in the mine you look back into a lab with its lights on.
+            var mouth = Under && !Black ? _map.CaveMouth : null;
+            Color outside = mouth.HasValue ? _map.Daylight.linear * (Mathf.Max(0f, _day - day) * 1.15f) : Color.black;
+            Shader.SetGlobalVector(MouthId, mouth ?? Vector4.zero);
+            Shader.SetGlobalVector(OutId, new Vector4(outside.r, outside.g, outside.b, mouth.HasValue ? 1f : 0f));
         }
         float _glow = 1f, _shownDusk;
     }

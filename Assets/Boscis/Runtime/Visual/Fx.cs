@@ -267,7 +267,7 @@ namespace Boscis
                 case WeaponId.Railgun: Beam.Show(from, to); return;
                 case WeaponId.Harpoon: Sfx.Play(Sfx.Twang, from); HarpoonLine.Show(from, to); return;
                 case WeaponId.Chainsaw: Gadgets.Sparks(to, (from - to).normalized); return;
-                case WeaponId.Vape: case WeaponId.Beer: case WeaponId.PyroBlue: case WeaponId.PyroGreen: case WeaponId.PyroRed: case WeaponId.PyroYellow: case WeaponId.FlagBlue: case WeaponId.FlagGreen: return;
+                case WeaponId.Flashlight: case WeaponId.Vape: case WeaponId.Beer: case WeaponId.PyroBlue: case WeaponId.PyroGreen: case WeaponId.PyroRed: case WeaponId.PyroYellow: case WeaponId.FlagBlue: case WeaponId.FlagGreen: return;
                 case WeaponId.BananaGun:
                     Sfx.Play(Sfx.Pew, from, 0.8f);
                     Rocket.Banana(from, to);

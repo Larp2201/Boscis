@@ -32,10 +32,14 @@ namespace Boscis
             bool tiny = g.Playing == GameMode.Blackout;
             _beams.Clear();
             if (g.Player.Torch.On && !g.Player.Dead) Add(cam.position, cam.forward, cam.up, g.Player.Torch.Brightness * g.Player.TorchShake, cam.position);
+            var held = tiny ? null : g.Player.Tools.Shining;
+            if (held != null) InHand(held, cam.position);
             if (!tiny) foreach (var r in g.Net.Remotes)
                 if (r != null && r.Here && (r.State.Doing & (ushort)Doing.Torch) != 0)
                 {
                     var b = r.Avatar.Body;
+                    var lamp = r.Lamp;
+                    if (lamp != null) { InHand(lamp, cam.position); continue; }
                     var q = Num.U(r.State.HeadRot);
                     Add(b.position, q * Vector3.forward, q * Vector3.up, 1f, cam.position);
                 }
@@ -57,6 +61,9 @@ namespace Boscis
             Shader.SetGlobalVector(GloomId, FogBody.Gloom(cam.position));
             Lit = n;
         }
+
+        /// <summary>One you hold: it shines where your fist points.</summary>
+        void InHand(Transform t, Vector3 eye) => _beams.Add(new Beam { At = t.TransformPoint(0, 0.05f, 0.05f), Dir = t.forward, Power = 1.15f, D = (t.position - eye).sqrMagnitude });
 
         void Add(Vector3 at, Vector3 dir, Vector3 up, float power, Vector3 eye)
             => _beams.Add(new Beam { At = at + up * 0.12f, Dir = (dir - up * 0.05f).normalized, Power = power, D = (at - eye).sqrMagnitude });

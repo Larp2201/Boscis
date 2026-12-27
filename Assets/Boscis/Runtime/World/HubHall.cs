@@ -153,6 +153,7 @@ namespace Boscis
                     if (i == 0 && Mathf.Abs(p.x - (alongZ ? Z0 : -X)) < 0.1f || i == n && Mathf.Abs(p.y - (alongZ ? Z1 : X)) < 0.1f) continue;
                     // Nor in front of the big screen and the settings next to it.
                     if (!alongZ && at > Z1 - 1f && a + end > -5.6f && a + end < 10.2f) continue;
+                    if (alongZ && at < 0f && a + end > 5.0f && a + end < 10.8f) continue; // or in the big mirror
                     NoNav(Prop("LabPost", alongZ ? new Vector3(at, 0, a + end) : new Vector3(a + end, 0, at), yaw));
                 }
             }
@@ -195,9 +196,8 @@ namespace Boscis
             stand.transform.localScale = new Vector3(0.82f, CamAt.y, 0.62f);
             Sign("PLAY", new Vector3(0, 5.0f, 15.8f), 180f, 1.0f, new Color(0.45f, 0.75f, 1f));
             // A mirror to check yourself out in, where the wall of boards used to be.
-            Mirror.Create(Dynamic, new Vector3(-15.6f, 1.75f, 7.9f), new Vector2(4.6f, 3.1f), 90f);
-            foreach (float y in new[] { 0.12f, 3.38f }) Box("MirrorFrame", new Vector3(-15.8f, y - 0.07f, 5.5f), new Vector3(-15.52f, y + 0.07f, 10.3f), "Hull", false);
-            foreach (float z in new[] { 5.5f, 10.3f }) Box("MirrorFrame", new Vector3(-15.8f, 0.05f, z - 0.07f), new Vector3(-15.52f, 3.45f, z + 0.07f), "Hull", false);
+            Mirror.Create(Dynamic, new Vector3(-15.42f, 1.75f, 7.9f), new Vector2(4.6f, 3.1f), 90f, true);
+            NoNav(Prop("HallMirror", new Vector3(-15.42f, 1.75f, 7.9f), 90f));
             Lounge();
             TestTrack();
         }

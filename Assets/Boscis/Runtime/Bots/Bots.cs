@@ -73,7 +73,7 @@ namespace Boscis
         /// <summary>One arm: half as fast. No arms: going nowhere.</summary>
         float ArmSpeed => Actor.Avatar == null ? 1f : Actor.Avatar.Arms == 2 ? 1f : Actor.Avatar.Arms == 1 ? 0.5f : 0f;
         /// <summary>Its gun, as long as it still has a hand to hold it.</summary>
-        Weapon Armed => Actor.Avatar != null && !Actor.Avatar.Has(BodyPart.RightHand) || Weapons.Get(Weapon) == null || Weapons.Get(Weapon).Show ? null : Weapons.Get(Weapon);
+        Weapon Armed => Actor.Avatar != null && !Actor.Avatar.Has(BodyPart.RightHand) || Weapons.Get(Weapon) == null || Weapons.Get(Weapon).Show || Weapons.Get(Weapon).Shines ? null : Weapons.Get(Weapon);
 
         /// <summary>Run away from here.</summary>
         public Vector3? Threat;

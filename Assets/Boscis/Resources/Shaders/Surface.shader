@@ -69,6 +69,8 @@ Shader "Boscis/Surface"
         float4 _BoscisGloom;            // where, how big
         half4 _BoscisLamps;             // how bright the painted lamps are: good ones, flickering ones
         half _BoscisBlack;              // 1 = not a single light on (Blackout)
+        float4 _BoscisMouth;            // the way out of a cave, and how far along it: past that it's as light as ever (MapLights.cs)
+        half4 _BoscisOut;               // that light; w = 1: you're in a cave
         half _BoscisFlood;              // 1 = the map is under water
         float4 _SonarAt[8], _SonarHow[8]; // the Stalker's ears (Sonar.cs)
         float _SonarOn;
@@ -365,6 +367,12 @@ Shader "Boscis/Surface"
                 #endif
 
                 col += albedo * torch;
+                if (_BoscisOut.w > 0.0)
+                {
+                    half past = saturate(dot(i.positionWS, _BoscisMouth.xyz) - _BoscisMouth.w);
+                    col += albedo * _BoscisOut.rgb * past * (0.8 + 0.4 * n.y);
+                    i.fogFactor = lerp(i.fogFactor, max(i.fogFactor, 0.92), past);
+                }
                 half edge = 1.0 - saturate(dot(n, v));
                 half fres = edge * edge * edge;
                 col += SampleSH(half3(0, 1, 0)) * fres * (_Rim * (0.25 + albedo) + _Smoothness * _Smoothness * 0.5);

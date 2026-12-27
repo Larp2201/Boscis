@@ -62,7 +62,11 @@ namespace Boscis
                 c._holes.Add(h);
             }
             for (int i = 0; i < _pillars.Count; i++)
-                if (_pillars[i].x > min.x - 6f && _pillars[i].x < max.x + 6f && _pillars[i].z > min.z - 6f && _pillars[i].z < max.z + 6f) { c._pillars.Add(_pillars[i]); c._waists.Add(_waists[i]); }
+            {
+                // They get wide at the top: under a high roof one reaches far into the next piece, and forgetting it there leaves a hole between the two.
+                float r = Mathf.Max(Wide(_pillars[i], _waists[i], min.y), Wide(_pillars[i], _waists[i], max.y)) + 3f;
+                if (_pillars[i].x > min.x - r && _pillars[i].x < max.x + r && _pillars[i].z > min.z - r && _pillars[i].z < max.z + r) { c._pillars.Add(_pillars[i]); c._waists.Add(_waists[i]); }
+            }
             foreach (var l in _lights)
                 if (l.At.x + l.Range > min.x && l.At.x - l.Range < max.x && l.At.y + l.Range > min.y && l.At.y - l.Range < max.y && l.At.z + l.Range > min.z && l.At.z - l.Range < max.z) c._lights.Add(l);
             return c;
@@ -117,7 +121,7 @@ namespace Boscis
             for (int i = 0; i < _pillars.Count; i++)
             {
                 Vector3 c = _pillars[i];
-                float ex = p.x - c.x, ez = p.z - c.z, wide = c.y * (1f + 0.045f * (p.y - _waists[i]) * (p.y - _waists[i]));
+                float ex = p.x - c.x, ez = p.z - c.z, wide = Wide(c, _waists[i], p.y);
                 float far = wide - Mathf.Sqrt(ex * ex + ez * ez);
                 if (far < d - 1f) continue;
                 if (float.IsNaN(bumps)) bumps = bump();
@@ -125,6 +129,9 @@ namespace Boscis
             }
             return d;
         }
+
+        /// <summary>How thick a column is at this height.</summary>
+        static float Wide(Vector3 pillar, float waist, float y) => Mathf.Min(pillar.y * (1f + 0.045f * (y - waist) * (y - waist)), pillar.y + 5f);
 
         /// <summary>How far to the side of a tunnel's middle line this is, and how high its floor is there. The whole line at once: a slope goes on smoothly round a bend.</summary>
         static float Beside(Vector3[] way, Vector3 p, out float floor)

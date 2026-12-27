@@ -174,8 +174,19 @@ namespace Boscis
         public void LabGuns()
         {
             if (Game.Instance.World.Map != "hub") return;
-            for (int i = 0; i < Slots.Count; i++) if (Slots[i].Kind == PocketKind.Gun && !Save.Data.Guns.Contains(Slots[i].Variant)) Slots.TakeOut(i);
+            for (int i = 0; i < Slots.Count; i++) if (Slots[i].Kind == PocketKind.Gun && Slots[i].Variant != (int)WeaponId.Flashlight && !Save.Data.Guns.Contains(Slots[i].Variant)) Slots.TakeOut(i);
             foreach (int g in Save.Data.Guns) Slots.Put(new Pocket(PocketKind.Gun, g));
+            Changed();
+        }
+
+        /// <summary>A flashlight from the rack at the mine.</summary>
+        public void TakeLamp(bool left)
+        {
+            _lamp = true;
+            int have = -1;
+            for (int i = 0; i < Slots.Count; i++) if (Slots[i].Kind == PocketKind.Gun && Slots[i].Variant == (int)WeaponId.Flashlight) have = i;
+            if (have < 0) have = Slots.Put(new Pocket(PocketKind.Gun, (int)WeaponId.Flashlight), swap: true);
+            if (have >= 0 && Slots.Out != have) Draw(have, left, false);
             Changed();
         }
 
@@ -351,6 +362,10 @@ namespace Boscis
             Vector3 palm = (left ? _rig.LeftHandVisual : _rig.RightHandVisual).position;
             int slot = _pockets.Near(palm);
             bool busy = HandBusy(left ? XRNode.LeftHand : XRNode.RightHand);
+            // The slots on your hips are right where the steering wheel is. Whoever drives means the wheel: a gun in the right hand would take the gas away.
+            if (_rig.Steering && (!left || _rig.OnWheel(left, 0.12f) || slot < 0)) { if (busy) Holster(); return false; }
+            // A tool in your hand and a car in front of it: put it away and get in.
+            if (busy && slot < 0 && !_rig.Driving && Grabber.CarNear(palm) != null) { Holster(); return false; }
             if (slot < 0) return busy;
             if (busy) { if (slot == Slots.Out || Slots[slot].Empty) Holster(); else TakeOut(slot, left, true); return true; }
             if (Slots[slot].Empty || slot == Slots.Out) return false;
@@ -517,12 +532,28 @@ namespace Boscis
                         if (Loan == WeaponId.None) Shoot(use, held); else if (use && !vr) LetFly();
                     }
                     else if (Weapons.Get(Shooting) != null && Weapons.Get(Shooting).Show) { } // just hold it up
+                    else if (Shooting == WeaponId.Flashlight) { if (use) { _lamp = !_lamp; Sfx.Play(Sfx.Torch, _rig.HeadPosition, 0.5f); } LampLook(); }
                     else if (Loan == WeaponId.None && OnStick) { if (vr) Swing(); else if ((use || held) && _wait <= 0f) Stab(); }
                     else if (Loan == WeaponId.None) Shoot(use, held);
                     else if (use && Trigger != null) Trigger();
                     break;
             }
             if (vr && Current != ToolKind.Hands) { if (Left) PunchVR(false, _punchR); else PunchVR(true, _punchL); }
+        }
+
+        // ---------------------------------------------------------------- a flashlight
+
+        bool _lamp = true, _lampShown;
+        GameObject _lampOn;
+        /// <summary>The flashlight in your hand is on, and here's where it shines from (null: it isn't).</summary>
+        public Transform Shining => _lamp && Current == ToolKind.Weapon && Shooting == WeaponId.Flashlight && _model != null && _model.activeInHierarchy && _rig.TorchAllowed && !_rig.Dead ? _model.transform : null;
+        void LampLook()
+        {
+            bool on = Shining != null;
+            if (_lampOn == _model && _lampShown == on || _model == null) return;
+            _lampOn = _model;
+            _lampShown = on;
+            foreach (var r in _model.GetComponentsInChildren<Renderer>()) if (r.name.Contains("Lens")) r.sharedMaterial = Palette.ModelMat(on ? "Light" : "Glass");
         }
 
         // ---------------------------------------------------------------- guns
@@ -647,7 +678,7 @@ namespace Boscis
             var cart = hit.collider.GetComponentInParent<MineCart>();
             if (cart != null) { if (Time.time - _rig.RightGrab.LastDrop > 0.25f) cart.Push(); return; }
             var rack = hit.collider.GetComponentInParent<PickRack>();
-            if (rack != null) { rack.Take(false); return; }
+            if (rack != null) { rack.Take(false, hit.point); return; }
             var table = hit.collider.GetComponentInParent<RouletteTable>();
             if (table != null && table.Take(false)) return;
             int id = TargetOf(hit.collider);

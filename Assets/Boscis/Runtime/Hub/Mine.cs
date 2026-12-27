@@ -58,22 +58,32 @@ namespace Boscis
             go.transform.localRotation = spot.rotation;
             go.layer = Layers.Actor;
             var r = go.AddComponent<PickRack>();
-            Make.Box(go.transform, "Back", new Vector3(0, 0.75f, 0.04f), new Vector3(1.7f, 1.3f, 0.07f), "Plank");
-            Make.Box(go.transform, "Foot", new Vector3(0, 0.05f, 0.12f), new Vector3(1.8f, 0.1f, 0.3f), "Wood");
-            foreach (float x in new[] { -0.85f, 0.85f }) Make.Box(go.transform, "Post", new Vector3(x, 0.75f, 0.05f), new Vector3(0.12f, 1.5f, 0.12f), "Wood");
-            foreach (float x in new[] { 0.32f, 0.46f }) Make.Box(go.transform, "Peg", new Vector3(x, 0.98f, 0.13f), new Vector3(0.035f, 0.035f, 0.16f), "Metal", 0f, false);
-            Make.Box(go.transform, "Glow", new Vector3(0, 1.46f, 0.08f), new Vector3(1.5f, 0.05f, 0.05f), "Yellow", 0f, false);
+            Make.Model("MineRack", go.transform);
+            // Five torches along the top: always there, take one.
+            for (int i = 0; i < 5; i++)
+            {
+                var t = Make.Model("Flashlight", go.transform);
+                if (t != null) { t.transform.localPosition = new Vector3(-0.54f + i * 0.27f, 1.29f, 0.055f); t.transform.localRotation = Quaternion.Euler(0, (i * 7 % 5 - 2) * 9f, 0) * t.transform.localRotation; }
+            }
             var c = go.AddComponent<BoxCollider>();
             c.isTrigger = true;
-            c.center = new Vector3(0, 0.75f, 0.22f);
-            c.size = new Vector3(1.6f, 1.4f, 0.44f);
+            c.center = new Vector3(0, 0.75f, 0.2f);
+            c.size = new Vector3(1.8f, 1.5f, 0.48f);
             return r;
         }
 
         /// <summary>You grabbed it: pickaxe in that hand, bag on your side.</summary>
-        public void Take(bool left)
+        public void Take(bool left, Vector3? at = null)
         {
             var tools = Game.Instance.Player.Tools;
+            // The top shelf: a torch.
+            if (at.HasValue ? transform.InverseTransformPoint(at.Value).y > 1.12f : tools.HasPickaxe)
+            {
+                tools.TakeLamp(left);
+                Sfx.Play(Sfx.Torch, transform.position, 0.8f);
+                Game.Instance.ShowHud(Game.Instance.Player.InVR ? "Trigger: light on and off" : "Click: light on and off", 3f);
+                return;
+            }
             if (!tools.HasPickaxe) tools.TakePickaxe(left);
             if (!tools.HasPickaxe) return;
             OreSack.Wear();
@@ -100,14 +110,14 @@ namespace Boscis
                 {
                     _pick.transform.SetParent(transform, false);
                     var b = Make.RenderBounds(_pick.transform);
-                    _pick.transform.localPosition = new Vector3(0.39f, 1.0f - (b.max.y - _pick.transform.position.y) + 0.14f, 0.16f);
+                    _pick.transform.localPosition = new Vector3(0.39f, 1.03f - (b.max.y - _pick.transform.position.y) + 0.02f, 0.13f);
                 }
             }
             if (!worn)
             {
                 _bag = new GameObject("Bag");
                 _bag.transform.SetParent(transform, false);
-                _bag.transform.localPosition = new Vector3(-0.4f, 0.1f, 0.3f);
+                _bag.transform.localPosition = new Vector3(-0.4f, 0.32f, 0.17f);
                 _bag.transform.localScale = Vector3.one * OreSack.Scale * 1.15f;
                 Make.Model("OreBag", _bag.transform);
             }

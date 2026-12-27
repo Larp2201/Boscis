@@ -808,7 +808,21 @@ namespace Boscis
             // On the steering wheel you're steering, not grabbing.
             if (_rig.Driving && _rig.OnWheel(Left)) return;
             int n = Physics.OverlapSphereNonAlloc(palm, 0.13f * _rig.HandSize, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
+            bool any = false;
+            for (int i = 0; i < n && !any; i++) any = Hits[i].gameObject.layer != Layers.World || Hits[i].GetComponentInParent<Rigidbody>() != null;
+            // Getting into something doesn't have to be a matter of centimetres.
+            var car = any || _rig.Driving ? null : CarNear(palm);
+            if (car != null) { if (!_rig.JustOut) car.Ask(palm); return; }
             Grab(n, palm);
+        }
+
+        static readonly Collider[] Wide = new Collider[24];
+        /// <summary>Something to ride within reach of this hand.</summary>
+        public static Car CarNear(Vector3 palm)
+        {
+            int n = Physics.OverlapSphereNonAlloc(palm, 0.42f, Wide, Layers.AllButPlayer, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) { var c = Wide[i].GetComponentInParent<Car>(); if (c != null && !c.Spec.Remote) return c; }
+            return null;
         }
 
         void TryGrabAimed()
@@ -863,7 +877,7 @@ namespace Boscis
             if (!Aimed(out hit)) return _hint;
             string key = "F: ";
             if (hit.collider.GetComponentInParent<Car>() != null) return _hint = key + "get on";
-            if (hit.collider.GetComponentInParent<PickRack>() != null) return _hint = key + "take the pickaxe";
+            if (hit.collider.GetComponentInParent<PickRack>() != null) return _hint = key + (hit.collider.GetComponentInParent<PickRack>().transform.InverseTransformPoint(hit.point).y > 1.12f ? "take a flashlight" : "take the pickaxe");
             if (hit.collider.GetComponentInParent<RouletteTable>() != null) return _hint = key + "pick up the gun";
             if (OreSack.Mine != null && hit.collider.GetComponentInParent<OreChunk>() != null) return _hint = key + "in the bag";
             if (_rig.Tools.Current != ToolKind.Hands) return _hint;
@@ -949,7 +963,7 @@ namespace Boscis
                 XRInputs.Buzz(Node, 0.4f, 0.05f);
                 return;
             }
-            if (rack != null) { rack.Take(Left); return; }
+            if (rack != null) { rack.Take(Left, at); return; }
             var pint = Pint.Near(at);
             if (pint != null) { pint.Take(Left); return; }
             if (fur == null && rip == null && car == null && _rig.Tools.Scoop(Left, at)) return;
