@@ -96,11 +96,11 @@ namespace Boscis
             return null;
         }
 
-        /// <summary>For the automatic playtest: the beginning of the nearest rail.</summary>
+        /// <summary>For the automatic playtest: the beginning of the nearest rail, on the same hill (the run that never ends is far away from the mountain).</summary>
         public static SlopeBit First(Vector3 from)
         {
             SlopeBit best = null;
-            foreach (var s in All) if (s.Kind == Sort.Rail && s._start && s.B.y - s.A.y > -20f && (best == null || (s.A - from).sqrMagnitude < (best.A - from).sqrMagnitude)) best = s;
+            foreach (var s in All) if (s.Kind == Sort.Rail && s._start && s.B.y - s.A.y > -20f && s.A.x > Endless.X - 1200f == from.x > Endless.X - 1200f && (best == null || (s.A - from).sqrMagnitude < (best.A - from).sqrMagnitude)) best = s;
             return best;
         }
 

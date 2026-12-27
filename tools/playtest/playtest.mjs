@@ -1662,9 +1662,9 @@ await part('vrsport', async () => {
     await pose(0.9, -0.2);
     await button('right', 'a-button', 1); r = await go(8, (x) => x.air > 0.1); await button('right', 'a-button', 0);
     check('A jumps', r.air > 0.05, `${r.air}`);
-    // Straight at a rail: you grind it. And on the run that never ends an avalanche comes after you.
+    // Straight at a rail: you grind it (the endless run may have none near you: then it's a bit further). And on the run that never ends an avalanche comes after you.
     const stunts = (await p.report()).stunts;
-    for (let i = 0; i < 4; i++) { await p.send('DevSlope', 'rail'); await go(i === 0 ? 26 : 60, (x) => x.stunts > stunts); if (i === 0) await p.shot(`ski-rail-${way}`); r = await p.report(); if (r.stunts > stunts) break; }
+    for (let i = 0; i < 9; i++) { await p.send('DevSlope', 'rail'); await go(i === 0 ? 26 : 60, (x) => x.stunts > stunts); if (i === 0) await p.shot(`ski-rail-${way}`); r = await p.report(); if (r.stunts > stunts) break; }
     check(`you can grind a rail (${way})`, r.stunts > stunts, `${stunts} -> ${r.stunts}`);
     if (way === 'endless') {
       await p.send('DevSlope', 'slide'); await go(20, () => false); await p.shot('ski-avalanche');
@@ -2249,7 +2249,7 @@ await part('vrfilm', async () => {
   for (const name of mine) {
     const id = all.indexOf(name) + 1, first = name === mine[0];
     if (!first) { await p.send('DevMode', 'PvP,parkinglot'); await p.rest(1500); await p.until('a fresh round', (x) => x.mode >= 0 && x.phase === 'Countdown', 60000); await p.send('DevSkip'); await p.rest(1500); }
-    await p.send('DevMods', 0); await p.send('DevTeleport', '0,0,0,0'); await p.send('DevBot', '0.1,0,2,180'); await p.rest(900);
+    await p.send('DevMods', 0); await p.send('DevTeleport', '0,0,0,0'); await p.send('DevBot', '0.1,0,2,180'); await p.send('DevSafe', 1); await p.rest(900); // safe: or a bot shoots you after the film, and that's the next film
     const before = await p.report();
     // The first one goes through the rules: a shot that would have killed. The others just start.
     await p.send('DevFrames', 80); // (slow enough for this machine to take its pictures)
