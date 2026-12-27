@@ -15,6 +15,8 @@ Shader "Boscis/Surface"
         _Bump ("How bumpy", Range(0,2)) = 0
         _Gain ("Texture brightness", Float) = 1
         _Tri ("Texture from three sides, times per metre (0 = the mesh has its own uv)", Float) = 0
+        _Macro ("The same picture again, much bigger, for wide open ground", Range(0,1)) = 0
+        _Sway ("Sways in the wind: metres at the top of a metre", Float) = 0
         _Still ("Lamplight is painted into the mesh (Stills.cs)", Float) = 0
         [HideInInspector] _HoleA0 ("", Vector) = (0,0,0,0)
         [HideInInspector] _HoleB0 ("", Vector) = (0,0,0,0)
@@ -53,6 +55,8 @@ Shader "Boscis/Surface"
             half _Gain;
             float _Tri;
             half _Still;
+            half _Macro;
+            half _Sway;
             float4 _HoleA0, _HoleB0;
             float4 _HoleA1, _HoleB1;
             float4 _HoleA2, _HoleB2;
@@ -71,6 +75,7 @@ Shader "Boscis/Surface"
         half _BoscisBlack;              // 1 = not a single light on (Blackout)
         float4 _BoscisMouth;            // the way out of a cave, and how far along it: past that it's as light as ever (MapLights.cs)
         half4 _BoscisOut;               // that light; w = 1: you're in a cave
+        float4 _BoscisPush[3];          // your head and hands: grass gives way (Meadow.cs)
         half _BoscisFlood;              // 1 = the map is under water
         float4 _SonarAt[8], _SonarHow[8]; // the Stalker's ears (Sonar.cs)
         float _SonarOn;
@@ -203,6 +208,20 @@ Shader "Boscis/Surface"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+                if (_Sway > 0.0)
+                {
+                    float3 g = o.positionWS;
+                    float high = v.positionOS.y * v.positionOS.y * 26.0;
+                    float2 lean = float2(sin(_Time.y * 1.6 + g.x * 0.8 + g.z * 0.5) + 0.5 * sin(_Time.y * 4.1 + g.x * 2.7), cos(_Time.y * 1.3 + g.z * 0.9 + g.x * 0.3)) * _Sway;
+                    for (uint k = 0u; k < 3u; k++)
+                    {
+                        float2 off = g.xz - _BoscisPush[k].xz;
+                        float d = length(off) + 1e-3;
+                        lean += off / d * saturate(1.0 - d * 2.2) * saturate(1.0 - abs(g.y - _BoscisPush[k].y) * _BoscisPush[k].w) * 0.16;
+                    }
+                    o.positionWS.xz += lean * high;
+                    o.positionWS.y -= dot(lean, lean) * high * 1.5;
+                }
                 half crest = 0;
                 if (_Water > 0.0 && _BoscisSea.z > 0.0)
                 {
@@ -259,6 +278,15 @@ Shader "Boscis/Surface"
                     half3 o = normalize(i.normalOS), w = o * o;
                     w *= w;
                     w /= w.x + w.y + w.z;
+                    // Headsets that have to save look at it from one side only: the one it faces most.
+                    if (_BoscisFine <= 0.0 && _Baked <= 0.0)
+                    {
+                        float3 ddxUv = ddx(i.uv), ddyUv = ddy(i.uv);
+                        float2 at = i.uv.xy, dx = ddxUv.xy, dy = ddyUv.xy;
+                        if (w.x > w.y && w.x > w.z) { at = i.uv.zy; dx = ddxUv.zy; dy = ddyUv.zy; }
+                        else if (w.y > w.z) { at = i.uv.xz; dx = ddxUv.xz; dy = ddyUv.xz; }
+                        return SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, at, dx, dy).rgb;
+                    }
                     half3 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.zy).rgb * w.x + SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.xz).rgb * w.y
                         + SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.xy).rgb * w.z;
                     if (_Bump * _BoscisFine > 0.0)
@@ -279,7 +307,9 @@ Shader "Boscis/Surface"
                     half2 bump = Bumps(i.uv.xy);
                     n = normalize(n + (t * bump.x + u * bump.y) * k);
                 }
-                return SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.xy).rgb;
+                half3 near = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.xy).rgb;
+                if (_Macro > 0.0) near *= lerp(1.0, SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv.yx * 0.083 + 0.37, 4.0).rgb * 2.0, _Macro);
+                return near;
             }
 
             #if defined(_HOLES)

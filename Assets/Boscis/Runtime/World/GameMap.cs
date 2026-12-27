@@ -84,6 +84,9 @@ namespace Boscis
         /// <summary>1 = Earth.</summary>
         public float Gravity { get; protected set; } = 1f;
 
+        /// <summary>How tall the grass stands (1 = up to your wrist, 0 = none).</summary>
+        protected float Blades = 1f;
+
         // Mood
         protected Color Sky = new Color(0.55f, 0.78f, 0.95f);
         /// <summary>The same for the lights: from in a cave the world outside keeps its own (MapLights).</summary>
@@ -148,6 +151,7 @@ namespace Boscis
             Stills.Kept.Clear();
             Measure();
             Life = Critters.Fill(this);
+            if (!Indoors && Blades > 0f) Meadow.Create(this, Blades);
             Flood.Fill(this);
             foreach (float k in Finish()) yield return Mathf.Lerp(0.7f, 1f, k);
             Eggs.Hide(this);

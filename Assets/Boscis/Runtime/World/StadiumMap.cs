@@ -22,6 +22,7 @@ namespace Boscis
         protected override void BuildGeometry()
         {
             Id = "stadium";
+            Blades = 0.32f;
             Score.Clear(); Fans.Clear();
             Sky = new Color(0.16f, 0.24f, 0.5f);
             Horizon = new Color(0.86f, 0.52f, 0.36f);

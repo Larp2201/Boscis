@@ -165,7 +165,8 @@ namespace Boscis
             { "Light", new Entry("#FFF6DA", Kind.Unlit) },
 
             // Outside / town / parking
-            { "Grass", new Entry("#5C9A3D", texture: "grass", tile: 2f, smooth: 0.02f) },
+            { "Grass", new Entry("#5F9034", texture: "grass", tile: 3.2f, smooth: 0.02f) },
+            { "GrassBlade", new Entry("#6E9F3E", smooth: 0.05f) },
             { "Asphalt", new Entry("#4A4A50", texture: "asphalt", tile: 4f, smooth: 0.1f) },
             { "Concrete", new Entry("#9C9A95", texture: "concrete", tile: 4f) },
             { "Sidewalk", new Entry("#B9B6AE", texture: "paving", tile: 2.4f) },
@@ -472,9 +473,12 @@ namespace Boscis
         /// Puts the texture and its bumps on. Pictures are evened out to half brightness (tools/textures) and turned up again here, so the
         /// material's colour stays about what it says above. <paramref name="around"/>: for meshes without uv (models, the cave), laid on from three sides.
         /// </summary>
+        /// <summary>Ground there's a lot of: its own picture again, twelve times as big, so that a field isn't one colour from far away.</summary>
+        static readonly Dictionary<string, float> Vast = new Dictionary<string, float> { { "grass", 0.7f }, { "dirt", 0.4f }, { "sand", 0.9f }, { "moondust", 0.6f }, { "tarmac", 0.5f }, { "asphalt", 0.35f }, { "rock", 0.4f } };
+
         static void Dress(Material m, Entry e, bool around)
         {
-            if (string.IsNullOrEmpty(e.Texture)) return;
+            if (string.IsNullOrEmpty(e.Texture)) { if (e.Kind == Kind.Lit) Worn(m); return; }
             var tex = Resources.Load<Texture2D>("Textures/" + e.Texture);
             var bumps = Resources.Load<Texture2D>("Textures/" + e.Texture + "_n");
             // The models from the library have their own uv, and their picture has its real colours.
@@ -486,9 +490,43 @@ namespace Boscis
             m.SetTextureScale("_BaseMap", new Vector2(s, s));
             m.SetFloat("_Gain", own ? 1f : around ? 1.9f : 1.6f);
             m.SetFloat("_Tri", around ? s : 0f);
+            float far;
+            if (Vast.TryGetValue(e.Texture, out far)) m.SetFloat("_Macro", far);
             if (bumps == null) return;
             m.SetTexture("_BumpMap", bumps);
             m.SetFloat("_Bump", 1f);
+        }
+
+        /// <summary>Nothing is just a colour: what has no picture of its own gets one of what it's made of.</summary>
+        static readonly Dictionary<string, KeyValuePair<string, float>> Made = Stuff();
+        static Dictionary<string, KeyValuePair<string, float>> Stuff()
+        {
+            var d = new Dictionary<string, KeyValuePair<string, float>>();
+            System.Action<string, string, float> add = (tex, names, tile) => { foreach (var n in names.Split(' ')) d[n] = new KeyValuePair<string, float>(tex, tile); };
+            add("hide", "Face Nose Shark Mouth GnashMouth Turtle Flesh Meat Skin Organ Fat Guts Muscle ClownFace Banana Pulp Coral", 0.22f);
+            add("cloth", "Petal Canvas Camo Banner Mat Curtain Coat Sock ScarfBlue RoyalRed Cloth Flag SuitCloth", 0.2f);
+            add("leaf", "Kelp Jungle Leaf Moss Planter Pine AetherLeaf SporeCap", 0.4f);
+            add("scratches", "Gold OldGold Brass Chrome TurtleShell Claw Tooth Teeth Bone SuitRed SuitGold StarOre Stealth Olive Paint PaintYellow PaintBlue PaintWhite Trim BoxBlue BoxLilac BoxGreen", 0.5f);
+            add("plastic", "KitchenDoor ArcadeWall Shadow Purple PieceLight PieceDark Piece Red Blue Green Black White Yellow Orange Rubber Grey Beige BeigeDark Board Button Foam Wire Coal Turquoise", 0.35f);
+            add("grain", "Wafer Bread", 0.2f);
+            return d;
+        }
+
+        static void Worn(Material m)
+        {
+            KeyValuePair<string, float> k;
+            if (!Made.TryGetValue(m.name, out k)) return;
+            var tex = Resources.Load<Texture2D>("Textures/" + k.Key);
+            if (tex == null) return;
+            float s = 1f / k.Value;
+            m.SetTexture("_BaseMap", tex);
+            m.SetTextureScale("_BaseMap", new Vector2(s, s));
+            m.SetFloat("_Gain", 1.9f);
+            m.SetFloat("_Tri", s);
+            var bumps = Resources.Load<Texture2D>("Textures/" + k.Key + "_n");
+            if (bumps == null) return;
+            m.SetTexture("_BumpMap", bumps);
+            m.SetFloat("_Bump", k.Key == "scratches" || k.Key == "plastic" ? 0.5f : 0.8f);
         }
 
         // ---- cheese: everybody bleeds melted cheddar
@@ -576,6 +614,19 @@ namespace Boscis
             var tex = r != null && r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseMap") ? r.sharedMaterial.GetTexture("_BaseMap") : null;
             string n = tex != null ? tex.name : "";
             return Wooden.Contains(n) ? "wood" : Metallic.Contains(n) ? "metal" : Yielding.Contains(n) ? "soft" : "hard";
+        }
+
+        static readonly Dictionary<Collider, bool> Lawns = new Dictionary<Collider, bool>();
+        /// <summary>Is this ground made of grass? (Meadow.cs)</summary>
+        public static bool Grassy(Collider c)
+        {
+            bool is_;
+            if (Lawns.TryGetValue(c, out is_)) return is_;
+            if (Lawns.Count > 400) Lawns.Clear();
+            var r = c.GetComponent<Renderer>();
+            if (r == null) r = c.GetComponentInChildren<Renderer>(true);
+            var tex = r != null && r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseMap") ? r.sharedMaterial.GetTexture("_BaseMap") : null;
+            return Lawns[c] = tex != null && tex.name == "grass";
         }
 
         static readonly Dictionary<Material, Material> Stilled = new Dictionary<Material, Material>();

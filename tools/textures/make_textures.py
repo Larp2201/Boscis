@@ -22,12 +22,13 @@ WHAT = {
     'dirtyconcrete': ('ph:dirty_concrete', 1024, .8, 1, .8), 'wallpaper': ('acg:Wallpaper001C', 1024, .7, 1, .6), 'carpet': ('acg:Carpet016', 512, 1.2, 1.2, 1),
     'brick': ('ph:red_brick', 1024, .8, 1, .9), 'nightbrick': ('ph:factory_brick', 1024, .8, 1, .9),
     'asphalt': ('ph:asphalt_02', 1024, 1, 1, .8), 'tarmac': ('ph:asphalt_04', 1024, 1, 1, .8),
-    'grass': ('acg:Grass001', 1024, .9, 1, .9), 'dirt': ('ph:stony_dirt_path', 1024, .8, 1, .9), 'sand': ('acg:Ground080', 1024, 1, 1, .8), 'moondust': ('acg:Ground054', 1024, 1, 1.1, 1),
+    'grass': ('made', 1024, 1, 1, .8), 'dirt': ('ph:stony_dirt_path', 1024, .8, 1, .9), 'sand': ('acg:Ground080', 1024, 1, 1, .8), 'moondust': ('acg:Ground054', 1024, 1, 1.1, 1),
     'rock': ('ph:rock_face_03', 1024, .8, 1, 1), 'caverock': ('acg:Rock030', 1024, .9, 1, 1),
     'planks': ('ph:weathered_brown_planks', 1024, .8, 1, .9), 'deck': ('ph:wood_floor_deck', 1024, .6, 1, .9), 'woodfloor': ('acg:WoodFloor051', 1024, .9, 1, .8),
     'grain': ('ph:oak_veneer_01', 512, 1, 1, .5), 'darkwood': ('acg:Planks012', 1024, .8, 1, .9), 'bark': ('ph:bark_brown_02', 512, .7, 1, 1), 'shingles': ('ph:roof_slates_02', 1024, .8, 1, .9),
     'panels': ('acg:MetalPlates004', 1024, .9, 1, .8), 'paintedmetal': ('ph:green_metal_rust', 1024, .5, 1, .7), 'rust': ('acg:MetalPlates013', 1024, .8, 1, .8),
     'hide': ('acg:Leather026', 512, .8, 1.3, 1), 'stone': ('acg:Concrete036', 512, .8, 1, .8), 'fur': ('made', 512, 1, 1, 1), 'scratches': ('made', 512, 1, 1, 1),
+    'cloth': ('acg:Fabric030', 512, 1.3, 1, .8), 'leaf': ('made', 512, 1, 1, 1), 'plastic': ('made', 512, 1, 1, 1),
 }
 
 
@@ -95,9 +96,52 @@ def scratches():
     return np.dstack([v] * 3), bumps(h * .4 - line * 6, .12)
 
 
+def leaf():
+    """Veins that branch off, on a skin with light and dark places."""
+    s = 512; y, x = np.mgrid[0:s, 0:s].astype(np.float32); w = patches(7, s, 40) * 9
+    ribs = np.abs(((y + np.abs((x + w) % 256 - 128) * .8) % 64) - 32) / 32; mid = np.abs((x + w) % 256 - 128) / 128
+    fine = np.abs(patches(3, s, 5)); vein = np.exp(-(ribs / .10) ** 2) * .8 + np.exp(-(mid / .035) ** 2) + np.exp(-(fine / .16) ** 2) * .28
+    v = np.clip(.47 + patches(8, s, 30) * .045 + patches(5, s, 3) * .03 + vein * .10, .1, 1)
+    return np.dstack([v * 1.02, v, v * .96]), bumps(gaussian_filter(vein, 1.2, mode='wrap'), 1.6)
+
+
+def plastic():
+    """Moulded and used: the fine skin of it, scuffs, and where hands have been."""
+    r = np.random.default_rng(11); s = 512; skin = patches(12, s, 1.6); worn = patches(13, s, 34); line = np.zeros((s, s), np.float32)
+    for _ in range(46):
+        a, l, x, y = r.uniform(0, 6.28), r.integers(14, 90), r.uniform(0, s), r.uniform(0, s); t = np.arange(l)
+        line[(y + np.sin(a + t * .004) * t).astype(int) % s, (x + np.cos(a + t * .004) * t).astype(int) % s] = r.uniform(.3, 1)
+    line = gaussian_filter(line, .6, mode='wrap'); v = np.clip(.5 + skin * .012 + worn * .03 + line * .16 - np.clip(patches(14, s, 7) - 1.5, 0, 2) * .07, .1, 1)
+    return np.dstack([v] * 3), bumps(skin * .22 - line * 2.5, .16)
+
+
+def patches(seed, size, blur):
+    a = gaussian_filter(np.random.default_rng(seed).standard_normal((size, size)), blur, mode='wrap'); return a / a.std()
+
+
+def grass(cache):
+    """A meadow: a lawn with clover in it, dry places and places where it grows darker. Four metres of it."""
+    got = []
+    for what in ('acg:Grass005', 'acg:Grass007', 'acg:Grass004'):
+        c, n, ao = source(cache, what); c = lin(c)
+        if ao is not None: c = c * (.35 + .65 * ao)
+        got.append((c, n * 2 - 1))
+    lawn, clover, dry = got
+    dry = (dry[0] / dry[0].mean((0, 1)) * lawn[0].mean((0, 1)) * np.array([1.22, 1.0, .9]), dry[1]); clover = (clover[0] / clover[0].mean((0, 1)) * lawn[0].mean((0, 1)) * np.array([.72, .86, .8]), clover[1])
+    # (Blades reach over the edges of the patches: the pictures' own brightness breaks the border up.)
+    edge = lambda seed, blur, cut, pic: np.clip((patches(seed, 1024, blur) - cut) * 1.6 + (pic.mean(2) / pic.mean() - 1) * .9, 0, 1)[..., None]
+    a, b = edge(4, 70, .55, clover[0]), edge(9, 85, .75, dry[0]) * .8
+    c = lawn[0] * (1 - a) + clover[0] * a; n = lawn[1] * (1 - a) + clover[1] * a
+    c = c * (1 - b) + dry[0] * b; n = n * (1 - b) + dry[1] * b
+    c = c * (1 + .10 * np.clip(patches(15, 1024, 46), -2, 2))[..., None]
+    c = np.clip(c / c.mean((0, 1)) * .5, .004, 1); n = n / np.linalg.norm(n, axis=2, keepdims=True) * .5 + .5
+    return c, n
+
+
 def make(name, cache):
     src, size, colour, bump, shade = WHAT[name]
-    if src == 'made': c, n = {'fur': fur, 'scratches': scratches}[name]()
+    if name == 'grass': c, n = grass(cache)
+    elif src == 'made': c, n = {'fur': fur, 'scratches': scratches, 'leaf': leaf, 'plastic': plastic}[name]()
     else:
         c, n, ao = source(cache, src)
         c = lin(c)
