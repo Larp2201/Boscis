@@ -81,8 +81,8 @@ namespace Boscis
             _road = new Track(Loop, true, 3f);
 
             Land(High, -132, 132, -132, 132, 4f, "Grass", (x, z) => 0.84f + 0.16f * Mathf.PerlinNoise(x * 0.05f + 3f, z * 0.05f + 9f));
-            Cover("Sand", (x, z) => { float s = Shore(x, z); return s < 11f; });
-            Cover("Rock", (x, z) => { float d = Vector2.Distance(new Vector2(x, z), new Vector2(Volcano.x, Volcano.z)); return d < 23f; });
+            Cover("Sand", (x, z) => 11f - Shore(x, z));
+            Cover("Rock", (x, z) => { float d = Vector2.Distance(new Vector2(x, z), new Vector2(Volcano.x, Volcano.z)); return 23f - d; });
             Box("Sea", V(-400, -0.95f, -400), V(400, -0.85f, 400), "Water", false, false);
             Fence(-128, 128, -128, 128, -6, 90);
             Road();
@@ -106,9 +106,11 @@ namespace Boscis
         }
 
         /// <summary>The same ground again a finger higher where it's something else than grass.</summary>
-        void Cover(string mat, System.Func<float, float, bool> here)
+        void Cover(string mat, System.Func<float, float, float> inside)
         {
             const float Step = 4f;
+            // It dips under the grass at its edge: that makes a smooth line instead of steps.
+            System.Func<float, float, bool> here = (x, z) => inside(x, z) > 0f;
             for (int bx = -132; bx < 132; bx += 66) for (int bz = -132; bz < 132; bz += 66)
             {
                 var v = new List<Vector3>(); var t = new List<int>();
@@ -116,7 +118,7 @@ namespace Boscis
                 {
                     if (!here(x, z) && !here(x + Step, z) && !here(x, z + Step) && !here(x + Step, z + Step)) continue;
                     int a = v.Count;
-                    foreach (var c in new[] { V(x, 0, z), V(x, 0, z + Step), V(x + Step, 0, z + Step), V(x + Step, 0, z) }) v.Add(G(c.x, c.z, here(c.x, c.z) ? 0.04f : -0.3f));
+                    foreach (var c in new[] { V(x, 0, z), V(x, 0, z + Step), V(x + Step, 0, z + Step), V(x + Step, 0, z) }) v.Add(G(c.x, c.z, Mathf.Clamp(inside(c.x, c.z) * 0.05f, -0.2f, 0.05f)));
                     int i = Mathf.RoundToInt((x + 132f) / Step), k = Mathf.RoundToInt((z + 132f) / Step);
                     if ((i % 40 + k % 40) % 2 == 0) t.AddRange(new[] { a, a + 1, a + 2, a, a + 2, a + 3 }); else t.AddRange(new[] { a, a + 1, a + 3, a + 3, a + 1, a + 2 });
                 }
@@ -201,7 +203,7 @@ namespace Boscis
         void Harbour()
         {
             var m = new Mason(Geo, "Pier", V(0, 0, 0), 0f);
-            m.Box("Plank", -3f, -0.25f, -128f, 3f, 0.02f, -88f); m.Box("Plank", -16f, -0.25f, -118f, 16f, 0.02f, -112f);
+            m.Box("Plank", -3f, -0.25f, -128f, 3f, 0.02f, -88f); m.Box("Plank", -16f, -0.25f, -118f, -3f, 0.02f, -112f); m.Box("Plank", 3f, -0.25f, -118f, 16f, 0.02f, -112f);
             for (float z = -127f; z < -88f; z += 5f) foreach (int s in new[] { -1, 1 }) m.Beam("Bark", V(s * 2.8f, -5f, z), V(s * 2.8f, 0.7f, z), 0.34f);
             for (float x = -15f; x <= 15f; x += 6f) foreach (int s in new[] { -1, 1 }) m.Beam("Bark", V(x, -5f, -115f + s * 2.8f), V(x, 0.7f, -115f + s * 2.8f), 0.34f);
             m.Hexa("Plank", V(-3f, -0.6f, -88f), V(3f, -0.6f, -88f), V(3f, -0.6f, -80f), V(-3f, -0.6f, -80f), V(-3f, 0.02f, -88f), V(3f, 0.02f, -88f), V(3f, 0.05f + High(3f, -80f), -80f), V(-3f, 0.05f + High(-3f, -80f), -80f));
@@ -240,10 +242,10 @@ namespace Boscis
             House(G(66f, 20f), 180f, 12f, 8f, 4.2f, "Red", "Slate", "FARM", true);
             House(G(78f, 8f), 270f, 6f, 5.4f, 2.9f, "White", "Red");
             var m = new Mason(Geo, "Farm", V(0, 0, 0), 0f);
-            for (int r = 0; r < 7; r++) { Vector3 a = G(58f + r * 1.9f, -10f, 0.02f), b = G(58f + r * 1.9f, 3f, 0.02f); m.Beam("Dirt", a, b, 0.7f, false, 0.3f); for (int k = 0; k < 7; k++) Small(Prop(r % 2 == 0 ? "Fern" : "SmallPlant", Vector3.Lerp(a, b, (k + 0.5f) / 7f) + Vector3.up * 0.14f, k * 60f + r * 31f, false)); }
+            for (int r = 0; r < 7; r++) { if (OnRoad(G(69f + r * 1.9f, -8f), 5f) || OnRoad(G(69f + r * 1.9f, -3f), 5f)) continue; Vector3 a = G(69f + r * 1.9f, -8f, 0.02f), b = G(69f + r * 1.9f, 3f, 0.02f); m.Beam("Dirt", a, b, 0.7f, false, 0.3f); for (int k = 0; k < 7; k++) Small(Prop(r % 2 == 0 ? "Fern" : "SmallPlant", Vector3.Lerp(a, b, (k + 0.5f) / 7f) + Vector3.up * 0.14f, k * 60f + r * 31f, false)); }
             m.Round("Zinc", G(76f, 20f, -0.2f), 2f, 2f, 8f, 16); m.Round("Red", G(76f, 20f, 7.8f), 2.2f, 0.2f, 1.6f, 16);
             m.Done();
-            for (int i = 0; i < 10; i++) { float t = i / 10f; Prop("PicketFence", G(54.5f + t * 20f, -11.6f), 0f); }
+            for (int i = 0; i < 10; i++) { Vector3 p = G(66f + i * 2f, -9.6f); if (!OnRoad(p, 5f)) Prop("PicketFence", p, 0f); }
             for (int i = 0; i < 6; i++) { Vector3 p = G(57f + i % 3 * 1.7f, 13f + i / 3 * 1.4f); BoxAt("Bale", p + Vector3.up * 0.45f, V(1.5f, 0.9f, 1.1f), i * 11f, "Straw"); }
             Prop("Wagon", G(70f, 11f), 60f);
             Leave(SpawnItem.Horse, G(61f, 10f, 0.1f), 200f); Leave(SpawnItem.Car, G(54f, 9f, 0.1f), 180f);
@@ -265,7 +267,9 @@ namespace Boscis
             m.Box("White", x + 9f, 6.2f, z + 6f, x + 13f, 6.4f, z + 10f, true, Mason.Side.None); m.Box("Red", x + 8.8f, 8.6f, z + 5.8f, x + 13.2f, 8.8f, z + 10.2f, true, Mason.Side.None);
             foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) m.Beam("White", V(x + 11f + a * 1.9f, 6.4f, z + 8f + b * 1.9f), V(x + 11f + a * 1.9f, 8.6f, z + 8f + b * 1.9f), 0.14f);
             m.Done();
-            Sign("BANANA AIR", V(x + 10.5f, 4.1f, z - 0.85f), 0f, 1.2f, new Color(1f, 0.85f, 0.2f));
+            Sign("BANANA AIR", V(x + 10.5f, 5.65f, z - 0.92f), 0f, 1.2f, new Color(1f, 0.85f, 0.2f));
+            foreach (float e in new[] { z - 11f, z - 1f }) Box("HangarSign", V(x + 6.9f, 5f, e - 0.06f), V(x + 14.1f, 6.3f, e + 0.06f), "Gunmetal");
+            Sign("BANANA AIR", V(x + 10.5f, 5.65f, z - 11.08f), 180f, 1.2f, new Color(1f, 0.85f, 0.2f));
             Leave(SpawnItem.Plane, V(x, 0.2f, z - 20f), 0f); Leave(SpawnItem.Plane, V(x + 10.5f, 0.2f, z - 6f), 270f); Leave(SpawnItem.GoKart, V(x + 13f, 0.2f, z + 2f), 180f);
         }
 
@@ -353,7 +357,7 @@ namespace Boscis
             job("WOBBLY", "Take the jelly to the airstrip in one piece", JobKind.Carry, SpawnItem.JellyCube, G(60, 13, 0.1f), G(-57, 18, 0.1f), 300, 50);
             job("HARVEST", "A big boulder of a pumpkin for the fish shop", JobKind.Carry, SpawnItem.Boulder, G(72, -4, 0.1f), G(20, -60, 0.1f), 260, 40);
             var r = job("ROAD TRIP", "Once round the island, through every ring", JobKind.Rings, SpawnItem.Car, G(5, -46.5f, 0.1f), Vector3.zero, 150, 60); r.Way = Along(4, 14, _road.P.Length / 14);
-            r = job("SHORT CUT", "Scooter race to the farm", JobKind.Rings, SpawnItem.Car, G(37, -47, 0.1f), Vector3.zero, 45, 35); r.Way = Along(14, 7, 5);
+            r = job("SHORT CUT", "To the farm before the milk goes off", JobKind.Rings, SpawnItem.Car, G(37, -47, 0.1f), Vector3.zero, 45, 35); r.Way = Along(14, 7, 5);
             r = job("SKY MAIL", "Fly the plane through the rings", JobKind.Rings, SpawnItem.Plane, G(-61, 6, 0.1f), Vector3.zero, 150, 70);
             r.Way = new[] { V(-70, 14, 52), V(-46, 24, 88), V(6, 46, 66), V(56, 26, 40), V(84, 24, -30), V(40, 18, -90), V(-30, 16, -92), V(-70, 12, -44) };
             r = job("LOST BANANAS", "Twelve bananas fell off a truck on the beach", JobKind.Gather, SpawnItem.Banana, G(-54, -54, 0.1f), Vector3.zero, 110, 35);
