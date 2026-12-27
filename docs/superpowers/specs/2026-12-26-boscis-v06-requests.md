@@ -50,3 +50,5 @@ While building: do double what's on the list (surprises are welcome), send lots 
 
 ## Rules that stay
 - No real brands. No twin towers or anything like them. Planes never damage buildings; no planes on New York. Nothing corny. Only CC0 things. VR only.
+
+- (27 Dec) Larp: "make the elevator in the mine more wooden and broken down"

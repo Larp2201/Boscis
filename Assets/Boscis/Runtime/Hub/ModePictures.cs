@@ -105,6 +105,7 @@ namespace Boscis
             g.transform.SetPositionAndRotation(r + Fist.HandFor(q, false) * Fist.Palm, Weapons.Get(gun).Melee ? q * Quaternion.Euler(35f, 0, 0) : q);
         }
 
+        static MonkeyAvatar Soldier(MonkeyAvatar m, string hat, int side, bool banner = false) { m.Issue(new MonkeyAvatar.Uniform { Hat = hat, Coat = "SamuraiArmour", Banner = banner, Dye = WarView.Sides[side] }); return m; }
         static MonkeyAvatar Dressed(MonkeyAvatar m, Color coat) { m.Jacket("Puffer", coat); return m; }
 
         MonsterVisual Beast(MonsterKind k, Vector3 at, float yaw, float scale = 1f, float speed = 3f)
@@ -155,6 +156,15 @@ namespace Boscis
                     Arms(Monkey(Vector3.zero, 0, Gold), new Vector3(0, 0, 0.9f), 180f, new Vector3(-0.4f, 0.1f, 0.1f), new Vector3(0.4f, 0.25f, 0.1f), false);
                     Model("Football", new Vector3(-0.35f, 0, -0.9f), 20f, 0.42f);
                     eye = new Vector3(-0.4f, 0.55f, -2.6f); look = new Vector3(0, 0.55f, 0);
+                    break;
+                case GameMode.War:
+                    _back = new Color(0.62f, 0.68f, 0.78f);
+                    Ground("Snow");
+                    Armed(Soldier(Monkey(Vector3.zero, 0, Brown), "Kabuto", 0), new Vector3(-0.62f, 0, -0.35f), 62f, WeaponId.Katana);
+                    Armed(Soldier(Monkey(Vector3.zero, 0, Gold), "Jingasa", 1), new Vector3(0.78f, 0, -0.1f), -72f, WeaponId.Spear);
+                    Armed(Soldier(Monkey(Vector3.zero, 0, Brown), "Jingasa", 0, true), new Vector3(-1.15f, 0, 1.05f), 150f, WeaponId.Spear);
+                    Armed(Soldier(Monkey(Vector3.zero, 0, Gold), "Kabuto", 1, true), new Vector3(1.35f, 0, 1.15f), 205f, WeaponId.Katana);
+                    eye = new Vector3(0.05f, 0.62f, -2.7f); look = new Vector3(0.05f, 0.56f, 0);
                     break;
                 case GameMode.Siege:
                     _back = new Color(0.16f, 0.2f, 0.26f);

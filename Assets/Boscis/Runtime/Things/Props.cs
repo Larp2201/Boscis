@@ -7,7 +7,7 @@ namespace Boscis
     public enum SpawnItem : byte
     {
         Crate, Barrel, Cone, Ball, Car, Bench, Tree, Lamp, Boulder, Table, Banana, Plank, Bomb, Cannon, Fern, Balloon,
-        GoKart, Skateboard, Ebike, Escooter, Plane, Football, Bomber, AirBomb, Supercar, Jeep,
+        GoKart, Skateboard, Ebike, Escooter, Plane, Football, Bomber, AirBomb, Supercar, Jeep, Horse,
         Monkey = 40, Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra, Sporeback, Shard, Cinder,
     }
 

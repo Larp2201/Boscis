@@ -31,6 +31,7 @@ namespace Boscis
         public float Beside = 1.45f;
         public float PitchLow = 0.7f, PitchHigh = 2.2f, Loud = 0.46f;
         public bool Electric, Bombs;
+        public bool Alive;                  // it has legs (Steed.cs), not wheels
         public Color? Paint;                // always this colour (none: every one gets another)
         public Vector3? Hinge;              // it has doors: the left one's hinge
         public float Damping => 1.4f * Mathf.Sqrt(9.81f / Sink) * Mass / Hubs.Length;
@@ -96,6 +97,13 @@ namespace Boscis
                 SteerAt = V(0, 0.8f, 0.25f), SteerPivot = V(0, 0.42f, 0.34f), SteerAxis = V(0, 0.973f, -0.229f), Rim = 0.225f, Reach = 0.45f, Lock = 45f, SteerParts = new[] { "Black_Steer", "Light_Head" },
                 Fast = 13f, Pull = 7f, Stop = 11f, Drag = 0.35f, Grip = 17f, Base = 0.88f, Wide1 = 32f, Wide2 = 7f, Mass = 35f, Throw = 9f, Spin = V(5f, 5f, 2f), Centre = V(0, 0.2f, 0),
                 DoorAt = V(0, 0.45f, 0.05f), DoorSize = V(0.6f, 0.9f, 1f), Box = V(0.4f, 1.2f, 0.7f), Beside = 0.7f, PitchLow = 0.8f, PitchHigh = 1.7f, Loud = 0.22f } },
+            { SpawnItem.Horse, new RideSpec {
+                Model = "Horse", Name = "Horse", Tip = "Hold the reins. Right trigger: faster. A: rear up!", Kind = RideKind.Bike, Alive = true,
+                Eyes = new[] { V(0, 2.0f, -0.1f) },
+                Hubs = new[] { V(0, 0.35f, 0.5f), V(0, 0.35f, -0.56f) }, Wheels = new[] { "F", "B" }, Front = 1, Radius = new[] { 0.35f, 0.35f }, Wide = 0.12f,
+                Top = 0.95f, Sink = 0.07f, Shift = 0f, SteerAt = V(0, 1.62f, 0.3f), SteerPivot = V(0, 1.5f, 0.45f), Rim = 0.16f, Reach = 0.5f, Lock = 40f, SteerParts = new string[0],
+                Fast = 13.5f, Pull = 8f, Stop = 12f, Drag = 1.1f, Grip = 17f, Base = 1.06f, Wide1 = 40f, Wide2 = 8f, Mass = 140f, Throw = 13f, Spin = V(42f, 42f, 14f), Centre = V(0, 0.6f, 0),
+                DoorAt = V(0, 1.35f, -0.02f), DoorSize = V(0.8f, 0.9f, 1.5f), Box = V(0.6f, 1.8f, 1.5f), Beside = 0.95f, Loud = 0f } },
             { SpawnItem.Plane, new RideSpec {
                 Model = "Plane", Name = "Plane", Tip = "Right trigger: more power. Grab the stick and pull back to take off. Don't crash.", Kind = RideKind.Plane,
                 Eyes = new[] { V(0, 1.66f, -0.03f), V(0, 1.64f, -0.87f) },

@@ -14,7 +14,7 @@ namespace Boscis
     {
         /// <summary>Corpse: the body of a monkey, one of the players' or a bot's. A monster's stays the thing it was, only limp.</summary>
         public const byte Runner = 1, Monster = 2, Prop = 3, Item = 4, Part = 5, Corpse = 6;
-        [System.Flags] public enum Mood : byte { None = 0, Limp = 1, Armed = 2, Angry = 4, Asleep = 8, Weapon1 = 16, Weapon2 = 32, Weapon4 = 64, Weapon8 = 128 }
+        [System.Flags] public enum Mood : byte { None = 0, Limp = 1, Armed = 2, Angry = 4, Asleep = 8 }
 
         /// <summary>Everything in the current world by id.</summary>
         public static readonly Dictionary<int, NetThing> All = new Dictionary<int, NetThing>();
@@ -33,6 +33,9 @@ namespace Boscis
         public MonsterKind Beast => Limbs.KindOf(Variant);
         public bool Limp => (Anim & Mood.Limp) != 0;
         public Mood Anim;
+        /// <summary>A bot: the weapon it holds, and whether it sits on a horse.</summary>
+        public WeaponId Gun;
+        public bool Mounted;
         public float Speed;
         /// <summary>A monkey: what it does with its hands while it isn't going anywhere.</summary>
         public Gesture Act;
@@ -129,7 +132,7 @@ namespace Boscis
 
         public ThingState State() => new ThingState
         {
-            Id = Id, Kind = Kind, Variant = Variant, Anim = (byte)Anim, Speed = (byte)Mathf.Clamp(Speed * 20f, 0, 255), More = Kind == Corpse ? Missing : (byte)((byte)Act & 31 | Mathf.Min(7, (int)Mind) << 5),
+            Id = Id, Kind = Kind, Variant = Variant, Anim = (byte)Anim, Speed = (byte)Mathf.Clamp(Speed * 20f, 0, 255), More = Kind == Corpse ? Missing : (byte)((byte)Act & 31 | Mathf.Min(7, (int)Mind) << 5), Gun = (byte)((int)Gun & 127 | (Mounted ? 128 : 0)),
             Pos = Num.N(transform.position), Rot = Num.N(transform.rotation),
         };
 
@@ -164,6 +167,8 @@ namespace Boscis
             t._goRot = Num.U(s.Rot);
             t.Anim = (Mood)s.Anim;
             t.Speed = s.Speed / 20f;
+            t.Gun = (WeaponId)(s.Gun & 127);
+            t.Mounted = (s.Gun & 128) != 0;
             if (t.Kind != Corpse) { t.Act = (Gesture)(s.More & 31); t.Mind = (Feeling)(s.More >> 5); }
             else if (s.More != t.Missing) { byte was = t.Missing; t.Missing = s.More; Carcass.Show(t.Avatar, was, s.More, true); }
             if ((t.transform.position - t._goPos).sqrMagnitude > 9f) t.transform.SetPositionAndRotation(t._goPos, t._goRot);
@@ -256,13 +261,17 @@ namespace Boscis
                     : Act == Gesture.Beg ? Feeling.Sad : Act == Gesture.Scared ? Feeling.Scared : Mind != Feeling.Calm ? Mind : (Anim & (Mood.Angry | Mood.Armed)) != 0 ? Feeling.Angry
                     : Act == Gesture.Dance || Act == Gesture.Wave || Act == Gesture.Cheer || Act == Gesture.Clap || Act == Gesture.Juggle || Act == Gesture.Laugh ? Feeling.Happy
                     : Act == Gesture.Trip ? Feeling.Pain : Act == Gesture.Pushup ? Feeling.Angry : Feeling.Calm);
-            if (Limp) { if (_habits != null) _habits.Drop(); Floppy(); return; }
+            if (Limp) { if (_habits != null) _habits.Drop(); if (_steed != null) { Mounted = false; Saddle(); } Floppy(); return; }
+            // Far away nobody sees the difference between every picture and one in three.
+            if (Avatar.Far && (Time.frameCount + Id) % 3 != 0) return;
             _swings = false;
             bool armed = (Anim & Mood.Armed) != 0 && Avatar.Has(BodyPart.RightHand);
-            ShowGun(armed ? ((int)(Anim & (Mood.Weapon1 | Mood.Weapon2 | Mood.Weapon4 | Mood.Weapon8)) >> 4) : 0);
+            ShowGun(armed ? (int)Gun : 0);
+            if (Mounted || _steed != null) Saddle();
             if (_acting == null) _acting = new Acting(Id);
             if (Avatar.Shoes == Footwear.Skis) { OnSkis(); return; }
-            _acting.Animate(Avatar, transform, Speed, (Anim & Mood.Angry) != 0, armed, Act);
+            if (_steed != null) { _acting.Animate(Avatar, _steed.Seat, 0f, false, armed, Act == Gesture.None || Act == Gesture.Punch ? Gesture.Ride : Act); return; }
+            _acting.Animate(Avatar, transform, Speed, (Anim & Mood.Angry) != 0, armed, Act == Gesture.None && armed && Gun == WeaponId.Bow && Speed < 0.5f ? Gesture.Draw : Act);
             if (Kind != Runner) return;
             if (_habits == null) _habits = new Habits(Avatar, transform);
             // In a round they keep their mouths shut, except to show off: you'd hear where everybody is.
@@ -347,13 +356,24 @@ namespace Boscis
             var w = Weapons.Get((WeaponId)id);
             if (w == null || Avatar == null) return;
             _gun = Make.Model(w.Model, Avatar.RightHand);
+            if (_gun != null && w.Id == WeaponId.Bow) BowString.On(_gun.transform);
             if (_gun == null) return;
             _gun.transform.localRotation = (w.Melee ? Fist.Stick(Quaternion.identity, false) : Fist.Gun(Quaternion.identity, false)) * _gun.transform.localRotation;
             _gun.transform.localPosition += Fist.Palm;
             Layers.SetRecursive(_gun, Layers.Actor);
         }
 
-        public Mood WithWeapon(WeaponId w) => (Mood)(((int)w & 15) << 4) | Mood.Armed;
+        public Mood WithWeapon(WeaponId w) { Gun = w; return Mood.Armed; }
+
+        Steed _steed;
+        public Steed Horse => _steed;
+        /// <summary>The horse under it. Fallen off (or dead)? It runs away.</summary>
+        void Saddle()
+        {
+            if (!Mounted) { if (_steed != null) _steed.Bolt(); _steed = null; return; }
+            if (_steed == null) { _steed = Steed.Under(transform, Id); _steed.Hit(Id); }
+            _steed.Go(Speed);
+        }
 
         // ---------------------------------------------------------------- held things (host)
 
@@ -524,6 +544,14 @@ namespace Boscis
 
         Grabber Other => Left ? _rig.RightGrab : _rig.LeftGrab;
         /// <summary>The host is about to give us one of these (something you ripped off, or out of a slot).</summary>
+        /// <summary>How far it is to the nearest bit of it, squared: the pivot of a long arm is up at its shoulder.</summary>
+        float Away(NetThing t)
+        {
+            float far = (t.transform.position - transform.position).sqrMagnitude;
+            foreach (var c in t.GetComponentsInChildren<Collider>()) far = Mathf.Min(far, c.bounds.SqrDistance(transform.position));
+            return far;
+        }
+
         public void Expect(byte kind) { _expect = 1.2f; _expectKind = kind; }
 
         public void Init(XRNode node, PlayerRig rig) { Node = node; _rig = rig; _lastPos = transform.position; }
@@ -543,7 +571,7 @@ namespace Boscis
             // A part you just ripped off arrives in your hand from the host.
             if (_expect > 0f && !Holding)
                 foreach (var t in NetThing.All.Values)
-                    if (t != null && t.Kind == _expectKind && (t.HeldBy < 0 || t.Kind == NetThing.Runner && t.HeldBy == Game.Instance.MyId) && t.CanGrab && (t.transform.position - transform.position).sqrMagnitude < 0.8f && t.Mine == null) { Hold(t); _expect = 0f; break; }
+                    if (t != null && t.Kind == _expectKind && (t.HeldBy < 0 || t.Kind == NetThing.Runner && t.HeldBy == Game.Instance.MyId) && t.CanGrab && Away(t) < 0.8f && t.Mine == null) { Hold(t); _expect = 0f; break; }
 
             // No hand, no holding.
             bool handless = _rig.Shod || !_rig.Avatar.Has(Left ? BodyPart.LeftHand : BodyPart.RightHand);

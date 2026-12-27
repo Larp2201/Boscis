@@ -79,6 +79,14 @@ namespace Boscis
         public static AudioClip Whoosh2 => Get("boost", 0.7f, t => (Low(0.12f + t * 0.3f) * 1.6f + Mathf.Sin(t * (300f + t * 900f) * 6.283f) * 0.14f) * Mathf.Sin(Mathf.Clamp01(t / 0.7f) * Mathf.PI));
         public static AudioClip Thud => Get("thud", 0.4f, t => (Mathf.Sin(6.283f * (52f * t + 14f * (1f - Mathf.Exp(-t * 26f)) / 26f * 6f)) * Mathf.Exp(-t * 13f) + Low(0.1f) * 1.4f * Mathf.Exp(-t * 20f)) * 0.9f);
         public static AudioClip Swish => Get("swish", 0.24f, t => Low(0.35f) * 1.5f * Mathf.Pow(Mathf.Sin(Mathf.Clamp01(t / 0.24f) * Mathf.PI), 2f));
+        /// <summary>Horses: one hoof on the ground, and what they have to say about it.</summary>
+        public static AudioClip Hoof => Get("hoof", 0.14f, t => (Low(0.22f) * 2.2f * Mathf.Exp(-t * 55f) + Mathf.Sin(t * 210f * 6.283f) * Mathf.Exp(-t * 48f) * 0.6f));
+        public static AudioClip Neigh => Get("neigh", 1.1f, t => { float f = Mathf.Lerp(1350f, 520f, t / 1.1f) + 130f * Mathf.Sin(t * 75f); return (Mathf.Sin(t * f * 6.283f) * 0.5f + Mathf.Sin(t * f * 12.566f) * 0.25f + Noise() * 0.12f) * Mathf.Sin(Mathf.Clamp01(t / 1.1f) * Mathf.PI) * 0.7f; });
+        /// <summary>An arrow that hits wood, and the string being pulled.</summary>
+        public static AudioClip Stuck => Get("stuck", 0.3f, t => Low(0.4f) * 2f * Mathf.Exp(-t * 60f) + Mathf.Sin(t * 130f * 6.283f) * Mathf.Exp(-t * 14f) * 0.4f);
+        public static AudioClip String => Get("string", 0.4f, t => (Mathf.Repeat(t * 38f, 1f) < 0.12f ? 0.5f : 0f) * Noise() * (0.3f + t));
+        /// <summary>A horn over the whole field.</summary>
+        public static AudioClip Horn => Get("horn", 2.6f, t => { float e = Mathf.Clamp01(t * 6f) * Mathf.Clamp01((2.6f - t) * 1.6f), f = 146f + 6f * Mathf.Clamp01(t * 3f); return (Mathf.Sin(t * f * 6.283f) + 0.6f * Mathf.Sin(t * f * 12.566f) + 0.35f * Mathf.Sin(t * f * 18.85f) + 0.2f * Mathf.Sin(t * f * 25.13f)) * 0.36f * e; });
         public static AudioClip Clink => Get("tap_metal", 0.12f, t => Mathf.Sin(t * 5200f * 6.283f) * Mathf.Exp(-t * 60f) * 0.5f);
         public static AudioClip Knock => Get("tap_wood", 0.12f, t => Low(0.3f) * Mathf.Exp(-t * 50f) * 1.4f);
         public static AudioClip Twang => Get("twang", 0.45f, t => (Mathf.Sin(t * 170f * 6.283f) * Mathf.Exp(-t * 12f) * 0.7f + Low(0.4f) * Mathf.Exp(-t * 45f) * 1.5f));
@@ -129,7 +137,7 @@ namespace Boscis
                 case 6: return Boom; case 7: return Splash; case 8: return Power; case 9: return Bell; case 10: return ClickEmpty; case 11: return Squeak;
                 case 12: return Scream; case 13: return Win; case 14: return Lose; case 16: return Laser; case 17: return Slam; case 18: return Echo;
                 case 19: return Bang; case 20: return Whisper; case 21: return Rip; case 22: return Pick; case 23: return RockBreak; case 24: return Torch; case 25: return Laugh;
-                case 26: return Cock; case 27: return Whirr; case 28: return Clink; case 29: return Swish; case 30: return Click; case 31: return Ice; case 32: return Hiss;
+                case 26: return Cock; case 27: return Whirr; case 28: return Clink; case 29: return Swish; case 30: return Click; case 31: return Ice; case 32: return Hiss; case 33: return Horn; case 34: return Neigh;
                 default: return Step;
             }
         }

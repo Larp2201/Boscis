@@ -541,7 +541,7 @@ namespace Boscis
             }
             var hall = new GameObject("LiftHall").transform;
             hall.SetParent(transform, false);
-            var down = Lift.Create(Dynamic, i => i == 0 ? hall : roots[i - 1], stops.ToArray());
+            var down = Lift.Create(Dynamic, i => i == 0 ? hall : roots[i - 1], stops.ToArray(), true);
             down.Ready = i => { if (!Under.Ready(i)) { Under.Hurry(i); return false; } return true; };
             // Nobody in the mine tries to walk through it.
             var block = new GameObject("Block").AddComponent<UnityEngine.AI.NavMeshObstacle>();

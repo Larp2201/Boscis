@@ -26,6 +26,77 @@ namespace Boscis
             return m;
         }
 
+        // ---------------------------------------------------------------- what an army gives you
+
+        public struct Uniform { public string Hat, Coat; public bool Shield, Banner; public Color Dye; }
+        /// <summary>What it was given to wear, or nothing.</summary>
+        public Uniform? Issued { get; private set; }
+        GameObject _helmet, _shield, _flag;
+
+        /// <summary>A helmet, armour, a shield and a banner in the colour of its side. null: its own clothes again.</summary>
+        public void Issue(Uniform? what)
+        {
+            if (!what.HasValue && !Issued.HasValue) return;
+            if (what.HasValue && Issued.HasValue)
+            {
+                var a = Issued.Value; var b = what.Value;
+                if (a.Hat == b.Hat && a.Coat == b.Coat && a.Shield == b.Shield && a.Banner == b.Banner && a.Dye == b.Dye) return;
+            }
+            Issued = what;
+            foreach (var go in new[] { _helmet, _shield, _flag }) if (go != null) { go.SetActive(false); Destroy(go); }
+            _helmet = _shield = _flag = null;
+            var u = what ?? new Uniform();
+            var paint = new Dictionary<string, Material> { { "Paint", Dye(u.Dye) } };
+            if (!string.IsNullOrEmpty(u.Hat)) { _helmet = Make.Model(u.Hat, _hatSlot, paint); Relayer(_helmet); }
+            if (_hat != null) _hat.SetActive(_crown == null && _helmet == null);
+            if (u.Banner)
+            {
+                _flag = new GameObject("Banner");
+                _flag.transform.SetParent(Body, false);
+                Make.Model("BackBanner", _flag.transform, paint);
+                Relayer(_flag);
+            }
+            if (u.Shield)
+            {
+                // On the back of the left hand.
+                _shield = new GameObject("Shield");
+                _shield.transform.SetParent(_left.Hand, false);
+                _shield.transform.localPosition = new Vector3(-0.02f, 0.06f, -0.06f);
+                _shield.transform.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.back);
+                Make.Model("Shield", _shield.transform, paint);
+                Layers.SetRecursive(_shield, _left.Hand.gameObject.layer);
+                if (Far) Unseen(_shield, true);
+            }
+            Jacket(u.Coat ?? "", u.Dye);
+        }
+
+        // ---------------------------------------------------------------- far away
+
+        /// <summary>So far away that Horde draws it, with all the others in one go. What you can hit stays where it was.</summary>
+        public bool Far { get; private set; }
+        float _farCheck;
+        public void Distant(bool far)
+        {
+            if (far == Far) { if (far && Time.time > _farCheck) { _farCheck = Time.time + 1.5f; Unseen(gameObject, true); } return; }
+            Far = far;
+            _farCheck = Time.time + 1.5f;
+            Unseen(gameObject, far);
+            if (Looks != null) Looks.enabled = !far;
+        }
+        static void Unseen(GameObject go, bool on) { foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = on; }
+        /// <summary>What colour it is from a distance.</summary>
+        public Color Coloured => Issued.HasValue ? Issued.Value.Dye : _kit != "" ? _kitColour : _furColor;
+
+        static readonly Dictionary<Color32, Material> Hides = new Dictionary<Color32, Material>();
+        /// <summary>Fur in this colour, for animals.</summary>
+        public static Material Hide(Color c)
+        {
+            Material m;
+            Color32 k = c;
+            if (!Hides.TryGetValue(k, out m) || m == null) { Hides[k] = m = new Material(Palette.ModelMat("Fur")); m.SetColor("_BaseColor", c); }
+            return m;
+        }
+
         /// <summary>Boots or skis instead of hands, in this colour. None: hands again.</summary>
         public void PutOn(Footwear what, Color colour)
         {

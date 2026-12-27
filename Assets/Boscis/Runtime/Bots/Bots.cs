@@ -86,6 +86,9 @@ namespace Boscis
         public Gesture Act;
         public Vector3? Watch;
         public bool Limp => _ragdoll != null;
+        /// <summary>It sits on a horse (War): faster, and higher up.</summary>
+        public bool Horse;
+        static Gesture Swings(WeaponId w) => w == WeaponId.Spear || w == WeaponId.Knife ? Gesture.Thrust : w == WeaponId.Sword || w == WeaponId.Katana || w == WeaponId.Bat ? Gesture.Slash : Gesture.Punch;
         /// <summary>How steady its hand is: 1 = a decent player. Everyone's a bit different.</summary>
         public float Skill = 1f;
         float _seen, _lost = 9f, _burst;
@@ -139,7 +142,8 @@ namespace Boscis
         {
             Thing.Anim = _ragdoll != null ? NetThing.Mood.Limp | (_seized && Thing.HeldBy >= 0 ? NetThing.Mood.Angry : 0) : Weapon != WeaponId.None ? Thing.WithWeapon(Weapon) : NetThing.Mood.None;
             bool begs = _ragdoll == null && Temper(Time.deltaTime);
-            Thing.Act = _ragdoll != null ? Gesture.None : Thing.Swinging ? Gesture.Punch : begs ? Gesture.Beg : Act != Gesture.None ? Act : _own;
+            Thing.Mounted = Horse && _ragdoll == null;
+            Thing.Act = _ragdoll != null ? Gesture.None : Thing.Swinging ? Swings(Weapon) : begs ? Gesture.Beg : Act != Gesture.None ? Act : _own;
             Thing.Mind = _ragdoll != null ? Feeling.Calm : _rage ? Feeling.Angry : begs ? Feeling.Sad : _panic > 0f || Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 100f ? Feeling.Scared : Foe != null || Prey != null ? Feeling.Angry : Feeling.Calm;
             if (_ragdoll != null) { if (_bit != Bit.None) Quit(); Thing.Speed = 0; if (_seized) Struggle(); return; }
             if (Riding != null || _riding) { Ride(); return; }
@@ -202,7 +206,9 @@ namespace Boscis
             d.y = 0;
             bool see = !Foe.Unseen && !Physics.Linecast(Actor.Head, Foe.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
             var w = Armed;
-            float want = w == null || w.Melee ? 0.9f : w.Id == WeaponId.Shotgun ? 4f : w.Id == WeaponId.Sniper ? 14f : 7f;
+            bool war = Game.Instance.Playing == GameMode.War;
+            float want = w == null || w.Melee ? w != null && w.Id == WeaponId.Spear ? 1.7f : 0.9f : w.Id == WeaponId.Shotgun ? 4f : w.Id == WeaponId.Sniper ? war ? 32f : 14f
+                : w.Id == WeaponId.Bow ? 17f : w.Id == WeaponId.BoltRifle ? 22f : war && w.Id != WeaponId.Shuriken ? 13f : 7f;
             if (_repath <= 0f && Ready)
             {
                 _repath = Random.Range(0.35f, 0.8f);
@@ -224,7 +230,7 @@ namespace Boscis
             }
             if (w.Melee)
             {
-                if (dist > 1.7f) return;
+                if (dist > (w.Id == WeaponId.Spear ? 2.7f : 1.7f)) return;
                 _shoot = Random.Range(0.8f, 1.4f);
                 Thing.Swing();
                 _landed++;
@@ -295,6 +301,7 @@ namespace Boscis
             }
             Game.Instance.Emit(new NetAct { Kind = ActKind.Shot, A = (int)w.Id, B = Actor.Id, P = Num.N(muzzle), Q = Num.N(end) });
             if (w.Splash > 0f) Game.Instance.Mode.Explode(Actor, end, w, Vector3.Distance(muzzle, end) / 38f);
+            else if (hits > 0 && w.Flies > 0f) Game.Instance.Mode.Lands(Actor, Foe, w, where, dist / w.Flies);
             else if (hits > 0) Game.Instance.Mode.Hit(Actor, Foe.Id, w.Damage * hits, where, w.Id, -1, Holes.Aim(Foe.Id, muzzle, where - muzzle, w.Id));
         }
 

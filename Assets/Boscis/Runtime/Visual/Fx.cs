@@ -14,7 +14,9 @@ namespace Boscis
             switch (a.Kind)
             {
                 case ActKind.Shot:
-                    Shot((WeaponId)a.A, p, q);
+                    var flies = Weapons.Get((WeaponId)a.A);
+                    if (flies != null && flies.Flies > 0f) Dart.Fly(flies, p, q - p, a.F > 0f ? a.F : 0f, a.B == g.MyId);
+                    else Shot((WeaponId)a.A, p, q);
                     var shooter = a.B == g.MyId ? null : NetThing.Get(a.B);
                     if (shooter != null) shooter.Kicks((WeaponId)a.A);
                     if (a.B == g.MyId && g.Player.Tools.Loan != WeaponId.None) g.Player.Tools.Kicks();
@@ -214,12 +216,13 @@ namespace Boscis
                     float len = Vector3.Distance(from, to);
                     for (int i = 0; i < 5; i++) Gore.Dust(to + Random.insideUnitSphere * len * 0.08f, (from - to).normalized, 2);
                     break;
-                case WeaponId.Sniper: Sfx.Play(Sfx.BigShot, from); break;
+                case WeaponId.Sniper:
+                case WeaponId.BoltRifle: Sfx.Play(Sfx.BigShot, from); break;
                 case WeaponId.Crossbow: Sfx.Play(Sfx.Twang, from); Bolt.Fly(from, to); return;
                 default: Sfx.Play(w == WeaponId.Minigun ? Sfx.Rattle : w == WeaponId.Revolver ? Sfx.Revolver : Sfx.Shot, from, w == WeaponId.Minigun ? 0.55f : 1f); break;
             }
             // A bang you feel: something low under it, and a flame out of the barrel.
-            bool big = w == WeaponId.Sniper || w == WeaponId.Shotgun || w == WeaponId.Revolver, fast = w == WeaponId.Minigun || w == WeaponId.Smg || w == WeaponId.Rifle;
+            bool big = w == WeaponId.Sniper || w == WeaponId.BoltRifle || w == WeaponId.Shotgun || w == WeaponId.Revolver, fast = w == WeaponId.Minigun || w == WeaponId.Smg || w == WeaponId.Rifle;
             if (!fast) Sfx.Play(Sfx.Thud, from, big ? 0.8f : 0.5f);
             MuzzleFire.Show(from, to - from, big ? 0.34f : fast ? 0.19f : 0.23f, !fast || Random.value < 0.3f);
             if (w != WeaponId.Revolver) Casing.Eject(from, to - from, w == WeaponId.Shotgun);

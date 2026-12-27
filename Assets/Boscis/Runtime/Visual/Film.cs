@@ -64,6 +64,7 @@ namespace Boscis
             if (_on == null) return;
             var f = _on;
             _on = null;
+            if (f._veil != null) Destroy(f._veil);
             f.gameObject.SetActive(false);
             Destroy(f.gameObject);
             if (G == null || G.Player == null) return;
@@ -74,6 +75,7 @@ namespace Boscis
 
         void OnDestroy()
         {
+            if (_veil != null) Destroy(_veil);
             if (_on != this) return;
             _on = null;
             if (G != null && G.Player != null) { G.Player.Watch(false); G.Player.Camera.clearFlags = CameraClearFlags.Skybox; }

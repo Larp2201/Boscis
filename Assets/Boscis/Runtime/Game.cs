@@ -413,7 +413,7 @@ namespace Boscis
                     break;
                 case ActKind.Stowed: Player.Tools.Stowed(a.A, new Pocket((PocketKind)a.B, (int)a.F)); break;
                 case ActKind.Seat: if (a.B == -2) Player.Thrown(Num.U(a.P)); else Player.Ride(Car.Of(NetThing.Get(a.A)), a.B); break;
-                case ActKind.Die: Player.SetDead(true); Player.Buzz(1f, 0.4f); break;
+                case ActKind.Die: Player.SetDead(true); Player.Buzz(1f, 0.4f); if (Playing == GameMode.War) Film.Fall(World.Map); break;
                 case ActKind.Revive: Player.SetDead(false); break;
                 case ActKind.Push: Player.Push(Num.U(a.P)); break;
                 case ActKind.Buzz:
@@ -665,6 +665,13 @@ namespace Boscis
         /// <summary>'x,y,z,how big': breaks something there.</summary>
         /// <summary>For the automatic playtest, what the new modes are up to: siege = go where the job is; start = back to where the attackers began;
         /// wall = in front of the nearest boards; mark, guard, prey = near the target, a guard, somebody to point at.</summary>
+        /// <summary>War: 'flag 1', 'die', 'end', 'class 2', 'calm', 'fall war_japan' (only the film).</summary>
+        public void DevWar(string what)
+        {
+            if (what.StartsWith("fall ")) { Film.Fall(what.Substring(5)); return; }
+            var war = Mode as WarMode;
+            if (war != null) war.DevWar(what);
+        }
         public void DevGo(string where)
         {
             var siege = Mode as SiegeMode;
@@ -683,7 +690,7 @@ namespace Boscis
             Player.Teleport(feet, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
             _found = at;
         }
-        string DevRound => Mode is SiegeMode ? ((SiegeMode)Mode).Dev : Mode is AgentMode ? ((AgentMode)Mode).Dev : "";
+        string DevRound => Mode is WarMode ? ((WarMode)Mode).Dev : Mode is SiegeMode ? ((SiegeMode)Mode).Dev : Mode is AgentMode ? ((AgentMode)Mode).Dev : "";
 
         public void DevSmash(string s) { var f = Floats(s); if (Wrecks.Now != null) Wrecks.Now.Hit(new Vector3(f[0], f[1], f[2]), Vector3.zero, f[3]); }
         /// <summary>Without a place: where's the nearest house ("found": the middle of its roof)? With one: let a real bomb fall there.</summary>

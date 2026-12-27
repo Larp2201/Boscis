@@ -206,6 +206,7 @@ namespace Boscis
             if (other == null && !_copy.On) return;
             _copy = other == null ? default(Clothes) : new Clothes { Fur = other._furColor, Hat = other._hatId, Face = other._faceId, Jacket = other._coatId, Vip = other._badge != null, Name = other._name != null ? other._name.text : Save.Data.Name, On = true };
             if (_copy.On || _mine.On) Dress(_copy.On ? _copy : _mine);
+            if (other != null) Issue(other.Issued);
             if (_name != null && _copy.On) _name.text = _copy.Name;
         }
 
@@ -265,7 +266,7 @@ namespace Boscis
             if (current != null && want == "HatPropeller") current.AddComponent<Spinner>().Target = Make.Find(current.transform, "Yellow_Prop");
         }
 
-        void Relayer(GameObject go) { if (go != null) Layers.SetRecursive(go, Body.gameObject.layer); }
+        void Relayer(GameObject go) { if (go == null) return; Layers.SetRecursive(go, Body.gameObject.layer); if (Far) Unseen(go, true); }
 
         /// <summary>Your own body only shows in mirrors, but you do see your arms and hands.</summary>
         public void OwnLayers(int body, int arms)
@@ -594,7 +595,7 @@ namespace Boscis
             }
             Refresh();
             if (_name != null) _name.gameObject.SetActive(!_dead && !_lying && (_disguiseKind < 0));
-            if (_hat != null) _hat.SetActive(_crown == null);
+            if (_hat != null) _hat.SetActive(_crown == null && _helmet == null);
             foreach (var c in GetComponentsInChildren<Collider>(true)) if (c.isTrigger) c.enabled = !_dead;
             if (_shadow != null) _shadow.gameObject.SetActive(!_dead);
         }

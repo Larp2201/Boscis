@@ -25,6 +25,7 @@ namespace Boscis
         RouletteTable _table;
         BootWork _boots;
         SiegeView _siege;
+        WarView _war;
         readonly List<Transform> _marks = new List<Transform>();
         readonly StringBuilder _sb = new StringBuilder();
 
@@ -36,6 +37,7 @@ namespace Boscis
             v._hazard = v.G.Map.WaterFrom;
             if (v._mode == GameMode.Football) v._boots = v.gameObject.AddComponent<BootWork>();
             if (v._mode == GameMode.Siege) v._siege = v.gameObject.AddComponent<SiegeView>();
+            if (v._mode == GameMode.War) v._war = v.gameObject.AddComponent<WarView>();
             MonkeyAvatar.Nameless = v._mode == GameMode.Agent;
             if (v._mode == GameMode.RussianRoulette) v._table = RouletteTable.Create(v.transform);
             return v;
@@ -56,7 +58,7 @@ namespace Boscis
                 // A dead bot is its own body. Not on a chess board, though, and not when it was pretending to be a barrel.
                 bool body = dead && (a.Flags & ActorFlags.Bot) != 0 && a.Look == 0 && _mode != GameMode.ChessBattle;
                 av.SetCostume(a.Look, dead && !body, body);
-                av.SetTint(_mode == GameMode.Siege ? (Color?)null : (a.Flags & ActorFlags.Infected) != 0 ? new Color(0.25f, 0.95f, 0.2f)
+                av.SetTint(_mode == GameMode.Siege || _mode == GameMode.War ? (Color?)null : (a.Flags & ActorFlags.Infected) != 0 ? new Color(0.25f, 0.95f, 0.2f)
                     : (a.Flags & ActorFlags.Seeker) != 0 ? new Color(0.95f, 0.15f, 0.12f)
                     : _mode == GameMode.ChessBattle ? (a.Team == 1 ? new Color(0.95f, 0.91f, 0.82f) : new Color(0.13f, 0.11f, 0.13f))
                     : (Color?)null);
@@ -64,6 +66,7 @@ namespace Boscis
             if (_mode == GameMode.Blackout && r.Phase == RoundPhase.Over && r.Extra == 1 && !_lit) { _lit = true; G.Map.Lights.Flicker(0.6f); G.Map.Lights.Set(1f, 1f, false, false); Sfx.Play(Sfx.Power, G.Player.HeadPosition); }
             if (_table != null) _table.Hear(r);
             if (_siege != null) _siege.Hear(r);
+            if (_war != null) _war.Hear(r);
             if (_boots != null) { _boots.Hear(r); _boots.Heard(); }
             Marks();
             if (turn) _text = 0f;
@@ -85,6 +88,7 @@ namespace Boscis
                 av.Jacket("Puffer", SiegeMode.Coats[a.Team]);
             }
             else if (_mode == GameMode.Agent && (a.Flags & ActorFlags.Turn) != 0) { av.Jacket("Puffer", new Color(0.045f, 0.045f, 0.055f)); return; }
+            else if (_mode == GameMode.War) av.Issue(WarView.Wears(_world.Map, a.Team));
             else return;
             if (a.Id == G.MyId) _dressed = true;
         }
@@ -106,7 +110,7 @@ namespace Boscis
         {
             if (_red != null) Destroy(_red.gameObject);
             MonkeyAvatar.Nameless = false;
-            if (_dressed && G != null && G.Player != null) { G.Player.Avatar.PutOn(Footwear.None, Color.white); G.Player.Avatar.Jacket("", Color.white); G.Player.ApplyLook(); }
+            if (_dressed && G != null && G.Player != null) { G.Player.Avatar.PutOn(Footwear.None, Color.white); G.Player.Avatar.Jacket("", Color.white); G.Player.Avatar.Issue(null); G.Player.ApplyLook(); }
         }
 
         ActorInfo? Me => G.InfoOf(G.MyId);
@@ -156,6 +160,7 @@ namespace Boscis
                 if (fresh || clock) _sb.Append('\n');
             }
             if (_mode == GameMode.Football && _info.Phase == RoundPhase.Playing) _sb.Append("Reds ").Append(_info.Extra / 100).Append(" - ").Append(_info.Extra % 100).Append(" Blues\n");
+            if (_war != null && _info.Phase == RoundPhase.Playing) _war.Say(_sb);
             if (goal && !string.IsNullOrEmpty(_info.Goal)) _sb.Append(_info.Goal).Append('\n');
             var me = Me;
             if (me.HasValue && _mode.HasValue && _info.Phase != RoundPhase.None)
@@ -174,11 +179,11 @@ namespace Boscis
                     else if (m.Team > 2) _sb.Append("Suspicion ").Append('|', Mathf.CeilToInt(m.Team / 5f)).Append('.', 20 - Mathf.CeilToInt(m.Team / 5f)).Append('\n');
                     _sb.Append("Targets ").Append(m.Score).Append('/').Append(AgentMode.Goal).Append('\n');
                 }
-                if (dead) _sb.Append(_mode == GameMode.Siege ? "You're out until the next round\n" : _mode == GameMode.Agent ? "" : "You're out. Float around and watch!\n");
+                if (dead) _sb.Append(_mode == GameMode.War ? "" : _mode == GameMode.Siege ? "You're out until the next round\n" : _mode == GameMode.Agent ? "" : "You're out. Float around and watch!\n");
                 else if ((m.Flags & ActorFlags.Infected) != 0) _sb.Append("You're INFECTED: touch the others\n");
                 else if (fresh && (m.Flags & ActorFlags.Seeker) != 0) _sb.Append("You're SEEKING\n");
                 else if (fresh && (m.Flags & ActorFlags.Monster) != 0) _sb.Append("You're the MONSTER\n");
-                else if (_mode == GameMode.Siege || _mode == GameMode.Agent || _mode == GameMode.PvP || _mode == GameMode.PvE || _mode == GameMode.ChessBattle) _sb.Append("Health ").Append(Mathf.Max(0, (int)m.Hp)).Append('/').Append(m.MaxHp).Append('\n');
+                else if (_mode == GameMode.War || _mode == GameMode.Siege || _mode == GameMode.Agent || _mode == GameMode.PvP || _mode == GameMode.PvE || _mode == GameMode.ChessBattle) _sb.Append("Health ").Append(Mathf.Max(0, (int)m.Hp)).Append('/').Append(m.MaxHp).Append('\n');
                 if (_mode == GameMode.ChessBattle && _info.Phase == RoundPhase.Playing)
                     _sb.Append(_info.Extra == m.Team ? "YOUR TURN " : "Their turn, keep shooting ").Append(Mathf.Max(0, Mathf.CeilToInt(_turnTime))).Append('\n');
             }
@@ -354,7 +359,7 @@ namespace Boscis
         }
 
         /// <summary>A small board right in front of you, in reach of your hands.</summary>
-        WorldBoard Close(string title, Vector2 size)
+        internal WorldBoard Close(string title, Vector2 size)
         {
             var cam = G.Player.Camera.transform;
             Vector3 f = cam.forward;

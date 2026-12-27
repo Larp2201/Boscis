@@ -79,6 +79,15 @@ namespace Boscis
                 case "glasgow":
                     Pigeons(9); Circling(6, mid + Vector3.up * 22f, 26f, 0.55f, 0.4f, "#F4F4F0", "#B9BEC6"); Calls(() => Sfx.Gull, 8f);
                     break;
+                case "war_japan":
+                    Circling(6, mid + Vector3.up * 34f, 34f, 0.4f, 0.4f, "#22222A", "#17171D"); Bed(Sfx.Wind, 0.12f);
+                    break;
+                case "war_trench":
+                    Circling(5, mid + Vector3.up * 26f, 30f, 0.35f, 0.4f, "#17171B", "#0E0E12"); Rats(5); Bed(Sfx.Wind, 0.16f);
+                    break;
+                case "war_ancient":
+                    Circling(7, mid + Vector3.up * 30f, 34f, 0.45f, 0.5f, "#4A3626", "#2E2018"); Butterflies(10, spots, 1.1f); Calls(() => Sfx.Chirp, 6f);
+                    break;
                 case "egypt":
                     Circling(5, mid + Vector3.up * 44f, 26f, 0.4f, 0.6f, "#4A3626", "#2E2018"); Butterflies(5, spots, 1.1f);
                     break;

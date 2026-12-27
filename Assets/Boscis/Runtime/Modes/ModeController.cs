@@ -61,6 +61,7 @@ namespace Boscis
                 case GameMode.Skiing: m = go.AddComponent<SkiMode>(); break;
                 case GameMode.Siege: m = go.AddComponent<SiegeMode>(); break;
                 case GameMode.Agent: m = go.AddComponent<AgentMode>(); break;
+                case GameMode.War: m = go.AddComponent<WarMode>(); break;
                 case GameMode.Helper: m = go.AddComponent<HelperMode>(); break;
                 case GameMode.Race: m = go.AddComponent<RaceMode>(); break;
                 case GameMode.Blackout: m = go.AddComponent<BlackoutMode>(); break;
@@ -283,6 +284,7 @@ namespace Boscis
                 return;
             }
             if (by != null && !CanHurt(by, target)) return;
+            if (by != null && by != target && Blocks(target, at, way, with)) { G.Emit(new NetAct { Kind = ActKind.Sound, A = 28, P = Num.N(at) }); damage = Mathf.Max(1, damage / 5); holes = null; }
             bool head = Bullet(with) && by != null && !by.IsBot && !Perks.IsMonster(target) && target.InHead(at);
             if (target.Is(PlayerFlags.Parry))
             {
@@ -307,6 +309,16 @@ namespace Boscis
             var bot = target as BotActor;
             if (bot != null && by != null && !by.IsBot) bot.Bot.Provoke(by, with != WeaponId.None);
         }
+
+        /// <summary>An arrow (or a star) that's on its way gets there a bit later, if they're still about there.</summary>
+        public void Lands(Actor by, Actor target, Weapon w, Vector3 at, float seconds)
+        {
+            Vector3 off = at - target.Body;
+            StartCoroutine(Later(seconds, () => { if (!target.Gone && target.Alive && (target.Body + off - at).sqrMagnitude < 0.5f) Hit(by, target.Id, w.Damage, target.Body + off, w.Id); }));
+        }
+
+        /// <summary>Something they hold stops it.</summary>
+        protected virtual bool Blocks(Actor target, Vector3 at, Vector3 way, WeaponId with) => false;
 
         /// <summary>Two wires and a lot of volts: for a few seconds they can only stand there and shake.</summary>
         void Zap(Actor by, MonsterBot beast, Actor target)

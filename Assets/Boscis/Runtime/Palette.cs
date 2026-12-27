@@ -101,6 +101,7 @@ namespace Boscis
             { "Glass", new Entry("#8FC4DE66", Kind.Clear, smooth: 0.9f) },
             { "Shade", new Entry("#0000008C", Kind.Clear, smooth: 0f) },
             { "Zone", new Entry("#FFD34D55", Kind.Clear, smooth: 0f) },
+            { "Drop", new Entry("#E4F4FFB8", Kind.Clear, smooth: 0.96f) },
             { "Ghost", new Entry("#9CF0FF55", Kind.Clear, smooth: 0.2f) },
             { "Rubber", new Entry("#1A1A1A", smooth: 0.1f) },
             { "Paint", new Entry("#B3171D", smooth: 0.7f) },

@@ -4,7 +4,7 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>What a monkey that isn't going anywhere does with its hands. The host decides, everybody sees it (ThingState.More).</summary>
-    public enum Gesture : byte { None, Sit, Scared, Reach, GunToHead, GunDown, Cheer, Wave, Eat, Drum, Dance, ChestBeat, Scratch, Sleep, Nose, Clap, Juggle, Beg, Punch, Pushup, Flip, Trip, Laugh, Think }
+    public enum Gesture : byte { None, Sit, Scared, Reach, GunToHead, GunDown, Cheer, Wave, Eat, Drum, Dance, ChestBeat, Scratch, Sleep, Nose, Clap, Juggle, Beg, Punch, Pushup, Flip, Trip, Laugh, Think, Slash, Thrust, Draw, Ride }
 
     /// <summary>Where a monkey's head and hands are, seen from the spot it stands on. Hands: fingers +Z, back of the hand +Y.</summary>
     public struct Stance
@@ -47,9 +47,9 @@ namespace Boscis
 
         public void Animate(MonkeyAvatar m, Transform feet, float speed, bool reach, bool holding, Gesture act)
         {
-            float dt = Time.deltaTime;
+            float dt = Time.deltaTime * (m.Far ? 3f : 1f);
             _phase += dt * (1.2f + speed * 2.4f);
-            if (speed > 0.4f && act != Gesture.Punch) act = Gesture.None;
+            if (speed > 0.4f && act != Gesture.Punch && act != Gesture.Slash && act != Gesture.Thrust) act = Gesture.None;
             if (act != _was) { _was = act; _t = 0f; }
             _t += dt;
             var want = m.Arms == 0 ? Wriggle() : act != Gesture.None ? Act(act) : Walk(speed, reach, holding);
@@ -302,6 +302,58 @@ namespace Boscis
                     s.Left = new Vector3(-0.19f, 0.52f, 0.26f);
                     s.LeftRot = Quaternion.Euler(-60f, 20f, 60f);
                     s.LeftCurl = s.RightCurl = Curl.Fist;
+                    break;
+                }
+                case Gesture.Slash:
+                {
+                    // Up over the shoulder, and down across the whole of you.
+                    float back = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.14f)), cut = Mathf.Clamp01((t - 0.14f) / 0.12f), rest = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.32f) / 0.14f));
+                    float k = cut * (1f - rest);
+                    s.Head = new Vector3(0.03f * back - 0.06f * k, 0.72f, -0.04f * back + 0.16f * k);
+                    s.Look = Quaternion.Euler(10f * k, 26f * back * (1f - cut) - 30f * k, -8f * k);
+                    s.Right = Vector3.Lerp(Vector3.Lerp(new Vector3(0.2f, 0.52f, 0.34f), new Vector3(0.33f, 1.0f, -0.02f), back), new Vector3(-0.22f, 0.36f, 0.5f), k);
+                    Vector3 blade = Vector3.Slerp(new Vector3(0.25f, 0.9f, -0.5f), new Vector3(-0.65f, -0.15f, 0.75f), k);
+                    s.RightRot = Fist.HandForStick(Quaternion.LookRotation(Vector3.Cross(Vector3.Cross(blade, new Vector3(-0.6f, -0.6f, 0.4f)), blade), blade), false);
+                    s.RightCurl = Curl.OnGun(0.4f);
+                    break;
+                }
+                case Gesture.Thrust:
+                {
+                    float back = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.16f)), stab = Mathf.Clamp01((t - 0.16f) / 0.1f), rest = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.32f) / 0.14f));
+                    float k = stab * (1f - rest);
+                    s.Head = new Vector3(0, 0.7f, -0.05f * back + 0.2f * k);
+                    s.Look = Quaternion.Euler(4f, 18f * back - 24f * k, 0);
+                    s.Right = Vector3.Lerp(new Vector3(0.25f, 0.55f, 0.18f - 0.22f * back), new Vector3(0.1f, 0.62f, 0.68f), k);
+                    s.RightRot = Fist.HandForStick(Quaternion.LookRotation(Vector3.down, new Vector3(-0.05f, 0.02f, 1f)), false);
+                    s.Left = Vector3.Lerp(new Vector3(0.02f, 0.5f, 0.4f), new Vector3(-0.12f, 0.55f, 0.34f), k);
+                    s.LeftRot = Quaternion.Euler(-20f, 40f, 50f);
+                    s.RightCurl = s.LeftCurl = Curl.OnGun(0.4f);
+                    break;
+                }
+                case Gesture.Draw:
+                {
+                    // The bow in one hand, the string at its cheek.
+                    float pull = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Repeat(t, 1.7f) / 0.8f));
+                    s.Head.y = 0.72f;
+                    s.Look = Quaternion.Euler(0, 6f, 5f);
+                    s.Right = new Vector3(0.12f, 0.66f, 0.5f);
+                    s.RightRot = Fist.HandFor(Quaternion.identity, false);
+                    s.RightCurl = Curl.OnGun(0.4f);
+                    s.Left = Vector3.Lerp(new Vector3(0.08f, 0.66f, 0.38f), new Vector3(-0.1f, 0.67f, 0.02f), pull);
+                    s.LeftRot = Quaternion.Euler(0, 30f, 60f);
+                    s.LeftCurl = new Curl(0.9f, 0.9f, 0.6f);
+                    break;
+                }
+                case Gesture.Ride:
+                {
+                    float bump = Mathf.Sin(t * 13f) * 0.018f;
+                    s.Head = new Vector3(0, 0.64f + bump, 0.05f);
+                    s.Look = Quaternion.Euler(6f + bump * 90f, Mathf.Sin(t * 0.7f) * 8f, 0);
+                    s.Left = new Vector3(-0.08f, 0.2f + bump, 0.36f);
+                    s.LeftRot = Quaternion.Euler(-10f, 25f, 40f);
+                    s.Right = new Vector3(0.3f, 0.36f + bump, 0.2f);
+                    s.RightRot = Fist.HandForStick(Quaternion.LookRotation(new Vector3(0, -1f, 0.3f), new Vector3(-0.04f, 0.3f, 1f)), false);
+                    s.LeftCurl = s.RightCurl = Curl.OnGun(0.4f);
                     break;
                 }
                 case Gesture.Pushup:

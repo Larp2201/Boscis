@@ -1006,7 +1006,7 @@ namespace Boscis
         Vector3 TrueHand(bool left) => Mover.CurrentHand(left ? _left : _right);
         public bool OnWheel(bool left) => Car != null && _seat == 0 && (TrueHand(left) - Car.WheelCentre).sqrMagnitude < Car.Spec.Reach * Car.Spec.Reach;
 
-        float _lowL, _lowR;
+        float _lowL, _lowR, _topL, _topR;
         /// <summary>A hand on the steering wheel turns it.</summary>
         int Hold(bool left, ref Vector3? grip, ref float turned)
         {
@@ -1015,9 +1015,13 @@ namespace Boscis
             if (!on) { grip = null; if (left) _liftL = 0f; else _liftR = 0f; return 0; }
             // Pulling the handlebars up: measured from you, because the bike comes up with them.
             float high = transform.InverseTransformPoint(TrueHand(left)).y;
-            if (!grip.HasValue) { if (left) _lowL = high; else _lowR = high; }
+            if (!grip.HasValue) { if (left) _lowL = _topL = high; else _lowR = _topR = high; }
             // Up is up and down is down, as far as you move them. Pushed below where you took hold of them, that's the new bottom:
             // the next wheelie starts from there.
+            // The bike came up under your hands, so what counts is how far you push from where they were highest.
+            float top = Mathf.Max(left ? _topL : _topR, high);
+            if (top - high > 0.12f) { top = high; if (left) _lowL = high + 0.07f; else _lowR = high + 0.07f; }
+            if (left) _topL = top; else _topR = top;
             float low = left ? _lowL : _lowR, moved = high - low, up = moved > 0f ? Mathf.Clamp01((moved - 0.03f) / 0.13f) : -Mathf.Clamp01((-moved - 0.02f) / 0.05f);
             if (moved < -0.07f) { if (left) _lowL = high + 0.07f; else _lowR = high + 0.07f; }
             if (left) _liftL = up; else _liftR = up;

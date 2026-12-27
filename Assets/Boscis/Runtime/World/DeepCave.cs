@@ -42,12 +42,17 @@ namespace Boscis
         void Lamp(float x, float y, float z) { Lanterns.Add(V(x, y, z)); }
 
         /// <summary>The ways down between them. They are in everybody's plan, so that the pieces of rock meet.</summary>
+        static readonly Vector3[][] Through =
+        {
+            new[] { V(-4f, 0, -104f), V(-4.5f, 0, -109f), V(-5f, -2.2f, -116f), V(-6f, -4.2f, -122f), V(-9f, -8f, -133f) },
+            new[] { V(14f, -10f, -198f), V(24f, -10.6f, -198f), V(33f, -12f, -198.4f), V(42f, -14.2f, -198.6f), V(50f, -16f, -198f) },
+            new[] { V(66f, -19f, -242f), V(57f, -20f, -250f), V(50f, -21.4f, -257f), V(44f, -23f, -264f), V(35f, -25f, -271f), V(24f, -26f, -277f) },
+            new[] { V(-20f, -28f, -328f), V(-20.6f, -29.4f, -340f), V(-21.4f, -31.6f, -350f), V(-23f, -35.6f, -362f), V(-24f, -38f, -373f) },
+        };
+
         public static void Links(CaveMesh c)
         {
-            c.Tunnel(2.3f, 3.6f, V(-4f, 0, -104f), V(-4.5f, 0, -109f), V(-5f, -2.2f, -116f), V(-6f, -4.2f, -122f), V(-9f, -8f, -133f));
-            c.Tunnel(2.3f, 3.6f, V(14f, -10f, -198f), V(24f, -10.6f, -198f), V(33f, -12f, -198.4f), V(42f, -14.2f, -198.6f), V(50f, -16f, -198f));
-            c.Tunnel(2.3f, 3.6f, V(66f, -19f, -242f), V(57f, -20f, -250f), V(50f, -21.4f, -257f), V(44f, -23f, -264f), V(35f, -25f, -271f), V(24f, -26f, -277f));
-            c.Tunnel(2.3f, 3.6f, V(-20f, -28f, -328f), V(-20.6f, -29.4f, -340f), V(-21.4f, -31.6f, -350f), V(-23f, -35.6f, -362f), V(-24f, -38f, -373f));
+            foreach (var t in Through) c.Tunnel(2.3f, 3.6f, t);
             // A lamp by every gate, so that you find it.
             var warm = new Color(1f, 0.66f, 0.33f);
             c.Light(V(-3f, 2.2f, -110f), warm, 8f).Light(V(26f, -8.4f, -197f), warm, 9f).Light(V(52f, -18.6f, -253f), new Color(0.4f, 1f, 0.6f), 9f).Light(V(-20f, -27f, -340f), new Color(0.6f, 0.85f, 1f), 9f);
@@ -292,12 +297,24 @@ namespace Boscis
             return best;
         }
 
+        /// <summary>How far it is to the line from a to b, seen from above; far away when it's another floor.</summary>
+        static float Beside(Vector3 at, Vector3 a, Vector3 b)
+        {
+            Vector2 way = new Vector2(b.x - a.x, b.z - a.z), to = new Vector2(at.x - a.x, at.z - a.z);
+            float t = way.sqrMagnitude < 0.01f ? 0f : Mathf.Clamp01(Vector2.Dot(to, way) / way.sqrMagnitude);
+            return Mathf.Abs(Mathf.Lerp(a.y, b.y, t) - at.y) > 5f ? 99f : (to - way * t).magnitude;
+        }
+
         bool Free(Vector3 at, float wide, List<Vector3> taken)
         {
             foreach (var t in taken) { float x = t.x - at.x, y = t.z - at.z; if (x * x + y * y < (t.x == Station.x ? 9f : wide * wide)) return false; }
             foreach (var p in Pools) { float x = p.x - at.x, y = p.z - at.z; if (Mathf.Abs(p.y - at.y) < 3f && x * x + y * y < (p.w + 1.4f) * (p.w + 1.4f)) return false; }
             for (int i = 0; i + 1 < Rail.Length; i++)
                 for (float t = 0; t <= 1f; t += 0.25f) { Vector3 w = Vector3.Lerp(Rail[i], Rail[i + 1], t); float x = w.x - at.x, y = w.z - at.z; if (x * x + y * y < 2.2f * 2.2f) return false; }
+            // Never in a doorway, and never where somebody has to be able to stand.
+            foreach (var w in Ways) for (int i = 0; i + 1 < w.Length; i++) if (Beside(at, w[i], w[i + 1]) < 2.7f) return false;
+            foreach (var w in Through) for (int i = 0; i + 1 < w.Length; i++) if (Beside(at, w[i], w[i + 1]) < 2.7f) return false;
+            foreach (var w in Walk) if (Beside(at, w, w) < 2.2f) return false;
             // Standing room, and rock close by on one side only: a wall, not a tunnel.
             if (Plan.Distance(at + Vector3.up * 0.9f) > -0.55f) return false;
             int walls = 0;

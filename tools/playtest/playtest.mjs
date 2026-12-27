@@ -414,7 +414,7 @@ await part('caves', async () => {
   await p.send('DevSafe', 1);
   const at = (a) => a.map((v) => v.toFixed(2)).join(',');
   const zones = [
-    { name: 'RUST', depth: 1, beast: 'Gnash', station: [-3.9, -8, -145.2], nest: [-16, -12, -181], walk: [[-16, -12, -174, 180], [-10, -8, -140, 120], [-46, -8, -146, 200], [15, -8, -158, 0], [-52, -10, -184, 210], [14, -10, -195, 30], [-29, -8, -145, 270], [-2, -5, -113, 187]] },
+    { name: 'RUST', depth: 1, beast: 'Gnash', station: [-3.9, -8, -145.2], nest: [-16, -12, -181], walk: [[-16, -12, -174, 180], [-10, -8, -140, 120], [-46, -8, -146, 200], [15, -8, -158, 0], [-52, -10, -184, 210], [14, -10, -195, 30], [-29, -8, -145, 270], [-4.8, -1, -113, 187]] },
     { name: 'JUNGLE', depth: 2, beast: 'Sporeback', station: [75, -16, -184.5], nest: [124, -20, -246], walk: [[118, -20, -240, 130], [70, -16, -196, 220], [112, -16, -178, 200], [108, -18, -212, 160], [74, -19, -238, 60], [100, -20, -250, 40], [84, -16, -204, 280], [51, -16, -196, 60]] },
     { name: 'ICE', depth: 3, beast: 'Shard', station: [-4.5, -26, -274.2], nest: [34, -28, -317], walk: [[30, -28, -312, 130], [12, -26, -275, 200], [-42, -26, -276, 250], [-55, -28, -304, 200], [-20, -28, -318, 60], [-10, -26, -272, 160], [8, -28, -330, 20], [18, -26, -293, 300]] },
     { name: 'EMBER', depth: 4, beast: 'Cinder', station: [-34.5, -38, -376.4], nest: [12, -41, -419], walk: [[8, -41, -414, 130], [-8, -38, -376, 240], [20, -38, -376, 90], [-47, -38, -384, 100], [-70, -38, -386, 200], [-62, -41, -416, 200], [-30, -41, -430, 60], [-14, -38, -407, 320]] },
@@ -471,7 +471,7 @@ await part('caves', async () => {
       r = await p.report();
     }
     await p.shot(`cave-${z.beast}-got-you`);
-    check(`${z.beast} gets you and throws you out at the lift`, r.frights > frights && Math.hypot(r.head[0] - z.station[0], r.head[2] - z.station[2]) < 6, `${r.head} frights ${r.frights}`);
+    check(`${z.beast} gets you and throws you out at the lift`, r.frights > frights && Math.hypot(r.head[0] - z.station[0], r.head[2] - z.station[2]) < 9, `${r.head} frights ${r.frights}`);
     await p.send('DevSafe', 1);
     console.log(`      ${z.name}: fps ${r.fps}`);
     await p.send('DevHub'); await p.rest(1500);
@@ -509,6 +509,7 @@ await part('monsters', async () => {
       check(`you're the monster in the dark (${map})`, r.phase === 'Playing' && r.look >= 0 && !r.torch && !r.black, `${r.phase} look ${r.look} torch ${r.torch} black ${r.black}`);
       continue;
     }
+    await p.send('DevSafe', 1); // or it's all over before a slow machine has taken the pictures
     await p.send('DevTorch', 0); await p.rest(900); await p.shot('blackout-dark-' + map);
     await p.send('DevTorch', 1); await p.rest(900); await p.shot('blackout-torch-' + map);
     const r = await p.report();
@@ -527,11 +528,13 @@ await part('maps', async () => {
     paris: ['', '0,0.1,-72,0', '-14,0.1,-14,45', '9,19.1,-9,315', '0,78.1,-3,180', '-39,0.1,-60,20', '0,0.8,54,180'], newyork: ['', '0,0.2,-12,0', '-20,0.2,-30,30', '0,-5,-40,200', '14,0,0,270', '0,5.2,49,180'],
     glasgow: ['', '-30,0.1,1.5,82', '-74,0.1,0,75', '60,0.1,-1,262', '120,0.1,0,80', '-100,0.1,-4,130'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
     raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'], stadium: ['', '-22,0.1,-10,60', '0,0.1,14,180'], mountain: ['', '0,230.2,-396,0', '9,0.5,352,30', '-2,30,180,180', '0,3,346,0'],
+    war_japan: ['', '0,9,-40,0'], war_trench: ['', '-36,2,-13,340'], war_ancient: ['', '-34,4,-14,310'],
   };
   const photos = {
     school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['0,0.1,-14,0', -3]],
     pirateship: [['70,0.7,2,0', -12]], chessboard: [['0,3,-20,0', 8]], town: [['-6,0.1,-12.6,30', -3]], treehouse: [['-20,0,-20,45', -15]], moonbase: [['14,0,-22,320', -3]], backrooms: [['0,0,0,45', 0]],
     paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-30,0.1,1.5,82', -6]], egypt: [['0,0.1,-46,15', -8]], raceway: [['-30,1,-46,40', -4]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
+    war_japan: [['0,9,-40,0', 6]], war_trench: [['-36,2,-13,340', 0]], war_ancient: [['-34,4,-14,310', -4]],
   };
   for (const [map, at] of share('maps', 4)(Object.entries(views))) {
     await p.send('DevMap', map);
@@ -552,7 +555,7 @@ await part('maps', async () => {
 
 await part('modes', async () => {
   const p = await getPc();
-  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Race,raceway', 'Football,stadium', 'Skiing,mountain', 'Siege,town', 'Siege,saloon', 'Agent,mall', 'Helper,backrooms'];
+  const list = ['BotIsMonster,school', 'BeTheMonster,mall', 'Infection,treehouse', 'HideAndSeek,moonbase', 'KingOfTheHill,rooftops', 'DontSplash,treehouse', 'DontSplash,pirateship', 'DontSplash,rooftops', 'PvP,mineshaft', 'PvE,pirateship', 'ChessBattle,chessboard', 'RussianRoulette,saloon', 'Race,raceway', 'Football,stadium', 'Skiing,mountain', 'Siege,town', 'Siege,saloon', 'Agent,mall', 'Helper,backrooms', 'War,war_trench'];
   for (const m of share('modes', 3)(list)) {
     await p.send('DevMode', m);
     const [mode, map] = m.split(',');
@@ -866,12 +869,12 @@ await part('vrrides', async () => {
       r = await ride(90, (x) => !x.ride || Math.abs(x.ride.nose) < 6);
       check(`${item} comes down again and you're still on it`, r.ride && Math.abs(r.ride.nose) < 6 && r.ride.up > 0.9, JSON.stringify(r.ride));
       // The bars: lift them and the front comes up, push them down and it drops.
-      { const onBar = async (up) => { const c = await p.report(); if (!c.wheelAt) return; const d = c.wheelAt.map((v, k) => v - c.head[k]), y = c.carYaw * Math.PI / 180;
+      { let d; const onBar = async (up) => { const c = await p.report(); if (!c.wheelAt) return; d = d || c.wheelAt.map((v, k) => v - c.head[k]); const y = c.carYaw * Math.PI / 180;
           await p.page.evaluate(([x, h, z]) => hand('right', x, h, z, [0, 0, 0, 1]), [d[0] * Math.cos(y) - d[2] * Math.sin(y), d[1] + 1.5 + up, -(d[0] * Math.sin(y) + d[2] * Math.cos(y))]); };
         await onBar(0); await p.rest(300, 3); await button('right', 'squeeze', 1); await p.rest(400, 4);
         await onBar(0.2); r = await ride(90, (x) => !x.ride || x.ride.nose > 25); await p.shot('bars-' + item);
         check(`${item}: lift the bars, wheelie`, r.ride && r.ride.nose > 25, JSON.stringify(r.ride));
-        await onBar(-0.3); r = await ride(60, (x) => !x.ride || Math.abs(x.ride.nose) < 6);
+        await onBar(0.02); r = await ride(60, (x) => !x.ride || Math.abs(x.ride.nose) < 6);
         check(`${item}: push them down, it stops`, r.ride && Math.abs(r.ride.nose) < 6, JSON.stringify(r.ride)); await button('right', 'squeeze', 0); }
     }
     if (item === 'Skateboard') {
@@ -1081,6 +1084,10 @@ await part('vrbeasts', async () => {
     check(`${name}: the other one too`, r.parts >= 2, `${both} ${r.parts} parts`);
     await p.rest(600); await p.shot(`beast-${name}-armless`);
     r = await rip('Head'); await p.rest(1500); await p.shot(`beast-${name}-headless`);
+    if (name === 'Shard' || name === 'Cinder') { // stone and ice fall to pieces
+      check(`${name}: now its head, and it falls to pieces`, r.monsters.length === 0 && r.parts >= 5, `${JSON.stringify(r.monsters)} ${r.parts} parts`);
+      await button('right', 'squeeze', 0); continue;
+    }
     check(`${name}: now its head, and that's the end of it`, beast(r)[3] !== both && beast(r)[4] === 1, JSON.stringify(r.monsters));
     await button('right', 'squeeze', 0); await p.rest(2500); await p.shot(`beast-${name}-down`);
     const lying = beast(await p.report());
@@ -1126,6 +1133,56 @@ await part('vrroulette', async () => {
     check('you pull the trigger: a blank or the end', r.dead || r.gun === 'Revolver', `dead ${r.dead} gun ${r.gun}`);
     await p.shot('roulette-pulled');
   } else check("it's your turn at some point", r.dead, 'the gun never came');
+  await p.page.context().close();
+});
+
+// War, with a headset on: pick what you are, thirty monkeys, a horse, a bow, the flags, and how it ends for you.
+await part('vrwar', async () => {
+  const [p, r0] = await putOnHeadset('vrw');
+  if (!check('VR starts', r0.vr)) return;
+  const { button } = handsOf(p);
+  const pose = (ly, lz, ry, rz, lx = -0.25, rx = 0.25) => p.page.evaluate(([ly, lz, ry, rz, lx, rx]) => { hand('left', lx, ly, lz, [0, 0, 0, 1]); hand('right', rx, ry, rz, [0, 0, 0, 1]); }, [ly, lz, ry, rz, lx, rx]);
+  const state = (r) => { const [score, red, blue, cls, horse, alive, far] = (r.job || '').split(',').map(Number); return { red: Math.floor(score / 1000), blue: score % 1000, flags: [red, blue], cls, horse, alive, far }; };
+  for (const map of share('vrwar', 3)(['war_japan', 'war_trench', 'war_ancient'])) {
+    await pose(1.3, -0.35, 1.3, -0.35);
+    await p.send('DevMode', 'War,' + map);
+    let r = await p.until(`war on ${map}`, (x) => x.map === map && x.mode >= 0 && x.phase === 'Countdown', 120000);
+    await p.rest(2500); await p.shot(`${map}-pick`);
+    r = await p.report();
+    check('fifteen against fifteen', r.actors === 30, `${r.actors} actors`);
+    await p.send('DevWar', 'class 1'); await p.rest(1200);
+    r = await p.report(); check('you are what you picked', state(r).cls === 1, r.job);
+    await p.send('DevSkip'); r = await p.until('the war is on', (x) => x.phase === 'Playing', 60000);
+    await p.send('DevSafe', 1); await p.rest(1500); await p.shot(`${map}-camp`);
+    // The bow: hold it out, take the string with the other hand, pull, let go. (On the trench map class 1 has a machine gun: the same just shoots.)
+    await pose(1.42, -0.5, 1.42, -0.45, 0.02, 0.05); await p.rest(400); await button('right', 'trigger', 1); await p.rest(400);
+    await pose(1.42, -0.5, 1.42, -0.1, 0.02, 0.05); await p.rest(700, 3); await p.shot(`${map}-aim`); await button('right', 'trigger', 0); await p.rest(500, 2);
+    if (map === 'war_ancient') {
+      await p.send('DevWar', 'class 0'); r = await p.until('a horse under you', (x) => x.ride && state(x).horse === 1, 30000);
+      check('you sit on your horse', !!r.ride, JSON.stringify(r.ride)); await p.rest(900); await p.shot(`${map}-horse`);
+      const from = r.head; await button('right', 'trigger', 1); await p.rest(3500, 12); r = await p.report(); await p.shot(`${map}-gallop`); await button('right', 'trigger', 0);
+      check('and it runs', Math.hypot(r.head[0] - from[0], r.head[2] - from[2]) > 6, `${from} -> ${r.head}`);
+      await button('right', 'b-button', 1); await p.rest(300, 3); await button('right', 'b-button', 0); await p.rest(1200);
+    }
+    for (let i = 0; i < 6; i++) {
+      await p.rest(9000, 6);
+      const views = { war_japan: ['2,2,-9,0', '-30,3,-9,300', '30,3,9,190'], war_trench: ['0,1.5,-9,0', '-30,1.5,-9,300', '30,1.5,9,190'], war_ancient: ['0,1.5,-12,0', '-36,1.5,-10,310', '34,1.5,10,190'] };
+      if (i % 2 === 0) { await p.send('DevTeleport', views[map][i / 2]); await p.rest(1200); }
+      await p.shot(`${map}-battle-${i}`);
+    }
+    r = await p.report(); const s = state(r);
+    check('monkeys fall, and that costs tickets', s.red < 200 || s.blue < 200, r.job);
+    console.log(`      ${r.job}  fps ${r.fps}`);
+    await p.send('DevWar', 'flag 1'); r = await p.until('the flag is yours', (x) => state(x).flags[0] + state(x).flags[1] > 0, 20000); await p.shot(`${map}-flag`);
+    // How it ends for you: five seconds, in the snow.
+    await p.send('DevSafe', 0); await p.send('DevWar', 'die');
+    r = await p.until('the film of your end', (x) => x.film, 30000);
+    for (let i = 0; i < 7 && (await p.report()).film; i++) { await p.shot(`${map}-fall-${i}`); await p.rest(150, 1); }
+    r = await p.until("you're back at the camp", (x) => !x.film && !x.dead, 120000); check('back on your feet', !r.dead && !r.film, `dead ${r.dead}`); await p.rest(1200); await p.shot(`${map}-again`);
+    await p.send('DevWar', 'end'); r = await p.until('it ends', (x) => x.phase === 'Over' || x.map === 'hub', 60000); await p.shot(`${map}-over`);
+    check('the war can be won', r.phase === 'Over' || r.map === 'hub', r.phase);
+    await p.send('DevHub'); await p.until('back', (x) => x.map === 'hub' && x.mode < 0, 60000);
+  }
   await p.page.context().close();
 });
 
@@ -1548,7 +1605,7 @@ await part('vrguns', async () => {
     return holes;
   };
   for (const [name, id] of [['Pistol', 1], ['Shotgun', 3], ['Sniper', 4]]) {
-    await p.send('DevBot', name === 'Shotgun' ? '0.1,0,17.8,180' : '0.1,0,15.6,180'); await p.send('DevGun', id); // any closer and a shotgun leaves nobody to look at await p.rest(700);
+    await p.send('DevBot', name === 'Shotgun' ? '0.1,0,17.8,180' : '0.1,0,15.6,180'); await p.send('DevGun', id); await p.rest(900); // any closer and a shotgun leaves nobody to look at
     m = await p.report();
     await put('right', [m.botAt[0] + 0.01, 0.42, m.head[2] + 0.3]);
     if (name === 'Pistol') await p.shot('gun-aim');

@@ -13,7 +13,7 @@ namespace Boscis
     ///     Let go of something loose next to an empty slot to keep it. B = next one, without holding the grip.
     /// PC: 1-4 = that slot (again: put it away), R = next, left click = use, Tab = spawn menu.
     /// </summary>
-    public class ToolBelt : MonoBehaviour
+    public partial class ToolBelt : MonoBehaviour
     {
         public readonly Inventory Slots = new Inventory();
         /// <summary>A gun the game puts in your hand for a moment, outside your slots (Russian Roulette). Its trigger only does this.</summary>
@@ -64,6 +64,7 @@ namespace Boscis
             {
                 case WeaponId.Sniper: return new Vector2(0.16f, 0.62f);
                 case WeaponId.Rifle: return new Vector2(0.17f, 0.45f);
+                case WeaponId.BoltRifle: return new Vector2(0.16f, 0.5f);
                 case WeaponId.Shotgun: return new Vector2(0.17f, 0.40f);
                 case WeaponId.Minigun: return new Vector2(0.10f, 0.40f);
                 case WeaponId.Launcher: return new Vector2(0.12f, 0.36f);
@@ -327,6 +328,7 @@ namespace Boscis
         /// <summary>This hand just squeezed its grip. True = that was about a slot.</summary>
         public bool GripPressed(bool left)
         {
+            if (Nock(left)) return true;
             if (Brace(left)) return true;
             Vector3 palm = (left ? _rig.LeftHandVisual : _rig.RightHandVisual).position;
             int slot = _pockets.Near(palm);
@@ -361,6 +363,8 @@ namespace Boscis
             _model = m;
             _model.transform.SetParent(_rig.transform, false);
             _spin = Make.Find(m.transform, "Metal_Spin");
+            _bow = m.GetComponentInChildren<BowString>();
+            _pull = 0f;
             Layers.SetRecursive(_model, Layers.Player);
             _scope = _shownKind == ToolKind.Weapon && _shownGun == WeaponId.Sniper ? Scope.Create(_rig, _model) : null;
             _spawner.Dress(_shownKind == ToolKind.SpawnGun ? _model : null);
@@ -374,6 +378,7 @@ namespace Boscis
             if (name == null) return null;
             var go = new GameObject("Tool");
             if (Make.Model(name, go.transform, kind == ToolKind.Pickaxe ? PickPaint(pickaxe) : null) == null) { Destroy(go); return null; }
+            if (kind == ToolKind.Weapon && gun == WeaponId.Bow) BowString.On(go.transform);
             return go;
         }
 
@@ -392,6 +397,9 @@ namespace Boscis
                 case WeaponId.Launcher: return new Vector3(0, 0.128f, 0.53f);
                 case WeaponId.Smg: return new Vector3(0, 0.052f, 0.34f);
                 case WeaponId.Rifle: return new Vector3(0, 0.056f, 0.62f);
+                case WeaponId.BoltRifle: return new Vector3(0, 0.06f, 0.71f);
+                case WeaponId.Bow: return new Vector3(0, 0.02f, 0.05f);
+                case WeaponId.Shuriken: return new Vector3(0, 0.03f, 0.1f);
                 case WeaponId.Crossbow: return new Vector3(0, 0.062f, 0.40f);
                 default: return new Vector3(0, 0.16f, 0.34f);
             }
@@ -416,7 +424,9 @@ namespace Boscis
             var hand = Left ? _rig.LeftHandVisual : _rig.RightHandVisual;
             var q = OnStick ? Fist.Stick(hand.rotation, Left)
                 : _rig.InVR ? Quaternion.LookRotation(_rig.AimRay.direction, Fist.Gun(hand.rotation, Left) * Vector3.up) * Quaternion.Euler(-Kick * (Braced ? 3.5f : 9f), 0, 0) : Fist.Gun(hand.rotation, false);
+            if (_drawing) q = Drawn(hand, q);
             _model.transform.SetPositionAndRotation(hand.position + hand.rotation * Fist.Palm, q);
+            if (_bow != null) _bow.Pull(_pull, _drawing ? _rig.RealHand(!Left) : (Vector3?)null);
             if (_scope != null) _scope.Aim();
         }
 
@@ -450,7 +460,7 @@ namespace Boscis
             if (!vr && use && _rig.RightGrab.Holding) return; // that click throws what you hold
             // VR: point at a button and pull the trigger, or poke it.
             if (vr) Dot();
-            if (use && (Loan == WeaponId.None || WristMenu.IsOpen) && PressButton(_rig.AimRay, vr ? 7f : 4.5f)) return;
+            if (use && (Loan == WeaponId.None || WristMenu.IsOpen) && PressButton(_rig.AimRay, 7f)) return;
             if (_rig.Using(Ability.IronBoscis) || _rig.Using(Ability.Jet)) { _spawner.Hologram(false); return; } // that trigger fires the laser
             _spawner.Hologram(Current == ToolKind.SpawnGun);
 
@@ -482,6 +492,7 @@ namespace Boscis
         {
             var w = Weapons.Get(Shooting);
             if (w == null) return;
+            if (w.Id == WeaponId.Bow) { Draws(w, held); return; }
             if (_spin != null)
             {
                 _spinSpeed = Mathf.MoveTowards(_spinSpeed, held ? 1500f : 0f, Time.deltaTime * 2500f);
@@ -496,6 +507,7 @@ namespace Boscis
             Ray ray = _rig.AimRay;
             Vector3 muzzle = _model != null ? _model.transform.TransformPoint(Muzzle(w.Id)) : ray.origin;
             Vector3 end = ray.GetPoint(w.Range);
+            if (w.Flies > 0f) { Game.Instance.Emit(new NetAct { Kind = ActKind.Shot, A = (int)w.Id, B = Game.Instance.MyId, P = Num.N(muzzle), Q = Num.N(muzzle + (end - muzzle).normalized), F = w.Flies }); return; }
             var damage = new Dictionary<int, int>();
             var where = new Dictionary<int, Vector3>();
             var limbs = new Dictionary<int, int>();

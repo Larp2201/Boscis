@@ -21,6 +21,8 @@ namespace Boscis
         public bool AllowPickaxe { get; protected set; }
         /// <summary>King of the Hill moves between these.</summary>
         public readonly List<Vector3> HillSpots = new List<Vector3>();
+        /// <summary>War: where the reds and the blues start. The flags are the hills.</summary>
+        public readonly List<Vector3> Camps = new List<Vector3>();
         /// <summary>Ways up for the bots in Don't Splash, lowest step first.</summary>
         public readonly List<Vector3[]> ClimbPaths = new List<Vector3[]>();
         /// <summary>Russian Roulette chairs: feet position, facing the table.</summary>
@@ -670,6 +672,9 @@ namespace Boscis
                 case "newyork": map = go.AddComponent<NewYorkMap>(); break;
                 case "glasgow": map = go.AddComponent<GlasgowMap>(); break;
                 case "egypt": map = go.AddComponent<EgyptMap>(); break;
+                case "war_japan": map = go.AddComponent<ShrineMap>(); break;
+                case "war_trench": map = go.AddComponent<TrenchMap>(); break;
+                case "war_ancient": map = go.AddComponent<LegionMap>(); break;
                 case "stadium": map = go.AddComponent<StadiumMap>(); break;
                 case "mountain": map = go.AddComponent<MountainMap>(); break;
                 case "raceway": map = go.AddComponent<RacewayMap>(); break;

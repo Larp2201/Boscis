@@ -44,9 +44,21 @@ namespace Boscis
         {
             var spec = Rides.Get(item);
             var model = Make.Model(spec.Model, go.transform);
-            Shapes.Fit(go, spec.Model);
+            if (!spec.Alive) Shapes.Fit(go, spec.Model);
+            else
+            {
+                var belly = go.AddComponent<CapsuleCollider>();
+                belly.direction = 2; belly.center = new Vector3(0, 1.12f, -0.06f); belly.radius = 0.29f; belly.height = 1.55f;
+                var throat = new GameObject("Neck");
+                throat.transform.SetParent(go.transform, false);
+                throat.transform.localPosition = new Vector3(0, 1.5f, 0.78f);
+                throat.transform.localRotation = Quaternion.Euler(38f, 0, 0);
+                var neck = throat.AddComponent<CapsuleCollider>();
+                neck.radius = 0.15f; neck.height = 0.95f;
+            }
             for (int i = 0; i < spec.Hubs.Length; i++)
             {
+                if (spec.Alive) break;
                 if (spec.Radius[i] < 0.08f) continue;
                 // Hands feel the tyres; the ground doesn't, the springs keep them off it.
                 var t = new GameObject("Tyre");
@@ -98,6 +110,7 @@ namespace Boscis
                 if (_bars[i] != null) _barRest[i] = inv * _bars[i].rotation;
             }
             Hang();
+            if (spec.Alive && _model != null) _steed = Steed.Of(gameObject, _model);
             if (_model != null) _modelRest = _model.localRotation;
             if (Kind == RideKind.Plane) _prop = new[] { Make.Find(transform, "Wood_Prop"), Make.Find(transform, "Yellow_PropTips") };
         }
@@ -474,7 +487,7 @@ namespace Boscis
             Vector3 up = _ground > 0 ? floor.normalized : Vector3.up, fwd = Vector3.ProjectOnPlane(transform.forward, up).normalized;
             if (fwd.sqrMagnitude < 0.1f) fwd = Vector3.ProjectOnPlane(transform.up, up).normalized;
             float lean = Mathf.Clamp(Mathf.Atan(along * round / 9.81f) * Mathf.Rad2Deg, -42f, 42f) * (Kind == RideKind.Board ? 0.25f : 0.8f);
-            if (!driver) lean = Kind == RideKind.Bike ? 7f : 0f; // on its stand
+            if (!driver) lean = Kind == RideKind.Bike && !Spec.Alive ? 7f : 0f; // on its stand
             // A wheelie needs the back wheel on the ground and a bit of speed or gas.
             bool can = Kind == RideKind.Bike && driver && _lift > 0.04f && (rear || _pitch > 5f) && (along > 0.8f || _gas > 0.15f);
             // The front goes as high as the bars are lifted, and stays there; push them down and it drops.
@@ -729,7 +742,7 @@ namespace Boscis
             bool mine = G.Player != null && G.Player.AtTheWheel(this);
             _show = mine ? G.Player.Wheel / Lock : Mathf.Lerp(_show, want, 1f - Mathf.Exp(-14f * dt));
             _bank = mine ? G.Player.Stick : 0f;
-            Sound(Mathf.Abs(speed));
+            if (_steed != null) _steed.Go(_pitch > 9f ? 0f : speed); else Sound(Mathf.Abs(speed));
             if (_prop != null)
             {
                 _turned = Mathf.Repeat(_turned + _engine.volume / Spec.Loud * 2600f * dt, 360f);
@@ -762,6 +775,7 @@ namespace Boscis
             }
             for (int i = 0; i < _bars.Length; i++) if (_bars[i] != null) _bars[i].rotation = transform.rotation * steer * _barRest[i];
         }
+        Steed _steed;
         float _drawn = 9f, _drawnBank, _again = 1f, _turned;
         readonly Dictionary<Transform, Quaternion> _propWas = new Dictionary<Transform, Quaternion>();
         Quaternion PropAt(Transform p)
