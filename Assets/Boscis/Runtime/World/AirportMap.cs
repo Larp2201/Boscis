@@ -148,10 +148,10 @@ namespace Boscis
             Hangar(V(-62f, 0, 6f), 0f, 24f, 22f, "Zinc", false);
             Yard();
             Spawn = new Pose(V(0, 0.1f, -12f), Quaternion.identity);
-            for (int i = 0; i < 8; i++) RunnerSpawns.Add(V(-14f + i * 4f, 0.1f, -4f));
+            for (int i = 0; i < 8; i++) RunnerSpawns.Add(V(-14f + i * 4f, 0.1f, -11f));
             RunnerSpawns.Add(V(-62f, 0.1f, 0)); RunnerSpawns.Add(V(56f, 0.1f, 6f)); RunnerSpawns.Add(V(0, 0.1f, 40f)); RunnerSpawns.Add(V(38f, 0.1f, 46f));
             MonsterSpawns.Add(V(0, 0.1f, 46f)); HillSpots.Add(V(8f, 0.1f, -9f)); HillSpots.Add(V(0, 0.1f, 34f));
-            foreach (float x in new[] { -28f, -12f, 12f, 28f }) ItemSpots.Add(V(x, 0.1f, -6f)); ItemSpots.Add(V(-62f, 0.1f, -4f)); ItemSpots.Add(V(44f, 0.1f, 40f)); ItemSpots.Add(V(-40f, 0.1f, 46f));
+            foreach (float x in new[] { -28f, -12f, 12f, 28f }) ItemSpots.Add(V(x > 20f ? 33.5f : x, 0.1f, -5.6f)); ItemSpots.Add(V(-62f, 0.1f, -4f)); ItemSpots.Add(V(44f, 0.1f, 40f)); ItemSpots.Add(V(-40f, 0.1f, 46f));
             Centre = V(0, 0, 10f);
         }
 
@@ -173,22 +173,29 @@ namespace Boscis
             }
             m.Box("White", -X - 1.5f, H, Z0 - 4f, X + 1.5f, H + 0.5f, 1.6f, true, Mason.Side.None);
             for (int i = 0; i < 8; i++) { float x = -31.5f + i * 9f; m.Round("White", V(x, 0, -9f), 0.35f, 0.35f, H, 12); m.Box("Light", x - 2.4f, H - 0.12f, -14f, x + 2.4f, H - 0.02f, -4f, false, Mason.Side.None); }
-            // Check-in: eight desks with a belt behind them
-            for (int i = 0; i < 6; i++) { float x = -33f + i * 3f; m.Box("Blue", x, 0, -15f, x + 1.8f, 1.05f, -14.3f); m.Box("White", x - 0.05f, 1.05f, -15.1f, x + 1.85f, 1.12f, -14.2f); m.Box("Rubber", x + 1.8f, 0, -15.6f, x + 3f, 0.4f, -14f); }
+            // Check-in: six desks, each with its belt
+            for (int i = 0; i < 6; i++) Prop("CheckIn", V(-31.5f + i * 3f, 0.06f, -14.5f), 0f);
+            for (int i = 0; i < 5; i++) { Prop("RopePost", V(-32f + i * 3.2f, 0.06f, -11.4f), 0f); if (i < 4) Prop("RopePost", V(-30.4f + i * 3.2f, 0.06f, -9.9f), 0f); }
             m.Box("Yellow", -34f, 2.8f, -16f, -15f, 3.6f, -15.8f, true, Mason.Side.None);
             // Security: arches and a scanner
-            for (int i = 0; i < 4; i++) { float x = -6f + i * 4f; foreach (int s in new[] { -1, 1 }) m.Beam("White", V(x + s * 0.65f, 0, -10f), V(x + s * 0.65f, 2.4f, -10f), 0.2f, true); m.Box("White", x - 0.75f, 2.3f, -10.2f, x + 0.75f, 2.6f, -9.8f, true, Mason.Side.None); m.Box("LineWhite", x - 0.5f, 2.25f, -10.1f, x + 0.5f, 2.3f, -9.9f, false, Mason.Side.None); if (i < 3) { m.Box("Rubber", x + 1.2f, 0, -12f, x + 2.8f, 0.7f, -8f); m.Box("Zinc", x + 1.1f, 0.7f, -11f, x + 2.9f, 1.8f, -9f); } }
-            // Baggage claim: a belt that goes round a pillar of suitcases
+            for (int i = 0; i < 3; i++) { Prop("SecurityGate", V(-4f + i * 4f, 0.06f, -6.6f), 180f); Prop("BagScanner", V(-2f + i * 4f, 0.06f, -6.6f), 180f); }
+            // Baggage claim: the plates turn and the suitcases with them
             Vector3 c = V(27f, 0, -9f);
-            for (int i = 0; i < 24; i++) { float a = i * 15f, b = a + 15f; Vector3 p = Quaternion.Euler(0, a, 0) * V(0, 0, 1), q = Quaternion.Euler(0, b, 0) * V(0, 0, 1); m.Hexa("Rubber", c + q * 3f, c + p * 3f, c + p * 4.6f, c + q * 4.6f, c + q * 3f + V(0, 0.75f, 0), c + p * 3f + V(0, 0.75f, 0), c + p * 4.6f + V(0, 0.45f, 0), c + q * 4.6f + V(0, 0.45f, 0)); }
-            string[] bag = { "Red", "Blue", "Black", "Orange", "Purple", "Green" };
-            for (int i = 0; i < 11; i++) { var p = c + Quaternion.Euler(0, i * 33f, 0) * V(0, 0.6f, 3.8f); m.Box(bag[i % 6], p.x - 0.35f, p.y, p.z - 0.22f, p.x + 0.35f, p.y + 0.5f + i % 3 * 0.12f, p.z + 0.22f); }
+            Prop("BagBelt", c + V(0, 0.06f, 0), 0f);
+            var ring = new GameObject("Baggage"); ring.transform.SetParent(Dynamic, false); ring.transform.localPosition = c + V(0, 0.06f, 0); ring.AddComponent<BigTurn>().Speed = -9f;
+            Prop("BagPlates", Vector3.zero, 0f, false, ring.transform);
+            string[] bag = { "SuitcaseRed", "SuitcaseOld", "SuitcaseBlue", "SuitcaseGreen", "Duffel", "SuitcaseOld", "SuitcaseBlue" };
+            for (int i = 0; i < 7; i++) { float a = i * 51f + i % 2 * 9f; Prop(bag[i], Quaternion.Euler(0, a, 0) * V(0, 0.52f, 2.95f), a + 80f + i * 7f, false, ring.transform); }
             m.Done();
             Sign("BANANA INTERNATIONAL", V(0, 8.4f, -21.9f), 180f, 2.2f, new Color(1f, 0.82f, 0.15f)); Box("NameBoard", V(-15f, 7.5f, -21.8f), V(15f, 9.4f, -21.6f), "Blue");
-            Sign("CHECK-IN", V(-24.5f, 3.2f, -15.78f), 0f, 0.6f, Color.black); Sign("BAGGAGE", V(27f, 5.4f, -9f), 180f, 0.6f, Color.white);
+            Sign("CHECK-IN", V(-24.5f, 3.2f, -15.78f), 0f, 0.6f, Color.black); Sign("BAGGAGE", V(27f, 2.78f, -9.17f), 180f, 0.32f, Color.white); Sign("BAGGAGE", V(27f, 2.78f, -9.03f), 0f, 0.32f, Color.white);
             Box("Board", V(-5f, 3.4f, -0.5f), V(5f, 6.4f, -0.3f), "Black");
             Sign("DEPARTURES\nPARIS          GATE 1   ON TIME\nGLASGOW     GATE 2   RAINING\nTHE MOON    GATE 9   DELAYED\nNOWHERE     GATE 0   BOARDING", V(0, 4.95f, -0.52f), 180f, 0.42f, new Color(1f, 0.8f, 0.2f));
-            for (int i = 0; i < 6; i++) foreach (int s in new[] { -1, 1 }) Prop("Bench", V(s * (9f + i % 3 * 2.6f) - (s > 0 ? 0f : 0f), 0.06f, -3f - i / 3 * 2.6f), 0f);
+            for (int i = 0; i < 6; i++) foreach (int s in new[] { -1, 1 }) Prop("GateSeats", V(s * (10f + i % 3 * 2.7f), 0.06f, i < 3 ? -2.6f : -3.6f), i < 3 ? 0f : 180f);
+            Prop("MallKiosk", V(-29f, 0.06f, -4.4f), 0f); foreach (float x in new[] { -34.4f, -33.2f }) Prop("Vending", V(x, 0.06f, -1f), 180f);
+            // What people left standing about
+            Prop("SuitcaseRed", V(-11.2f, 0.06f, -1.7f), 25f); Prop("SuitcaseOld", V(12.9f, 0.06f, -1.5f), 8f); Prop("SuitcaseBlue", V(15.1f, 0.06f, -4.7f), 200f); Prop("SuitcaseGreen", V(-27.6f, 0.06f, -12.7f), 170f); Prop("SuitcaseBlue", V(-27f, 0.06f, -12.5f), 190f);
+            Prop("HousePlant", V(-7.4f, 0.06f, -1.2f), 0f); Prop("HousePlant", V(7.4f, 0.06f, -1.2f), 0f); Prop("KitBin", V(18.4f, 0.06f, -3.1f), 0f); Prop("KitBin", V(-18.4f, 0.06f, -3.1f), 0f);
             Prop("Vending", V(14f, 0.06f, -17.2f), 0f); Prop("Vending", V(12.4f, 0.06f, -17.2f), 0f); Prop("HousePlant", V(-36.8f, 0.06f, -1.4f), 0f); Prop("HousePlant", V(36.8f, 0.06f, -1.4f), 0f); Prop("Statue", V(0, 0.06f, -14.5f), 180f); Prop("ArcadeCab", V(17f, 0.06f, -17f), 0f);
         }
 
@@ -211,21 +218,15 @@ namespace Boscis
 
         void Yard()
         {
-            string[] c = { "Red", "Blue", "Orange", "Green", "Black" };
-            var m = new Mason(Geo, "Carts", Vector3.zero, 0f);
-            for (int k = 0; k < 3; k++) for (int i = 0; i < 3; i++)
-            {
-                float x = new[] { -4f, 40f, -44f }[k] + i * 3.2f, z = new[] { 34f, 8f, 30f }[k];
-                m.Box("Yellow", x, 0.35f, z, x + 2.6f, 0.5f, z + 1.5f); foreach (int a in new[] { 0, 1 }) foreach (int b in new[] { 0, 1 }) m.Box("Rubber", x + 0.2f + a * 1.8f, 0, z + b * 1.2f, x + 0.6f + a * 1.8f, 0.4f, z + 0.3f + b * 1.2f);
-                for (int s = 0; s < 4; s++) m.Box(c[(k + i + s) % 5], x + 0.1f + s % 2 * 1.25f, 0.5f + s / 2 * 0.55f, z + 0.2f, x + 1.2f + s % 2 * 1.25f, 1f + s / 2 * 0.55f, z + 1.2f);
-            }
+            for (int k = 0; k < 3; k++) for (int i = 0; i < 3; i++) Prop("BagCart", V(new[] { -2.7f, 41.3f, -42.7f }[k] + i * 3.15f, 0.02f, new[] { 34.7f, 8.7f, 30.7f }[k]), 180f);
+            var m = new Mason(Geo, "TaxiLamps", Vector3.zero, 0f);
             for (int i = 0; i < 14; i++) { float x = -92f + i * 14.2f; m.Box(i % 2 == 0 ? "NeonBlue" : "NeonGreen", x, 0, 63.4f, x + 0.24f, 0.22f, 63.64f, false); m.Box("NeonOrange", x, 0, 82.4f, x + 0.24f, 0.22f, 82.64f, false); }
             m.Done();
             for (int i = 0; i < 12; i++) Prop("LampPost", V(-93f + i * 17f, 0, -22.6f), 180f);
             for (int i = 0; i < 8; i++) Prop("KitCone", V(-13f + i * 3.4f, 0.02f, 44f + i % 2), 0f);
             BusStop(V(-20f, 0.05f, -21.5f), 180f); BusStop(V(38f, 0.05f, -21.5f), 180f); Decker(V(-18f, 0.02f, -27f), 90f); foreach (float x in new[] { 6f, 13f, 20f }) Prop("Car", V(x, 0.02f, -26.6f), 90f, true, null, "Paint", new Color(1f, 0.8f, 0.1f));
             for (int i = 0; i < 10; i++) Prop("Tree", V(-96f + i * 21f, 0, -35f + i % 2), i * 50f);
-            Leave(SpawnItem.Plane, V(-62f, 0.2f, -6f), 0f); Leave(SpawnItem.Plane, V(-86f, 0.2f, 73f), 90f); Leave(SpawnItem.Jeep, V(4f, 0.2f, 40f), 90f); Leave(SpawnItem.Car, V(34f, 0.2f, 46f), 270f); Leave(SpawnItem.Escooter, V(-2f, 0.2f, -7f), 90f);
+            Leave(SpawnItem.Plane, V(-62f, 0.2f, -6f), 0f); Leave(SpawnItem.Plane, V(-86f, 0.2f, 73f), 90f); Leave(SpawnItem.Jeep, V(4f, 0.2f, 40f), 90f); Leave(SpawnItem.Car, V(34f, 0.2f, 46f), 270f); Leave(SpawnItem.Escooter, V(-13f, 0.2f, -8.6f), 90f);
         }
     }
 

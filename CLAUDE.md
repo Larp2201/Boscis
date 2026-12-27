@@ -67,7 +67,7 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - Can everybody walk everywhere? `tools/mapview/shells.py` writes the hitboxes of the models, then `tools/mapview/view.sh <MapClass> out.ppm walk` prints CUTOFF for spots nobody can reach. Run shells.py again after changing a model.
 
 - v0.7. Maps: `WaterTowersMap` (`Deadly`: falling off kills), `BeachMap` (ice cream that sticks: `Mess.cs`), `SnowFortsMap` (`Snowy`; `SnowballMode`), `ColliderMap` (Core `TubeSpec`, `Modes/Collider.cs`, `TubeShow`; it fires every 20 s), `TheatreMap` (`TalentMode/View`, Core `Recital`: hears whether you talk or sing, only on the stage, nothing is sent or saved).
-  Drone: `Player/Pilot.cs`. Hijacking the plane: hold A in the air. New Blender scripts: make_towers, make_drone, make_beach, make_collider, make_stage.
+  Drone: `Player/Pilot.cs`. Hijacking the plane: hold A in the air. New Blender scripts: make_towers, make_drone, make_beach, make_collider, make_stage, make_airport.
 - Furniture from BlenderKit (CC0 only): `tools/blender/make_kit.py` → `Kit…` models with one shared picture per batch (`KitA`, `KitB`), drawn with the mesh's own uv (`Palette.Dress`). Credit them in `CREDITS.md`. Hanging ones have their origin at the top.
 - No creepy writing on walls ("he is behind you"): only signs that would really be there.
 

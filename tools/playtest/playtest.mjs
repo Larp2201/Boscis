@@ -1671,7 +1671,8 @@ await part('vrsport', async () => {
     }
     check(`turning your skis turns you (${way})`, now - was > 14, `${was.toFixed(0)} -> ${now.toFixed(0)} degrees, ${d.ski} m/s`);
     await pose(0.9, -0.2);
-    await button('right', 'a-button', 1); r = await go(8, (x) => x.air > 0.1); await button('right', 'a-button', 0);
+    await button('right', 'a-button', 1); r = await go(20, (x) => x.air > 0.1); // (a jump waits up to 0.35 s for the snow: 11 pictures)
+    await button('right', 'a-button', 0);
     check('A jumps', r.air > 0.05, `${r.air}`);
     // Straight at a rail: you grind it (the endless run may have none near you: then it's a bit further). And on the run that never ends an avalanche comes after you.
     const stunts = (await p.report()).stunts;
