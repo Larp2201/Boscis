@@ -301,6 +301,8 @@ namespace Boscis
             { "LampLight", new Entry("#FFD27A", smooth: 0.3f, glow: 1.4f) },
             { "DarkWood", new Entry("#7A4A2E", texture: "darkwood", tile: 0.8f, smooth: 0.35f) },
             { "Grey", new Entry("#70757B", smooth: 0.25f) },
+            { "RedRock", new Entry("#B4623A", texture: "sand", tile: 0.12f, smooth: 0.05f) },
+            { "PaleRock", new Entry("#D9A877", texture: "sand", tile: 0.12f, smooth: 0.05f) },
             { "Coal", new Entry("#1B1B20", smooth: 0.55f) },
             { "StarOre", new Entry("#FFE9A0", smooth: 0.8f, glow: 1.1f) },
             { "AetherGlow", new Entry("#8E5CFF", smooth: 0.5f, glow: 1.2f) },

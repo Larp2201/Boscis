@@ -283,8 +283,8 @@ namespace Boscis
                 string what = i % 6 == 0 ? "Boulder" : i % 11 == 0 ? "DeadTree" : i % 13 == 0 ? "SkullRock" : "Cactus";
                 pass(what, V(side * (what == "SkullRock" ? far + 30f : far), what == "SkullRock" ? 1.5f : -0.3f, z), i * 71f, what == "SkullRock" ? 2f : 0.9f + i % 5 * 0.2f);
             }
-            for (int i = 0; i < 10; i++) { var pole = new GameObject("Pole"); pole.transform.SetParent(go.transform, false); pole.transform.localPosition = V(5.6f, 0, -150f + i * 30f); Make.Shape(PrimitiveType.Cube, pole.transform, "Post", V(0, 3f, 0), V(0.22f, 7f, 0.22f), "Bark"); Make.Shape(PrimitiveType.Cube, pole.transform, "Arm", V(0, 6f, 0), V(2f, 0.16f, 0.16f), "Bark"); }
-            for (int i = 0; i < 9; i++) { var rock = new GameObject("Mesa"); rock.transform.SetParent(go.transform, false); rock.transform.localPosition = V((i % 2 == 0 ? 1f : -1f) * (95f + i * 6f), 0, -150f + i * 33f); float w = 18f + i % 3 * 8f, h = 14f + i % 4 * 6f; Make.Shape(PrimitiveType.Cube, rock.transform, "Rock", V(0, h * 0.5f - 1f, 0), V(w, h, w * 1.3f), "RedSandstone"); Make.Shape(PrimitiveType.Cube, rock.transform, "Foot", V(0, 2f, 0), V(w * 1.5f, 6f, w * 1.8f), "RedSandstone"); }
+            for (int i = 0; i < 10; i++) pass("TelegraphPole", V(5.6f, -0.25f, -150f + i * 30f), 0f, 1f);
+            for (int i = 0; i < 9; i++) pass("Mesa", V((i % 2 == 0 ? 1f : -1f) * (95f + i * 6f), -0.6f, -150f + i * 33f), i * 73f, 0.8f + i % 3 * 0.35f);
         }
     }
 }

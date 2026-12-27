@@ -154,7 +154,29 @@ def HotPotato():
     glow = [tube([(.084 * math.cos(a) + z * z, .080 * math.sin(a), z), (.080 * math.cos(a + .25) + (z + .035) ** 2, .077 * math.sin(a + .25), z + .035), (.072 * math.cos(a + .1) + (z + .07) ** 2, .069 * math.sin(a + .1), z + .068)], [.002, .0045, .002], 5) for a, z in ((.4, -.04), (2.1, -.02), (3.6, -.05), (5.0, -.01))]
     out("HotPotato", {"Bark_Potato": [o], "Black_Eyes": eye, "Lava_Cracks": glow, "White_Fuse": [tube([(.017, 0, .118), (.02, .01, .15), (.012, .02, .175), (.0, .012, .20)], [.008, .007, .007, .006], 7)], "LampLight_Spark": [ball((0, .012, .205), .019, sub=2)]}, {"LampLight_Spark": (0, .012, .205)}, ao=.4, dist=.05)
 
-ALL = [VaultBox, HotPotato, Duck, Gnome, Toaster, BananaMoon, SingingFish, BigButton, CoolerWall, ShopShelf, JudgeBench, JuryBox, Checkout]
+def Mesa():
+    """A flat red mountain for behind a desert, 24 wide and 16 high, in layers."""
+    reset(); R = random.Random(7); n = 26; hs = [0, 2.2, 4.4, 5.6, 6.4, 8.6, 9.6, 11.8, 13.0, 15.2, 16.0]; rs = [1.42, 1.18, 1.0, .97, .82, .80, .77, .70, .73, .68, .60]; shape = [1 + .16 * math.sin(i * 2 * T / n * 1.0 + 1) + .11 * math.sin(i * 5 * T / n) + R.uniform(-.06, .06) for i in range(n)]
+    vs = []; fs = {"RedRock": [], "PaleRock": []}
+    for k, h in enumerate(hs):
+        for i in range(n): a = i / n * T; r = 12 * rs[k] * shape[i] * (1 + R.uniform(-.025, .025)); vs.append((r * math.cos(a), r * .78 * math.sin(a), h + R.uniform(-.15, .15)))
+    top = len(vs); vs.append((0, 0, 16.3))
+    for k in range(len(hs) - 1):
+        for i in range(n): j = (i + 1) % n; fs["PaleRock" if k in (3, 7) else "RedRock"].append((k * n + i, k * n + j, (k + 1) * n + j, (k + 1) * n + i))
+    k = len(hs) - 1
+    for i in range(n): fs["RedRock"].append((k * n + i, k * n + (i + 1) % n, top))
+    out("Mesa", {m + "_Rock": [mesh(m, vs, f)] for m, f in fs.items()}, ao=0)
+
+def TelegraphPole():
+    """6.4 m, two arms with glass on them."""
+    reset()
+    cups = []
+    for x in (-.85, -.4, .4, .85):
+        for z in (5.9, 5.3):
+            o = lathe([(0, 0), (.05, .0), (.055, .06), (.03, .10), (.035, .13), (0, .15)], 10); o.data.transform(Matrix.Translation((x, -.10, z + .08))); cups.append(o)
+    out("TelegraphPole", {"Bark_Pole": [cyl((0, 0, -.3), (0, 0, 6.4), .13, .09, seg=9)], "Wood_Arms": [box((0, -.10, z), (1.9, .10, .12), bevel=.01) for z in (5.9, 5.3)] + [bar((s * .55, -.10, 5.3), (0, -.10, 4.85), .05, .04) for s in (1, -1)], "Glass_Cups": cups}, ao=.4, dist=.3)
+
+ALL = [Mesa, TelegraphPole, VaultBox, HotPotato, Duck, Gnome, Toaster, BananaMoon, SingingFish, BigButton, CoolerWall, ShopShelf, JudgeBench, JuryBox, Checkout]
 if __name__ == "__main__":
     want = sys.argv[1:]
     for f in ALL:
