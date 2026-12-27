@@ -90,6 +90,7 @@ namespace Boscis
                 case GameMode.Ultras: m = go.AddComponent<UltrasMode>(); break;
                 case GameMode.CaptureBanana: m = go.AddComponent<CaptureMode>(); break;
                 case GameMode.HotPotato: m = go.AddComponent<PotatoMode>(); break;
+                case GameMode.Snowball: m = go.AddComponent<SnowballMode>(); break;
                 case GameMode.Heist: m = go.AddComponent<HeistMode>(); break;
                 case GameMode.Sumo: m = go.AddComponent<SumoMode>(); break;
                 case GameMode.Parkour: m = go.AddComponent<ParkourMode>(); break;
@@ -288,6 +289,7 @@ namespace Boscis
             var monster = thing != null ? thing.GetComponent<MonsterBot>() : null;
             Vector3 way = by != null ? (at - by.Head).normalized : Vector3.up;
             if (with == WeaponId.Taser) { Zap(by, monster, G.FindActor(targetId)); return; }
+            if ((with == WeaponId.IceCream || with == WeaponId.Snowball) && Messed(by, thing, G.FindActor(targetId), at, way, with)) return;
             if (monster != null)
             {
                 if (Wet(with)) Bleed(thing, at, -way);
@@ -381,6 +383,19 @@ namespace Boscis
 
         /// <summary>Something they hold stops it.</summary>
         protected virtual bool Blocks(Actor target, Vector3 at, Vector3 way, WeaponId with) => false;
+
+        /// <summary>For the automatic playtest: how often somebody got ice cream or snow on them.</summary>
+        public static int Messes;
+        /// <summary>Ice cream or snow: everybody sees it on them. True: that was all it did.</summary>
+        protected virtual bool Messed(Actor by, NetThing thing, Actor target, Vector3 at, Vector3 way, WeaponId with)
+        {
+            if (target != null ? target.InFilm || !target.Alive && !target.IsBot : thing == null) return true;
+            Messes++;
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 104, B = target != null ? target.Id : thing.Id, P = Num.N(at), Q = Num.N(way), F = (int)with });
+            var bot = target as BotActor;
+            if (bot != null && target.Alive) bot.Bot.Say(Line.Ouch, true);
+            return false;
+        }
 
         /// <summary>Two wires and a lot of volts: for a few seconds they can only stand there and shake.</summary>
         void Zap(Actor by, MonsterBot beast, Actor target)

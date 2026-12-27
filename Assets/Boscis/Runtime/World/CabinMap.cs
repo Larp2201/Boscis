@@ -47,7 +47,7 @@ namespace Boscis
 
         protected override void BuildGeometry()
         {
-            Id = "cabin";
+            Id = "cabin"; Snowy = true;
             Sky = new Color(0.55f, 0.66f, 0.80f); Horizon = new Color(0.88f, 0.90f, 0.95f);
             Ambient = new Color(0.64f, 0.69f, 0.80f); SunColor = new Color(1f, 0.90f, 0.80f); SunIntensity = 0.95f; SunAngles = V(22f, 148f, 0);
             Fog = true; FogColor = new Color(0.80f, 0.84f, 0.91f); FogStart = 24f; FogEnd = 105f;

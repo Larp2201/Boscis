@@ -559,7 +559,7 @@ await part('maps', async () => {
     glasgow: ['', '-30,0.1,1.5,82', '-74,0.1,0,75', '60,0.1,-1,262', '120,0.1,0,80', '-100,0.1,-4,130', '130,0.2,-16,180', '126.6,7.3,-15.4,278', '124.9,7.3,-13.2,20'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
     raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'], stadium: ['', '-22,0.1,-10,60', '0,0.1,14,180'], mountain: ['', '0,230.2,-396,0', '9,0.5,352,30', '-2,30,180,180', '0,3,346,0'],
     raceway_neon: ['-24,1.2,-44,90', '36,7.6,9,290', '0,0,-31,180'], raceway_jungle: ['-24,1.2,-44,90', '70,1,-28,20', '36,5.4,29,230'], raceway_ice: ['-24,1.2,-44,90', '80,1,-34,20', '-70,1,-10,80'],
-    club: [''], wilds: [''], cabin: [''], highseas: [''], watertowers: ['', '-13,20.3,0,90', '24,20.3,-9,300', '-47.6,20.3,0,20'],
+    club: [''], wilds: [''], cabin: [''], highseas: [''], beach: ['', '-22,2,-18,40', '24,1.9,30,0', '-6,0.1,2,190'], snowforts: ['', '0,0,-22,0', '14,1,8,60'], watertowers: ['', '-13,20.3,0,90', '24,20.3,-9,300', '-47.6,20.3,0,20'],
     waterpark: ['0,0.2,-36,0', '-30,0.2,-4,45', '0,12.1,14,180'], themepark: ['0,0.2,-37,0', '2,0.2,4,305', '20,0.2,-14,175'], station: ['0,0.2,-5,0', '0,0.2,9,0', '22,0.2,0,90'], volcano: ['0,0.2,-13,0', '0,0.2,13,30'], hospital: ['0,0.2,-13,0', '-33,0.2,0,90', '10,0.2,4.4,0'], train: ['0,1.3,-28,0', '0,1.3,7,180'], airport: ['0,0.2,-13,0', '-28,3.1,21,90', '0,0.2,44,190'], airfield: ['12,0.2,20,200', '-24,0.2,14,185'], island: ['-30,0.3,-50,85', '0,0.3,-80,0'], arena_dojo: ['-9.5,0.1,-6.5,52', '0,0.1,0,0'], arena_pit: ['0,0.1,-11.5,8', '0,0.1,8,180'], arena_yard: ['-14.5,0.1,-9.5,50', '3,0.1,5,200'], sumo: ['-4,0.1,-3,50', ''], skycourse: ['0,0.1,-2,8', ''], derby: ['0,0.3,-18,0', '12,0.3,-6,300'],
     war_japan: ['', '0,9,-40,0'], war_trench: ['', '-36,2,-13,340'], war_ancient: ['', '-34,4,-14,310'],
   };
@@ -569,7 +569,7 @@ await part('maps', async () => {
     paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-30,0.1,1.5,82', -6]], egypt: [['0,0.1,-46,15', -8]], raceway: [['-30,1,-46,40', -4]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
     raceway_neon: [['36,7.6,9,290', -2]], raceway_jungle: [['70,1,-28,20', -2]], raceway_ice: [['-70,1,-10,80', -2]], arena_dojo: [['-9.5,0.6,-6.5,52', -4]], arena_pit: [['0,0.6,-11.5,8', 2]], arena_yard: [['-14.5,1.2,-9.5,50', -2]],
     waterpark: [['34,14,-36,322', 14]], themepark: [['-6,9,-38,12', 6]], station: [['0,0.9,-5,0', 0]], volcano: [['0,1.2,-14,0', -8]], hospital: [['0,0.6,-13,0', 0]], train: [['1.2,4.6,-16,0', 6]], airport: [['-60,20,60,150', 16]], airfield: [['30,9,58,215', 10]], island: [['-30,3,-50,85', 2]], sumo: [['-4,0.9,-3.4,50', -8]], skycourse: [['0,0.6,-2,8', 4]], derby: [['0,1.4,-20,0', -2]],
-    watertowers: [['36,20.3,-11,290', -6]], club: [['0,0.1,-4,0', -2]], wilds: [['', 0]], cabin: [['-4,1.2,-16,8', -2]], highseas: [['', -4]],
+    beach: [['-22,3.4,-18.5,38', 8]], snowforts: [['-37,3,-9,72', 6]], watertowers: [['36,20.3,-11,290', -6]], club: [['0,0.1,-4,0', -2]], wilds: [['', 0]], cabin: [['-4,1.2,-16,8', -2]], highseas: [['', -4]],
     war_japan: [['0,9,-40,0', 6]], war_trench: [['-36,2,-13,340', 0]], war_ancient: [['-34,4,-14,310', -4]],
   };
   for (const [map, at] of share('maps', 4)(Object.entries(views))) {
@@ -2257,6 +2257,61 @@ await part('vrtowers', async () => {
     if (mode === 'HideAndSeek') continue; // (caught is caught there)
     r = await p.until('back', (x) => !x.dead && x.head[1] > 19, 40000); check(`${mode}: and back on top`, !r.dead && r.head[1] > 19, `${r.head}`);
   }
+});
+
+// ---------------------------------------------------------------- The beach: a cone off the rack, onto somebody, and it melts off again
+await part('vrbeach', async () => {
+  const [p, r0] = await putOnHeadset('vrbe');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, put, rest } = handsOf(p);
+  await p.send('DevMode', 'PvP,beach'); let r = await p.until('Banana Bay', (x) => x.mode >= 0 && x.map === 'beach', 90000); if (!check('Banana Bay opens', r.map === 'beach')) return;
+  await p.send('DevSkip'); await p.send('DevSafe', 1); await rest(); await p.rest(1500); await p.shot('beach-start');
+  check('cones in the racks', r.pints >= 9, `${r.pints}`);
+  /** Stand in front of the rack on the crate by the van on the sand and take one. */
+  const take = async () => {
+    await p.send('DevTeleport', '9,0.2,-3.9,180'); await rest(); await p.rest(1500); r = await p.report();
+    const c = r.mess.cone; await p.send('DevTeleport', `${c[0]},0.2,${c[2] + 0.45},180`); await p.rest(1200); r = await p.report();
+    // (you look the other way: your right hand is at -x)
+    await p.page.evaluate(([y]) => hand('right', 0, y, -0.45, [0, 0, 0, 1]), [1.5 + r.mess.cone[1] - r.head[1]]); await p.rest(900); r = await p.report();
+    const off = Math.hypot(...[0, 1, 2].map((i) => r.right[i] - r.mess.cone[i]));
+    await p.shot('beach-rack'); await button('right', 'squeeze', 1); r = await p.until('a cone in your hand', (x) => x.mess.has === 'IceCream', 20000);
+    return check('you take a cone off the rack', r.mess.has === 'IceCream', `${r.mess.has}, hand ${off.toFixed(2)} m from it`);
+  };
+  if (!(await take())) return;
+  await p.page.evaluate(() => hand('right', 0.14, 1.3, -0.4, [0, 0, 0, 1])); await p.rest(900); await p.shot('beach-cone');
+  // Lick it
+  const licks = r.mess.licks; await p.page.evaluate(() => hand('right', 0.0, 1.30, -0.09, [0, 0, 0, 1])); r = await p.until('a lick', (x) => x.mess.licks > licks, 15000);
+  check('you can lick it', r.mess.licks > licks, `${licks} -> ${r.mess.licks}`);
+  if (r.mess.has !== 'IceCream') { await button('right', 'squeeze', 0); await p.rest(600); if (!(await take())) return; }
+  // Stick it on somebody
+  await p.page.evaluate(() => hand('right', 0.3, 1.25, -0.2, [0, 0, 0, 1]));
+  await p.send('DevTeleport', '0,0.3,2,0'); await p.send('DevBot', '0,0.2,2.7,180'); await p.rest(1500);
+  const stuck = (await p.report()).mess.stuck;
+  for (const [x, y, z] of [[0, 1.2, -0.45], [0, 1.3, -0.6], [0, 1.05, -0.7], [0.1, 1.2, -0.75]]) { await p.page.evaluate(([x, y, z]) => hand('right', x, y, z, [0, 0, 0, 1]), [x, y, z]); await p.rest(900); r = await p.report(); if (r.mess.stuck > stuck) break; }
+  check('it sticks to them', r.mess.stuck > stuck && r.mess.on > 0, JSON.stringify(r.mess)); await p.page.evaluate(() => hand('right', 0.35, 1.2, -0.1, [0, 0, 0, 1])); await p.rest(500); await p.shot('beach-stuck');
+  await button('right', 'squeeze', 0);
+  r = await p.wait('it falls off again', (x) => x.mess.fell > 0 && x.mess.stayed > 9, 120000);
+  check('and it melts off after ten seconds', r.mess.stayed > 9.5 && r.mess.stayed < 13, `${r.mess.stayed} s`); await p.shot('beach-melted');
+});
+
+// ---------------------------------------------------------------- Snowball Fight: snow off the ground, three hits
+await part('vrsnow', async () => {
+  const [p, r0] = await putOnHeadset('vrsb');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, rest } = handsOf(p);
+  await p.send('DevMode', 'Snowball,snowforts'); let r = await p.until('Snowball Fight', (x) => x.mode >= 0 && x.map === 'snowforts', 90000); if (!check('Snowball Fight opens', r.map === 'snowforts')) return;
+  await p.send('DevSkip'); r = await p.until('it starts', (x) => x.phase === 'Playing', 60000); await rest(); await p.rest(1500); await p.shot('snow-start');
+  check('two teams of five', r.actors >= 10, `${r.actors}`);
+  // Snow off the ground
+  await p.page.evaluate(() => hand('right', 0.25, 0.86, -0.3, [0, 0, 0, 1])); await p.rest(900); await button('right', 'squeeze', 1);
+  r = await p.until('a snowball', (x) => x.mess.has === 'Snowball', 15000); check('you close your hand on snow: a snowball', r.mess.has === 'Snowball', JSON.stringify(r.mess));
+  await p.page.evaluate(() => hand('right', 0.15, 1.35, -0.4, [0, 0, 0, 1])); await p.rest(700); await p.shot('snow-ball');
+  const lobs = r.mess.lobs;
+  await p.page.evaluate(() => hand('right', 0.2, 1.7, 0.1, [0, 0, 0, 1])); await p.rest(500); await p.page.evaluate(() => hand('right', 0.1, 1.55, -0.6, [0, 0, 0, 1])); await p.rest(120); await button('right', 'squeeze', 0);
+  r = await p.until('it flies', (x) => x.mess.lobs > lobs, 15000); check('let go and it flies', r.mess.lobs > lobs, `${r.mess.lobs}`); await p.shot('snow-throw');
+  // The others are at it as well
+  r = await p.wait('somebody is a snowman', (x) => x.mess.men > 0, 240000); check('three hits and somebody is a snowman', r.mess.men > 0, JSON.stringify(r.mess)); await p.shot('snow-man');
+  check('snow sticks to people', r.mess.stuck > 2, `${r.mess.stuck}`);
 });
 
 await part('vrpeople', async () => {

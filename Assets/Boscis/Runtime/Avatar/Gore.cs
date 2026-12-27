@@ -452,6 +452,14 @@ namespace Boscis
             _flakes.Emit(new ParticleSystem.EmitParams { position = from, velocity = way, startSize = Random.Range(0.01f, 0.026f), startLifetime = seconds * Random.Range(0.6f, 1f) }, 1);
         }
 
+        static ParticleSystem _melts;
+        /// <summary>One drop of melting ice cream.</summary>
+        public static void Melt(Vector3 from, Vector3 way)
+        {
+            if (_melts == null) _melts = MakeSystem("Vanilla", 1f, 0.2f, 1f, Drops(), true, 1f);
+            _melts.Emit(new ParticleSystem.EmitParams { position = from, velocity = way, startSize = Random.Range(0.012f, 0.026f), startLifetime = Random.Range(0.6f, 1.1f) }, 1);
+        }
+
         static ParticleSystem _bubbles;
         /// <summary>One bubble of air under water.</summary>
         public static void Bubble(Vector3 from, Vector3 way, float size, float seconds)

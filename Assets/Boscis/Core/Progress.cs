@@ -178,12 +178,12 @@ namespace Boscis.Core
             Gun(WeaponId.Firework, 560, 3, "Every night is a party"), Gun(WeaponId.FreezeGun, 620, 4, "Three seconds of being an ice lolly"),
             Gun(WeaponId.Flamer, 780, 5, "Close, and very warm"), Gun(WeaponId.Chainsaw, 820, 5, "Hold the trigger. Lean in"),
             Gun(WeaponId.Railgun, 1300, 7, "Hold to charge. Goes through walls"), Gun(WeaponId.BlackHole, 1800, 8, "Everything goes to the middle"),
-            Gun(WeaponId.Beer, 30, 1, "Twenty funny seconds a sip"),
+            Gun(WeaponId.Beer, 30, 1, "Twenty funny seconds a sip"), Gun(WeaponId.IceCream, 20, 1, "Eat it, or put it on somebody"),
             Gun(WeaponId.PyroBlue, 25, 1, "Hold it up"), Gun(WeaponId.PyroGreen, 25, 1, "Hold it up"), Gun(WeaponId.PyroRed, 25, 1, "Hold it up"), Gun(WeaponId.PyroYellow, 25, 1, "Hold it up"),
             Gun(WeaponId.FlagBlue, 60, 1, "Wave it"), Gun(WeaponId.FlagGreen, 60, 1, "Wave it"),
             // and the one next to it
             Gun(WeaponId.RubberChicken, 60, 1, "One damage. They fly, though"), Gun(WeaponId.FryingPan, 110, 1, "Bong"),
-            Gun(WeaponId.BigFish, 140, 1, "Slap somebody with a fish"), Gun(WeaponId.Shuriken, 240, 2, "A whole handful"),
+            Gun(WeaponId.BigFish, 140, 1, "Slap somebody with a fish"), Gun(WeaponId.Shuriken, 240, 2, "A whole handful"), Gun(WeaponId.Snowball, 40, 1, "Winter in your pocket"),
             Gun(WeaponId.Spear, 280, 2, "Longer than their arms"), Gun(WeaponId.Bow, 380, 2, "Pull it back with your other hand"),
             Gun(WeaponId.Sword, 440, 3, "Two thousand years old, still sharp"), Gun(WeaponId.WarHammer, 760, 4, "Hit the ground with it"),
             new ShopItem("PickWood", "Old Pickaxe", 0, Slot.Pickaxe, tip: "Hits for 1", index: 1),
@@ -224,9 +224,9 @@ namespace Boscis.Core
 
         /// <summary>Which shop has it: the one with proper guns, the odd one or the one for things you swing and throw.</summary>
         public static readonly WeaponId[] Odd = { WeaponId.Vape, WeaponId.PlungerGun, WeaponId.Boomerang, WeaponId.Grenade, WeaponId.StickyBomb, WeaponId.Harpoon, WeaponId.Firework, WeaponId.FreezeGun,
-            WeaponId.Flamer, WeaponId.Chainsaw, WeaponId.Railgun, WeaponId.BlackHole, WeaponId.Beer,
+            WeaponId.Flamer, WeaponId.Chainsaw, WeaponId.Railgun, WeaponId.BlackHole, WeaponId.Beer, WeaponId.IceCream,
             WeaponId.PyroBlue, WeaponId.PyroGreen, WeaponId.PyroRed, WeaponId.PyroYellow, WeaponId.FlagBlue, WeaponId.FlagGreen };
-        public static readonly WeaponId[] Heavy = { WeaponId.RubberChicken, WeaponId.FryingPan, WeaponId.BigFish, WeaponId.Shuriken, WeaponId.Spear, WeaponId.Bow, WeaponId.Sword, WeaponId.WarHammer };
+        public static readonly WeaponId[] Heavy = { WeaponId.RubberChicken, WeaponId.FryingPan, WeaponId.BigFish, WeaponId.Shuriken, WeaponId.Snowball, WeaponId.Spear, WeaponId.Bow, WeaponId.Sword, WeaponId.WarHammer };
         static ShopItem Gun(WeaponId w, int price, int level, string tip) => new ShopItem("Gun" + w, Weapons.Get(w).Name, price, Slot.Gun, level, tip: tip, index: (int)w);
         public static ShopItem For(WeaponId w) => All.FirstOrDefault(i => i.Slot == Slot.Gun && i.Index == (int)w);
         public static IEnumerable<ShopItem> InBundle(string bundle) => All.Where(i => i.Bundle == bundle);

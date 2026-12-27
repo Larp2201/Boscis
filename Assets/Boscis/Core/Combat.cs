@@ -9,7 +9,8 @@ namespace Boscis.Core
         Bow, Spear, Sword, BoltRifle, Shuriken,
         Vape, Chainsaw, Flamer, FreezeGun, Railgun, BlackHole, Harpoon, Grenade, StickyBomb, WarHammer, Boomerang, DoubleBarrel, GoldCannon,
         FryingPan, BigFish, RubberChicken, PlungerGun, Firework, Beer, PyroBlue, PyroGreen, PyroRed, PyroYellow, FlagBlue, FlagGreen,
-        GoldPistol, GoldSmg, GoldRifle }
+        GoldPistol, GoldSmg, GoldRifle,
+        IceCream, Snowball }
 
     public sealed class Weapon
     {
@@ -28,10 +29,12 @@ namespace Boscis.Core
         /// <summary>You only hold it up: a flare or a flag.</summary>
         public bool Show => Id >= WeaponId.PyroBlue && Id <= WeaponId.FlagGreen;
         /// <summary>It flies: how fast it leaves, in metres per second (0 = it's there at once), and how much it falls.</summary>
-        public float Flies => Id == WeaponId.Bow ? 46f : Id == WeaponId.Shuriken ? 30f : Id == WeaponId.PlungerGun ? 27f : Id == WeaponId.BlackHole ? 17f : Thrown ? 14f : 0f;
-        public float Falls => Id == WeaponId.Bow || Id == WeaponId.PlungerGun ? 8f : Id == WeaponId.Grenade || Id == WeaponId.StickyBomb ? 9.8f : 4f;
+        public float Flies => Id == WeaponId.Bow ? 46f : Id == WeaponId.Shuriken ? 30f : Id == WeaponId.PlungerGun ? 27f : Id == WeaponId.BlackHole ? 17f : Id == WeaponId.Snowball ? 19f : Thrown ? 14f : 0f;
+        public float Falls => Id == WeaponId.Bow || Id == WeaponId.PlungerGun ? 8f : Id == WeaponId.Grenade || Id == WeaponId.StickyBomb || Messy ? 9.8f : 4f;
         /// <summary>You throw it: pull the trigger to get it ready, let go while your arm moves.</summary>
-        public bool Thrown => Id == WeaponId.Grenade || Id == WeaponId.StickyBomb || Id == WeaponId.Boomerang;
+        public bool Thrown => Id == WeaponId.Grenade || Id == WeaponId.StickyBomb || Id == WeaponId.Boomerang || Messy;
+        /// <summary>It ends up all over them, and stays there for a while.</summary>
+        public bool Messy => Id == WeaponId.IceCream || Id == WeaponId.Snowball;
         public bool Blunt => Id == WeaponId.Bat || Id == WeaponId.WarHammer || Id == WeaponId.FryingPan || Id == WeaponId.BigFish || Id == WeaponId.RubberChicken;
         public bool Sharp => Melee && !Blunt || Id == WeaponId.Chainsaw;
         /// <summary>A real sword: swing it hard enough and it goes right through.</summary>
@@ -40,7 +43,7 @@ namespace Boscis.Core
         public bool Bullet => !Melee && Splash <= 0f && !Thrown && Id != WeaponId.Launcher && Id != WeaponId.Chainsaw && Id != WeaponId.Flamer && Id != WeaponId.FreezeGun && Id != WeaponId.PlungerGun
             && Id != WeaponId.BlackHole && Id != WeaponId.Harpoon && Id != WeaponId.Vape && Id != WeaponId.Beer && !Show && Id != WeaponId.Taser;
         /// <summary>How hard somebody flies when this hits them, on top of the pain.</summary>
-        public float Shove => Id == WeaponId.WarHammer ? 9f : Id == WeaponId.RubberChicken ? 13f : Id == WeaponId.BigFish ? 7f : Id == WeaponId.FryingPan ? 5f : Id == WeaponId.DoubleBarrel ? 4f : 0f;
+        public float Shove => Id == WeaponId.WarHammer ? 9f : Id == WeaponId.RubberChicken ? 13f : Id == WeaponId.BigFish ? 7f : Id == WeaponId.FryingPan ? 5f : Id == WeaponId.DoubleBarrel ? 4f : Id == WeaponId.Snowball ? 1.6f : 0f;
         public Weapon(WeaponId id, string name, int damage, float delay, float spread, float range, int pellets = 1, bool auto = false, float splash = 0f, float reach = 0f)
         { Id = id; Name = name; Model = id >= WeaponId.GoldPistol ? id.ToString().Replace("Gold", "Gold+") : id >= WeaponId.FlagBlue ? "FlagPole" : id >= WeaponId.PyroBlue ? "Pyro" : id.ToString(); Damage = damage; Delay = delay; Spread = spread; Range = range; Pellets = pellets; Auto = auto; Splash = splash; Reach = reach; }
     }
@@ -92,6 +95,8 @@ namespace Boscis.Core
             new Weapon(WeaponId.PlungerGun, "Plunger Gun", 6, 0.45f, 0.8f, 40f),
             new Weapon(WeaponId.Firework, "Firework Box", 45, 0.75f, 1.4f, 60f, splash: 2.6f),
             new Weapon(WeaponId.Beer, "Pint", 0, 0.5f, 0f, 1f),
+            new Weapon(WeaponId.IceCream, "Ice Cream", 2, 0.7f, 0f, 24f),
+            new Weapon(WeaponId.Snowball, "Snowballs", 18, 0.4f, 0f, 24f),
             new Weapon(WeaponId.PyroBlue, "Blue Pyro", 0, 0.5f, 0f, 1f), new Weapon(WeaponId.PyroGreen, "Green Pyro", 0, 0.5f, 0f, 1f),
             new Weapon(WeaponId.PyroRed, "Red Pyro", 0, 0.5f, 0f, 1f), new Weapon(WeaponId.PyroYellow, "Yellow Pyro", 0, 0.5f, 0f, 1f),
             new Weapon(WeaponId.FlagBlue, "Blue Flag", 0, 0.5f, 0f, 1f), new Weapon(WeaponId.FlagGreen, "Green Flag", 0, 0.5f, 0f, 1f),

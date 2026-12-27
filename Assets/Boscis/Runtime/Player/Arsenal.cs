@@ -71,7 +71,7 @@ namespace Boscis
                 case WeaponId.Railgun: Charging(w, held); return true;
                 case WeaponId.Harpoon: if (pressed && Can) Spear(w); return true;
                 case WeaponId.BlackHole: if (pressed && Can) { Fired(w, 1f); Throw(w, _model.transform.TransformPoint(Muzzle(w.Id)), _rig.AimRay.direction, w.Flies); } return true;
-                case WeaponId.Grenade: case WeaponId.StickyBomb: case WeaponId.Boomerang: Hurl(w, pressed, held); return true;
+                case WeaponId.Grenade: case WeaponId.StickyBomb: case WeaponId.Boomerang: case WeaponId.IceCream: case WeaponId.Snowball: Hurl(w, pressed, held); return true;
                 default: return false;
             }
         }
@@ -196,7 +196,7 @@ namespace Boscis
             {
                 if (!pressed || !Can) return;
                 _ready = true;
-                Sfx.Play(w.Id == WeaponId.Boomerang ? Sfx.Swish : Sfx.Cock, PalmPoint, 0.5f);
+                Sfx.Play(w.Id == WeaponId.Boomerang ? Sfx.Swish : w.Messy ? Sfx.Step : Sfx.Cock, PalmPoint, 0.5f);
                 XRInputs.Buzz(Node, 0.4f, 0.05f);
                 if (_rig.InVR) return;
             }
@@ -210,6 +210,80 @@ namespace Boscis
             Throw(w, PalmPoint + v.normalized * 0.12f, v, v.magnitude);
             _away = true;
             _awayUntil = Time.time + (w.Id == WeaponId.Boomerang ? 2.2f : w.Delay);
+        }
+
+        int _licks;
+        float _lickAt;
+        /// <summary>For the automatic playtest.</summary>
+        public static int Licks, Lobs;
+
+        /// <summary>Ice cream in your hand: put it on somebody and it stays there; put it to your mouth and you eat it. True: it's gone.</summary>
+        bool Creamy(Weapon w)
+        {
+            if (w.Id != WeaponId.IceCream || _away || _model == null || _rig.Watching) return false;
+            Vector3 tip = _model.transform.TransformPoint(new Vector3(0, 0.12f, 0)), mouth, way;
+            if (_rig.InVR && Gadgets.Mouth(Game.Instance.MyId, out mouth, out way) && (tip - mouth).sqrMagnitude < 0.12f * 0.12f)
+            {
+                if (Time.time < _lickAt) return false;
+                _lickAt = Time.time + 0.65f;
+                Licks++;
+                Sfx.Note(Sfx.Plunge, mouth, 0.35f, 1.5f);
+                XRInputs.Buzz(Node, 0.2f, 0.06f);
+                for (int i = 0; i < 3; i++) Gore.Melt(tip + Random.insideUnitSphere * 0.02f, Random.insideUnitSphere * 0.3f);
+                if (++_licks < 6) return false;
+                _licks = 0;
+                Eaten(w, 1.6f);
+                return true;
+            }
+            if (!_rig.InVR || !Can) return false;
+            int n = Physics.OverlapSphereNonAlloc(tip, 0.055f, Near, Layers.ActorMask, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
+            {
+                int id = TargetOf(Near[i]);
+                if (id < 0 || id == Game.Instance.MyId) continue;
+                Hits(w, id, Near[i], tip, w.Damage);
+                XRInputs.Buzz(Node, 0.8f, 0.1f);
+                Eaten(w, 0.7f);
+                return true;
+            }
+            return false;
+        }
+
+        void Eaten(Weapon w, float pause)
+        {
+            if (Loan == w.Id) { Lend(WeaponId.None, false); return; }
+            _ready = false;
+            _away = true;
+            _awayUntil = Time.time + pause;
+        }
+
+        /// <summary>You let go of something you only borrowed: a cone, or snow off the ground. It flies the way your hand went.</summary>
+        void LetFly()
+        {
+            var w = Weapons.Get(Loan);
+            Vector3 v = _rig.InVR ? _rig.HandVelocity(Left) * 1.7f : _rig.AimRay.direction * w.Flies + Vector3.up * 1.5f;
+            bool moved = !_rig.InVR || (v - _rig.Mover.Velocity).magnitude > 2.4f;
+            // A cone you just let go of is back where you got it.
+            if (moved || w.Id == WeaponId.Snowball)
+            {
+                Lobs++;
+                Throw(w, PalmPoint + v.normalized * 0.12f, v + Vector3.up * 0.01f, Mathf.Max(0.5f, v.magnitude));
+                XRInputs.Buzz(Node, 0.5f, 0.05f);
+            }
+            Lend(WeaponId.None, false);
+        }
+
+        /// <summary>A hand that closes on snow has a snowball in it.</summary>
+        public bool Scoop(bool left, Vector3 hand)
+        {
+            var map = Game.Instance.Map;
+            RaycastHit hit;
+            if (map == null || !map.Snowy || !_rig.InVR || Loan != WeaponId.None || Current == ToolKind.Weapon || _rig.Stunned || _rig.Watching || _rig.Frozen) return false;
+            if (!Physics.Raycast(hand + Vector3.up * 0.25f, Vector3.down, out hit, 0.45f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.5f) return false;
+            Lend(WeaponId.Snowball, left);
+            Sfx.Play(Sfx.Step, hand, 0.6f);
+            Smear.Puff(hit.point + Vector3.up * 0.03f, Vector3.up, 5);
+            return true;
         }
 
         /// <summary>The double barrel: two shells, then it takes a while. It throws you back.</summary>

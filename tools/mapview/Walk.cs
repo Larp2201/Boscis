@@ -22,6 +22,19 @@ namespace Boscis
             return bad;
         }
 
+        static List<Vector3> Within(List<Vector3> p, int axis, float at, float side)
+        {
+            var o = new List<Vector3>();
+            for (int i = 0; i < p.Count; i++)
+            {
+                Vector3 a = p[i], b = p[(i + 1) % p.Count];
+                float da = (a[axis] - at) * side, db = (b[axis] - at) * side;
+                if (da >= 0f) o.Add(a);
+                if (da >= 0f != db >= 0f) o.Add(a + (b - a) * (da / (da - db)));
+            }
+            return o;
+        }
+
         static int Check(GameMap map, string id, string picture, float off)
         {
             var tri = new List<Vector3>();
@@ -59,8 +72,14 @@ namespace Boscis
                 {
                     Vector3 a = Vector3.Min(tri[i], Vector3.Min(tri[i + 1], tri[i + 2])), b = Vector3.Max(tri[i], Vector3.Max(tri[i + 1], tri[i + 2]));
                     if (a.x > r0.x && b.x < r1.x && a.z > r0.z && b.z < r1.z && b.y > r0.y && a.y < r1.y) { some.Add(tri[i]); some.Add(tri[i + 1]); some.Add(tri[i + 2]); }
+                    else if (b.x > r0.x && a.x < r1.x && b.z > r0.z && a.z < r1.z && b.y > r0.y && a.y < r1.y)
+                    {
+                        // A big floor that sticks out: only the piece that's in here.
+                        var p = Within(Within(Within(Within(new List<Vector3> { tri[i], tri[i + 1], tri[i + 2] }, 0, r0.x, 1f), 0, r1.x, -1f), 2, r0.z, 1f), 2, r1.z, -1f);
+                        for (int k = 1; k + 1 < p.Count; k++) { some.Add(p[0]); some.Add(p[k]); some.Add(p[k + 1]); }
+                    }
                 }
-                if (some.Count * 2 > tri.Count) tri = some; // (big floors that stick out would be lost: then everything after all)
+                if (some.Count > 0) tri = some;
             }
             _lo = tri[0]; var hi = _lo;
             foreach (var v in tri) { _lo = Vector3.Min(_lo, v); hi = Vector3.Max(hi, v); }

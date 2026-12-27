@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police, Royale, Wilds
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld, Cheated, PipeDreams, Ultras, Band, Pirates, Cabin, Police, Royale, Wilds, Snowball
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -69,6 +69,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.Wilds, "The Wilds", "Punch a tree. Build a house. Light the gate. A new island every time", ModeGroup.Crazy),
             new ModeInfo(GameMode.Royale, "Banana Royale", "25 monkeys jump out of a plane. One walks home", ModeGroup.Fights),
             new ModeInfo(GameMode.Pirates, "Pirates", "Your own ship. Something new every minute. How long do you last?", ModeGroup.Crazy),
+            new ModeInfo(GameMode.Snowball, "Snowball Fight", "Red against blue. Three hits and you're a snowman.", ModeGroup.Fights),
             new ModeInfo(GameMode.HotPotato, "Hot Potato", "It's going to blow. Give it to somebody else.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Heist, "Heist", "Crack the vault and fill the van.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Derby, "Demolition Derby", "Ram them until only you still drive.", ModeGroup.Crazy),
@@ -119,6 +120,7 @@ namespace Boscis.Core
             if (mode == GameMode.Ultras) return Id == "stadium" || !Own && !War.Has(Id) && Fits(GameMode.CaptureBanana);
             if (mode == GameMode.Police) return Id == "town" || Id == "glasgow" || Id == "newyork" || Id == "paris"; // somewhere with neighbours
             if (mode == GameMode.Royale) return Array.IndexOf(BigOnes, Id) >= 0; // it takes room
+            if (mode == GameMode.Snowball) return Id == "snowforts" || Id == "war_japan"; // somewhere with snow
             if (mode == GameMode.PipeDreams) return Id == "backrooms_pipes"; // it needs the doors
             if (_only.Length > 0) return Array.IndexOf(_only, mode) >= 0;
             switch (mode)
@@ -176,6 +178,9 @@ namespace Boscis.Core
             new MapInfo("town", "Town", true, GameMode.Sandbox),
             new MapInfo("chessboard", "Chess Board", true, GameMode.ChessBattle),
             new MapInfo("watertowers", "Water Towers", true, Tall.Where(m => m != GameMode.DontSplash).ToArray()),
+            new MapInfo("beach", "Banana Bay", true),
+            new MapInfo("snowforts", "Snow Forts", true, GameMode.Snowball, GameMode.PvP, GameMode.PvE, GameMode.CaptureBanana, GameMode.KingOfTheHill, GameMode.HideAndSeek, GameMode.LastMonkey, GameMode.GunGame,
+                GameMode.Juggernaut, GameMode.Infection, GameMode.BotIsMonster, GameMode.BeTheMonster, GameMode.HotPotato),
             new MapInfo("paris", "Eiffel Tower", true, Tall),
             new MapInfo("newyork", "New York", true, Tall),
             new MapInfo("glasgow", "Duke Street", true, Tall.Where(m => m != GameMode.DontSplash).ToArray()),

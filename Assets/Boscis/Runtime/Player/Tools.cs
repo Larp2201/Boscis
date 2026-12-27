@@ -359,7 +359,7 @@ namespace Boscis
         /// <summary>This hand let go. True = what it held is on its way into a slot.</summary>
         public bool GripReleased(bool left, Grabber hand)
         {
-            if (HandBusy(left ? XRNode.LeftHand : XRNode.RightHand)) { if (Loan != WeaponId.None) Lend(WeaponId.None, false); else if (_byGrip) Holster(); return false; }
+            if (HandBusy(left ? XRNode.LeftHand : XRNode.RightHand)) { if (Loan == WeaponId.IceCream || Loan == WeaponId.Snowball) LetFly(); else if (Loan != WeaponId.None) Lend(WeaponId.None, false); else if (_byGrip) Holster(); return false; }
             if (hand.HeldThing == null) return false;
             int slot = _pockets.Near(hand.transform.position);
             return slot >= 0 && Stow(hand, slot);
@@ -509,6 +509,11 @@ namespace Boscis
                 case ToolKind.Weapon:
                     if (Shooting == WeaponId.Vape) Puff(held);
                     else if (Shooting == WeaponId.Beer) Sip(held);
+                    else if (Weapons.Get(Shooting) != null && Weapons.Get(Shooting).Messy)
+                    {
+                        if (Creamy(Weapons.Get(Shooting))) break;
+                        if (Loan == WeaponId.None) Shoot(use, held); else if (use && !vr) LetFly();
+                    }
                     else if (Weapons.Get(Shooting) != null && Weapons.Get(Shooting).Show) { } // just hold it up
                     else if (Loan == WeaponId.None && OnStick) { if (vr) Swing(); else if ((use || held) && _wait <= 0f) Stab(); }
                     else if (Loan == WeaponId.None) Shoot(use, held);

@@ -952,6 +952,7 @@ namespace Boscis
             if (rack != null) { rack.Take(Left); return; }
             var pint = Pint.Near(at);
             if (pint != null) { pint.Take(Left); return; }
+            if (fur == null && rip == null && car == null && _rig.Tools.Scoop(Left, at)) return;
             // A monster takes a whole player in its fist. What its other hand gets hold of after that comes off.
             int prey = fur != null ? fur.TargetId : rip != null ? rip.TargetId : -1;
             if (lifts && prey >= 1000 && !other.PullsOn(prey) && (rip == null || rip.Part == BodyPart.Half || fur != null && rip.Part == BodyPart.Head && Away(rip.GetComponent<Collider>(), at) > 0.012f))

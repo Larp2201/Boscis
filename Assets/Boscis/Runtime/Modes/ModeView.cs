@@ -116,6 +116,7 @@ namespace Boscis
             else if (_mode == GameMode.Agent && (a.Flags & ActorFlags.Turn) != 0) { av.Jacket("Puffer", new Color(0.045f, 0.045f, 0.055f)); return; }
             else if (_mode == GameMode.Ultras) av.Jacket("Puffer", UltrasMode.Coats[a.Team & 1]);
             else if (_mode == GameMode.CaptureBanana) av.Jacket("Puffer", CaptureMode.Coats[a.Team & 1]);
+            else if (_mode == GameMode.Snowball) av.Jacket("Puffer", CaptureMode.Coats[a.Team & 1]);
             else if (_mode == GameMode.Heist) av.Jacket("Puffer", a.Team == 0 ? new Color(0.07f, 0.07f, 0.08f) : new Color(0.25f, 0.36f, 0.6f));
             else if (_mode == GameMode.War) av.Issue(WarView.Wears(_world.Map, a.Team));
             else return;

@@ -18,7 +18,8 @@ namespace Boscis
                     PirateView.Hit(p, q, a.B, (WeaponId)a.A);
                     CabinView.Hit(p, q, a.B, (WeaponId)a.A);
                     var flies = Weapons.Get((WeaponId)a.A);
-                    if (flies != null && (flies.Thrown || flies.Id == WeaponId.BlackHole)) Lob.Fly(flies, p, q - p, a.F, a.B == g.MyId, a.B);
+                    if (flies != null && flies.Messy) Mess.Fly(flies, p, q - p, a.F, a.B == g.MyId);
+                    else if (flies != null && (flies.Thrown || flies.Id == WeaponId.BlackHole)) Lob.Fly(flies, p, q - p, a.F, a.B == g.MyId, a.B);
                     else if (flies != null && flies.Flies > 0f) Dart.Fly(flies, p, q - p, a.F > 0f ? a.F : 0f, a.B == g.MyId);
                     else Shot((WeaponId)a.A, p, q);
                     var shooter = a.B == g.MyId ? null : NetThing.Get(a.B);
@@ -54,6 +55,8 @@ namespace Boscis
                     else if (a.A == 27) { var who = (a.S ?? "").Split(','); int by, to; if (who.Length == 2 && int.TryParse(who[0], out by) && int.TryParse(who[1], out to)) Film.Play((Finisher)a.B, by, to); }
                     else if (a.A == 30) Ablaze.On(a.B, a.F);
                     else if (a.A == 31) Iced.On(a.B, a.F);
+                    else if (a.A == 104) Smear.On(a.B, p, q, (WeaponId)(int)a.F);
+                    else if (a.A == 105) SnowSuit.On(a.B, a.F);
                     else if (a.A == 32) Vapour.Blow(a.B, p, q, a.F, a.S == "o");
                     else if (a.A == 33) Hole.Open(p, a.F);
                     else if (a.A == 34) GrappleLine.Show(a.B, p, a.F, a.S ?? "r");

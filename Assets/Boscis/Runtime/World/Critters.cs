@@ -101,6 +101,9 @@ namespace Boscis
                     Circling(6, mid + Vector3.up * 13f, 17f, 0.9f, 0.34f, "#E5412E", "#2E7BE5");
                     Butterflies(14, spots, 1.3f); Calls(() => Sfx.Chirp, 2.6f); _far = () => Sfx.Monkey;
                     break;
+                case "beach":
+                    Circling(9, mid + Vector3.up * 15f, 24f, 0.6f, 0.5f, "#F4F4F0", "#B9BEC6"); Calls(() => Sfx.Gull, 6f, 14f);
+                    break;
                 case "pirateship":
                     Circling(8, mid + Vector3.up * 13f, 17f, 0.7f, 0.5f, "#F4F4F0", "#B9BEC6"); Calls(() => Sfx.Gull, 7f, 12f);
                     break;

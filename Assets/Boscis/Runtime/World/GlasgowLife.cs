@@ -54,22 +54,32 @@ namespace Boscis
         }
     }
 
-    /// <summary>A pint on the bar: reach for it, hold it, drink it. Let go and it's back on the bar.</summary>
+    /// <summary>A pint on the bar (or an ice cream in its rack): reach for it, hold it, drink it. Let go and it's back on the bar.</summary>
     public class Pint : MonoBehaviour
     {
         static readonly List<Pint> All = new List<Pint>();
         public static int Count => All.Count;
+        /// <summary>For the automatic playtest.</summary>
+        public static Vector3? Nearest(Vector3 to)
+        {
+            Vector3? best = null;
+            foreach (var p in All) if (!best.HasValue || (p.transform.position - to).sqrMagnitude < (best.Value - to).sqrMagnitude) best = p.transform.position;
+            return best;
+        }
         GameObject _glass;
         bool _mine;
         static Game G => Game.Instance;
 
-        public static void Put(Transform parent, Vector3 at)
+        WeaponId _what = WeaponId.Beer;
+
+        public static void Put(Transform parent, Vector3 at, WeaponId what = WeaponId.Beer)
         {
             var go = new GameObject("Pint");
             go.transform.SetParent(parent, false);
-            go.transform.position = at + Vector3.up * 0.09f;
-            go.AddComponent<Pint>()._glass = ToolBelt.BuildTool(ToolKind.Weapon, WeaponId.Beer, null);
-            var g = go.GetComponent<Pint>()._glass;
+            go.transform.position = at + Vector3.up * (what == WeaponId.Beer ? 0.09f : 0.08f);
+            var pint = go.AddComponent<Pint>();
+            pint._what = what;
+            var g = pint._glass = ToolBelt.BuildTool(ToolKind.Weapon, what, null);
             if (g != null) g.transform.SetParent(go.transform, false);
         }
 
@@ -79,25 +89,27 @@ namespace Boscis
         /// <summary>The pint next to this hand, or null.</summary>
         public static Pint Near(Vector3 hand)
         {
-            foreach (var p in All) if (!p._mine && (p.transform.position - hand).sqrMagnitude < 0.2f * 0.2f) return p;
-            return null;
+            Pint best = null;
+            float near = 0.2f * 0.2f;
+            foreach (var p in All) if (!p._mine && (p.transform.position - hand).sqrMagnitude < near) { best = p; near = (p.transform.position - hand).sqrMagnitude; }
+            return best;
         }
 
         public void Take(bool left)
         {
             if (G.Player.Tools.Loan != WeaponId.None || G.Player.Stunned) return;
-            G.Player.Tools.Lend(WeaponId.Beer, left);
+            G.Player.Tools.Lend(_what, left);
             _mine = true;
         }
 
         void Update()
         {
             if (_glass == null || !_mine) return;
-            bool gone = G.Player.Tools.Loan == WeaponId.Beer;
+            bool gone = G.Player.Tools.Loan == _what;
             if (_glass.activeSelf == gone) _glass.SetActive(!gone);
             if (!gone) _mine = false;
         }
 
-        void OnDestroy() { if (_mine && G != null && G.Player != null && G.Player.Tools.Loan == WeaponId.Beer) G.Player.Tools.Lend(WeaponId.None, false); }
+        void OnDestroy() { if (_mine && G != null && G.Player != null && G.Player.Tools.Loan == _what) G.Player.Tools.Lend(WeaponId.None, false); }
     }
 }

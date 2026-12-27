@@ -48,6 +48,8 @@ namespace Boscis
         /// <summary>A double-decker: one you can drive where things can be driven, otherwise it only stands there.</summary>
         protected void Decker(Vector3 at, float yaw) { if (Garaged) Leave(SpawnItem.Bus, at + Vector3.up * 0.06f, yaw); else NoNav(Prop("Bus", at, yaw)); }
         /// <summary>Don't Splash: water height at the start and at the end.</summary>
+        /// <summary>Close your hand on the ground here and you have a snowball.</summary>
+        public bool Snowy { get; protected set; }
         public float WaterFrom { get; protected set; } = -0.6f;
         public float WaterTo { get; protected set; } = 9f;
         /// <summary>Middle of the action; people face this way when a round starts.</summary>
@@ -809,6 +811,8 @@ namespace Boscis
                 case "highseas": map = go.AddComponent<SeaMap>(); break;
                 case "sumo": map = go.AddComponent<SumoMap>(); break;
                 case "skycourse": map = go.AddComponent<SkyCourseMap>(); break;
+                case "beach": map = go.AddComponent<BeachMap>(); break;
+                case "snowforts": map = go.AddComponent<SnowFortsMap>(); break;
                 case "watertowers": map = go.AddComponent<WaterTowersMap>(); break;
                 case "derby": map = go.AddComponent<DerbyMap>(); break;
                 case "saloon": map = go.AddComponent<SaloonMap>(); break;

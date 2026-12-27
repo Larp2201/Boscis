@@ -126,7 +126,7 @@ namespace Boscis
 
         protected override void BuildGeometry()
         {
-            Id = "war_japan";
+            Id = "war_japan"; Snowy = true;
             Sky = new Color(0.52f, 0.60f, 0.74f);
             Horizon = new Color(0.90f, 0.86f, 0.86f);
             Ambient = new Color(0.62f, 0.66f, 0.76f);

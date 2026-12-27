@@ -216,6 +216,13 @@ namespace Boscis
                     Armed(Dressed(Monkey(Vector3.zero, 0, Gold), CaptureMode.Coats[1]), new Vector3(0.95f, 0, 0), -90f, WeaponId.Smg);
                     eye = new Vector3(0, 0.65f, -2.6f); look = new Vector3(0, 0.55f, 0);
                     break;
+                case GameMode.Snowball:
+                    _back = new Color(0.62f, 0.74f, 0.9f); Ground("Snow");
+                    Model("SnowWall", new Vector3(0, 0, 1.3f), 0f, 1f); Model("Snowman", new Vector3(0, 0, 0.35f), 180f, 0.75f);
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Brown), CaptureMode.Coats[0]), new Vector3(-1f, 0, 0), 110f, WeaponId.Snowball);
+                    Armed(Dressed(Monkey(Vector3.zero, 0, Gold), CaptureMode.Coats[1]), new Vector3(1f, 0, 0), -110f, WeaponId.Snowball);
+                    eye = new Vector3(0, 0.75f, -2.6f); look = new Vector3(0, 0.6f, 0);
+                    break;
                 case GameMode.HotPotato:
                     _back = new Color(0.85f, 0.45f, 0.12f); Ground("Plank");
                     Arms(Monkey(Vector3.zero, 0, Gold), Vector3.zero, 180f, new Vector3(-0.14f, 0.1f, 0.42f), new Vector3(0.14f, 0.1f, 0.42f), false);
