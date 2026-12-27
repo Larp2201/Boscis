@@ -363,7 +363,7 @@ namespace Boscis
             if (_gun != null && w.Id == WeaponId.Bow) BowString.On(_gun.transform);
             if (_gun != null && w.Show) Ultras.Dress(_gun, w.Id); // a flag has cloth and a flare burns, also in somebody else's hand
             if (_gun == null) return;
-            _gun.transform.localRotation = (w.Melee ? Fist.Stick(Quaternion.identity, false) : Fist.Gun(Quaternion.identity, false)) * _gun.transform.localRotation;
+            _gun.transform.localRotation = (ToolBelt.Stick(w) ? Fist.Stick(Quaternion.identity, false) : Fist.Gun(Quaternion.identity, false)) * _gun.transform.localRotation;
             _gun.transform.localPosition += Fist.Palm;
             Layers.SetRecursive(_gun, Layers.Actor);
         }

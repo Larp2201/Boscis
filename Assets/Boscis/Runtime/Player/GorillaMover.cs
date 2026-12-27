@@ -29,8 +29,12 @@ namespace Boscis
         public Transform RightTracked { get; private set; }
         public bool Frozen { get; set; }
         /// <summary>That arm is off: there's nothing to push with on that side.</summary>
-        public bool LeftGone { get; set; }
-        public bool RightGone { get; set; }
+        public bool LeftGone { get { return _leftGone || Time.frameCount - _freeLeft < 2; } set { _leftGone = value; } }
+        public bool RightGone { get { return _rightGone || Time.frameCount - _freeRight < 2; } set { _rightGone = value; } }
+        bool _leftGone, _rightGone;
+        int _freeLeft = -9, _freeRight = -9;
+        /// <summary>This hand holds a joystick or a hammer right now: it goes where it wants and doesn't push you around. Say so every frame.</summary>
+        public void LetBe(bool left) { if (left) _freeLeft = Time.frameCount; else _freeRight = Time.frameCount; }
         /// <summary>On skis: PlayerRig.Ski does everything.</summary>
         public bool Sliding { get; set; }
 

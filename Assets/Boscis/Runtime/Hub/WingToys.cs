@@ -8,7 +8,7 @@ namespace Boscis
     {
         void WingToys(Toys toys)
         {
-            foreach (var c in _cabs) Cabinet.Create(Dynamic, c.Key, CabSize, c.Value == 4 ? 3 : c.Value, c.Value == 3);
+            foreach (var c in _cabs) Cabinet.Create(Dynamic, c.Key, CabSize, c.Value);
             WhackGnash.Create(Dynamic, Whack, 180f);
             ClawMachine.Create(Dynamic, Claw, 180f, ClawSize);
             toys.Hoop(CageRim, CageRim + new Vector3(0, 1.35f, 0.32f), 180f);

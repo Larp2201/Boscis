@@ -39,7 +39,7 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
 
 class Player {
   constructor(page, tag) {
@@ -1145,9 +1145,9 @@ await part('vrlab', async () => {
   const stand = async (x, y, z) => { await hang(); await p.send('DevTeleport', `${x},${y},${z},0`); await p.rest(1300, 3); };
   const wave = (q) => p.page.evaluate((q) => { window.swing = q; }, q);
   // A game: take the stick, press, play a bit.
-  for (const [i, name] of [[0, 'BANANA RUN'], [1, 'MONSTER ROW']]) {
+  for (const [i, name, kind] of [[0, 'BANANA RUN', 0], [1, 'MONSTER ROW', 1], [3, 'CONGA', 5]]) {
     await stand(-20.2 - i * 1.7, 0, -18.05);
-    const ball = await find(`Cabinet ${i}/Lever/Ball`);
+    const ball = await find(`Cabinet ${kind}/Lever/Ball`);
     if (!check(`machine ${i} has a stick`, !!ball)) continue;
     await stand(ball[0] - 0.12, 0, ball[2] + 0.42);
     await put('right', ball); await button('right', 'squeeze', 1); await p.rest(400, 3);
@@ -1157,11 +1157,6 @@ await part('vrlab', async () => {
     await p.send('DevTeleport', `${-20.2 - i * 1.7},0,-18.05,180`); await p.rest(500, 2); await p.shot('lab-machine' + i);
     await button('right', 'squeeze', 0);
   }
-  // The broken one wants a few slaps.
-  await stand(-25.3, 0, -18.05);
-  { const b = await find('Cabinet broken'); let r = null; await stand(b[0], 0, b[2] + 0.85); await p.send('DevFrames', 8); // (a slap is quick, also on a slow machine)
-    for (let i = 0; i < 20; i++) { r = await p.report(); if (r.toy.startsWith('Slap')) break; await reach('right', r, [b[0] + 1.0, 0.9, b[2] + 0.3]); await p.rest(400, 1); await reach('right', r, [b[0] + 0.15, 0.9, b[2] + 0.3]); await p.rest(300, 1); }
-    r = await p.report(); check('slapping the broken machine helps', r.toy.startsWith('Slap'), `${r.toy} ${b} ${r.head} ${r.right}`); await p.send('DevFrames', 0); await p.shot('lab-broken'); }
   // The drums: a finger on the snare, the trigger for the big one, sticks in your fists.
   const kit = await find('DrumKit');
   if (check('there are drums', !!kit)) {
@@ -1737,6 +1732,34 @@ await part('vrparty', async () => {
 });
 
 // The Open World: shops, a robbery, the police, a bag full of loot, the fence, the bank and the flight.
+// Banana Island: everything with wheels that stands about there can be got into and driven.
+await part('vrdrive', async () => {
+  const [p, r0] = await putOnHeadset('vry');
+  if (!check('VR starts', r0.vr)) return;
+  const { button, put, rest } = handsOf(p);
+  const stick = (which, x, y) => p.page.evaluate(([w, x, y]) => xr.controllers[w].updateAxes('thumbstick', x, y), [which, x, y]);
+  await rest();
+  await p.send('DevMode', 'OpenWorld,island');
+  let r = await p.until('the Open World', (x) => x.map === 'island' && x.mode >= 0, 120000); if (!check('the Open World opens', r.map === 'island')) return;
+  await p.send('DevSkip'); await p.until('it starts', (x) => x.phase === 'Playing' && x.isle, 60000); await p.send('DevSafe', 1);
+  const ride = async (n, ok) => { let r; const f0 = (await p.report()).frame; do { await p.rest(60, 1); r = await p.report(); } while (!ok(r) && r.frame - f0 < n); return r; };
+  // The car that stands in the town, with your own hand (you look along +Z, it stands across).
+  await p.send('DevTeleport', '-6,0.1,-46.7,0'); await p.rest(1500); await p.shot('drive-parked');
+  await put('right', [-6, 0.75, -45.9]); await button('right', 'squeeze', 1); r = await ride(40, (x) => x.ride); await button('right', 'squeeze', 0); await p.rest(300);
+  check('you grab the parked car and sit in it', !!r.ride, `hand ${r.right} head ${r.head}`);
+  for (const [item, at, fast] of share('vrdrive', 2)([['parked', '', 5], ['Ebike', '8,0.4,-47,90', 7], ['Car', '-10,0.4,-51,90', 6], ['Horse', '8,0.4,-47,90', 4], ['MonsterTruck', '-10,0.6,-51,90', 6], ['Skateboard', '8,0.4,-47,90', 3]])) {
+    if (item !== 'parked') { await rest(); await p.send('DevFrames', 0); await p.send('DevRide', `${item},${at}`); r = await p.until(`you sit on the ${item}`, (x) => x.ride, 15000); }
+    if (!r.ride) continue;
+    await rest(); await p.send('DevFrames', 30); await ride(30, () => false); r = await p.report(); const was = r.ride.at;
+    check(`${item} stands up straight`, r.ride.up > 0.9, JSON.stringify(r.ride)); await p.shot('drive-' + item);
+    await button('right', 'trigger', 1); r = await ride(200, (x) => !x.ride || x.ride.speed > fast);
+    check(`${item} goes on the island`, r.ride && r.ride.speed > fast, `${was} ${JSON.stringify(r.ride)}`);
+    const yaw = r.carYaw; await stick('left', 0.8, 0); r = await ride(80, (x) => !x.ride || Math.abs(((x.carYaw - yaw + 540) % 360) - 180) > 20); await stick('left', 0, 0);
+    check(`${item} turns there`, r.ride && Math.abs(((r.carYaw - yaw + 540) % 360) - 180) > 20, `${yaw} -> ${r.carYaw}`); await p.shot('drove-' + item);
+    await button('right', 'trigger', 0); await button('right', 'b-button', 1); r = await ride(40, (x) => !x.ride); await button('right', 'b-button', 0); check(`B gets off the ${item}`, !r.ride);
+  }
+});
+
 await part('vrisle', async () => {
   const [p, r0] = await putOnHeadset('vrc');
   if (!check('VR starts', r0.vr)) return;
@@ -2736,6 +2759,35 @@ await part('online', async () => {
   await wait(900); await b.shot('vote-mode');
   r = await b.until('then it starts', (x) => x.mode >= 0 && x.map !== 'hub' && x.stage !== 2, 60000);
   check('a public room votes and then plays', r.map !== 'hub', `${r.map} ${r.goal}`);
+  await done();
+});
+
+/** Two of you in the open world: the one who isn't the host drives, and sees what the other one holds. */
+await part('friends', async () => {
+  const { PeerServer } = await import('peer');
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  PeerServer({ port, host: '127.0.0.1' });
+  for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${port}/`); break; } catch { await wait(100); } }
+  const [a, b, done] = await twoPlayers('CARS', `ws://127.0.0.1:${port}/peerjs`);
+  await a.send('DevMode', 'OpenWorld,island');
+  let r = await b.until('the guest is in the open world', (x) => x.map === 'island' && x.mode >= 0, 180000);
+  await a.until('the host too', (x) => x.map === 'island' && x.mode >= 0, 120000);
+  await a.send('DevSkip'); await a.send('DevSafe', 1); await b.send('DevSafe', 1); await b.until('it starts', (x) => x.phase === 'Playing', 60000); await wait(3000);
+  // The parked car and the jeep, one after another.
+  for (const [name, at] of [['car', '-6,0.1,-47,0'], ['jeep', '-56,0.1,-64.2,0']]) {
+    await b.send('DevTeleport', at); await b.send('DevLook', 14); await b.rest(2500); await b.shot('guest-at-' + name);
+    await b.page.keyboard.press('f', { delay: 400 });
+    r = await b.until(`the guest sits in the ${name}`, (x) => x.ride, 15000);
+    if (!check(`a guest gets into the ${name}`, !!r.ride, JSON.stringify(r.ride))) continue;
+    const was = r.ride.at; await b.page.keyboard.down('w');
+    r = await b.until(`the guest drives the ${name}`, (x) => x.ride && Math.hypot(x.ride.at[0] - was[0], x.ride.at[2] - was[2]) > 4, 30000);
+    await b.page.keyboard.up('w'); await b.shot('guest-drives-' + name);
+    check(`a guest drives the ${name}`, r.ride && Math.hypot(r.ride.at[0] - was[0], r.ride.at[2] - was[2]) > 4, `${was} -> ${r.ride && r.ride.at}`);
+    await b.page.keyboard.press('f', { delay: 400 }); await b.until('and out again', (x) => !x.ride, 15000);
+  }
+  // Flags and flares: the other one sees the cloth and the smoke, not a bare stick.
+  await a.send('DevTeleport', '-6,0.1,-40,180'); await b.send('DevTeleport', '-6,0.1,-43,0'); await b.send('DevLook', 0);
+  for (const [name, gun] of [['flag', 'FlagBlue'], ['flare', 'PyroRed'], ['pint', 'Beer']]) { await a.send('DevGun', gun); await wait(4000); await b.rest(1500); r = await b.report(); check(`you see the other one's ${name}`, r.othersHold === gun, r.othersHold); await b.shot('sees-' + name); }
   await done();
 });
 

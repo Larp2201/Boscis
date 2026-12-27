@@ -92,7 +92,7 @@ namespace Boscis
 
         public static Cartridge Of(int kind)
         {
-            switch (kind) { case 0: return new BananaRun(); case 1: return new MonsterRow(); case 2: return new LongNose(); default: return new Eyeball(); }
+            switch (kind) { case 0: return new BananaRun(); case 1: return new MonsterRow(); case 2: return new LongNose(); case 5: return new Conga(); case 6: return new NightBus(); default: return new Eyeball(); }
         }
     }
 
@@ -310,6 +310,113 @@ namespace Boscis
         }
     }
 
+    /// <summary>The monkey in front collects bananas, and everyone who gets one joins the line behind it.</summary>
+    public sealed class Conga : Cartridge
+    {
+        const int Cell = 6, Wide = Dots.W / Cell, High = (Dots.H - 12) / Cell;
+        readonly List<Vector2Int> _line = new List<Vector2Int>();
+        Vector2Int _way, _next, _fruit;
+        int _wait, _more;
+        public override string Name => "CONGA";
+        public override string Tip => "MIND YOUR TAIL";
+        public override void Begin()
+        {
+            _line.Clear();
+            for (int i = 0; i < 3; i++) _line.Add(new Vector2Int(8 - i, 6));
+            _way = _next = Vector2Int.right;
+            Score = 0; Over = false; _wait = 12; _more = 0;
+            Drop();
+        }
+        void Drop() { int n = 0; do _fruit = new Vector2Int(R(Wide), R(High)); while (n++ < 200 && _line.Contains(_fruit)); }
+        public override void Step()
+        {
+            if (Stick.magnitude > 0.4f)
+            {
+                var to = Mathf.Abs(Stick.x) > Mathf.Abs(Stick.y) ? new Vector2Int(Stick.x > 0f ? 1 : -1, 0) : new Vector2Int(0, Stick.y > 0f ? -1 : 1);
+                if (to != -_way) _next = to;
+            }
+            if (--_wait > 0) return;
+            _wait = Mathf.Max(3, 7 - Score / 6);
+            _way = _next;
+            // Out on one side, in on the other.
+            var head = new Vector2Int((_line[0].x + _way.x + Wide) % Wide, (_line[0].y + _way.y + High) % High);
+            if (_more > 0) _more--; else _line.RemoveAt(_line.Count - 1);
+            if (_line.Contains(head)) { Over = true; Beep = 0.5f; return; }
+            _line.Insert(0, head);
+            if (head != _fruit) return;
+            Score++; _more += 2; Beep = 1.3f + Score % 8 * 0.1f;
+            Drop();
+        }
+        public override void Draw(Dots d)
+        {
+            d.Clear(new Color32(10, 38, 30, 255));
+            for (int x = 0; x < Wide; x++) for (int y = 0; y < High; y++) if ((x + y) % 2 == 0) d.Box(x * Cell, 12 + y * Cell, Cell, Cell, new Color32(14, 48, 38, 255));
+            d.Draw(_fruit.x * Cell + 1, 12 + _fruit.y * Cell, Banana);
+            for (int i = _line.Count - 1; i >= 0; i--)
+            {
+                int x = _line[i].x * Cell, y = 12 + _line[i].y * Cell;
+                d.Box(x, y, Cell, Cell, i == 0 ? Dots.Orange : Dots.Brown);
+                d.Box(x + 1, y + 1, Cell - 2, Cell - 2, i % 2 == 0 ? Dots.Skin : new Color32(214, 150, 100, 255));
+                d.Box(x + 1, y + 2, 1, 1, Dots.Black); d.Box(x + 4, y + 2, 1, 1, Dots.Black);
+            }
+            d.Box(0, 0, Dots.W, 11, Dots.Black);
+            d.Text(3, 3, "LINE " + _line.Count, Dots.Yellow); d.Text(88, 3, Score.ToString(), Dots.White);
+        }
+    }
+
+    /// <summary>The last bus home: three lanes, everybody else drives slower than you.</summary>
+    public sealed class NightBus : Cartridge
+    {
+        struct Thing { public float Y; public int Lane, Kind; }
+        readonly List<Thing> _things = new List<Thing>();
+        float _x, _go, _next, _far, _hurt;
+        int _lives;
+        public override string Name => "NIGHT BUS";
+        public override string Tip => "BUTTON HONKS";
+        public override void Begin() { _things.Clear(); _x = 60; _go = 1.2f; _next = 30; _far = 0; _hurt = 0; _lives = 3; Score = 0; Over = false; }
+        static int LaneX(int lane) => 38 + lane * 22;
+        public override void Step()
+        {
+            _x = Mathf.Clamp(_x + Stick.x * 1.9f, 33, 87);
+            _go = Mathf.Min(3.4f, _go + 0.0014f);
+            _far += _go;
+            _hurt--;
+            if (Fire) { Beep = 0.7f; for (int i = 0; i < _things.Count; i++) { var t = _things[i]; if (t.Kind == 1 && t.Y > 10 && Mathf.Abs(LaneX(t.Lane) - _x) < 9f) { t.Lane += t.Lane == 0 ? 1 : t.Lane == 2 ? -1 : R(2) * 2 - 1; _things[i] = t; break; } } }
+            if ((_next -= _go) <= 0f) { _next = 34 + R(30); _things.Add(new Thing { Y = -14, Lane = R(3), Kind = R(3) == 0 ? 0 : 1 }); }
+            for (int i = _things.Count - 1; i >= 0; i--)
+            {
+                var t = _things[i];
+                t.Y += t.Kind == 0 ? _go : _go * 0.62f;
+                _things[i] = t;
+                if (t.Y > 90) { _things.RemoveAt(i); if (t.Kind == 1) Score++; continue; }
+                if (Mathf.Abs(LaneX(t.Lane) - _x) > 10f || t.Y < 50f || t.Y > 78f) continue;
+                if (t.Kind == 0) { Score += 3; Beep = 1.7f; _things.RemoveAt(i); }
+                else if (_hurt <= 0f) { _hurt = 40; Beep = 0.4f; _things.RemoveAt(i); _go = Mathf.Max(1.2f, _go * 0.7f); if (--_lives <= 0) Over = true; }
+            }
+        }
+        public override void Draw(Dots d)
+        {
+            d.Clear(new Color32(12, 20, 34, 255));
+            d.Box(26, 0, 68, 84, new Color32(46, 46, 56, 255)); d.Box(26, 0, 1, 84, Dots.White); d.Box(93, 0, 1, 84, Dots.White);
+            for (int i = -1; i < 6; i++) { int y = i * 16 + (int)_far % 16; d.Box(48, y, 1, 8, Dots.White); d.Box(71, y, 1, 8, Dots.White); }
+            for (int i = -1; i < 3; i++) { int y = i * 40 + (int)_far % 40; d.Box(18, y, 2, 12, Dots.Grey); d.Disc(19, y, 3, Dots.Yellow); d.Box(100, y + 20, 2, 12, Dots.Grey); d.Disc(101, y + 20, 3, Dots.Yellow); }
+            foreach (var t in _things)
+            {
+                int x = LaneX(t.Lane), y = (int)t.Y;
+                if (t.Kind == 0) { d.Draw(x - 2, y, Banana); continue; }
+                d.Box(x - 5, y, 10, 15, t.Lane == 0 ? Dots.Blue : t.Lane == 1 ? Dots.Red : Dots.Green); d.Box(x - 4, y + 3, 8, 3, Dots.Black); d.Box(x - 4, y + 14, 2, 1, Dots.Red); d.Box(x + 2, y + 14, 2, 1, Dots.Red);
+            }
+            if (_hurt > 0f && (int)_hurt / 4 % 2 == 0) { }
+            else
+            {
+                int x = (int)_x;
+                d.Box(x - 6, 60, 12, 21, Dots.Orange); d.Box(x - 5, 62, 10, 4, Dots.Black); d.Box(x - 5, 60, 3, 1, Dots.Yellow); d.Box(x + 2, 60, 3, 1, Dots.Yellow);
+                for (int k = 0; k < 3; k++) d.Box(x - 4, 68 + k * 4, 8, 1, new Color32(190, 100, 20, 255));
+            }
+            d.Text(2, 3, Score.ToString(), Dots.White); for (int i = 0; i < _lives; i++) d.Box(114 - i * 6, 3, 4, 6, Dots.Orange);
+        }
+    }
+
     /// <summary>A joystick to grab: squeeze your hand by it, move your hand (or push your own stick), trigger = the button.</summary>
     public sealed class Lever
     {
@@ -354,11 +461,14 @@ namespace Boscis
                     else
                     {
                         Way = new Vector2(-d.x, -d.z) / 0.055f;
-                        Vector2 s = XRInputs.Stick(node);
+                        // Your thumb plays the game now: it doesn't turn you round, and your hand doesn't push you off the machine.
+                        XRInputs.Lend(node);
+                        rig.Mover.LetBe(_left);
+                        Vector2 s = XRInputs.MyStick(node);
                         if (s.sqrMagnitude > 0.1f) Way = s;
                         if (Way.magnitude < 0.28f) Way = Vector2.zero;
                         Way = Vector2.ClampMagnitude(Way, 1f);
-                        Down |= XRInputs.Trigger(node) > 0.5f;
+                        Down |= XRInputs.Trigger(node) > 0.5f || XRInputs.MyPrimary(node);
                     }
                 }
                 foreach (bool left in new[] { true, false })
@@ -366,7 +476,7 @@ namespace Boscis
                     var hand = left ? rig.LeftHandVisual : rig.RightHandVisual;
                     var node = Digits.Node(left);
                     if (hand == null || rig.Tools.HandBusy(node)) continue;
-                    if (!Held && XRInputs.Grip(node) > 0.55f && (hand.position - _on.TransformPoint(_at)).sqrMagnitude < 0.17f * 0.17f)
+                    if (!Held && XRInputs.Grip(node) > 0.55f && (hand.position - _on.TransformPoint(_at)).sqrMagnitude < 0.21f * 0.21f)
                     {
                         Held = true;
                         _left = left;
@@ -401,21 +511,17 @@ namespace Boscis
         Lever _lever;
         Renderer _screen;
         float _tick, _idle, _over;
-        bool _playing, _broken;
-        int _kind, _slaps, _frame;
-        float _slapRest;
-        Vector3 _wasL, _wasR;
+        bool _playing;
+        int _kind;
 
-        /// <summary>Broken = the one with the note on it. It's off. Better leave it.</summary>
-        public static Cabinet Create(Transform parent, Pose at, float size, int kind, bool broken)
+        public static Cabinet Create(Transform parent, Pose at, float size, int kind)
         {
-            var go = new GameObject(broken ? "Cabinet broken" : "Cabinet " + kind);
+            var go = new GameObject("Cabinet " + kind);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = at.position;
             go.transform.localRotation = at.rotation;
             go.transform.localScale = Vector3.one * size;
             var c = go.AddComponent<Cabinet>();
-            c._broken = broken;
             c._kind = kind;
             c._game = Cartridge.Of(c._kind);
             c._game.Begin();
@@ -429,23 +535,13 @@ namespace Boscis
             c._screen.sharedMaterial = new Material(Resources.Load<Shader>("Shaders/Crt")) { name = "Cabinet", mainTexture = c._dots.Picture };
             c._screen.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             c._lever = new Lever(go.transform, new Vector3(0.18f, 1.085f, 0.215f), 1.05f);
-            Color ink = c._broken ? new Color(0.9f, 0.2f, 0.2f) : new Color(0.12f, 0.1f, 0.25f);
-            var name = Make.Text(go.transform, c._broken ? "" : c._game.Name, new Vector3(0, 1.675f, 0.335f), 0.075f, ink);
+            Color ink = new Color(0.12f, 0.1f, 0.25f);
+            var name = Make.Text(go.transform, c._game.Name, new Vector3(0, 1.675f, 0.335f), 0.075f, ink);
             name.transform.localRotation = Quaternion.Euler(0, 180f, 0);
-            if (c._broken)
-            {
-                var note = Make.Box(go.transform, "Note", new Vector3(0.02f, 1.34f, 0.095f), new Vector3(0.3f, 0.13f, 0.004f), "White", 0f, false);
-                note.transform.localRotation = Quaternion.Euler(-11.2f, 0, 7f);
-                note.layer = Layers.Actor;
-                var t = Make.Text(note.transform, "OUT OF ORDER", new Vector3(0, 0, 0.004f), 0.045f, new Color(0.75f, 0.1f, 0.1f));
-                t.transform.localRotation = Quaternion.Euler(0, 180f, 0);
-                c._note = note;
-            }
             c.Picture();
             return c;
         }
 
-        GameObject _note;
         static Mesh _pane;
         static Mesh Pane()
         {
@@ -465,12 +561,7 @@ namespace Boscis
             if (G == null || G.Player == null || G.Player.Tools == null) return;
             float far = (G.Player.HeadPosition - transform.position).sqrMagnitude;
             if (far > 8f * 8f) return;
-            _frame++;
-            if (far < 2.6f * 2.6f)
-            {
-                _lever.Update(new Vector3(-0.09f, 1.045f, 0.2f), new Vector2(0.17f, 0.12f));
-                if (_broken) Slaps();
-            }
+            if (far < 2.6f * 2.6f) _lever.Update(new Vector3(-0.09f, 1.045f, 0.2f), new Vector2(0.17f, 0.12f));
             _tick += Mathf.Min(0.1f, Time.deltaTime);
             float step = _playing ? 1f / 30f : 1f / 10f;
             if (_tick < step) return;
@@ -488,7 +579,6 @@ namespace Boscis
             _game.Age++;
             bool press = _press;
             _press = false;
-            if (_broken) return;
             if (!_playing)
             {
                 _over -= 1f / 10f;
@@ -534,15 +624,6 @@ namespace Boscis
 
         void Picture()
         {
-            if (_broken)
-            {
-                _dots.Clear(new Color32(4, 4, 6, 255));
-                // Every now and then it looks back.
-                if (_slaps > 0 || _frame % 900 > 860) Eyeball.Eye(_dots, 60, 42, 6 + _slaps * 9 + Random.value * 2f, LookAt());
-                if (_slaps > 0) for (int i = 0; i < 6; i++) _dots.Box(0, Random.Range(0, 84), 120, 1, Dots.Grey);
-                _dots.Show();
-                return;
-            }
             _game.Draw(_dots);
             if (!_playing)
             {
@@ -554,37 +635,8 @@ namespace Boscis
             }
             _dots.Show();
         }
-
-        /// <summary>Hit it a few times. That always helps.</summary>
-        void Slaps()
-        {
-            var rig = G.Player;
-            _slapRest -= Time.deltaTime;
-            foreach (bool left in new[] { true, false })
-            {
-                var hand = left ? rig.LeftHandVisual : rig.RightHandVisual;
-                if (hand == null) continue;
-                Vector3 now = hand.position, was = left ? _wasL : _wasR;
-                if (left) _wasL = now; else _wasR = now;
-                float speed = (now - was).magnitude / Mathf.Max(0.002f, Time.deltaTime);
-                Vector3 p = transform.InverseTransformPoint(now);
-                if (_slapRest > 0f || speed < 1.1f || speed > 60f || Mathf.Abs(p.x) > 0.62f || p.y < 0f || p.y > 2f || p.z < -0.6f || p.z > 0.6f) continue;
-                _slapRest = 0.45f;
-                _slaps++;
-                Last = "Slap " + _slaps;
-                Sfx.Play(Sfx.Slam, now, 0.8f);
-                XRInputs.Buzz(Digits.Node(left), 0.8f, 0.08f);
-                if (_slaps < 4) { Sfx.Play(Sfx.Sting, now, 0.4f); return; }
-                _broken = false;
-                _slaps = 0;
-                Destroy(_note);
-                Sfx.Play(Sfx.Power, transform.position + transform.up, 0.9f);
-                return;
-            }
-        }
     }
 
-    /// <summary>Six holes, six Gnashes. Hit them with the mallet, or with your hands.</summary>
     public sealed class WhackGnash : MonoBehaviour
     {
         static Game G => Game.Instance;
@@ -692,6 +744,7 @@ namespace Boscis
             {
                 var node = Digits.Node(_heldLeft);
                 if (XRInputs.Grip(node) < 0.35f || rig.Tools.HandBusy(node)) { _held = false; Rest(); return; }
+                rig.Mover.LetBe(_heldLeft);
                 var hand = _heldLeft ? rig.LeftHandVisual : rig.RightHandVisual;
                 // The handle goes across your palm, the head on the thumb's side.
                 Vector3 up = hand.right * (_heldLeft ? 1f : -1f);
@@ -858,7 +911,7 @@ namespace Boscis
                         if (d < near) { near = d; _got = p; }
                     }
                     // Right over it: it holds. A bit beside it: it lets you hope first.
-                    _slips = _got != null && Random.value < Mathf.InverseLerp(0.03f, 0.15f, near) * 0.75f + 0.08f;
+                    _slips = _got != null && Random.value < Mathf.InverseLerp(0.03f, 0.15f, near) * 0.5f;
                     _t = Random.Range(0.35f, 0.8f);
                     _do = Doing.Lift;
                     break;

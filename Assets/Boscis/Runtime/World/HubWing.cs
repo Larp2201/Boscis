@@ -74,13 +74,13 @@ namespace Boscis
                     Deco("RoofRing", c + Quaternion.Euler(0, b, 0) * new Vector3(0, WH - 0.16f, 2.3f), new Vector3(0.62f, 0.06f, 0.07f), neon[i / 8 % 3], b);
                     Deco("RoofRing", c + Quaternion.Euler(0, b, 0) * new Vector3(0, WH - 0.16f, 1.5f), new Vector3(0.41f, 0.06f, 0.07f), neon[(i / 8 + 1) % 3], b);
                 }
-            for (int i = 0; i < 4; i++) _cabs.Add(new KeyValuePair<Pose, int>(new Pose(new Vector3(-20.2f - i * 1.7f, 0, s + 0.42f), Quaternion.identity), i));
-            for (int i = 0; i < 4; i++) _cabs.Add(new KeyValuePair<Pose, int>(new Pose(new Vector3(w + 0.42f, 0, -18.2f + i * 1.7f), Quaternion.Euler(0, 90f, 0)), i == 0 ? 4 : i - 1));
+            for (int i = 0; i < 4; i++) _cabs.Add(new KeyValuePair<Pose, int>(new Pose(new Vector3(-20.2f - i * 1.7f, 0, s + 0.42f), Quaternion.identity), i == 3 ? 5 : i));
+            for (int i = 0; i < 4; i++) _cabs.Add(new KeyValuePair<Pose, int>(new Pose(new Vector3(w + 0.42f, 0, -18.2f + i * 1.7f), Quaternion.Euler(0, 90f, 0)), i == 0 ? 3 : i == 1 ? 6 : i - 1));
             foreach (var c in _cabs)
             {
                 float yaw = c.Key.rotation.eulerAngles.y;
                 NoNav(Prop("ArcadeCab", c.Key.position, yaw)).transform.localScale = Vector3.one * CabSize;
-                if (c.Value != 3) Spot(c.Key.position + c.Key.rotation * new Vector3(0, 0, 0.85f), c.Key.position, Gesture.Reach, Gesture.Reach, Gesture.Cheer, Gesture.ChestBeat);
+                Spot(c.Key.position + c.Key.rotation * new Vector3(0, 0, 0.85f), c.Key.position, Gesture.Reach, Gesture.Reach, Gesture.Cheer, Gesture.ChestBeat);
             }
             NoNav(Prop("WhackBox", Whack, 180f));
             NoNav(Prop("ClawBox", Claw, 180f)).transform.localScale = Vector3.one * ClawSize;

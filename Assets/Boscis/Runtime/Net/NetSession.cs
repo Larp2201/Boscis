@@ -377,6 +377,8 @@ namespace Boscis
         }
 
         /// <summary>For the automatic playtest: how many of the others have boots or skis instead of hands.</summary>
+        /// <summary>What another one holds, as you see it: only if its cloth hangs or its smoke comes out.</summary>
+        public string Holds { get { foreach (var r in _remotes.Values) if (r != null && r.Holding != "") return r.Holding; return ""; } }
         public int Shod { get { int n = 0; foreach (var r in _remotes.Values) if (r != null && r.Avatar.Shoes != Footwear.None) n++; return n; } }
 
         /// <summary>A new map: everyone disappears until they've arrived too.</summary>
@@ -468,21 +470,35 @@ namespace Boscis
             ShowTool(s.Weapon, (s.Fingers & (byte)Fingers.ToolInLeft) != 0);
         }
 
+        /// <summary>For the automatic playtest: what's in their hand here, and only if it's all there.</summary>
+        public string Holding
+        {
+            get
+            {
+                if (_held == null || !_held.activeInHierarchy || _tool >= 100) return "";
+                var w = Weapons.Get((WeaponId)_tool);
+                return w == null || w.Show && _held.GetComponentInChildren<Pyro>() == null && _held.GetComponentInChildren<Cloth2>() == null ? "" : w.Id.ToString();
+            }
+        }
+
         bool _toolLeft;
         void ShowTool(int tool, bool left)
         {
-            if (tool == _tool && left == _toolLeft) return;
+            if (tool == _tool && left == _toolLeft && (_held != null || tool == 0)) return; // (a lost hand takes what it held along: a new one gets it again)
             _tool = tool;
             _toolLeft = left;
             if (_held != null) Destroy(_held);
             _held = null;
             var w = tool < 100 ? Weapons.Get((WeaponId)tool) : null;
-            string model = w != null ? w.Model : tool == 100 + (int)ToolKind.Pickaxe ? "Pickaxe" : tool == 100 + (int)ToolKind.SpawnGun ? "SpawnGun" : null;
-            if (model == null) return;
-            _held = Make.Model(model, left ? Avatar.LeftHand : Avatar.RightHand);
+            var kind = w != null ? ToolKind.Weapon : tool == 100 + (int)ToolKind.Pickaxe ? ToolKind.Pickaxe : tool == 100 + (int)ToolKind.SpawnGun ? ToolKind.SpawnGun : ToolKind.Hands;
+            var hand = left ? Avatar.LeftHand : Avatar.RightHand;
+            if (kind == ToolKind.Hands || hand == null) return;
+            // The same thing they see themselves: cloth on a flag, smoke from a flare, a string on a bow.
+            _held = ToolBelt.BuildTool(kind, w != null ? w.Id : WeaponId.None, null);
             if (_held == null) return;
-            _held.transform.localRotation = (model == "Pickaxe" || w != null && w.Melee ? Fist.Stick(Quaternion.identity, left) : Fist.Gun(Quaternion.identity, left)) * _held.transform.localRotation;
-            _held.transform.localPosition += Fist.Palm;
+            _held.transform.SetParent(hand, false);
+            _held.transform.localRotation = kind == ToolKind.Pickaxe || w != null && ToolBelt.Stick(w) ? Fist.Stick(Quaternion.identity, left) : Fist.Gun(Quaternion.identity, left);
+            _held.transform.localPosition = Fist.Palm;
             Layers.SetRecursive(_held, Layers.Actor);
         }
 

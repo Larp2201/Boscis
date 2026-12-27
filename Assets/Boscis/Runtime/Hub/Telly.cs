@@ -62,8 +62,9 @@ namespace Boscis
             t._home = stick;
             t._sound = go.AddComponent<AudioSource>();
             t._sound.spatialBlend = 1f;
-            t._sound.minDistance = 2f;
-            t._sound.maxDistance = 16f;
+            t._sound.volume = 0.22f; // like a TV in the corner, not like a cinema
+            t._sound.minDistance = 1f;
+            t._sound.maxDistance = 8f;
             t._sound.rolloffMode = AudioRolloffMode.Linear;
             t._sound.playOnAwake = false;
             t._stick = new GameObject("FlameStick").transform;

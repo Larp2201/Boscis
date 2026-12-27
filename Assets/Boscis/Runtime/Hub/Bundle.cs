@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Boscis.Core;
 
@@ -88,7 +89,8 @@ namespace Boscis
                 _board.AddButton("GET IT ALL: FREE", new Vector2(0, -0.62f), new Vector2(2.3f, 0.42f), Take).SetStyle("Yellow");
                 return;
             }
-            _board.AddButton("PUT IT ON", new Vector2(0, -0.36f), new Vector2(2.3f, 0.34f), Wear).SetStyle("Yellow");
+            bool on = Clothes.All(id => p.Using(ShopCatalog.Get(id)));
+            _board.AddButton(on ? "TAKE IT OFF" : "PUT IT ON", new Vector2(0, -0.36f), new Vector2(2.3f, 0.34f), () => { if (on) Off(); else Wear(); }).SetStyle(on ? "ButtonOn" : "Yellow");
             _board.ContentLabel("Getaway brings you", new Vector2(0, -0.66f), 0.08f, Soft);
             bool scooter = p.Data.RideScooter;
             _board.AddButton("AN E-BIKE", new Vector2(-0.62f, -0.9f), new Vector2(1.14f, 0.28f), () => Bring(false)).SetStyle(scooter ? "Button" : "ButtonOn");
@@ -112,6 +114,16 @@ namespace Boscis
             G.Player.Tools.LabGuns();
         }
 
+        static readonly string[] Clothes = { "PufferBlack", "Balaclava", "GoggleBlack" };
+        /// <summary>Your own fur again, and the knife back in the drawer.</summary>
+        void Off()
+        {
+            var p = Save.Profile;
+            foreach (var id in Clothes.Concat(new[] { "GunKnife" })) if (p.Using(ShopCatalog.Get(id))) p.ToggleEquip(id);
+            G.SendPicks();
+            G.Player.Tools.LabGuns();
+        }
+
         void Bring(bool scooter)
         {
             Save.Data.RideScooter = scooter;
@@ -127,7 +139,7 @@ namespace Boscis
             _wait -= Time.deltaTime;
             if (_wait > 0f) return;
             _wait = 0.25f;
-            string now = Save.Data.Owned.Count + "|" + Save.Data.RideScooter;
+            string now = Save.Data.Owned.Count + "|" + Save.Data.RideScooter + Save.Data.Jacket + Save.Data.Hat + Save.Data.Face;
             if (now == _shown) return;
             _shown = now;
             Fill();

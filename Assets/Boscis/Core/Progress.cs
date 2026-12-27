@@ -500,10 +500,10 @@ namespace Boscis.Core
             if (item == null || !Owns(id)) return false;
             if (item.Inside != null)
             {
-                // Everything on at once, or your clothes off again.
+                // Everything on at once, or everything off again.
                 bool off = Using(item);
                 foreach (var x in item.Inside.Select(ShopCatalog.Get))
-                    if (Using(x) == off && (!off || x.Slot == Slot.Hat || x.Slot == Slot.Jacket || x.Slot == Slot.Face)) ToggleEquip(x.Id);
+                    if (Using(x) == off) ToggleEquip(x.Id);
                 return true;
             }
             switch (item.Slot)

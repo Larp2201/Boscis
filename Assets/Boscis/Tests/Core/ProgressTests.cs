@@ -36,7 +36,7 @@ namespace Boscis.Tests
                 Assert.IsTrue(p.Using(b));
                 Assert.AreNotEqual("", p.Data.Hat);
                 Assert.IsTrue(p.ToggleEquip(b.Id));
-                Assert.AreEqual("", p.Data.Jacket);
+                foreach (var id in b.Inside) Assert.IsFalse(p.Using(ShopCatalog.Get(id)), b.Id + " leaves " + id);
             }
         }
 
