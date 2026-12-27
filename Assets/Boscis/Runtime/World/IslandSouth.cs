@@ -8,7 +8,7 @@ namespace Boscis
     /// What the islands grew by: the south (a motel, the harbour, cliffs) and the west (the bureau) of Banana Island, the forest and the army's facility
     /// on the second island, and the third island where the rich live.
     /// </summary>
-    public partial class IslandMap
+    public partial class IslandMap : GameMap
     {
         /// <summary>Places the story talks about (Core/Story.cs), by name.</summary>
         public static readonly Dictionary<string, Vector3> Spots = new Dictionary<string, Vector3>();

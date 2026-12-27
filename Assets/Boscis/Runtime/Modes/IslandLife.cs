@@ -473,7 +473,9 @@ namespace Boscis
         int _at;            // which end it's at, or left from
         float _t;           // seconds of waiting, flying or turning
         int _state;         // 0 waits, 1 flies, 2 turns round
-        bool _told;
+        float _wait;
+        bool _told, _go;
+        bool Aisle(Actor a) { Vector3 p = _thing.transform.InverseTransformPoint(a.Body); return Mathf.Abs(p.x) < 1.4f && p.y > 0.7f && p.y < 3f && p.z > -4f && p.z < 5.2f; }
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         public Shuttle(NetThing thing, int at = 0) { _thing = thing; _car = Car.Of(thing); _at = at; if (thing.Body != null) thing.Body.isKinematic = true; Set(IslandMap.Stands[at].position, IslandMap.Stands[at].rotation); }
@@ -488,7 +490,7 @@ namespace Boscis
         }
 
         /// <summary>For the automatic playtest: off you go.</summary>
-        public void Hurry() { if (_state == 0) _t = Wait; }
+        public void Hurry() { if (_state == 0) { _go = true; _t = Wait; } }
         /// <summary>For the automatic playtest: back at the first stand, doors open.</summary>
         public void Home() { if (!Here) return; _car.Empty(); _at = 0; _state = 0; _t = 0f; _told = false; Set(IslandMap.Stands[0].position, IslandMap.Stands[0].rotation); }
         public static Shuttle Now;
@@ -503,21 +505,32 @@ namespace Boscis
             switch (_state)
             {
                 case 0:
+                {
+                    // It never leaves without anybody. Somebody's in it: a moment more for whoever's still beside it. Nobody here, and somebody waits
+                    // at the other end: it comes to fetch them.
+                    bool aboard = _car.Anybody, beside = false, called = false;
+                    foreach (var a in people)
+                    {
+                        if (!a.Alive) continue;
+                        if (!_car.Carries(a)) { aboard |= Aisle(a); beside |= !Aisle(a) && (a.Body - _thing.transform.position).sqrMagnitude < 18f * 18f; }
+                        called |= (a.Body - IslandMap.Stands[1 - _at].position).sqrMagnitude < 40f * 40f;
+                    }
+                    if (!_go && !aboard && (beside || !called)) { _t = 0f; _wait = 0f; _told = false; _car.Drift = 0f; return; }
+                    if (!_go && aboard && beside && _wait < 20f) { _wait += dt; _t = Mathf.Min(_t, Wait - 6f); }
+                    if (_t < Wait - 6f) { _t = Wait - 6f; Ding(); }
                     _car.Drift = _t > Wait - 5f ? 4f : 0f;
-                    // Somebody's in it: it doesn't wait for ever.
-                    if (_car.Anybody && _t < Wait - 6f) { _t = Wait - 6f; Ding(); }
                     if (_t > Wait - 3f && !_told) { _told = true; Ding(); }
                     if (_t < Wait) return;
                     // Whoever stands in the aisle sits down now.
                     foreach (var a in people)
                     {
                         if (!a.Alive || _car.Carries(a)) continue;
-                        Vector3 p = _thing.transform.InverseTransformPoint(a.Body);
-                        if (Mathf.Abs(p.x) < 1.4f && p.y > 0.7f && p.y < 3f && p.z > -4f && p.z < 5.2f) _car.Sit(a, true, a.Body);
+                        if (Aisle(a)) _car.Sit(a, true, a.Body);
                     }
                     if (_car.Anybody) IslandMode.Flights++;
-                    _state = 1; _t = 0f; _told = false;
+                    _state = 1; _t = _wait = 0f; _told = _go = false;
                     return;
+                }
                 case 1:
                 {
                     // Slowly off, fast in the middle, slowly to a stop.

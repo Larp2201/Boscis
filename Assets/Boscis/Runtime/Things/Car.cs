@@ -663,6 +663,8 @@ namespace Boscis
         void Fly(Rigidbody rb, bool driver, float dt)
         {
             _power = Mathf.Clamp01(_power + (driver ? _gas * 0.7f - _brake * 0.9f : -0.35f) * dt);
+            // Nobody at the stick and it's on the ground: the propeller stops and the brakes are on.
+            if (!driver && _ground > 0) { _power = 0f; Vector3 u = rb.linearVelocity; float stop = Mathf.Exp(-3f * dt); rb.linearVelocity = new Vector3(u.x * stop, u.y, u.z * stop); }
             Vector3 v = rb.linearVelocity;
             float s = Vector3.Dot(v, transform.forward), carry = Mathf.Clamp01(s / 11f);
             carry *= carry;
