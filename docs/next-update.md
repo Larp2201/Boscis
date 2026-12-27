@@ -22,19 +22,8 @@ Saving and testing happen on the branch; `main` only gets what's ready to be rel
 
 ## The quest line
 
-The whole plan, mission by mission: `docs/story.md`. What Larp asked for:
+The whole plan, mission by mission: `docs/story.md`.
 
-Not much story, mostly quests. PBI = Proboscis Bureau of Investigation. Three arcs, eight missions each, and you move in every arc.
-**No honour system** (Larp scrapped it in the same message): at the end you simply choose, so everybody can get either ending.
-
-- **Arc 1, first island.** 1: the prologue, a heist with a gang on the third island. It goes wrong, the PBI catches you, and now you work for them.
-  2: find two of the five gang members, get a hideout, meet the fence. Then jobs, one more member, another one.
-  8: something big: save the last member from a disaster with a rival gang. That's why you all have to leave.
-- **Arc 2, south.** You and the five move south and do jobs there. At the end the rival gang raids the hideout and kills one of the members.
-- **Arc 3, second island.** Bigger jobs: raid the military base, then the PBI's base. There you choose:
-  - **Stay with the PBI:** you make the raid fail on purpose and blow up the hideout with the gang inside. The scene: you stand with your back to it, say "Better to work for the government, or live out rich? Why not both?", and the bombs go off behind you.
-    The PBI moves you to the third island. You're in the mansion alone.
-  - **Betray the PBI:** the raid goes well, and you and the gang fly out to the third island and live in the mansion together.
-- **Third island**, unlocked by the ending: luxury. Night clubs, big banks, everything.
+Larp has gone over it: `docs/story.md` counts. 32 missions, two endings, no honour system, friends play the gang members you've found.
 
 Standing rules still count: bots make monkey noises, no voices (the line is text), nothing corny.

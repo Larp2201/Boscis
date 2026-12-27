@@ -1,90 +1,113 @@
 # Boscis: the quest line (plan for the open world)
 
-24 missions in 3 arcs, 2 endings. Not much story, mostly doing things.
+32 missions in 3 arcs, 2 endings, and one more after the end. Not much story, mostly doing things. This is Larp's story; the names and the small jobs in between are suggestions.
 
 ## The idea
 
-A heist goes wrong and your crew gets away without you. The PBI (Proboscis Bureau of Investigation) gives you a choice:
-prison, or go back out, get the crew together again and work for them in secret. So all game long you're with the crew **and** with the PBI,
-and nobody in the crew knows. That's what the choice at the end is about.
+A heist goes wrong and your gang gets away without you. The PBI (Proboscis Bureau of Investigation) catches you and gives you a choice: prison, or go back out,
+get the gang together again and work for them in secret. So all game long you're with the gang **and** with the PBI, and the gang doesn't know.
 
 ## Who's who
 
-| Who | What they do | Where you find them |
+| Who | What they do | When you get them |
 |---|---|---|
-| **Socket** | The driver. Brings a car when you call. | Drives a taxi in town |
-| **Moth** | Climbs and sneaks. Opens windows and roofs for you. | Hides at the top of the lighthouse |
-| **Grandad** | Opens safes. The oldest, everybody listens to him. | In the back of a police van |
-| **Fuse** | Bombs. Teaches you how to plant them. | Does the fireworks at the carnival |
-| **Wings** | Flies anything. | Held by the Junkyard Gang |
-| **Agent Pith** | Your boss at the PBI. Calls you on your watch. | PBI |
-| **Rust** | Runs the Junkyard Gang, the rivals. | The junkyard |
-| **The fence** | Buys what you steal (already in the game). | Where they are now |
+| **Socket** | The driver | Mission 2 |
+| **Moth** | Climbs and sneaks | Mission 2 |
+| **Dial** | Opens safes | Mission 4 |
+| **Fuse** | Bombs | Mission 5 |
+| **Wings** | Flies anything | Mission 8, held captive by the rival gang |
+| **Agent Pith** | Your boss at the PBI, calls you on your watch | Mission 1 |
+| **Rust** | Runs the rival gang (the Junkyard Gang that's in the game already) | |
+| **The fence** | Buys what you steal (in the game already) | Mission 2 |
 
-They make monkey noises like everybody else. What they say is short text on your watch and under them: one or two lines, no speeches.
+Everybody makes monkey noises. What they say is short text: one or two lines.
 
-## Arc 1: Banana Island
+## Arc 1: Banana Island, the gang war (1 to 8)
 
-1. **The Big One** (prologue). Night, the third island. You and the crew rob the biggest bank there is: masks on, drill, bags full. Then the alarm. The others get out, the shutter comes down in front of you. PBI.
-2. **New Boss.** Agent Pith's offer. Back on Banana Island you find Socket and Moth, get the first hideout (the old boat shed) and meet the fence.
-3. **Petrol Money.** Three shops in one drive with Socket, before the police close the roads.
-4. **Out on Bail.** Grandad is being moved in a police van. Stop the van, open it, lose the police.
-5. **Last Night of the Fair.** Fuse is stuck at the carnival. Get him out while his fireworks go off, and take the till with you.
-6. **Glow.** Steal the glowing blue bananas from under Rust's nose. Now you've got enemies.
-7. **Bank of Bananas.** The first proper job together. Loud through the front, or quiet through the roof with Moth.
-8. **Burning Water.** Rust has Wings on a ship in the docks, and it's on fire. Get Wings off before it goes under, with the whole Junkyard Gang after you. You can't stay here: everybody into the van.
+1. **The Big One** (prologue). Night, the third island. The whole gang robs the biggest bank there is. Then the alarm, the shutter comes down in front of you, and the others are gone. PBI.
+2. **New Boss.** Agent Pith's offer. Back on Banana Island: make some money, find Socket and Moth, get a hideout, meet the fence.
+3. **Glow.** Steal the glowing blue bananas from Rust's gang. That starts the war.
+4. **Out on Bail.** Dial is in the back of a police van. Stop it, open it, lose the police.
+5. **Last Night of the Fair.** Fuse does the fireworks at the carnival. Rust's gang gets there at the same time as you.
+6. **Whose Street.** The gang war: take the docks back from them, one corner after another.
+7. **Shopping Trip.** Raid the gun shop. You need everything on the wall for what comes next.
+8. **The Junkyard.** Raid Rust's base. You get Wings out, a load of blue bananas and the **golden e-bike**. Now you have to disappear.
 
-## Arc 2: the south
+## Arc 2: the south of the same island (9 to 16)
 
-New land, when the island gets twice as big: a harbour town, a swamp and cliffs.
+The first island gets twice as big. The new part in the south has a harbour town, a swamp and cliffs.
 
-9. **Moving Day.** Drive the van south with everything you own in the back, and Rust's cars behind you. New hideout: a closed-down motel.
+9. **Moving Day.** Drive south with everything you own in the back and Rust's cars behind you. New hideout: a closed-down motel.
 10. **Night Tide.** Smuggling by boat, past the coastguard's lights.
 11. **How to Blow Things Up.** Fuse shows you: plant it, get away, press the button. An old crane learns it the hard way. *(You need this again at the end.)*
 12. **Armoured.** Jump from a car onto a money truck while it's driving.
-13. **Somebody's Talking.** The crew knows there's a mole. You meet Agent Pith on the cliffs at night and mustn't be seen.
-14. **Window Seat.** You need a plane, so you hijack one in the air.
-15. **Scrap.** Hit Rust's junkyard and take everything back.
-16. **The Motel.** Rust answers. The hideout is attacked at night: hold it as long as you can. You lose it, and **Grandad doesn't make it out**. Wings flies the rest of you away at sunrise.
+13. **Gold Paint.** Steal the **gold car** from a rich monkey's party.
+14. **Somebody's Talking.** The gang knows there's a mole. You meet Agent Pith on the cliffs at night and mustn't be seen.
+15. **Harbour Bank.** The biggest job so far. For one evening you're rich.
+16. **The Motel.** Rust's gang raids your base at night. Hold it as long as you can. **Dial is killed**, and they take your money, the gold car and the golden e-bike.
+    You and the other four get away in a small boat, with **100 in cash and one handgun**.
 
-## Arc 3: the second island
+## Arc 3: the second island (17 to 32)
 
-17. **Empty Chair.** A quiet start: a grave on a hill, a new hideout in the old bunker, one name on the wall: Rust.
-18. **Dress Code.** Steal uniforms and an army truck.
-19. **Eyes in the Sky.** Look over the military base with the drone and mark the guards, cameras and doors.
-20. **Fort Coconut.** The military base, from the gate down into the facility underneath. Leave with what's in the last room.
-21. **Rust.** The rival gang's last stand. You finish it.
-22. **Visitor Pass.** Agent Pith calls you in. You walk through the PBI's facility as one of them, and learn every corridor. The crew wants to rob this place next.
-23. **The Night Before.** The crew plans at the table. Your watch buzzes. **Here you choose**: answer it, or drop it in the sea.
-24. **The PBI job.** The same raid, two ways:
+**Rebuilding (17 to 24)**
 
-### Ending A: the government (you answered)
+17. **A Hundred and a Handgun.** You wash up on the beach. Walk into the forest, find an abandoned house in the woods, make a fire. That's home now.
+18. **Four Walls.** Wood, a generator, tents outside: the camp grows, and from now on you see it grow.
+19. **Dinner.** Fishing and hunting for the camp, and selling what's left.
+20. **Small Change.** The first shop you rob here, with one handgun between five.
+21. **Scrap on Wheels.** Socket builds a car out of three wrecks. You steal the parts.
+22. **Special Delivery.** Runs through the forest for the smugglers, at night, without lights.
+23. **They Found Us.** Rust's scouts are in the woods. Defend the camp, and nobody may get back to tell.
+24. **Keys.** The last bit of money, one good job, and you buy the **apartment** in the city.
 
-You're in the raid to make it fail: doors that lock behind them, alarms that come early. The crew gets back to the hideout, beaten, and thinks you're one of them.
-You plant Fuse's bombs, the way Fuse taught you. Then you walk out, with the hideout behind you:
+**Big jobs (25 to 32)**
 
-> "Better to work for the government, or live out rich? Why not both?"
+25. **Nice View.** Moving in: a planning table, a garage, a wall of guns. The first big bank, the quiet way.
+26. **Loud.** The second bank, through the wall.
+27. **Two at Once.** Two banks, two teams, one clock. Friends or bots do the other one.
+28. **Eyes in the Sky.** Look over the military base with the drone. Mark guards, cameras and doors.
+29. **Dress Code.** Steal uniforms and get inside to see the way down.
+30. **Fort Coconut.** Raid the military base, from the gate down into the facility. You drive out in their **armoured truck**.
+31. **Visitor Pass.** Agent Pith calls you in and you see the PBI's base from inside. That night the gang plans the raid on it. Your watch buzzes. **Here you choose**: answer it, or drop it in the sea.
+32. **The PBI job.** The last mission, two ways:
 
-You open your arms, and it goes up behind you. The PBI flies you to the third island. A mansion, a pool, five chairs at the table. **You're alone in it.**
+### You stay with the gang
 
-### Ending B: the crew (you dropped it in the sea)
+- Raid the PBI's base. While you're in there you **make fake IDs** for everybody (photo, name, stamp) and **take as much money as you can carry**. The longer you stay, the more you get and the more police there is.
+- Out in the armoured truck you stole from the army, to the airport.
+- **Blend in** while the police search it: hat on, sit down, read the paper, show the fake ID, don't run.
+- Board the plane. In the air you **hijack** it, and Wings flies it to the third island.
+- You live there with the gang. Dial's chair is kept empty.
 
-You tell them the truth, and they still go in with you. The raid works: through the facility you already know, into the archive, out with everything the PBI has on you.
-Wings is waiting on the runway. You all fly to the third island. The same mansion, full of noise, and **Grandad's chair is kept empty**.
+### You betray the gang
 
-## Afterwards
+- Before the raid you **puncture the tyres** of the getaway truck. The raid goes wrong and nobody can drive away.
+- If it goes wrong, everybody meets at the old house in the woods. You get there first and **plant the bombs**, the way Fuse taught you.
+- They come in. You walk out, with the house behind you:
 
-- The **third island** opens for good: luxury hotels, night clubs, big banks, supercars, your mansion. All the small jobs, robberies and raids go on.
-- The mansion looks different depending on your ending.
-- No honour system. You can play mission 23 again and take the other ending.
+  > "Better to work for the government, or live out rich? Why not both?"
+
+  You open your arms, and it goes up behind you.
+- The PBI gets you a plane and a fake identity. You live on the third island, **by yourself**.
+
+## After the end
+
+- The **third island** opens: mansion, night clubs, big banks, supercars. All the small jobs, robberies and raids go on.
+- **One more: Gold.** Go back to the first island and take the **gold car** and the golden e-bike back from Rust. That's the end of Rust.
+- No honour system. You can play the choice again and take the other ending.
+
+## Friends
+
+- Friends play **as the gang members**, each with what that one is good at: Socket's cars are faster, Moth climbs and sneaks, Dial opens safes faster, Fuse carries more bombs, Wings flies.
+- Only the ones you've **found** can be picked. In the prologue all five are with you, so there everybody can play one. After mission 16 nobody can pick Dial any more.
+- The ones nobody plays are bots. The host's story counts, and the host makes the choice.
 
 ## How it plays
 
-- 5 to 10 minutes a mission, around three hours in all. If you die you start again at the last checkpoint, not at the beginning.
-- Every mission has one thing you don't do anywhere else, so it never feels like the same job twice.
-- **With friends:** the host's story counts, friends play as extra crew. Whoever finishes a mission with you has finished it too. The host makes the choice at the end.
-- Between missions you're free: jobs, shops, robbing. The next mission is a marker on your watch map.
-- Every mission pays, and unlocks something: a gun, a car, a room in the hideout, an outfit.
+- 5 to 10 minutes a mission, around four hours in all. If you die you start again at the last checkpoint.
+- Every mission has one thing you don't do anywhere else.
+- Between missions you're free. The next mission is a marker on your watch map.
+- Every mission pays and unlocks something: a gun, a car, a room in the hideout, an outfit.
 - In the **Sandbox** version of the island the spawn gun works and the missions are there too.
 
 ## In what order it gets built
