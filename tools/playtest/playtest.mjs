@@ -2319,6 +2319,33 @@ await part('vrtowers', async () => {
 });
 
 // ---------------------------------------------------------------- The beach: a cone off the rack, onto somebody, and it melts off again
+// ---- how it looks: EPIC and RAY TRACING, in a few places where it shows
+await part('vrlook', async () => {
+  const [p, r0] = await putOnHeadset('look');
+  if (!check('VR starts', r0.vr)) return;
+  const look = async (map, at, pitch, name, rain) => {
+    await p.send('DevMap', map); await p.until('in ' + map, (r) => r.map === map, 90000);
+    await p.send('DevTeleport', at); await p.send('DevRain', rain ? 1 : 0); await p.rest(4000, 12);
+    await p.shot(name);
+    return p.report();
+  };
+  await p.send('DevGraphics', 3);
+  let r = await look('town', '0,1.4,0,20', 0, 'epic-town', false);
+  check('epic has film effects and real materials', /film/.test(r.look) && /probe/.test(r.look) && !/mirror/.test(r.look), r.look);
+  await p.send('DevGraphics', 4);
+  r = await look('town', '0,1.4,0,20', 0, 'rt-town-rain', true);
+  await p.until('it rains', (x) => /rain/.test(x.look), 40000);
+  await p.rest(12000, 20); await p.shot('rt-town-wet');
+  r = await look('beach', '0,1.6,-6,180', 0, 'rt-beach', false);
+  check('ray tracing mirrors the ground or the sea', /mirror/.test(r.look), r.look);
+  await look('hub', '0,1.4,0,0', 0, 'rt-hub', false);
+  await look('newyork', '0,1.4,0,0', 0, 'rt-newyork-rain', true);
+  await p.rest(12000, 20); await p.shot('rt-newyork-wet');
+  await p.send('DevGraphics', 0); await p.send('DevRain', -1);
+  r = await p.report();
+  check('and off again on AUTO', r.look === 'off', r.look);
+});
+
 await part('vrbeach', async () => {
   const [p, r0] = await putOnHeadset('vrbe');
   if (!check('VR starts', r0.vr)) return;

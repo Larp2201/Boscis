@@ -14,15 +14,16 @@ namespace Boscis
     public class WristMenu : MonoBehaviour
     {
         public static bool IsOpen { get; private set; }
-        public static readonly string[] Pages = { "MONSTER", "ABILITY", "QUESTS", "SETTINGS", "HAIR", "MODS", "MAP" };
+        public static readonly string[] Pages = { "MONSTER", "ABILITY", "QUESTS", "SETTINGS", "HAIR", "MODS", "MAP", "VIDEO" };
         const int ModsAt = 5, MapAt = 6;
+        public const int VideoAt = 7;
         static bool Island => IslandView.Now != null;
         /// <summary>The tabs there are now: a map only where there's something to find, mods only if you switched them on.</summary>
         static List<int> Tabs()
         {
             var l = new List<int>();
             if (Island) l.Add(MapAt);
-            for (int i = 0; i <= ModsAt; i++) if (i != ModsAt || Save.Data.ModMenu) l.Add(i);
+            for (int i = 0; i <= ModsAt; i++) { if (i != ModsAt || Save.Data.ModMenu) l.Add(i); if (i == 3) l.Add(VideoAt); }
             return l;
         }
         static readonly Color Soft = new Color(0.85f, 0.9f, 1f), Gold = new Color(1f, 0.85f, 0.3f);
@@ -88,6 +89,7 @@ namespace Boscis
         {
             if (G == null || G.Player == null) return;
             Watch();
+            Ask();
             if (!G.Player.InVR && Controls.Wrist) Toggle();
             if (_menu == null) return;
             var head = G.Player.HeadPosition;
@@ -99,6 +101,20 @@ namespace Boscis
             if (_page == MapAt && Island) { _refresh = 0.1f; if (IslandView.Now.Moved()) Fill(); return; }
             string now = s.Owned.Count + "|" + s.Ability + "|" + s.Monster + "|" + s.Xp + string.Join(",", s.QuestProgress.Select(q => q.ToString()).ToArray()) + s.ModMenu + s.StoryUnlocked;
             if (now != _shown) { _shown = now; Fill(); }
+        }
+
+        float _asked;
+        /// <summary>The first time in VR: which headset is it? Never again after that, whatever you do with the question.</summary>
+        void Ask()
+        {
+            if (Save.Data.AskedHeadset || !G.Player.InVR || IsOpen || G.Map == null || G.Map.Id != "hub" || Application.absoluteURL.Contains("test")) return;
+            _asked += Time.deltaTime;
+            if (_asked < 5f) return;
+            Save.Data.AskedHeadset = true;
+            Save.Profile.Touch();
+            Open(VideoAt);
+            _sheet = 2;
+            Fill();
         }
 
         public void Toggle() { if (IsOpen) Close(); else Open(Island ? MapAt : _page); }
@@ -155,6 +171,7 @@ namespace Boscis
                 case 2: QuestPage(); break;
                 case 3: SettingsPage(); break;
                 case 4: HairPage(); break;
+                case VideoAt: VideoPage(); break;
                 case MapAt: IslandView.Now.Page(_menu, Fill); break;
                 default: ModPage(); break;
             }
@@ -325,7 +342,7 @@ namespace Boscis
                 G.ApplyMood();
                 Fill();
             }).SetStyle(!d.Gore ? "ButtonOff" : d.Cheese ? "Yellow" : "ButtonRed");
-            Option(1, "Shadows", d.Shadows, () => d.Shadows = !d.Shadows);
+            Blur(d, 1);
             Option(2, "Voice chat", d.Voice, () => d.Voice = !d.Voice);
             Option(3, "Snap turning", d.SnapTurn, () => d.SnapTurn = !d.SnapTurn);
             Option(4, "Mimic copies my voice", d.MimicVoice, () => d.MimicVoice = !d.MimicVoice);
@@ -334,8 +351,7 @@ namespace Boscis
             Option(7, "Monkey noises", d.BotVoices, () => d.BotVoices = !d.BotVoices);
             Option(8, "Dark edges when fast", d.Comfort, () => d.Comfort = !d.Comfort);
             Option(9, "Show frames per second", d.ShowFps, () => d.ShowFps = !d.ShowFps);
-            string[] looks = { "AUTO", "FAST", "PRETTY" };
-            _menu.AddButton("Graphics: " + looks[Mathf.Clamp(d.Graphics, 0, 2)], Spot(10), Small, () => { d.Graphics = (d.Graphics + 1) % 3; Save.Profile.Touch(); Pace.Restart(); Fill(); }).SetStyle("Button");
+            _menu.AddButton("VIDEO SETTINGS", Spot(10), Small, () => { _page = VideoAt; _sheet = 0; Fill(); }).SetStyle("Yellow");
             _menu.AddButton("BACK TO THE HUB", Spot(11), Small, () => { Close(); G.LeaveToHub(); }).SetStyle("Yellow");
             Dial(0, $"Sound {Mathf.RoundToInt(d.Volume * 10)}", by => d.Volume = Mathf.Clamp01(d.Volume + by * 0.1f));
             // Everybody holds their controllers a bit differently.
@@ -349,12 +365,119 @@ namespace Boscis
 
         void MoreSettings(SaveData d)
         {
-            string[] blur = { "OFF", "A BIT", "LOTS" };
-            _menu.AddButton("Motion blur: " + blur[Mathf.Clamp(d.MotionBlur, 0, 2)], Spot(0), Small, () => { d.MotionBlur = (d.MotionBlur + 1) % 3; Save.Profile.Touch(); Rush.Refresh(G.Player); Fill(); }).SetStyle(d.MotionBlur > 0 ? "ButtonOn" : "ButtonOff");
-            _menu.AddButton("SPAWN THE CAMERA", Spot(1), Small, () => { Close(); PeelCam.Spawn(); }).SetStyle("Button");
-            if (PeelCam.Recording) _menu.AddButton("STOP RECORDING", Spot(2), Small, () => { PeelCam.StopNow(); Fill(); }).SetStyle("ButtonRed");
-            _menu.ContentLabel("The camera: squeeze a grip to hold it, let go and it floats.\nThe trigger of the hand that holds it takes the picture.\nMotion blur costs a few frames: leave it off if it stutters.", new Vector2(0, -0.1f), 0.066f, Soft);
+            _menu.AddButton("SPAWN THE CAMERA", Spot(0), Small, () => { Close(); PeelCam.Spawn(); }).SetStyle("Button");
+            if (PeelCam.Recording) _menu.AddButton("STOP RECORDING", Spot(1), Small, () => { PeelCam.StopNow(); Fill(); }).SetStyle("ButtonRed");
+            _menu.ContentLabel("The camera: squeeze a grip to hold it, let go and it floats.\nThe trigger of the hand that holds it takes the picture..", new Vector2(0, -0.1f), 0.066f, Soft);
         }
+        void Blur(SaveData d, int spot)
+        {
+            string[] blur = { "OFF", "A BIT", "LOTS" };
+            _menu.AddButton("Motion blur: " + blur[Mathf.Clamp(d.MotionBlur, 0, 2)], Spot(spot), Small, () => { d.MotionBlur = (d.MotionBlur + 1) % 3; Save.Profile.Touch(); Rush.Refresh(G.Player); Fill(); }).SetStyle(d.MotionBlur > 0 ? "ButtonOn" : "ButtonOff");
+        }
+
+        // ---------------------------------------------------------------- video
+
+        static readonly string[] Tells =
+        {
+            "Looks as good as your headset can keep up with, and turns things down when it stutters.",
+            "As fast as it gets: a slightly smaller picture, a bit of grass, details close by only.",
+            "Bumpy textures, the sun's shadows, grass everywhere, details far away.",
+            "PRETTY plus real materials that reflect the room, glowing light and film colours.",
+            "Everything: mirrors in water and wet floors, light in the mist, and rain. Heavy.",
+            "What you picked on the next page."
+        };
+
+        /// <summary>How the game looks: say which headset you have and it sets itself up, or pick a style, or put your own together on the next page.</summary>
+        void VideoPage()
+        {
+            var d = Save.Data;
+            Sheets(3);
+            if (_sheet == 1) { OwnVideo(); return; }
+            if (_sheet == 2) { WhichHeadset(); return; }
+            var on = Pace.Style;
+            for (int i = 0; i < Look.Names.Length; i++)
+            {
+                var s = (Style)i;
+                bool can = Look.Can(s, Pace.On);
+                var b = _menu.AddButton(Look.Names[i], new Vector2(-1.13f + i % 3 * 1.13f, 0.62f - i / 3 * 0.36f), new Vector2(1.08f, 0.32f), () =>
+                {
+                    if (!can) { G.ShowHud("Too heavy for this headset.\nEPIC is the most it can do", 2.5f); return; }
+                    if (s == Style.Own && d.OwnLook == 0) d.OwnLook = Pace.Look.Pack();
+                    d.Graphics = (int)s;
+                    Save.Profile.Touch();
+                    Pace.Restart();
+                    Fill();
+                });
+                b.SetStyle(!can ? "ButtonOff" : s == on ? "ButtonOn" : s == Style.RayTracing ? "Yellow" : "Button");
+                if (!can) b.Text.color = new Color(0.45f, 0.48f, 0.52f);
+            }
+            _menu.ContentLabel(Tells[(int)on], new Vector2(0, -0.14f), 0.066f, Color.white);
+            _menu.AddButton("My headset:  " + Look.Headsets[(int)Pace.On], new Vector2(-0.57f, -0.42f), new Vector2(2.2f, 0.26f), () => { _sheet = 2; Fill(); }).SetStyle("Button");
+            _menu.AddButton("FPS: " + (d.ShowFps ? "ON" : "OFF"), new Vector2(1.13f, -0.42f), new Vector2(1.08f, 0.26f), () => { d.ShowFps = !d.ShowFps; Save.Profile.Touch(); Fill(); }).SetStyle(d.ShowFps ? "ButtonOn" : "ButtonOff");
+            _menu.ContentLabel($"{Mathf.RoundToInt(Pace.Fps)} frames per second right now", new Vector2(0, -0.70f), 0.066f, Pace.Fps > 65f ? new Color(0.5f, 1f, 0.6f) : Gold);
+        }
+
+        void WhichHeadset()
+        {
+            _menu.ContentLabel("Which headset are you on? The game sets itself up for it.", new Vector2(0, 0.74f), 0.075f, Color.white);
+            for (int i = 1; i < Look.Headsets.Length; i++)
+            {
+                var h = (Headset)i;
+                _menu.AddButton(Look.Headsets[i], new Vector2(i % 2 == 1 ? -0.85f : 0.85f, 0.46f - (i - 1) / 2 * 0.3f), new Vector2(1.62f, 0.26f), () =>
+                {
+                    Save.Data.Headset = (int)h;
+                    var best = Look.Best(Pace.On);
+                    Save.Data.Graphics = (int)best;
+                    Save.Profile.Touch();
+                    Pace.Restart();
+                    Sfx.Play(Sfx.Power, G.Player.HeadPosition, 0.4f);
+                    G.ShowHud("Set up for " + Look.Headsets[(int)Pace.On] + ":\n" + Look.Names[(int)best], 2.5f);
+                    _sheet = 0;
+                    Fill();
+                }).SetStyle(h == Pace.On ? "ButtonOn" : "Button");
+            }
+            _menu.ContentLabel("Not sure? Leave it: AUTO finds out by itself.", new Vector2(0, -0.74f), 0.066f, Soft);
+        }
+
+        void OwnVideo()
+        {
+            var l = Pace.Look;
+            bool strong = Look.Can(Style.RayTracing, Pace.On);
+            string[] grass = { "OFF", "A BIT", "NORMAL", "LOTS" }, far = { "NEAR", "NORMAL", "FAR" };
+            Pick(0, "Sharpness: " + l.Sharp + "%", true, () => { l.Sharp = l.Sharp >= 130 ? 70 : l.Sharp + 10 - l.Sharp % 10; Mine(l); });
+            Pick(1, "Grass: " + grass[l.Grass], l.Grass > 0, () => { l.Grass = (l.Grass + 1) % 4; Mine(l); });
+            Pick(2, "Details: " + far[l.Far], l.Far > 0, () => { l.Far = (l.Far + 1) % 3; Mine(l); });
+            Switch(3, "Bumpy textures", l.Bumps, () => { l.Bumps = !l.Bumps; Mine(l); });
+            Switch(4, "Shadows", l.Shadows, () => { l.Shadows = !l.Shadows; Mine(l); });
+            Switch(5, "Real materials", l.Shine, () => { l.Shine = !l.Shine; Mine(l); });
+            Switch(6, "Bloom", l.Bloom, () => { l.Bloom = !l.Bloom; Mine(l); });
+            Switch(7, "Film colours", l.Grade, () => { l.Grade = !l.Grade; Mine(l); });
+            Blur(Save.Data, 8);
+            Switch(9, "Mirrors", l.Mirrors, () => { l.Mirrors = !l.Mirrors; Mine(l); }, strong);
+            Switch(10, "Light in the mist", l.Air, () => { l.Air = !l.Air; Mine(l); }, strong);
+            Switch(11, "Rain", l.Rain, () => { l.Rain = !l.Rain; Mine(l); }, strong);
+            _menu.ContentLabel("Change anything here and it's MY OWN.\nSharpness, shadows and mirrors cost the most.", new Vector2(0, -0.5f), 0.066f, Soft);
+            _menu.ContentLabel($"{Mathf.RoundToInt(Pace.Fps)} fps", new Vector2(0.75f, -1.05f), 0.066f, Gold);
+        }
+
+        void Mine(Look l)
+        {
+            Save.Data.OwnLook = l.Pack();
+            Save.Data.Graphics = (int)Style.Own;
+            Save.Profile.Touch();
+            Pace.Restart();
+            Fill();
+        }
+
+        void Pick(int i, string name, bool on, System.Action turn) => _menu.AddButton(name, Spot(i), Small, turn).SetStyle(on ? "ButtonOn" : "ButtonOff");
+
+        void Switch(int i, string name, bool on, System.Action flip, bool can = true)
+        {
+            var b = _menu.AddButton(name + (on ? ": ON" : ": OFF"), Spot(i), Small, () => { if (can) flip(); else G.ShowHud("Too heavy for this headset", 2f); });
+            b.SetStyle(on ? "ButtonOn" : "ButtonOff");
+            if (!can) b.Text.color = new Color(0.45f, 0.48f, 0.52f);
+        }
+
         static readonly Vector2 Small = new Vector2(1.08f, 0.21f);
 
         /// <summary>A number with - and + next to it, in the row under the switches.</summary>

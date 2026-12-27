@@ -444,6 +444,7 @@ namespace Boscis
             m.SetFloat("_Smoothness", e.Smooth);
             if (e.Glow > 0f) m.SetFloat("_Emission", e.Glow);
             m.SetFloat("_Rim", clear ? 0f : 0.35f);
+            m.SetFloat("_Metal", IsMetal(m.name) ? 1f : 0f);
             m.SetFloat("_Water", e.Kind == Kind.Water ? 1f : 0f);
             m.SetFloat("_SrcBlend", clear ? 5f : 1f);   // SrcAlpha / One
             m.SetFloat("_DstBlend", clear ? 10f : 0f);  // OneMinusSrcAlpha / Zero
@@ -451,6 +452,9 @@ namespace Boscis
             m.renderQueue = clear ? 3000 : 2000;
             m.SetShaderPassEnabled("ShadowCaster", !clear);
         }
+
+        static readonly string[] Metals = { "Metal", "Gunmetal", "Gold", "Chrome", "Steel", "Silver", "Brass", "Copper", "Iron", "BrushedMetal", "Aluminium" };
+        static bool IsMetal(string name) { foreach (var k in Metals) if (name == k || name.StartsWith(k + " ") || name.StartsWith(k + "(")) return true; return false; }
 
         public static Material Mat(string name)
         {

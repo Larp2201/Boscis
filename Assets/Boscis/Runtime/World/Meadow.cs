@@ -65,7 +65,7 @@ namespace Boscis
         void Update()
         {
             var me = Game.Instance != null ? Game.Instance.Player : null;
-            int level = Mathf.Clamp(Pace.Level, 0, 3);
+            int level = 3 - Mathf.Clamp(Pace.Look.Grass, 0, 3);
             float reach = Reach[level];
             if (me == null || reach <= 0f || _map.InCave(me.HeadPosition)) { Standing = 0; return; }
             if (level != _level) { if (_looks.Count == 0 || (level >= 2) != (_level >= 2)) Load(level >= 2); _level = level; _busy = true; }

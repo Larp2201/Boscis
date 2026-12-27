@@ -272,6 +272,14 @@ namespace Boscis
                 fog = dark(Color.Lerp(Flood.Deep, FogColor, 0.12f), day);
                 amb0 = Color.Lerp(amb0, dark(Flood.Bright, day) * 0.75f, 0.42f);
             }
+            float grey = Rain.Much;
+            if (grey > 0f)
+            {
+                Color cloud = dark(new Color(0.44f, 0.49f, 0.54f), day);
+                sky = Color.Lerp(sky, cloud, grey * 0.8f);
+                fog = Color.Lerp(fog, dark(new Color(0.53f, 0.58f, 0.62f), day), grey * 0.75f);
+                amb0 = Color.Lerp(amb0, amb0 * new Color(0.8f, 0.86f, 0.92f), grey);
+            }
             Vector3 angles = SunAngles;
             if (dusk > 0f) angles.x = Mathf.Lerp(SunAngles.x, 7f, dusk);
             if (cam != null) { cam.backgroundColor = sky; if (cam.GetComponentInParent<PlayerRig>() != null) cam.farClipPlane = Lights != null && Lights.Under ? Mathf.Min(Far, Lights.See + 14f) : Far; }
@@ -285,13 +293,14 @@ namespace Boscis
                 Color horizon = dark(Horizon ?? (Fog ? FogColor : Color.Lerp(Sky, Color.white, 0.55f)), day);
                 horizon = Color.Lerp(horizon, glow, dusk * 0.85f);
                 if (Flood.Coming) horizon = fog;
+                horizon = Color.Lerp(horizon, fog, grey * 0.9f);
                 _sky.SetColor("_Top", sky);
                 _sky.SetColor("_Horizon", horizon);
                 _sky.SetColor("_Bottom", Below.HasValue ? dark(Below.Value, day) : Color.Lerp(horizon, Color.black, 0.25f));
                 _sky.SetColor("_SunColor", Color.Lerp(new Color(0.75f, 0.8f, 0.95f) * Mathf.Clamp01(day * 2f), SunColor, day));
                 _sky.SetVector("_SunDir", Quaternion.Euler(angles) * Vector3.back);
                 _sky.SetFloat("_SunSize", SunSize);
-                _sky.SetFloat("_Clouds", Clouds * Mathf.Clamp01(day * 1.2f));
+                _sky.SetFloat("_Clouds", Mathf.Max(Clouds, grey) * Mathf.Clamp01(day * 1.2f));
                 _sky.SetFloat("_Stars", black ? 0f : Mathf.Max(Stars, Mathf.Clamp01(1f - day * 2.2f)));
                 RenderSettings.skybox = _sky;
             }
@@ -337,7 +346,7 @@ namespace Boscis
                 sun.color = Color.Lerp(Color.Lerp(new Color(0.62f, 0.72f, 1f), SunColor, day), new Color(1f, 0.6f, 0.35f), dusk * 0.8f);
                 sun.transform.rotation = Quaternion.Euler(angles);
                 ToSun = -sun.transform.forward;
-                sun.shadows = Save.Data.Shadows && !Indoors && Pace.Level == 0 ? LightShadows.Hard : LightShadows.None;
+                sun.shadows = Pace.Look.Shadows && !Indoors ? LightShadows.Hard : LightShadows.None;
                 sun.shadowStrength = 0.75f;
                 sun.shadowBias = 0.05f;
                 sun.shadowNormalBias = 0.6f;
@@ -348,6 +357,9 @@ namespace Boscis
         public virtual Vector3 Nearest(Vector3 from, Vector3 to) => to;
         /// <summary>Underground?</summary>
         public virtual bool InCave(Vector3 at) => false;
+        /// <summary>It can rain here (with ray tracing on).</summary>
+        public virtual bool Rains => !Indoors && Gravity >= 0.95f && System.Array.IndexOf(Dry, Id) < 0;
+        static readonly string[] Dry = { "hub", "egypt", "mountain", "snowforts", "war_japan", "cabin", "station", "moonbase", "saloon", "train", "volcano", "collider", "skycourse" };
         /// <summary>One of the four deep ones, or null.</summary>
         public virtual CaveZone CaveAt(Vector3 at) => null;
         /// <summary>Where the cave ends (which way is out, and how far along it): from inside, what's past it stays as light as it is.</summary>

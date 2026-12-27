@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.XR;
+using Boscis.Core;
 
 namespace Boscis
 {
@@ -15,6 +16,21 @@ namespace Boscis
     {
         public static int Level { get; private set; }
         public static float Fps { get; private set; } = 72f;
+        /// <summary>What's switched on right now.</summary>
+        public static Core.Look Look { get; private set; }
+        /// <summary>The headset: what you said, or else what its chip says.</summary>
+        public static Headset On
+        {
+            get
+            {
+                string chip = SystemInfo.graphicsDeviceName;
+                if (Application.platform == RuntimePlatform.Android && chip.Contains("650")) return Save.Data.Headset == (int)Headset.Pico4 ? Headset.Pico4 : Headset.Quest2; // whatever you say: that's its chip
+                if (Save.Data.Headset > 0) return (Headset)Mathf.Clamp(Save.Data.Headset, 0, Core.Look.Headsets.Length - 1);
+                if (!VR && Application.platform != RuntimePlatform.Android) return Headset.Pc;
+                return chip.Contains("650") ? Headset.Quest2 : chip.Contains("740") ? Headset.Quest3 : Headset.Unknown;
+            }
+        }
+        public static Core.Style Style { get { var s = (Style)Mathf.Clamp(Save.Data.Graphics, 0, 5); return Core.Look.Can(s, On) ? s : Core.Style.Epic; } }
 
         static readonly int Fine = Shader.PropertyToID("_BoscisFine");
         static readonly float[] Sharp = { 1f, 1f, 0.85f, 0.7f }, SmallFar = { 34f, 28f, 22f, 16f };
@@ -35,10 +51,10 @@ namespace Boscis
         {
             get
             {
-                int choice = Save.Data.Graphics;
-                if (choice == 1) return 2;
-                if (choice == 2) return 0;
-                if (VR || Application.platform == RuntimePlatform.Android) return SystemInfo.graphicsDeviceName.Contains("650") ? 2 : 1; // 650: Quest 2's chip
+                var style = Style;
+                if (style == Core.Style.Own) return 2 - Core.Look.Open(Save.Data.OwnLook).Far;
+                if (style != Core.Style.Auto) return 2 - Core.Look.Of(style, On).Far;
+                if (VR || Application.platform == RuntimePlatform.Android) return On == Headset.Quest2 || On == Headset.Pico4 ? 2 : On == Headset.Pc || On == Headset.PcStrong ? 0 : 1;
                 return 0;
             }
         }
@@ -58,10 +74,16 @@ namespace Boscis
         static void Set(int level)
         {
             Level = Mathf.Clamp(level, 0, 3);
-            Shader.SetGlobalFloat(Fine, Level == 0 ? 1f : 0f);
+            var style = Style;
+            var look = style == Core.Style.Own ? Core.Look.Open(Save.Data.OwnLook) : Core.Look.Of(style, On);
+            if (style == Core.Style.Auto) look = new Core.Look { Sharp = Mathf.RoundToInt(Sharp[Level] * 100f), Grass = 3 - Level, Far = Mathf.Max(0, 2 - Level), Bumps = Level == 0, Shadows = Level == 0 && Save.Data.Shadows };
+            if (On == Headset.Quest2 || On == Headset.Pico4) look.Mirrors = look.Air = look.Rain = false;
+            Look = look;
+            Shader.SetGlobalFloat(Fine, look.Bumps ? 1f : 0f);
+            Shine.Refresh();
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             // In a browser's headset the picture's size is fixed when VR starts (WebXR settings); scaling it there would only add work.
-            float sharp = Browser && VR ? 1f : Sharp[Level];
+            float sharp = Browser && VR ? 1f : look.Sharp * 0.01f;
             if (urp != null && Mathf.Abs(urp.renderScale - sharp) > 0.01f) urp.renderScale = sharp;
             SubsystemManager.GetSubsystems(Displays);
             foreach (var d in Displays)

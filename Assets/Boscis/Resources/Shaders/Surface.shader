@@ -16,6 +16,7 @@ Shader "Boscis/Surface"
         _Gain ("Texture brightness", Float) = 1
         _Tri ("Texture from three sides, times per metre (0 = the mesh has its own uv)", Float) = 0
         _Macro ("The same picture again, much bigger, for wide open ground", Range(0,1)) = 0
+        _Metal ("Is it metal", Range(0,1)) = 0
         _Sway ("Sways in the wind: metres at the top of a metre", Float) = 0
         _Still ("Lamplight is painted into the mesh (Stills.cs)", Float) = 0
         [HideInInspector] _HoleA0 ("", Vector) = (0,0,0,0)
@@ -57,6 +58,7 @@ Shader "Boscis/Surface"
             half _Still;
             half _Macro;
             half _Sway;
+            half _Metal;
             float4 _HoleA0, _HoleB0;
             float4 _HoleA1, _HoleB1;
             float4 _HoleA2, _HoleB2;
@@ -127,6 +129,63 @@ Shader "Boscis/Surface"
             return k * k * k * (0.25 + 0.75 * saturate(n.y));
         }
 
+        // EPIC and RAY TRACING (Shine.cs, Rain.cs)
+        #if defined(_RICH)
+            TEXTURECUBE(_BoscisEnv); SAMPLER(sampler_BoscisEnv);
+            TEXTURE2D(_BoscisPlaneTex); SAMPLER(sampler_BoscisPlaneTex);
+            TEXTURE2D_FLOAT(_BoscisRoof); SAMPLER(sampler_BoscisRoof);
+            float4x4 _BoscisPlaneVP;
+            float4 _BoscisPlane;        // how high the mirror on the ground lies
+            half4 _BoscisRich;          // real materials, mirrors, air, rain
+            float4 _BoscisAir;          // how thick, from which height, outside
+            half4 _BoscisAirCol;
+            float4 _BoscisGlowAt[6];    // the lamps nearest to you, and how far they glow
+            half4 _BoscisGlowCol[6];
+            float4 _BoscisWet;          // how wet the ground is, how hard it rains
+            float4 _BoscisRoofAt;       // one over the picture's width in metres, how far from you it still counts
+
+            // How wet this spot is: outside, and not on a wall.
+            half Wet(float3 p, half up)
+            {
+                if (_BoscisWet.x <= 0.0) return 0.0;
+                float2 away = abs(p.xz - GetCameraPositionWS().xz);
+                float roof = SAMPLE_TEXTURE2D_LOD(_BoscisRoof, sampler_BoscisRoof, p.xz * _BoscisRoofAt.x, 0).r;
+                half open = max(step(_BoscisRoofAt.y, max(away.x, away.y)), step(roof - 0.4, p.y));
+                return open * _BoscisWet.x * saturate(up * 1.6 - 0.2);
+            }
+
+            // Light in the air between you and there: mist that drifts, the sun in it, and lamps that glow.
+            half3 Air(half3 col, float3 p, half3 sunDir, half3 sunCol)
+            {
+                if (_BoscisRich.z <= 0.0) return col;
+                float3 c = GetCameraPositionWS(), d = p - c;
+                float far = max(length(d), 1e-3);
+                float3 r = d / far;
+                float len = min(far, 70.0), sum = 0.0;
+                for (int k = 0; k < 5; k++)
+                {
+                    float3 q = c + r * (len * (k + 0.5) * 0.2);
+                    float t = _Time.y * 0.35;
+                    float n = 0.5 + 0.25 * (sin(q.x * 0.31 + q.z * 0.22 + t + sin(q.z * 0.17 - t * 0.6) * 1.7) + sin(q.y * 0.6 + q.z * 0.36 - t * 0.8 + sin(q.x * 0.21) * 1.9));
+                    sum += (0.35 + 1.3 * n) * exp2(-max(0.0, q.y - _BoscisAir.y) * 0.16);
+                }
+                half thick = 1.0 - exp(-sum * 0.2 * len * _BoscisAir.x);
+                half sunny = pow(saturate(dot(r, sunDir)), 7.0) * _BoscisAir.z;
+                col = lerp(col, _BoscisAirCol.rgb * (1.0 - _BoscisBlack) + sunCol * sunny * 0.85, thick);
+                for (int g = 0; g < 6; g++)
+                {
+                    float w = _BoscisGlowAt[g].w;
+                    if (w <= 0.0) continue;
+                    float3 a = _BoscisGlowAt[g].xyz - c;
+                    float b = dot(a, r), h = sqrt(max(dot(a, a) - b * b, 0.012));
+                    if (h > w) continue;
+                    half k2 = 1.0 - h / w;
+                    col += _BoscisGlowCol[g].rgb * ((atan((far - b) / h) + atan(b / h)) / h) * k2 * k2;
+                }
+                return col;
+            }
+        #endif
+
         half Gloom(float3 p)
         {
             if (_BoscisGloom.w <= 0.0) return 1.0;
@@ -150,6 +209,7 @@ Shader "Boscis/Surface"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fog
             #pragma multi_compile_local_fragment _ _HOLES
+            #pragma multi_compile_fragment _ _RICH
             #pragma multi_compile_local_vertex _ _FALL
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -268,6 +328,20 @@ Shader "Boscis/Surface"
                 return (albedo * wrap * wrap * 1.25 + spec) * light.color * atten;
             }
 
+            #if defined(_RICH)
+            // A lamp on a real material: how rough it is decides how wide and how bright the shine gets.
+            half3 LitRich(Light light, half3 n, half3 v, half3 albedo, half3 f0, half rough)
+            {
+                half ndl = dot(n, light.direction), wrap = saturate(ndl * 0.8 + 0.2);
+                half3 h = SafeNormalize(light.direction + v);
+                half nh = saturate(dot(n, h)), lh = saturate(dot(light.direction, h));
+                half a = max(rough * rough, 0.02), a2 = a * a;
+                float d = nh * nh * (a2 - 1.0) + 1.00001;
+                half spec = min(a2 / (d * d * max(0.1, lh * lh) * (a * 4.0 + 2.0)), 40.0) * saturate(ndl * 3.0);
+                return (albedo * wrap * wrap * 1.2 + f0 * spec) * light.color * (light.distanceAttenuation * light.shadowAttenuation);
+            }
+            #endif
+
             half2 Bumps(float2 uv) { return (SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv).rg * 2.0 - 1.0) * _Bump; }
 
             /// The texture's colour; bends the normal along with its bumps.
@@ -346,6 +420,14 @@ Shader "Boscis/Surface"
                 UNITY_SETUP_INSTANCE_ID(i);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 half3 n = normalize(i.normalWS), even = n;
+                #if defined(_RICH)
+                    // The picture's dark spots lie deeper: it shifts a little as you move past.
+                    if (_Bump > 0.0 && _BoscisRich.x > 0.0)
+                    {
+                        half3 look = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                        if (_Tri > 0.0 && n.y > 0.7) i.uv.xz += look.xz / max(look.y, 0.35) * ((SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv.xz).g - 0.45) * 0.045 * _Tri);
+                    }
+                #endif
                 half3 skin = Skin(i, n) * _Gain;
                 if (_Water > 0.0)
                 {
@@ -362,6 +444,10 @@ Shader "Boscis/Surface"
                     half wet = Holes(i.positionWS);
                     albedo = lerp(albedo, half3(0.13, 0.004, 0.006), wet * 0.94);
                 #endif
+                #if defined(_RICH)
+                    half soaked = _Water > 0.0 ? 0.0 : Wet(i.positionWS, even.y);
+                    albedo *= 1.0 - soaked * 0.38; paint *= 1.0 - soaked * 0.38;
+                #endif
                 half3 torch = TorchLight(i.positionWS, n);
                 half gloom = Gloom(i.positionWS);
                 if (_BoscisFlood > 0.0) { albedo = albedo * half3(0.74, 0.97, 1.06) * (1.0 + Ripples(i.positionWS, n) * 1.1); }
@@ -369,6 +455,14 @@ Shader "Boscis/Surface"
                 if (_Baked > 0.0) albedo *= (1.0 - _BoscisBlack) * saturate(1.0 + dot(n - even, half3(0.25, 0.8, 0.35)) * 0.9);
                 UNITY_BRANCH if (_SonarOn > 0.99) return half4(Heard(0, i.positionWS, even, v), 1);
                 if (_Baked > 0.0 && _SonarOn > 0.0) return half4(Heard((albedo + paint * torch * 0.75) * gloom, i.positionWS, even, v), 1);
+                #if defined(_RICH)
+                    if (_Baked > 0.0)
+                    {
+                        // Damp rock: it catches your torch.
+                        half3 glint = torch * pow(saturate(dot(n, v)), 24.0) * 0.35 * _BoscisRich.x * saturate(skin.g * 1.5);
+                        return half4(MixFog(Air((albedo + paint * torch * 0.75 + glint) * gloom, i.positionWS, half3(0, 1, 0), 0), i.fogFactor), 1);
+                    }
+                #endif
                 if (_Baked > 0.0) return half4(MixFog((albedo + paint * torch * 0.75) * gloom, i.fogFactor), 1);
                 half gloss = _Smoothness * _Smoothness * 0.7 * min(skin.g, 1.5);
                 #if defined(_HOLES)
@@ -383,6 +477,17 @@ Shader "Boscis/Surface"
                 #else
                     Light sun = GetMainLight();
                 #endif
+                #if defined(_RICH)
+                    half puddle = soaked * smoothstep(0.42, 0.72, 0.5 + 0.25 * (sin(i.positionWS.x * 0.9 + sin(i.positionWS.z * 0.7) * 1.7) + sin(i.positionWS.z * 1.1 + i.positionWS.x * 0.4))) * smoothstep(0.9, 0.99, even.y);
+                    half rough = saturate(1.0 - _Smoothness * (0.72 + 0.5 * skin.g));
+                    rough = lerp(rough, rough * 0.45, soaked);
+                    rough = lerp(rough, 0.05, puddle);
+                    n = normalize(lerp(n, even, puddle));
+                    half3 f0 = lerp(half3(0.04, 0.04, 0.04), albedo, _Metal);
+                    half3 dull = albedo * (1.0 - _Metal * 0.75 * _BoscisRich.x);
+                    col = dull * ambient;
+                    if (_BoscisRich.x > 0.0) col += LitRich(sun, n, v, dull, f0, rough); else
+                #endif
                 col += Lit(sun, n, v, albedo, gloss);
 
                 // Things that never move have their lamps painted in already; only what moves asks the real ones.
@@ -392,6 +497,9 @@ Shader "Boscis/Surface"
                 {
                     uint count = GetAdditionalLightsCount();
                     for (uint k = 0u; k < count; k++)
+                        #if defined(_RICH)
+                            if (_BoscisRich.x > 0.0) col += LitRich(GetAdditionalLight(k, i.positionWS), n, v, dull, f0, rough); else
+                        #endif
                         col += Lit(GetAdditionalLight(k, i.positionWS), n, v, albedo, gloss);
                 }
                 #endif
@@ -405,9 +513,38 @@ Shader "Boscis/Surface"
                 }
                 half edge = 1.0 - saturate(dot(n, v));
                 half fres = edge * edge * edge;
+                #if defined(_RICH)
+                    half mirror = 0.0;
+                    {
+                        // What the surface reflects: the picture of the room, or on flat wet and shiny ground the mirror camera's.
+                        half3 back = SAMPLE_TEXTURECUBE_LOD(_BoscisEnv, sampler_BoscisEnv, reflect(-v, n), sqrt(rough) * 5.5).rgb;
+                        half far = saturate(dot(n, v)), k5 = pow(1.0 - far, 5.0);
+                        half flat_ = _BoscisRich.y * saturate(1.0 - abs(i.positionWS.y - _BoscisPlane.x) * (_Water > 0.0 ? 2.5 : 14.0)) * step(0.93, even.y);
+                        half clear_ = saturate(1.4 - rough * 2.6);
+                        if (flat_ * clear_ > 0.0)
+                        {
+                            float4 q = mul(_BoscisPlaneVP, float4(i.positionWS.x, _BoscisPlane.x, i.positionWS.z, 1.0));
+                            float2 at = q.xy / max(q.w, 1e-3) * 0.5 + 0.5 + n.xz * (_Water > 0.0 ? 0.10 : 0.035);
+                            half3 seen = SAMPLE_TEXTURE2D(_BoscisPlaneTex, sampler_BoscisPlaneTex, saturate(at)).rgb;
+                            back = lerp(back * _BoscisRich.x, seen, flat_ * clear_);
+                            mirror = flat_ * clear_;
+                        }
+                        else back *= _BoscisRich.x;
+                        half3 f = f0 + (max((1.0 - rough).xxx, f0) - f0) * k5;
+                        if (mirror > 0.0) f = max(f, (0.10 + 0.5 * k5 + puddle * 0.22) * mirror);
+                        if (_Water > 0.0) f = max(f, (0.12 + 0.88 * k5) * max(mirror, _BoscisRich.x * 0.6));
+                        col = col * (1.0 - f) + back * f * (1.0 - _BoscisBlack);
+                        fres = max(fres, f.g);
+                    }
+                    if (_BoscisRich.x <= 0.0)
+                #endif
                 col += SampleSH(half3(0, 1, 0)) * fres * (_Rim * (0.25 + albedo) + _Smoothness * _Smoothness * 0.5);
                 col *= gloom;
                 col += albedo * _Emission * (1.0 - _BoscisBlack);
+                #if defined(_RICH)
+                    col += albedo * _Emission * 1.4 * _BoscisRich.x * (1.0 - _BoscisBlack); // bright enough to spill over (Bloom)
+                    col = Air(col, i.positionWS, sun.direction, sun.color);
+                #endif
 
                 half alpha = saturate(_BaseColor.a + fres * _Smoothness * (1.0 - _BaseColor.a)) * i.color.a;
                 col = MixFog(col, i.fogFactor);

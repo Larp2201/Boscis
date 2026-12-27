@@ -71,6 +71,22 @@ namespace Boscis
             return list;
         }
 
+        /// <summary>The lamps nearest to you that burn, the nearest first (Shine: they glow in the mist).</summary>
+        public void Near(Vector3 eye, float reach, int most, List<Light> into)
+        {
+            foreach (var l in _lamps)
+            {
+                if (l.Light == null || l.Light.intensity * l.Full <= 0.01f) continue;
+                float d = (l.Light.transform.position - eye).sqrMagnitude;
+                if (d > reach * reach) continue;
+                int i = into.Count;
+                while (i > 0 && (into[i - 1].transform.position - eye).sqrMagnitude > d) i--;
+                if (i >= most) continue;
+                into.Insert(i, l.Light);
+                if (into.Count > most) into.RemoveAt(most);
+            }
+        }
+
         public void Add(Light l) => _lamps.Add(new Lamp { Light = l, Full = l.intensity, Broken = _lamps.Count % 4 == 2 });
 
         /// <summary>What a mode looks like. Everything's bright unless it's meant to be scary.</summary>

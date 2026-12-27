@@ -106,6 +106,7 @@ namespace Boscis
         }
         public static AudioClip Crickets => Loop("crickets", 2f, t => Mathf.Sin(t * 4400f * 6.283185f) * Mathf.Max(0f, Mathf.Sin(t * 30f * 6.283185f)) * 0.04f);
         public static AudioClip Brook => Loop("brook", 5f, t => { float n = Noise(); return (n - Low(0.35f)) * 0.12f * (0.75f + 0.25f * Mathf.Sin(t * 7f) * Mathf.Sin(t * 2.6f)) + Low(0.2f) * 0.18f; });
+        public static AudioClip RainLoop => Loop("rain", 4f, t => { float n = Noise(), drop = Mathf.Repeat(t * 37.3f + Mathf.Sin(t * 91f) * 3f, 1f); return (n - Low(0.55f)) * 0.16f + Low(0.12f) * 0.22f + (drop < 0.04f ? n * 0.14f : 0f); });
         public static AudioClip Radio => Loop("radio", 2f, t => Mathf.Sin(t * 220f * 6.283185f) * 0.1f);
 
         // ---- mining

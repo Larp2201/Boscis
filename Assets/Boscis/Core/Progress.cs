@@ -301,7 +301,10 @@ namespace Boscis.Core
         public bool ModMenu;                     // the MODS tab on your wrist menu
         public int FlySpeed = 6;                 // the fly mod, metres per second
         public float Volume = 1f;
-        public int Graphics;                     // 0 = by itself, 1 = fast, 2 = pretty
+        public int Graphics;                     // Core.Style: 0 = by itself, 1 = fast, 2 = pretty, 3 = epic, 4 = ray tracing, 5 = what you put together yourself
+        public int Headset;                      // Core.Headset: what you said you play on
+        public int OwnLook;                      // Look.Pack
+        public bool AskedHeadset;
         public bool ShowFps;
         /// <summary>0 off, 1 a bit, 2 lots.</summary>
         public int MotionBlur;

@@ -167,6 +167,15 @@ namespace Boscis.EditorTools
                 AssetDatabase.CreateAsset(asset, path);
                 asset.LoadBuiltinRendererData();
             }
+            // Bloom and film colours (EPIC, RAY TRACING) are switched on by the game: what they need has to be in the build.
+            foreach (var part in AssetDatabase.FindAssets("t:UniversalRendererData").Select(AssetDatabase.GUIDToAssetPath))
+            {
+                var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(part);
+                if (data == null || data.postProcessData != null || part.StartsWith("Packages/")) continue;
+                data.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+                EditorUtility.SetDirty(data);
+                Log("Film effects for " + part + ": " + (data.postProcessData != null));
+            }
             asset.msaaSampleCount = 4;
             asset.renderScale = 1f;
             var so = new SerializedObject(asset);
