@@ -221,7 +221,8 @@ namespace Boscis.Core
         }
     }
 
-    public enum MonsterKind { Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra, Sporeback, Shard, Cinder }
+    public enum MonsterKind { Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra, Sporeback, Shard, Cinder,
+        Stitches, Longneck, Clown, Diver, Conductor, Bacteria, Partygoer, Wyrm, Lurch, Warden }
 
     public sealed class MonsterInfo
     {
@@ -258,6 +259,16 @@ namespace Boscis.Core
             new MonsterInfo(MonsterKind.Sporeback, "Sporeback", 3.4f, 1.6f, 360, "A walking garden. Everything on its back is alive.", "Spores", "A cloud of spores: whoever breathes it in gets slow and sees funny", 8f),
             new MonsterInfo(MonsterKind.Shard, "Shard", 4.9f, 1.4f, 240, "Thin ice with a bad temper. You hear it before you see it.", "Ice spikes", "Spikes shoot out of the ground where you're looking", 6f),
             new MonsterInfo(MonsterKind.Cinder, "Cinder", 3.0f, 1.8f, 560, "It sleeps in fire. Don't let it breathe on you.", "Fire breath", "Breathe fire at whoever is in front of you", 7f),
+            new MonsterInfo(MonsterKind.Stitches, "Stitches", 3.6f, 1.5f, 260, "Sewn together from whatever was left over. It kept the needle.", "Needle and thread", "Sew a monkey to the spot for a moment", 7f),
+            new MonsterInfo(MonsterKind.Longneck, "Longneck", 4.1f, 1.3f, 200, "It looks over walls. The neck comes first, the rest follows.", "Stretch", "Your neck shoots out and bites from 8 metres away", 5f),
+            new MonsterInfo(MonsterKind.Clown, "Giggles", 3.5f, 1.6f, 320, "Everybody's birthday. The smile isn't painted on.", "Balloon", "Throw a balloon that blows everybody off their hands", 6f),
+            new MonsterInfo(MonsterKind.Diver, "The Diver", 2.9f, 1.6f, 420, "He went down a hundred years ago. Somebody pulled him back up.", "Undertow", "Everybody within 10 metres gets dragged to you", 9f),
+            new MonsterInfo(MonsterKind.Conductor, "The Conductor", 3.8f, 1.6f, 300, "Tickets, please. Listen for the whistle.", "All aboard", "A ghost train drives through wherever you look", 9f),
+            new MonsterInfo(MonsterKind.Bacteria, "Bacteria", 4.8f, 1.5f, 260, "What grows behind the wallpaper. It heard you.", "Roots", "Wires grow out of the floor and hold on to whoever stands there", 7f),
+            new MonsterInfo(MonsterKind.Partygoer, "Partygoer", 4.0f, 1.4f, 240, "It's so happy you came. It can't see you under a table.", "You're invited", "Everybody near you has to dance", 9f),
+            new MonsterInfo(MonsterKind.Wyrm, "Whispering Wyrm", 5.4f, 1.6f, 520, "Ten metres of it, and it never stops. It's blind: creep, and don't say a word.", "Whisper", "The lights go out all around you and everybody hears it", 12f),
+            new MonsterInfo(MonsterKind.Lurch, "Lurch", 5.1f, 1.4f, 240, "Once it has seen you it keeps running. Get out of its sight and stay there.", "Sprint", "Run almost twice as fast for 4 seconds", 8f),
+            new MonsterInfo(MonsterKind.Warden, "The Warden", 3.3f, 2.2f, 900, "It shuts the door behind you.", "Judgement", "Lightning strikes three spots around you. Everybody sees where", 9f),
         };
         public static MonsterInfo Get(MonsterKind k) => All.First(m => m.Kind == k);
         /// <summary>Monsters you can pick in Be the Monster (The Hollow only comes out of Bun-Bun, and the Ore Golem never leaves the mineshaft).</summary>
@@ -266,13 +277,15 @@ namespace Boscis.Core
             MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Statue, MonsterKind.Mimic,
             MonsterKind.Wilt, MonsterKind.Swarm, MonsterKind.BunBun, MonsterKind.Gnash, MonsterKind.Umbra,
             MonsterKind.Sporeback, MonsterKind.Shard, MonsterKind.Cinder,
+            MonsterKind.Stitches, MonsterKind.Longneck, MonsterKind.Clown, MonsterKind.Diver, MonsterKind.Conductor,
+            MonsterKind.Bacteria, MonsterKind.Partygoer, MonsterKind.Wyrm, MonsterKind.Lurch, MonsterKind.Warden,
         };
         public static MonsterKind Clamp(int kind) => kind >= 0 && kind < All.Count ? (MonsterKind)kind : MonsterKind.Brute;
 
         /// <summary>Who comes out when the lights go off.</summary>
         public static MonsterKind ForBlackout(Random rng)
         {
-            var list = new[] { MonsterKind.Gnash, MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Hollow };
+            var list = new[] { MonsterKind.Gnash, MonsterKind.Brute, MonsterKind.Crawler, MonsterKind.Hollow, MonsterKind.Longneck, MonsterKind.Stitches, MonsterKind.Lurch };
             return list[rng.Next(list.Length)];
         }
 
@@ -287,6 +300,12 @@ namespace Boscis.Core
                 case "mall": return MonsterKind.BunBun;
                 case "moonbase": return MonsterKind.Mimic;
                 case "rooftops": return MonsterKind.Swarm;
+                case "hospital": return MonsterKind.Stitches;
+                case "themepark": return MonsterKind.Clown;
+                case "waterpark": return MonsterKind.Diver;
+                case "train": case "station": return MonsterKind.Conductor;
+                case "airport": return MonsterKind.Longneck;
+                case "airfield": return MonsterKind.Lurch;
                 default: return rng.NextDouble() < 0.5 ? MonsterKind.Brute : MonsterKind.Crawler;
             }
         }

@@ -47,6 +47,24 @@ namespace Boscis
             Pair(MonsterKind.Shard, Limb.ArmL, V(-0.56f, 1.3f, -0.14f), V(-0.56f, 0.86f, 0.24f), V(-0.55f, 0.18f, 0.62f), 0.015f);
             Pair(MonsterKind.Cinder, Limb.LegL, V(-0.34f, 0.5f, 0.12f), V(-0.35f, 0.14f, -0.04f), V(-0.35f, 0.03f, 0.3f), 0.05f);
             Pair(MonsterKind.Cinder, Limb.ArmL, V(-0.86f, 1.2f, -0.04f), V(-0.88f, 0.62f, 0.26f), V(-0.88f, 0.16f, 0.46f), 0.05f);
+            Pair(MonsterKind.Stitches, Limb.ArmL, V(-0.47f, 1.06f, -0.1f), V(-0.5f, 0.66f, 0.14f), V(-0.5f, 0.34f, 0.3f), 0.07f);
+            Pair(MonsterKind.Stitches, Limb.LegL, V(-0.21f, 0.47f, 0.07f), V(-0.2f, 0.13f, -0.05f), V(-0.2f, 0.05f, 0.2f), 0.07f);
+            Pair(MonsterKind.Longneck, Limb.ArmL, V(-0.37f, 1.06f, -0.16f), V(-0.38f, 0.56f, 0.1f), V(-0.38f, 0.12f, 0.24f), 0.045f);
+            Pair(MonsterKind.Longneck, Limb.LegL, V(-0.17f, 0.6f, 0.1f), V(-0.16f, 0.28f, -0.14f), V(-0.16f, 0.03f, 0.12f), 0.045f);
+            Pair(MonsterKind.Clown, Limb.ArmL, V(-0.5f, 1.12f, -0.1f), V(-0.53f, 0.74f, 0.12f), V(-0.53f, 0.42f, 0.28f), 0.09f);
+            Pair(MonsterKind.Clown, Limb.LegL, V(-0.21f, 0.47f, 0.06f), V(-0.21f, 0.16f, -0.04f), V(-0.23f, 0.06f, 0.3f), 0.09f);
+            Pair(MonsterKind.Diver, Limb.ArmL, V(-0.51f, 1.07f, -0.09f), V(-0.54f, 0.68f, 0.14f), V(-0.54f, 0.38f, 0.3f), 0.085f);
+            Pair(MonsterKind.Diver, Limb.LegL, V(-0.21f, 0.5f, 0.07f), V(-0.21f, 0.19f, -0.04f), V(-0.21f, 0.06f, 0.2f), 0.085f);
+            Pair(MonsterKind.Conductor, Limb.ArmL, V(-0.36f, 1.32f, -0.13f), V(-0.37f, 0.86f, 0.1f), V(-0.37f, 0.48f, 0.24f), 0.05f);
+            Pair(MonsterKind.Conductor, Limb.LegL, V(-0.15f, 0.6f, 0.06f), V(-0.15f, 0.17f, -0.07f), V(-0.15f, 0.05f, 0.18f), 0.05f);
+            Pair(MonsterKind.Bacteria, Limb.ArmL, V(-0.55f, 1.56f, -0.14f), V(-0.58f, 0.88f, 0.08f), V(-0.6f, 0.2f, 0.26f), 0.035f);
+            Pair(MonsterKind.Bacteria, Limb.LegL, V(-0.24f, 0.78f, 0.12f), V(-0.22f, 0.3f, -0.13f), V(-0.22f, 0.03f, 0.14f), 0.035f);
+            Pair(MonsterKind.Partygoer, Limb.ArmL, V(-0.5f, 1.18f, -0.09f), V(-0.6f, 0.86f, 0.03f), V(-0.63f, 0.5f, 0.13f), 0.055f);
+            Pair(MonsterKind.Partygoer, Limb.LegL, V(-0.185f, 0.63f, 0.05f), V(-0.2f, 0.2f, -0.035f), V(-0.21f, 0.05f, 0.12f), 0.055f);
+            Pair(MonsterKind.Lurch, Limb.ArmL, V(-0.52f, 1.22f, -0.16f), V(-0.53f, 0.68f, 0.12f), V(-0.53f, 0.22f, 0.3f), 0.055f);
+            Pair(MonsterKind.Lurch, Limb.LegL, V(-0.22f, 0.6f, 0.12f), V(-0.21f, 0.26f, -0.18f), V(-0.21f, 0.03f, 0.14f), 0.055f);
+            Pair(MonsterKind.Warden, Limb.ArmL, V(-0.72f, 1.78f, -0.14f), V(-0.76f, 1.18f, 0.16f), V(-0.76f, 0.62f, 0.38f), 0.04f);
+            Pair(MonsterKind.Warden, Limb.LegL, V(-0.27f, 0.74f, 0.12f), V(-0.27f, 0.22f, -0.08f), V(-0.27f, 0.05f, 0.24f), 0.04f);
         }
 
         /// <summary>One limb with bones in it, or null if it doesn't bend. <paramref name="on"/>: the joint it already hangs on.</summary>

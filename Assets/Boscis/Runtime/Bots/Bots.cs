@@ -657,6 +657,16 @@ namespace Boscis
                 case MonsterKind.Sporeback: radius = 0.6f; height = 1.9f; reach = 1.0f; break;
                 case MonsterKind.Shard: radius = 0.45f; height = 2.4f; reach = 1.1f; break;
                 case MonsterKind.Cinder: radius = 0.7f; height = 2.4f; reach = 1.2f; break;
+                case MonsterKind.Stitches: radius = 0.5f; height = 2.1f; reach = 1.1f; break;
+                case MonsterKind.Longneck: radius = 0.45f; height = 2.6f; reach = 1.2f; break;
+                case MonsterKind.Clown: radius = 0.55f; height = 2.1f; reach = 1.1f; break;
+                case MonsterKind.Diver: radius = 0.55f; height = 2.1f; reach = 1.1f; break;
+                case MonsterKind.Conductor: radius = 0.45f; height = 2.4f; reach = 1.2f; break;
+                case MonsterKind.Bacteria: radius = 0.45f; height = 2.6f; reach = 1.3f; break;
+                case MonsterKind.Partygoer: radius = 0.5f; height = 2.1f; reach = 1.1f; break;
+                case MonsterKind.Wyrm: radius = 0.6f; height = 1.6f; reach = 0.9f; break;
+                case MonsterKind.Lurch: radius = 0.5f; height = 2.1f; reach = 1.1f; break;
+                case MonsterKind.Warden: radius = 0.8f; height = 3.0f; reach = 1.4f; break;
                 case MonsterKind.BunBun: radius = 0.22f; height = 0.45f; reach = 0.3f; break;
                 case MonsterKind.Mimic: radius = 0.25f; height = 1.1f; reach = 0.6f; break;
                 case MonsterKind.Swarm: radius = 0.5f; height = 1.5f; reach = 1.0f; break;
@@ -787,6 +797,29 @@ namespace Boscis
             return false;
         }
 
+        /// <summary>A Partygoer never looks under the table.</summary>
+        bool Hidden(Actor t) => Kind == MonsterKind.Partygoer && UnderSomething(t);
+        public static bool UnderSomething(Actor t) => Physics.Raycast(t.Body, Vector3.up, 0.85f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+
+        /// <summary>From how far away the Wyrm hears somebody right now. Creeping is quiet, running isn't, talking is the worst.</summary>
+        float Noise(Actor t)
+        {
+            Vector3 at = t.Body, was;
+            float pace = _heardAt.TryGetValue(t.Id, out was) ? (at - was).magnitude / 0.2f : 0f;
+            _heardAt[t.Id] = at;
+            if (pace > 14f) pace = 0f; // teleported
+            float loud = pace < 1.6f ? 1.4f : pace < 3f ? 4.5f : pace < 5f ? 11f : 17f;
+            return Mathf.Max(loud, t.Is(PlayerFlags.Talking) ? 32f : 0f);
+        }
+        readonly System.Collections.Generic.Dictionary<int, Vector3> _heardAt = new System.Collections.Generic.Dictionary<int, Vector3>();
+
+        /// <summary>A shot, a bang: the Wyrm comes to see what that was.</summary>
+        public void Racket(Vector3 where, float reach)
+        {
+            if (Dead || Kind != MonsterKind.Wyrm || (where - transform.position).magnitude > reach) return;
+            if (Mind != State.Chase) Investigate(where);
+        }
+
         void Look()
         {
             Actor best = null;
@@ -797,11 +830,18 @@ namespace Boscis
             foreach (var t in Targets)
             {
                 if (_rest > 0f) break;
-                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor) || Cares != null && !Cares(t)) continue;
+                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor) || Cares != null && !Cares(t) || Hidden(t)) continue;
                 float d = (t.Body - transform.position).magnitude, ears = Ears;
                 if (d < nearD) { nearD = d; near = t; }
                 if (!KnowsAll)
                 {
+                    if (Kind == MonsterKind.Wyrm)
+                    {
+                        // It's blind. It hears you talk, and it hears you hurry.
+                        if (d > Noise(t)) continue;
+                        if (d < bestD) { bestD = d; best = t; }
+                        continue;
+                    }
                     bool hear = d < ears;
                     bool see = d < Sight && Vector3.Dot(transform.forward, (t.Body - eye).normalized) > -0.15f && !Physics.Linecast(eye, t.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
                     if (!hear && !see) continue;
@@ -814,7 +854,7 @@ namespace Boscis
                 Mind = State.Chase;
                 Prey = best;
                 _lastSeen = best.Body;
-                _searchLeft = 7f;
+                _searchLeft = Kind == MonsterKind.Lurch ? 18f : 7f; // this one doesn't give up
             }
             else
             {
@@ -862,7 +902,7 @@ namespace Boscis
             _repath -= dt;
             if (_repath <= 0f) { _repath = 0.2f; Look(); Steer(); }
             float dist = Prey != null ? (Prey.Body - transform.position).magnitude : 99f;
-            float speed = Pace * _info.Speed * Limbs.Speed(Kind, Lost) * (Mind == State.Chase ? (dist < 3f ? 1.5f : 1.2f) : 0.6f) * (_boostLeft > 0f ? _boost : 1f);
+            float speed = Pace * _info.Speed * Limbs.Speed(Kind, Lost) * (Mind == State.Chase ? (dist < 3f ? 1.5f : 1.2f) : Kind == MonsterKind.Lurch && Mind == State.Search || Kind == MonsterKind.Wyrm && Mind == State.Search ? 1.1f : Kind == MonsterKind.Wyrm ? 0.8f : 0.6f) * (_boostLeft > 0f ? _boost : 1f);
             if (Kind == MonsterKind.Statue) speed = _info.Speed * 0.72f * StatueRules.Speed(_unseen); // the longer nobody looks...
             Vector3 v;
             if (Kind == MonsterKind.Swarm && Fly(speed, dt, out v)) { }
@@ -958,6 +998,16 @@ namespace Boscis
                 case MonsterKind.Shard: Trick(mode, me, aim, clear && dist > 3f && dist < 16f, 6f); break;
                 case MonsterKind.Cinder: Trick(mode, me, aim, clear && dist < 5.5f, 7f); break;
                 case MonsterKind.Umbra: Trick(mode, me, aim, dist < 18f, 16f); break;
+                case MonsterKind.Stitches: Trick(mode, me, aim, clear && dist > 3f && dist < 12f, 9f); break;
+                case MonsterKind.Longneck: Trick(mode, me, aim, clear && dist > 2.5f && dist < 7.5f, 6f); break;
+                case MonsterKind.Clown: Trick(mode, me, aim, clear && dist > 4f && dist < 16f, 6f); break;
+                case MonsterKind.Diver: Trick(mode, me, aim, dist > 3f && dist < 9f, 10f); break;
+                case MonsterKind.Conductor: Trick(mode, me, aim, clear && dist > 3f && dist < 18f, 11f); break;
+                case MonsterKind.Bacteria: Trick(mode, me, aim, dist > 3f && dist < 13f, 8f); break;
+                case MonsterKind.Partygoer: Trick(mode, me, aim, dist < 7f, 12f); break;
+                case MonsterKind.Wyrm: Trick(mode, me, aim, dist < 16f, 16f); break;
+                case MonsterKind.Lurch: Trick(mode, me, aim, dist > 6f, 11f); break;
+                case MonsterKind.Warden: Trick(mode, me, aim, dist < 22f, 7f); break;
                 default: _trick = 5f; break;
             }
         }
@@ -980,7 +1030,7 @@ namespace Boscis
             if (_rest > 0f) return;
             foreach (var t in Targets)
             {
-                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor) || Cares != null && !Cares(t)) continue;
+                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor) || Cares != null && !Cares(t) || Hidden(t)) continue;
                 if ((t.Body - ReachPoint).sqrMagnitude > r2 && (t.Head - ReachPoint).sqrMagnitude > r2 * 0.8f) continue;
                 _touchWait = 0.8f;
                 OnTouch(this, t);

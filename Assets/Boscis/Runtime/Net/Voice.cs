@@ -31,7 +31,7 @@ namespace Boscis
         void Update()
         {
             var net = Game.Instance.Net;
-            bool want = Save.Data.Voice && net != null && net.InRoom;
+            bool want = Save.Data.Voice && net != null && (net.InRoom || WyrmBody.Awake_ > 0 && Time.frameCount - WyrmBody.Awake_ < 600); // alone, only the Wyrm is listening
             if (want != _on) { _on = want; if (want) StartMic(); else StopMic(); }
             if (_on) while (ReadMic()) SendChunk();
             else Talking = false;

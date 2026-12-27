@@ -64,6 +64,14 @@ namespace Boscis
                     else if (a.A == 41) MagnetField.On(a.B, a.F);
                     else if (a.A == 42) Gizmo.Shatter(p, q);
                     else if (a.A == 43) Avalanche.Come(a.F, Mathf.Min(33f, 25f + a.B * 2.5f));
+                    else if (a.A == 44) Thread_.Tie(a.B, p, q, a.F);
+                    else if (a.A == 45) { var neck = BeastFx.Look(a.B); if (neck != null) neck.Stretch(p, a.F); Sfx.Play(Sfx.Swish, p); }
+                    else if (a.A == 46) ClownBalloon.Throw(p, q, a.F, a.B);
+                    else if (a.A == 47) Undertow.Show(p, Mathf.Clamp(a.F, 1f, 14f));
+                    else if (a.A == 48) GhostTrain.Come(p, q, a.F);
+                    else if (a.A == 49) Tendrils.Show(p, Mathf.Clamp(a.F, 0.5f, 5f), 3.2f);
+                    else if (a.A == 50) BeastFx.Invite(p);
+                    else if (a.A == 51) Doom.Mark(p, 1.7f, a.F);
                     else if (a.A == 26) Portal.Enter(Game.Instance.Player.Camera.transform, a.S);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }

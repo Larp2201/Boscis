@@ -122,8 +122,175 @@ namespace Boscis
                     Sound(20, u.Body);
                     G.Emit(new NetAct { Kind = ActKind.LightsOut, P = Num.N(u.Body), F = 60f, A = 7 });
                     return true;
+
+                case MonsterKind.Stitches:
+                {
+                    var victim = Aimed(m, u, aim, 14f);
+                    if (victim == null) { if (u.Actor != null) u.Actor.Hud("Aim your needle at a monkey", 1f); return false; }
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 44, B = u.Id, P = Num.N(u.Eye + aim * 0.6f), Q = Num.N(victim.Body), F = 2.4f });
+                    victim.Boost(0.04f, 2.3f);
+                    victim.Ouch();
+                    m.Hit(u.Actor, victim.Id, 10, victim.Body, WeaponId.None);
+                    return true;
+                }
+
+                case MonsterKind.Longneck:
+                {
+                    var victim = Aimed(m, u, aim, 8.5f);
+                    if (victim == null) { if (u.Actor != null) u.Actor.Hud("Aim at a monkey", 1f); return false; }
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 45, B = u.Id, P = Num.N(victim.Body), F = 0.75f });
+                    m.StartCoroutine(Snap(m, u, victim));
+                    return true;
+                }
+
+                case MonsterKind.Clown:
+                {
+                    RaycastHit hit;
+                    Vector3 from = u.Eye + aim * 0.7f, to = Physics.Raycast(u.Eye, aim, out hit, 20f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? hit.point - aim * 0.2f : u.Eye + aim * 20f;
+                    var near = Aimed(m, u, aim, 20f);
+                    if (near != null) to = near.Body;
+                    float time = 0.25f + Vector3.Distance(from, to) / 13f;
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 46, B = Random.Range(0, 5), P = Num.N(from), Q = Num.N(to), F = time });
+                    m.StartCoroutine(Burst(m, u, to, time));
+                    return true;
+                }
+
+                case MonsterKind.Diver:
+                {
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 47, P = Num.N(u.Feet), F = 10f });
+                    foreach (var a in Others(m, u, 10f))
+                    {
+                        Vector3 d = u.Feet - a.Feet;
+                        if (d.magnitude < 1.2f) continue;
+                        d.y = 0;
+                        a.Push(d.normalized * Mathf.Clamp(d.magnitude * 1.25f, 3f, 10f) + Vector3.up * 2.2f);
+                    }
+                    return true;
+                }
+
+                case MonsterKind.Conductor:
+                {
+                    var flat = new Vector3(aim.x, 0, aim.z);
+                    flat = flat.sqrMagnitude > 0.01f ? flat.normalized : Vector3.forward;
+                    Vector3 from = u.Feet - flat * 7f, to = u.Feet + flat * 21f;
+                    const float time = 1.5f;
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 48, P = Num.N(from), Q = Num.N(to), F = time });
+                    m.StartCoroutine(Train(m, u, from, to, time));
+                    return true;
+                }
+
+                case MonsterKind.Bacteria:
+                {
+                    RaycastHit hit;
+                    Vector3 to = Physics.Raycast(u.Eye, aim, out hit, 14f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? hit.point - aim * 0.2f : u.Eye + aim * 14f;
+                    var near = Aimed(m, u, aim, 14f);
+                    if (near != null) to = near.Feet + Vector3.up * 0.3f;
+                    if (Physics.Raycast(to + Vector3.up * 0.2f, Vector3.down, out hit, 6f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) to = hit.point;
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 49, P = Num.N(to), F = 2.4f });
+                    m.StartCoroutine(Roots(m, u, to));
+                    return true;
+                }
+
+                case MonsterKind.Partygoer:
+                    G.Emit(new NetAct { Kind = ActKind.Fx, A = 50, P = Num.N(u.Body) });
+                    foreach (var a in Others(m, u, 8f)) if (!MonsterBot.UnderSomething(a)) { a.Boost(0.35f, 3f); a.Push(Vector3.up * 3.2f + Random.insideUnitSphere * 1.5f); }
+                    return true;
+
+                case MonsterKind.Wyrm:
+                    Sound(20, u.Body);
+                    G.Emit(new NetAct { Kind = ActKind.LightsOut, P = Num.N(u.Body), F = 24f, A = 6 });
+                    foreach (var a in Others(m, u, 24f)) { a.Boost(0.6f, 3f); Sound(20, a.Head + Random.onUnitSphere * 0.5f); }
+                    return true;
+
+                case MonsterKind.Lurch:
+                    Sound(12, u.Eye);
+                    if (u.Actor != null) u.Actor.Boost(1.8f, 4f); else u.Bot.Boost(1.5f, 4f);
+                    return true;
+
+                case MonsterKind.Warden:
+                {
+                    Sound(17, u.Body);
+                    var spots = Others(m, u, 24f).OrderBy(a => (a.Body - u.Body).sqrMagnitude).Take(3).Select(a => a.Feet).ToList();
+                    while (spots.Count < 3) { Vector2 r = Random.insideUnitCircle.normalized * Random.Range(4f, 10f); spots.Add(u.Feet + new Vector3(r.x, 0, r.y)); }
+                    foreach (var s in spots)
+                    {
+                        RaycastHit hit;
+                        Vector3 at = Physics.Raycast(s + Vector3.up * 1.2f, Vector3.down, out hit, 8f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? hit.point : s;
+                        G.Emit(new NetAct { Kind = ActKind.Fx, A = 51, P = Num.N(at), F = 1.1f });
+                        m.StartCoroutine(Strike(m, u, at, 1.1f));
+                    }
+                    return true;
+                }
             }
             return false;
+        }
+
+        /// <summary>The nearest one you're looking at.</summary>
+        static Actor Aimed(ModeController m, User u, Vector3 aim, float reach)
+            => Others(m, u, reach).Where(a => Vector3.Dot(aim, (a.Body - u.Eye).normalized) > 0.87f && Clear(u.Eye, a.Body)).OrderBy(a => (a.Body - u.Body).sqrMagnitude).FirstOrDefault();
+
+        /// <summary>Whoever is this near gets hurt and thrown.</summary>
+        static void Blow(ModeController m, User u, Vector3 at, float reach, float push, float up, int hurt)
+        {
+            foreach (var a in m.Actors.ToList())
+            {
+                Vector3 d = a.Body - at;
+                if (a == u.Actor || !a.Alive || d.magnitude > reach) continue;
+                a.Push(new Vector3(d.x, 0, d.z).normalized * push + Vector3.up * up);
+                a.Ouch();
+                m.Hit(u.Actor, a.Id, hurt, a.Body, WeaponId.None);
+            }
+        }
+
+        static System.Collections.IEnumerator Snap(ModeController m, User u, Actor victim)
+        {
+            yield return new WaitForSeconds(0.33f);
+            if (!victim.Alive || (victim.Body - u.Body).magnitude > 11f) yield break;
+            Vector3 d = u.Feet - victim.Feet;
+            victim.Push(d.normalized * Mathf.Clamp(d.magnitude, 2f, 7f) + Vector3.up * 2f);
+            victim.Ouch();
+            m.Hit(u.Actor, victim.Id, 24, victim.Body, WeaponId.None);
+        }
+
+        static System.Collections.IEnumerator Burst(ModeController m, User u, Vector3 at, float after)
+        {
+            yield return new WaitForSeconds(after);
+            Blow(m, u, at, 3.4f, 9f, 6.5f, 22);
+        }
+
+        static System.Collections.IEnumerator Strike(ModeController m, User u, Vector3 at, float after)
+        {
+            yield return new WaitForSeconds(after);
+            G.Emit(new NetAct { Kind = ActKind.Fx, A = 38, P = Num.N(at + Vector3.up * 14f), Q = Num.N(at) });
+            Blow(m, u, at + Vector3.up * 0.5f, 1.9f, 5f, 5f, 34);
+        }
+
+        static System.Collections.IEnumerator Train(ModeController m, User u, Vector3 from, Vector3 to, float time)
+        {
+            var hit = new HashSet<Actor>();
+            for (float t = 0f; t < time; t += 0.05f)
+            {
+                Vector3 at = Vector3.Lerp(from, to, t / time) + Vector3.up, way = (to - from).normalized;
+                foreach (var a in m.Actors.ToList())
+                {
+                    if (a == u.Actor || !a.Alive || hit.Contains(a) || (a.Body - at).magnitude > 2.1f) continue;
+                    hit.Add(a);
+                    a.Push(way * 11f + Vector3.up * 5f);
+                    a.Ouch();
+                    m.Hit(u.Actor, a.Id, 38, a.Body, WeaponId.None);
+                }
+                yield return new WaitForSeconds(0.05f);
+            }
+        }
+
+        static System.Collections.IEnumerator Roots(ModeController m, User u, Vector3 at)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                yield return new WaitForSeconds(0.7f);
+                foreach (var a in m.Actors.ToList())
+                    if (a != u.Actor && a.Alive && (a.Feet - at).sqrMagnitude < 2.6f * 2.6f) { a.Boost(0.2f, 1f); a.Ouch(); m.Hit(u.Actor, a.Id, 8, a.Body, WeaponId.None); }
+            }
         }
 
         /// <summary>The cloud stays a while: whoever is in it gets slow.</summary>

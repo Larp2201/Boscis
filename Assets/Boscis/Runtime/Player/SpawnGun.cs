@@ -27,7 +27,8 @@ namespace Boscis
             SpawnItem.Trampoline, SpawnItem.SpeedPad, SpawnItem.Doorway, SpawnItem.Booster, SpawnItem.BigFan, SpawnItem.MagnetBall, SpawnItem.Dynamite, SpawnItem.Fireworks, SpawnItem.DiscoBall, SpawnItem.SmokeMachine, SpawnItem.Ramp,
             SpawnItem.BowlingBall, SpawnItem.Pin, SpawnItem.Domino, SpawnItem.BeachBall, SpawnItem.JellyCube, SpawnItem.GlassPane, SpawnItem.BigDuck, SpawnItem.Snowman, SpawnItem.Piano, SpawnItem.Fridge, SpawnItem.Toilet, SpawnItem.Sofa, SpawnItem.Vending };
         static readonly SpawnItem[] Drive = { SpawnItem.Car, SpawnItem.Supercar, SpawnItem.Jeep, SpawnItem.GoKart, SpawnItem.Skateboard, SpawnItem.Ebike, SpawnItem.Escooter, SpawnItem.Plane, SpawnItem.Bomber, SpawnItem.Horse };
-        static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Gnash, SpawnItem.Umbra, SpawnItem.Hollow, SpawnItem.Sporeback, SpawnItem.Shard, SpawnItem.Cinder };
+        static readonly SpawnItem[] Alive = { SpawnItem.Monkey, SpawnItem.Brute, SpawnItem.Crawler, SpawnItem.Statue, SpawnItem.Mimic, SpawnItem.Wilt, SpawnItem.OreGolem, SpawnItem.Swarm, SpawnItem.BunBun, SpawnItem.Gnash, SpawnItem.Umbra, SpawnItem.Hollow, SpawnItem.Sporeback, SpawnItem.Shard, SpawnItem.Cinder,
+            SpawnItem.Stitches, SpawnItem.Longneck, SpawnItem.Clown, SpawnItem.Diver, SpawnItem.Conductor, SpawnItem.Bacteria, SpawnItem.Partygoer, SpawnItem.Wyrm, SpawnItem.Lurch, SpawnItem.Warden };
         static readonly SandTool[] ToolList = { SandTool.Weld, SandTool.Spin, SandTool.Freeze, SandTool.Lift, SandTool.Explode, SandTool.Remove, SandTool.Clear };
 
         public void Init(PlayerRig rig) { _rig = rig; }
@@ -81,7 +82,7 @@ namespace Boscis
             bool flies = Game.Instance.Map == null || Game.Instance.Map.Planes;
             int n = _page == 0 ? Things.Length : _page == 1 ? Drive.Length - (flies ? 0 : 2) : _page == 2 ? Alive.Length : ToolList.Length;
             const int per = 15;
-            int pages = _page == 0 ? (n + per - 1) / per : 1, first = 0;
+            int pages = _page == 0 || _page == 2 ? (n + per - 1) / per : 1, first = 0;
             if (pages > 1)
             {
                 _sheet = (_sheet % pages + pages) % pages;
@@ -185,11 +186,19 @@ namespace Boscis
             var kinds = new List<MonsterKind>();
             foreach (var k in Monsters.Pickable) if (k != MonsterKind.Umbra || Save.Profile.Has(k)) kinds.Add(k);
             if (_look < 0 || _look > kinds.Count) _look = _rig.AsMonster.HasValue ? kinds.Count : Mathf.Max(0, kinds.IndexOf((MonsterKind)Save.Data.Monster));
+            // More than fits: twelve on a page, and MONKEY AGAIN always last.
+            const int per = 11;
+            int pages = (kinds.Count + per - 1) / per;
+            _sheet = (_sheet % pages + pages) % pages;
+            _menu.AddButton("<", new Vector2(-0.92f, -0.8f), new Vector2(0.84f, 0.2f), () => { _sheet--; Fill(); }).SetStyle("Yellow");
+            _menu.ContentLabel($"{_sheet + 1} / {pages}", new Vector2(0, -0.8f), 0.08f, Color.white);
+            _menu.AddButton(">", new Vector2(0.92f, -0.8f), new Vector2(0.84f, 0.2f), () => { _sheet++; Fill(); }).SetStyle("Yellow");
             for (int i = 0; i <= kinds.Count; i++)
             {
                 int index = i;
                 bool back = i == kinds.Count;
-                _menu.AddButton(back ? "MONKEY AGAIN" : Monsters.Get(kinds[i]).Name, At(i, 0.36f), new Vector2(0.84f, 0.3f), () => { _look = index; Fill(); })
+                if (!back && i / per != _sheet) continue;
+                _menu.AddButton(back ? "MONKEY AGAIN" : Monsters.Get(kinds[i]).Name, At(back ? per : i % per, 0.33f), new Vector2(0.84f, 0.27f), () => { _look = index; Fill(); })
                     .SetStyle(i == _look ? "Yellow" : back ? "ButtonOn" : !Save.Profile.Has(kinds[i]) ? "ButtonOff" : _rig.AsMonster == kinds[i] ? "ButtonOn" : "Button");
             }
             _menu.ContentLabel("Grab a monkey with one hand and pull with the other", new Vector2(0, -0.98f), 0.075f, new Color(0.85f, 0.9f, 1f));

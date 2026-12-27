@@ -10,6 +10,7 @@ namespace Boscis
         GoKart, Skateboard, Ebike, Escooter, Plane, Football, Bomber, AirBomb, Supercar, Jeep, Horse,
         Trampoline, SpeedPad, BigFan, MagnetBall, Booster, Doorway, BeachBall, BowlingBall, Pin, Domino, DiscoBall, Fireworks, SmokeMachine,
         Monkey = 40, Brute, Crawler, Statue, Mimic, Wilt, OreGolem, Swarm, BunBun, Hollow, Gnash, Umbra, Sporeback, Shard, Cinder,
+        Stitches, Longneck, Clown, Diver, Conductor, Bacteria, Partygoer, Wyrm, Lurch, Warden,
         Ramp = 70, GlassPane, Snowman, BigDuck, JellyCube, Piano, Dynamite, Fridge, Toilet, Sofa, Vending,
     }
 

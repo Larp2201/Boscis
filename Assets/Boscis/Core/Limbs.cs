@@ -46,13 +46,14 @@ namespace Boscis.Core
                 case MonsterKind.Mimic: return Monkey;
                 case MonsterKind.Swarm:
                 case MonsterKind.BunBun:
+                case MonsterKind.Wyrm:
                 case MonsterKind.Umbra: return None;
                 default: return Walker;
             }
         }
 
         /// <summary>Rock, not flesh: no blood, and nothing inside.</summary>
-        public static bool Stony(MonsterKind kind) => kind == MonsterKind.OreGolem || kind == MonsterKind.Statue || kind == MonsterKind.Shard || kind == MonsterKind.Cinder;
+        public static bool Stony(MonsterKind kind) => kind == MonsterKind.OreGolem || kind == MonsterKind.Statue || kind == MonsterKind.Shard || kind == MonsterKind.Cinder || kind == MonsterKind.Warden;
 
         public static int Bit(Limb l) => l == Limb.Body ? 1 << 9 : 1 << ((int)l - 1);
         public static ushort Pack(MonsterKind kind, int lost) => (ushort)((int)kind & 31 | (lost & 1023) << 5);
@@ -96,6 +97,15 @@ namespace Boscis.Core
                 case MonsterKind.Sporeback:
                 case MonsterKind.Shard:
                 case MonsterKind.Cinder:
+                case MonsterKind.Stitches:
+                case MonsterKind.Longneck:
+                case MonsterKind.Clown:
+                case MonsterKind.Diver:
+                case MonsterKind.Conductor:
+                case MonsterKind.Bacteria:
+                case MonsterKind.Partygoer:
+                case MonsterKind.Lurch:
+                case MonsterKind.Warden:
                 case MonsterKind.Brute:
                 case MonsterKind.OreGolem:
                 case MonsterKind.Hollow:
@@ -111,7 +121,7 @@ namespace Boscis.Core
         /// <summary>How far it still reaches, compared to a whole one.</summary>
         public static float Reach(MonsterKind kind, int lost)
         {
-            if (kind == MonsterKind.Crawler || kind == MonsterKind.Swarm) return 1f;
+            if (kind == MonsterKind.Crawler || kind == MonsterKind.Swarm || kind == MonsterKind.Wyrm) return 1f;
             int arms = (Gone(lost, Limb.ArmL) ? 0 : 1) + (Gone(lost, Limb.ArmR) ? 0 : 1);
             return arms == 2 ? 1f : arms == 1 ? 0.88f : 0.62f;
         }

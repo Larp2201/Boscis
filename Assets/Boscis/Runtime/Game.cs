@@ -337,6 +337,14 @@ namespace Boscis
             a.From = MyId;
             Fx.Show(a);
             Net.Broadcast(a);
+            Overhear(a);
+        }
+
+        /// <summary>Host: things that make a racket bring whoever hunts by ear.</summary>
+        public void Overhear(NetAct a)
+        {
+            if (Mode == null || a.Kind != ActKind.Shot && a.Kind != ActKind.Explosion && a.Kind != ActKind.Wreck) return;
+            foreach (var m in Mode.Monsters) if (m != null) m.Racket(Num.U(a.P), a.Kind == ActKind.Shot ? 40f : 60f);
         }
 
         /// <summary>Host: somebody asked for something.</summary>

@@ -14,7 +14,7 @@ namespace Boscis
         public static bool Long(ushort variant) { var l = Limbs.PieceLimb(variant); return l != Limb.Head && l != Limb.Body && Limbs.PieceKind(variant) != MonsterKind.Statue; }
 
         /// <summary>Far too big for a hand: when it comes off, it stays where it was.</summary>
-        public static bool Big(MonsterKind kind, Limb l) => kind == MonsterKind.Statue || (kind == MonsterKind.OreGolem || kind == MonsterKind.Cinder) && l == Limb.Body;
+        public static bool Big(MonsterKind kind, Limb l) => kind == MonsterKind.Statue || (kind == MonsterKind.OreGolem || kind == MonsterKind.Cinder || kind == MonsterKind.Warden) && l == Limb.Body;
 
         /// <summary>Small enough for a slot: a heart, a bug, half a rabbit.</summary>
         public static bool Pocket(ushort variant)
@@ -134,7 +134,7 @@ namespace Boscis
             var solid = new GameObject("Solid");
             solid.transform.SetParent(root, false);
             if (!Shapes.Fit(solid, kind + "|" + limb)) solid.AddComponent<SphereCollider>().radius = 0.2f;
-            mass = kind == MonsterKind.OreGolem || kind == MonsterKind.Statue || kind == MonsterKind.Cinder ? (limb == Limb.Body ? 40f : 14f) : kind == MonsterKind.Brute ? 6f : kind == MonsterKind.BunBun ? 0.5f : 3f;
+            mass = kind == MonsterKind.OreGolem || kind == MonsterKind.Statue || kind == MonsterKind.Cinder || kind == MonsterKind.Warden ? (limb == Limb.Body ? 40f : 14f) : kind == MonsterKind.Brute ? 6f : kind == MonsterKind.BunBun ? 0.5f : 3f;
             return go;
         }
 

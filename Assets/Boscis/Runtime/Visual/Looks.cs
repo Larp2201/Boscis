@@ -90,6 +90,7 @@ namespace Boscis
             foreach (var t in go.GetComponentsInChildren<TextMesh>(true)) UnityEngine.Object.DestroyImmediate(t.gameObject);
             foreach (var c in go.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(c);
             foreach (var f in go.GetComponentsInChildren<FogBody>(true)) f.Tame = true;
+            foreach (var w in go.GetComponentsInChildren<WyrmBody>(true)) w.Tame = true;
         }
 
         static MaterialPropertyBlock _lit;

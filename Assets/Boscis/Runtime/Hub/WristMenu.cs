@@ -159,12 +159,15 @@ namespace Boscis
             var p = Save.Profile;
             var mine = (MonsterKind)p.Data.Monster;
             var kinds = Monsters.Pickable.Where(k => k != MonsterKind.Umbra || p.Has(k)).ToList();
-            if (_picked == "") _picked = mine.ToString();
-            for (int i = 0; i < kinds.Count; i++)
+            const int per = 10;
+            if (_picked == "") { _picked = mine.ToString(); _sheet = Mathf.Max(0, kinds.IndexOf(mine)) / per; }
+            Sheets((kinds.Count + per - 1) / per);
+            for (int n = 0; n < per && _sheet * per + n < kinds.Count; n++)
             {
+                int i = _sheet * per + n;
                 var info = Monsters.Get(kinds[i]);
                 bool has = p.Has(info.Kind), on = _picked == info.Kind.ToString();
-                _menu.AddButton(info.Name + (info.Kind == mine ? "  *" : has ? "" : "  (shop)"), new Vector2(i % 2 == 0 ? -0.85f : 0.85f, 0.7f - (i / 2) * 0.31f), new Vector2(1.62f, 0.27f), () => { _picked = info.Kind.ToString(); Fill(); })
+                _menu.AddButton(info.Name + (info.Kind == mine ? "  *" : has ? "" : "  (shop)"), new Vector2(n % 2 == 0 ? -0.85f : 0.85f, 0.68f - (n / 2) * 0.33f), new Vector2(1.62f, 0.29f), () => { _picked = info.Kind.ToString(); Fill(); })
                     .SetStyle(on ? "Yellow" : info.Kind == mine ? "ButtonOn" : has ? "Button" : "ButtonOff");
             }
             var pick = kinds.FirstOrDefault(k => k.ToString() == _picked);

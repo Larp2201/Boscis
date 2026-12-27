@@ -1,0 +1,253 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Boscis
+{
+    /// <summary>What the newer monsters' special things look like (who gets hurt by them: Modes/Perks.cs).</summary>
+    public static class BeastFx
+    {
+        /// <summary>Somebody's costume, or a monster that walks by itself.</summary>
+        public static MonsterVisual Look(int id)
+        {
+            var t = NetThing.Get(id);
+            if (t != null) return t.Look;
+            var a = Game.Instance.AvatarOf(id);
+            return a != null ? a.Monster : null;
+        }
+
+        public static LineRenderer Line(Transform on, string mat, float wide, int points)
+        {
+            var go = new GameObject("Line") { layer = Layers.Actor };
+            go.transform.SetParent(on, false);
+            var l = go.AddComponent<LineRenderer>();
+            l.sharedMaterial = Palette.Mat(mat);
+            l.widthMultiplier = wide;
+            l.positionCount = points;
+            l.numCapVertices = 2;
+            l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return l;
+        }
+
+        public static T New<T>(Vector3 at) where T : MonoBehaviour
+        {
+            var go = new GameObject(typeof(T).Name);
+            go.transform.SetParent(GameMap.Loose, false);
+            go.transform.position = at;
+            return go.AddComponent<T>();
+        }
+
+        /// <summary>Come and dance.</summary>
+        public static void Invite(Vector3 at)
+        {
+            Confetti.Throw(at + Vector3.up * 0.8f);
+            Sfx.Play(Sfx.Laugh, at, 1f);
+            Sfx.Play(Sfx.Pop, at, 0.8f);
+        }
+    }
+
+    /// <summary>Stitches: the needle goes in, and the thread goes round and round.</summary>
+    public class Thread_ : MonoBehaviour
+    {
+        LineRenderer _line, _coil;
+        Vector3 _from;
+        float _t, _long;
+
+        public static void Tie(int by, Vector3 from, Vector3 to, float seconds)
+        {
+            var t = BeastFx.New<Thread_>(to);
+            t._from = from;
+            t._long = Mathf.Clamp(seconds, 0.3f, 6f);
+            t._line = BeastFx.Line(t.transform, "Red", 0.02f, 12);
+            t._coil = BeastFx.Line(t.transform, "Red", 0.022f, 60);
+            Sfx.Play(Sfx.Swish, from);
+            Sfx.Play(Sfx.Squeak, to, 0.7f);
+        }
+
+        void Update()
+        {
+            _t += Time.deltaTime;
+            if (_t > _long) { Destroy(gameObject); return; }
+            float shot = Mathf.Clamp01(_t / 0.18f), wound = Mathf.Clamp01((_t - 0.12f) / 0.4f), loose = Mathf.Clamp01((_t - _long + 0.3f) / 0.3f);
+            Vector3 at = transform.position;
+            for (int i = 0; i < 12; i++) { float k = i / 11f * shot; _line.SetPosition(i, Vector3.Lerp(_from, at, k) + Vector3.down * Mathf.Sin(k * Mathf.PI) * (0.1f + loose * 0.8f)); }
+            for (int i = 0; i < 60; i++)
+            {
+                float k = i / 59f * wound, a = k * 44f;
+                _coil.SetPosition(i, at + new Vector3(Mathf.Cos(a) * (0.27f + loose * 0.3f), Mathf.Lerp(-0.3f, 0.32f, k) - loose * 0.4f, Mathf.Sin(a) * (0.27f + loose * 0.3f)));
+            }
+        }
+    }
+
+    /// <summary>The Clown's balloon. It isn't filled with air.</summary>
+    public class ClownBalloon : MonoBehaviour
+    {
+        static readonly string[] Colours = { "Red", "Blue", "Yellow", "Orange", "Pink" };
+        Vector3 _a, _b;
+        float _t, _time;
+
+        public static void Throw(Vector3 from, Vector3 to, float time, int colour)
+        {
+            var c = BeastFx.New<ClownBalloon>(from);
+            c._a = from;
+            c._b = to;
+            c._time = Mathf.Clamp(time, 0.1f, 4f);
+            Make.Shape(PrimitiveType.Sphere, c.transform, "Balloon", Vector3.zero, new Vector3(0.42f, 0.5f, 0.42f), Colours[Mathf.Abs(colour) % Colours.Length]).layer = Layers.Actor;
+            Sfx.Play(Sfx.Squeak, from);
+        }
+
+        void Update()
+        {
+            _t += Time.deltaTime;
+            float k = _t / _time;
+            transform.position = Vector3.Lerp(_a, _b, k) + Vector3.up * Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI) * (_a - _b).magnitude * 0.16f;
+            transform.localScale = Vector3.one * (1f + Mathf.Max(0f, k - 0.7f) * 1.4f * (1f + 0.2f * Mathf.Sin(_t * 60f)));
+            if (k < 1f) return;
+            Confetti.Throw(_b + Vector3.up * 0.4f);
+            Gore.Dust(_b, Vector3.up, 16);
+            Sfx.Play(Sfx.Pop, _b);
+            Sfx.Play(Sfx.Boom, _b, 0.7f);
+            Fx.Quake(_b, 2f);
+            Destroy(gameObject);
+        }
+    }
+
+    /// <summary>The Diver: rings of water close in on him, and everybody comes along.</summary>
+    public class Undertow : MonoBehaviour
+    {
+        readonly LineRenderer[] _rings = new LineRenderer[5];
+        float _t, _reach;
+
+        public static void Show(Vector3 at, float reach)
+        {
+            var u = BeastFx.New<Undertow>(at);
+            u._reach = reach;
+            for (int i = 0; i < u._rings.Length; i++) { u._rings[i] = BeastFx.Line(u.transform, "NeonBlue", 0.05f, 41); u._rings[i].loop = true; }
+            Sfx.Play(Sfx.Splash, at);
+            Sfx.Play(Sfx.Growl, at, 0.6f);
+        }
+
+        void Update()
+        {
+            _t += Time.deltaTime;
+            if (_t > 1.4f) { Destroy(gameObject); return; }
+            for (int n = 0; n < _rings.Length; n++)
+            {
+                float k = Mathf.Clamp01(_t / 0.9f - n * 0.13f), r = _reach * (1f - k * k);
+                _rings[n].enabled = k > 0f && k < 1f;
+                _rings[n].widthMultiplier = 0.03f + 0.09f * k;
+                for (int i = 0; i < 41; i++) { float a = i / 41f * Mathf.PI * 2f + _t * 3f; _rings[n].SetPosition(i, transform.position + new Vector3(Mathf.Cos(a) * r, 0.12f + 0.12f * Mathf.Sin(a * 6f + _t * 9f), Mathf.Sin(a) * r)); }
+            }
+        }
+    }
+
+    /// <summary>The Conductor whistled. It doesn't need rails, or an empty room.</summary>
+    public class GhostTrain : MonoBehaviour
+    {
+        Vector3 _a, _b;
+        float _t, _time, _puff;
+
+        public static void Come(Vector3 from, Vector3 to, float seconds)
+        {
+            var g = BeastFx.New<GhostTrain>(from);
+            g._a = from;
+            g._b = to;
+            g._time = Mathf.Clamp(seconds, 0.3f, 6f);
+            Vector3 way = to - from;
+            way.y = 0;
+            if (way.sqrMagnitude < 0.01f) way = Vector3.forward;
+            g.transform.rotation = Quaternion.LookRotation(way.normalized);
+            Make.Model("GhostTrain", g.transform);
+            g.transform.localScale = new Vector3(1f, 0f, 1f);
+            Layers.SetRecursive(g.gameObject, Layers.Actor);
+            Sfx.Play(Sfx.Horn, from);
+            Sfx.Play(Sfx.Bell, from, 0.8f);
+        }
+
+        void Update()
+        {
+            _t += Time.deltaTime;
+            float k = _t / _time;
+            if (k >= 1f) { Destroy(gameObject); return; }
+            transform.position = Vector3.Lerp(_a, _b, k) + Vector3.up * Mathf.Abs(Mathf.Sin(_t * 26f)) * 0.03f;
+            transform.localScale = new Vector3(1f, Mathf.Clamp01(Mathf.Min(k, 1f - k) * 9f), 1f); // out of the floor, and back into it
+            _puff -= Time.deltaTime;
+            if (_puff > 0f) return;
+            _puff = 0.07f;
+            Gore.Dust(transform.position + transform.forward * 1.4f + Vector3.up * 2.3f, Vector3.up, 2);
+            Fx.Quake(transform.position, 2f);
+        }
+    }
+
+    /// <summary>The Bacteria: wires grow out of the floor and feel around for you.</summary>
+    public class Tendrils : MonoBehaviour
+    {
+        const int Many = 14, Points = 9;
+        readonly LineRenderer[] _all = new LineRenderer[Many];
+        readonly Vector4[] _where = new Vector4[Many];
+        float _t, _long;
+
+        public static void Show(Vector3 at, float reach, float seconds)
+        {
+            var t = BeastFx.New<Tendrils>(at);
+            t._long = Mathf.Clamp(seconds, 0.5f, 6f);
+            for (int i = 0; i < Many; i++)
+            {
+                t._all[i] = BeastFx.Line(t.transform, "Wire", 0.05f, Points);
+                t._all[i].widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0.12f);
+                var p = Random.insideUnitCircle * reach;
+                t._where[i] = new Vector4(p.x, p.y, Random.Range(0.7f, 1.5f), Random.Range(0f, 6f));
+            }
+            Sfx.Play(Sfx.Creak, at);
+            Sfx.Play(Sfx.Whisper, at);
+            Gore.Dust(at, Vector3.up, 12);
+        }
+
+        void Update()
+        {
+            _t += Time.deltaTime;
+            if (_t > _long) { Destroy(gameObject); return; }
+            float up = Mathf.Clamp01(_t / 0.35f) * Mathf.Clamp01((_long - _t) / 0.4f);
+            for (int i = 0; i < Many; i++)
+            {
+                var w = _where[i];
+                for (int n = 0; n < Points; n++)
+                {
+                    float k = n / (Points - 1f), swing = k * k * 0.45f;
+                    _all[i].SetPosition(n, transform.position + new Vector3(w.x + Mathf.Sin(_t * 3.1f + w.w + k * 3f) * swing - w.x * k * 0.35f, w.z * k * up - 0.02f, w.y + Mathf.Cos(_t * 2.6f + w.w * 2f + k * 3f) * swing - w.y * k * 0.35f));
+                }
+            }
+        }
+    }
+
+    /// <summary>The Warden points at the ground: get off that spot.</summary>
+    public class Doom : MonoBehaviour
+    {
+        LineRenderer _ring, _in;
+        float _t, _wait, _reach;
+
+        public static void Mark(Vector3 at, float reach, float wait)
+        {
+            var d = BeastFx.New<Doom>(at + Vector3.up * 0.06f);
+            d._reach = reach;
+            d._wait = Mathf.Clamp(wait, 0.1f, 5f);
+            d._ring = BeastFx.Line(d.transform, "AetherGlow", 0.07f, 40);
+            d._in = BeastFx.Line(d.transform, "AetherGlow", 0.04f, 40);
+            d._ring.loop = d._in.loop = true;
+            d.Update();
+            Sfx.Play(Sfx.Hum, at, 0.5f);
+        }
+
+        void Update()
+        {
+            _t += Time.deltaTime;
+            if (_t > _wait) { Destroy(gameObject); return; }
+            for (int i = 0; i < 40; i++)
+            {
+                float a = i / 40f * Mathf.PI * 2f;
+                var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                _ring.SetPosition(i, transform.position + d * _reach);
+                _in.SetPosition(i, transform.position + d * _reach * _t / _wait);
+            }
+        }
+    }
+}

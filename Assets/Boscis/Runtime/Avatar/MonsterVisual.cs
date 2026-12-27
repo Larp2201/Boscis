@@ -50,6 +50,10 @@ namespace Boscis
         /// <summary>The Mimic pretends to be one of you: what its hands are up to.</summary>
         public Gesture Act;
         FogBody _fog;
+        WyrmBody _wyrm;
+        LineRenderer _long;
+        Vector3 _biteAt;
+        float _biteLeft, _biteFor;
         /// <summary>The Mimic's monkey.</summary>
         public MonkeyAvatar Monkey => _monkey;
         LineRenderer _vine;
@@ -82,6 +86,9 @@ namespace Boscis
                     break;
                 case MonsterKind.Umbra:
                     _fog = FogBody.Create(transform, seed);
+                    break;
+                case MonsterKind.Wyrm:
+                    _wyrm = WyrmBody.Create(transform, seed);
                     break;
                 case MonsterKind.Swarm:
                     for (int i = 0; i < Limbs.Bugs; i++)
@@ -142,6 +149,14 @@ namespace Boscis
                     cap.radius = 0.55f;
                     return;
                 }
+                case MonsterKind.Wyrm:
+                    foreach (var b in _wyrm.Pieces)
+                    {
+                        var c = Box(b, "Ring", Limb.Body, id, false).AddComponent<SphereCollider>();
+                        c.isTrigger = true;
+                        c.radius = b == _wyrm.Pieces[0] ? 0.3f : 0.42f;
+                    }
+                    return;
                 case MonsterKind.Swarm:
                     foreach (var b in _bugs)
                     {
@@ -380,6 +395,7 @@ namespace Boscis
             if (_shadow != null) { Destroy(_shadow.gameObject); _shadow = null; }
             if (_vine != null) _vine.enabled = false;
             if (_fog != null) { _fog.Fade(); return; }
+            if (_wyrm != null) { _wyrm.Fall(); return; }
             if (_monkey != null)
             {
                 Vector3 down = Vector3.down * 0.42f;
@@ -437,6 +453,15 @@ namespace Boscis
                 case MonsterKind.OreGolem: return new Vector3(72f, 0.19f, -1.3f);
                 case MonsterKind.Sporeback: return new Vector3(76f, 0.15f, -1.0f);
                 case MonsterKind.Cinder: return new Vector3(76f, 0.15f, -1.3f);
+                case MonsterKind.Stitches: return new Vector3(76f, 0.16f, -1.2f);
+                case MonsterKind.Longneck: return new Vector3(80f, 0f, -1.3f);
+                case MonsterKind.Clown: return new Vector3(74f, 0.32f, -1.25f);
+                case MonsterKind.Diver: return new Vector3(76f, 0.16f, -1.25f);
+                case MonsterKind.Conductor: return new Vector3(80f, 0.04f, -1.45f);
+                case MonsterKind.Bacteria: return new Vector3(80f, 0f, -1.6f);
+                case MonsterKind.Partygoer: return new Vector3(76f, 0.14f, -1.25f);
+                case MonsterKind.Lurch: return new Vector3(78f, 0.02f, -1.35f);
+                case MonsterKind.Warden: return new Vector3(74f, 0.12f, -1.9f);
                 default: return new Vector3(78f, 0.1f, -1.3f);
             }
         }
@@ -467,6 +492,31 @@ namespace Boscis
             _vineLeft = seconds;
         }
 
+        /// <summary>Longneck: the neck shoots out at something and comes back.</summary>
+        public void Stretch(Vector3 to, float seconds) { _biteAt = to; _biteLeft = _biteFor = Mathf.Clamp(seconds, 0.2f, 3f); }
+
+        void Bite(float dt)
+        {
+            var head = _by[(int)Limb.Head];
+            if (_biteFor <= 0f || head == null || head.Joint == null) return;
+            _biteLeft -= dt;
+            if (_biteLeft <= 0f || !Has(Limb.Head))
+            {
+                _biteFor = 0f;
+                head.Joint.localPosition = head.Cut.Joint;
+                if (_long != null) _long.enabled = false;
+                return;
+            }
+            if (_long == null) { _long = BeastFx.Line(transform, "Longneck", 0.13f, 14); _long.gameObject.layer = gameObject.layer; }
+            float k = Mathf.Sin(Mathf.Clamp01(1f - _biteLeft / _biteFor) * Mathf.PI);
+            Vector3 from = _model.TransformPoint(head.Cut.Joint), way = _biteAt - from;
+            Quaternion lean = Quaternion.FromToRotation(_model.up, way.normalized) * _model.rotation;
+            head.Joint.rotation = Quaternion.Slerp(head.Joint.rotation, lean, k * 0.62f);
+            head.Joint.position = from + way.normalized * Mathf.Max(0f, way.magnitude - 1f) * k;
+            _long.enabled = k > 0.02f;
+            for (int i = 0; i < 14; i++) { float t = i / 13f; _long.SetPosition(i, Vector3.Lerp(from, head.Joint.position, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 0.35f * k + transform.right * Mathf.Sin(t * 7f + _phase * 4f) * 0.07f * Mathf.Sin(t * Mathf.PI)); }
+        }
+
         /// <summary>A real one, not a doll in a menu: it makes noise.</summary>
         public bool Loud;
         float _voice = -1f;
@@ -489,7 +539,7 @@ namespace Boscis
         float _step, _paced, _faced, _bank, _drive, _hunt, _jerkIn, _jerk, _jerkZ;
 
         /// <summary>How heavily it treads: 0 floats, 1 makes the cups rattle.</summary>
-        static float Weight(MonsterKind k) => k == MonsterKind.OreGolem || k == MonsterKind.Cinder ? 1f : k == MonsterKind.Brute || k == MonsterKind.Sporeback ? 0.85f : k == MonsterKind.Gnash ? 0.45f : k == MonsterKind.Wilt ? 0.35f : 0.2f;
+        static float Weight(MonsterKind k) => k == MonsterKind.OreGolem || k == MonsterKind.Cinder || k == MonsterKind.Warden || k == MonsterKind.Diver ? 1f : k == MonsterKind.Brute || k == MonsterKind.Sporeback || k == MonsterKind.Clown ? 0.85f : k == MonsterKind.Stitches || k == MonsterKind.Partygoer ? 0.6f : k == MonsterKind.Gnash ? 0.45f : k == MonsterKind.Wilt ? 0.35f : 0.2f;
 
         public void Animate(float speed, bool chasing)
         {
@@ -533,6 +583,7 @@ namespace Boscis
                     _monkey.ShowMaw(chasing);
                     return;
                 case MonsterKind.Umbra: _fog.Animate(speed, chasing); return;
+                case MonsterKind.Wyrm: _wyrm.Animate(speed, chasing); return;
                 case MonsterKind.Swarm:
                     for (int i = 0; i < _bugs.Count; i++)
                     {
@@ -569,7 +620,7 @@ namespace Boscis
             }
             _faced = transform.eulerAngles.y;
             // Now and then the thin ones twitch, as if somebody else moves them.
-            if (Kind == MonsterKind.Hollow || Kind == MonsterKind.Gnash || Kind == MonsterKind.Crawler)
+            if (Kind == MonsterKind.Hollow || Kind == MonsterKind.Gnash || Kind == MonsterKind.Crawler || Kind == MonsterKind.Longneck || Kind == MonsterKind.Bacteria || Kind == MonsterKind.Lurch)
             {
                 _jerkIn -= dt;
                 if (_jerkIn <= 0f) { bool on = _jerk == 0f; _jerk = on ? Random.Range(-28f, 28f) : 0f; _jerkZ = on ? Random.Range(-24f, 24f) : 0f; _jerkIn = on ? Random.Range(0.08f, 0.5f) : Random.Range(chasing ? 0.5f : 1.8f, chasing ? 1.8f : 6f); }
@@ -612,7 +663,7 @@ namespace Boscis
             {
                 var l = side == 0 ? Limb.ArmL : Limb.ArmR;
                 float s = Mathf.Sin(_phase + (side == 0 ? Mathf.PI : 0) - 0.35f); // the arms come a little after the legs
-                float reach = chasing ? (Kind == MonsterKind.Hollow ? -62f : Kind == MonsterKind.Gnash ? -52f : -38f) : 0f;
+                float reach = chasing ? (Kind == MonsterKind.Hollow || Kind == MonsterKind.Bacteria ? -62f : Kind == MonsterKind.Partygoer || Kind == MonsterKind.Lurch ? -70f : Kind == MonsterKind.Gnash ? -52f : -38f) : 0f;
                 float sway = Kind == MonsterKind.Wilt ? Mathf.Sin(_phase * 1.3f + side * 2f) * 12f : 0f;
                 reach *= _hunt;
                 // Hunting, it claws at the air: one arm, then the other.
@@ -625,6 +676,7 @@ namespace Boscis
             }
             // Its head stays level and on you while the body rolls underneath.
             Turn(Limb.Head, Mathf.Lerp(nod - hunch * 0.8f, nod - 52f, _down), gaze * (1f - 0.7f * _hunt) - twist * 0.8f + _jerk, -roll * 0.7f + _jerkZ);
+            Bite(dt);
             float squash = Kind == MonsterKind.OreGolem ? Mathf.Lerp(0.42f, 1f, _wake) : 1f;
             float air = Kind == MonsterKind.OreGolem ? 0f : breath * 0.009f * (1f + _hunt); // breathing
             _model.localScale = new Vector3(1f + (1f - squash) * 0.25f + air, squash - air * 0.4f, 1f + (1f - squash) * 0.25f + air);

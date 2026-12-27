@@ -35,6 +35,16 @@ namespace Boscis
             { MonsterKind.Sporeback, B(1.45f, 1.6f, "Sporeback", "Sporeback", "Claw", 2.3f, 2.4f) },
             { MonsterKind.Shard, B(1.8f, 1.6f, "Shard", "Shard", "ShardGlow", 1.0f, 1.8f) },
             { MonsterKind.Cinder, B(1.85f, 1.8f, "Cinder", "Cinder", "Lava", 2.4f, 2.6f) },
+            { MonsterKind.Stitches, B(1.7f, 1.6f, "Stitches", "Stitches", "Claw", 1.9f, 2.2f) },
+            { MonsterKind.Longneck, B(2.3f, 1.9f, "Longneck", "Longneck", "Claw", 1.0f, 1.9f) },
+            { MonsterKind.Clown, B(1.75f, 1.65f, "ClownSuit", "White", "Claw", 2.1f, 2.2f) },
+            { MonsterKind.Diver, B(1.7f, 1.65f, "DiverSuit", "Rubber", "Brass", 2.1f, 2.2f) },
+            { MonsterKind.Conductor, B(1.95f, 1.8f, "Uniform", "White", "White", 1.4f, 1.9f) },
+            { MonsterKind.Bacteria, B(2.1f, 1.9f, "Wire", "Wire", "Wire", 0.8f, 1.9f) },
+            { MonsterKind.Partygoer, B(1.75f, 1.7f, "Partygoer", "Partygoer", "Partygoer", 1.9f, 2.2f) },
+            { MonsterKind.Wyrm, B(1.75f, 1.7f, "Wyrm", "Wyrm", "Teeth", 1.0f, 1.5f) },
+            { MonsterKind.Lurch, B(1.8f, 1.75f, "Lurch", "Lurch", "Claw", 1.5f, 2.2f) },
+            { MonsterKind.Warden, B(2.4f, 2.2f, "WardenStone", "WardenStone", "Gold", 2.4f, 2.9f) },
             { MonsterKind.Umbra, B(1.55f, 1.5f, "Shadow", "Shadow", "FogEye", 1.1f, 1.7f) },
         };
         public static MonsterBody Of(MonsterKind k) { MonsterBody b; return All.TryGetValue(k, out b) ? b : All[MonsterKind.Mimic]; }

@@ -255,7 +255,7 @@ namespace Boscis
                     if (!NetProtocol.TryDecode(data, out a)) return;
                     a.From = id;
                     if (a.Kind < ActKind.Teleport) Game.Instance.Request(a);
-                    else if (a.Kind >= ActKind.Shot && ClientMayShow(a.Kind)) { Fx.Show(a); Others(peer, NetProtocol.Encode(a), Sure(a.Kind)); }
+                    else if (a.Kind >= ActKind.Shot && ClientMayShow(a.Kind)) { Fx.Show(a); Game.Instance.Overhear(a); Others(peer, NetProtocol.Encode(a), Sure(a.Kind)); }
                     return;
                 case NetProtocol.VoiceMessage:
                     if (data.Length < 3 || data.Length > 2000) return;

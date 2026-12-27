@@ -42,7 +42,12 @@ namespace Boscis
                     Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 20, P = Num.N(t.Centre) });
                     t.Expires = Time.time + 2.5f;
                     return;
+                case MonsterKind.Wyrm:
+                    Game.Instance.Emit(new NetAct { Kind = ActKind.Sound, A = 12, P = Num.N(t.Centre) });
+                    t.Expires = Time.time + 2.5f;
+                    return;
                 case MonsterKind.OreGolem:
+                case MonsterKind.Warden:
                 case MonsterKind.Shard:
                 case MonsterKind.Cinder:
                 case MonsterKind.Statue:
