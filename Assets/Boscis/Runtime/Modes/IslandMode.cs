@@ -37,6 +37,11 @@ namespace Boscis
             Tell();
             Finished = Taken = 0;
             _bus = new BusLine(this, Map);
+            foreach (var j in IslandMap.Jobs)
+            {
+                Vector3 at;
+                if (j.Kind == JobKind.Carry && (!GameMap.NavPoint(j.To, 3f, out at) || new Vector2(at.x - j.To.x, at.z - j.To.z).magnitude > 2.2f)) Debug.LogError($"[Boscis] CUTOFF nobody can bring anything to {j.To} ({j.Name})");
+            }
             foreach (var a in Actors) { a.Give(WeaponId.None, true); a.Hud($"BANANA ISLAND\n{IslandMap.Jobs.Count} jobs. Stand on a yellow sign to take one.", 6f); }
             foreach (var p in Map.Garage) Bring(p.Item, p.At.position, p.At.rotation.eulerAngles.y);
             Show();
@@ -282,6 +287,21 @@ namespace Boscis
         protected override void TimeUp() { var best = First; Finish($"{_done.Count} JOBS DONE. {best.Name} DID THE MOST!", a => a == best, 60, 40); }
 
         /// <summary>For the automatic playtest: finish job n the easy way.</summary>
-        public void DevJob(int n) { foreach (var t in _now.ToList()) if (t.Number == n) { if (t.Things.Count > 0 && t.Things[0] != null && t.Job.Kind == JobKind.Carry) { t.Things[0].transform.position = t.Job.To + Vector3.up * 0.4f; if (t.Things[0].Body != null) t.Things[0].Body.position = t.Things[0].transform.position; } else Over(t, true, ""); } }
+        public void DevJob(int n)
+        {
+            foreach (var t in _now.ToList())
+            {
+                if (t.Number != n) continue;
+                if (t.Things.Count == 0 || t.Things[0] == null || t.Job.Kind != JobKind.Carry) { Over(t, true, ""); continue; }
+                // Where somebody who brings it would put it down.
+                Vector3 to;
+                var x = t.Things[0];
+                if (!GameMap.NavPoint(t.Job.To, 3f, out to)) to = t.Job.To;
+                to += Vector3.up * 0.4f;
+                x.transform.position = to;
+                if (x.Body != null) { x.Body.position = to; x.Body.linearVelocity = Vector3.zero; x.Body.angularVelocity = Vector3.zero; }
+                Debug.Log($"[Boscis] job {n}: {x.name} put at {to}, wanted at {t.Job.To}, held by {x.HeldBy}");
+            }
+        }
     }
 }

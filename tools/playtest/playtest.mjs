@@ -1709,6 +1709,18 @@ await part('vrstreet', async () => {
   await p.send('DevBus', '2'); r = await p.until('they get off at the next stop', (x) => x.busDone > 0, 90000);
   check('they get off at another stop and pay', r.busDone > 0 && r.bananas > coins, `${r.busDone} brought, ${coins} -> ${r.bananas} coins`);
   await p.shot('bus-stop-off');
+
+  // Ultras Clash: flares, flags and fists
+  await p.send('DevMode', 'Ultras,glasgow'); r = await p.until('Ultras Clash', (x) => x.mode >= 0 && x.map === 'glasgow' && x.phase === 'Playing', 120000);
+  await p.send('DevSafe', 1); await p.rest(2500); await p.shot('ultras-start');
+  r = await p.report();
+  check('twenty of you', r.actors >= 20, `${r.actors}`);
+  check('flares burn', r.pyros > 3, `${r.pyros}`);
+  check('the flag is cloth, not a board', r.flagBent > 0.05, `${r.flagBent}`);
+  for (const [n, w] of [['flag', 'FlagBlue'], ['flag-green', 'FlagGreen'], ['pyro', 'PyroBlue'], ['pyro-red', 'PyroRed'], ['pyro-yellow', 'PyroYellow']]) { await p.send('DevGun', w); await p.rest(1800); await p.shot('ultras-' + n); }
+  await p.rest(9000); await p.shot('ultras-fight'); await p.rest(6000); await p.shot('ultras-fight-2');
+  r = await p.until('somebody goes down', (x) => /[1-9]/.test(x.goal || ''), 90000);
+  check('the sides knock each other out', /[1-9]/.test(r.goal || ''), r.goal);
 });
 await part('vrscary', async () => {
   const [p, r0] = await putOnHeadset('vry');
