@@ -619,7 +619,8 @@ namespace Boscis
                     _pinching &= _pinched;
                     if (_pinching) _wasGripping = true;
                     bool fist = XRInputs.Grip(Node) > 0.6f;
-                    if (!_stuck && !fist && !_pinching && !Holding && _tug == null && _rig.AsMonster == MonsterKind.Bacteria && _rig.Hunting && !_rig.Frozen) _stuck = Stab();
+                    if (!_stuck && !fist && !_pinching && !Holding && _tug == null && _rig.AsMonster == MonsterKind.Bacteria && _rig.Hunting && !_rig.Frozen && !handless && !_rig.Tools.HandBusy(Node) && !_rig.Tools.MenuOpen) _stuck = Stab();
+                    if (_stuck) _wasGripping = true;
                     // They stay on until you close your hand and open it again.
                     if (_stuck && (_fist && !fist || !Holding && _tug == null && Time.time > _stabAt + 1f)) _stuck = false;
                     _fist = fist;
