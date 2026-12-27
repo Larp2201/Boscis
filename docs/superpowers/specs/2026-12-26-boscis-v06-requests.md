@@ -87,7 +87,7 @@ Order: test results and bugs first, then the five monsters that were already pro
 - **Battle Royale**: big map, everybody starts with nothing, loot, a circle that closes.
 - **Pirate mode**: you run a ship and sail. Every minute something happens: islands, other pirate ships with cannons that attack, storms, leaks. Loot = coins for the shops; **the longer you last the higher the multiplier**.
   You have to carry chests and barrels of food yourself or you starve.
-- **Block world** (survival and building with blocks, own look and own name): a very big map made at random; punch trees, mine ores, craft; build an **aether portal** to a new dimension with **2 new ores and a boss fight**.
+- **Survival world** (Larp, 27 Dec: "the map doesnt have to be blocky" = smooth hills, real trees and rocks like our other maps; own look and own name): a very big map made at random; punch trees, mine ores, craft; build an **aether portal** to a new dimension with **2 new ores and a boss fight**.
 - **Band mode**: you've been kidnapped and have to play on stage with friends and bots, while a hitman behind the curtain points a handgun at you. Play badly and ...
 - More instruments in the lab's music corner.
 - "Hallucinate" more modes, monsters and maps.
