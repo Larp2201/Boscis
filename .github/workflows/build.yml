@@ -223,7 +223,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: # side by side, so it's over sooner
-        part: ["pc", "page", "sandbox", "mine", "caves:0", "caves:1", "caves:2", "caves:3", "monsters", "vr", "vr:quest2", "vrplay", "vrlab", "vrbeasts:0", "vrbeasts:1", "vrbeasts:2", "vrbeasts:3", "vrbeasts:4", "vrwar:0", "vrwar:1", "vrwar:2", "vrroulette", "vrleap","vrpeople", "vrpaws", "vrtowers", "vrhijack", "vrdrone", "vrbeach", "vrsnow", "vrtube", "vrtalent", "vrdrive:0", "vrdrive:1", "vrdrive:2", "vrbelt", "friends", "vrlook", "vrway:0", "vrway:1", "vrguns", "vrodd", "vrscary", "vrstreet", "vrisle", "vrsea", "vrcabin", "vrroyale", "vrwilds", "vregg", "vrpowers:0", "vrpowers:1", "vrparty:0", "vrparty:1", "vrparty:2", "vrfilm:0", "vrfilm:1", "vrfilm:2", "vrfilm:3", "vrrides:0", "vrrides:1", "vrrides:2", "vrrides:3", "vrrides:4", "vrrides:5", "vrsport:0", "vrsport:1", "vrteams:0", "vrteams:1", "vrteams:2", "smash", "shop", "life", "online", "maps:0", "maps:1", "maps:2", "maps:3", "modes:0", "modes:1", "modes:2"]
+        part: ["pc", "page", "sandbox", "mine", "caves:0", "caves:1", "caves:2", "caves:3", "monsters", "vr", "vr:quest2", "vrplay", "vrlab", "vrbeasts:0", "vrbeasts:1", "vrbeasts:2", "vrbeasts:3", "vrbeasts:4", "vrwar:0", "vrwar:1", "vrwar:2", "vrwar:3", "vrwar:4", "vrwar:5", "vrgeneral", "vrroulette", "vrleap","vrpeople", "vrpaws", "vrtowers", "vrhijack", "vrdrone", "vrbeach", "vrsnow", "vrtube", "vrdrive:0", "vrdrive:1", "vrdrive:2", "vrbelt", "friends", "vrlook", "vrway:0", "vrway:1", "vrguns", "vrodd", "vrscary", "vrstreet", "vrisle", "vrsea", "vrcabin", "vrroyale", "vrwilds", "vregg", "vrpowers:0", "vrpowers:1", "vrparty:0", "vrparty:1", "vrparty:2", "vrfilm:0", "vrfilm:1", "vrfilm:2", "vrfilm:3", "vrrides:0", "vrrides:1", "vrrides:2", "vrrides:3", "vrrides:4", "vrrides:5", "vrsport:0", "vrsport:1", "vrteams:0", "vrteams:1", "vrteams:2", "smash", "shop", "life", "online", "maps:0", "maps:1", "maps:2", "maps:3", "modes:0", "modes:1", "modes:2"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -300,7 +300,6 @@ jobs:
             - **Water Towers**: you start on top of one. Don't fall off.
             - **The beach**, with ice cream that sticks to people, and a **snowball fight** between two forts.
             - **The particle accelerator**: every 20 seconds it fires. Be in the tube and something happens to you. Be in the wrong spot and you go off.
-            - **Talent show**: get up on the stage of the Grand Theatre and do something. The jury has cards.
             - **Drone**: a new ability. Fly it with a remote, see what it sees, and blow it up.
             - The plane between the islands can be hijacked.
             - School, hospital, train, Backrooms, parks and more are full of better furniture.

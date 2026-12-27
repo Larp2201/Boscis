@@ -566,9 +566,9 @@ await part('maps', async () => {
     glasgow: ['', '-30,0.1,1.5,82', '-74,0.1,0,75', '60,0.1,-1,262', '120,0.1,0,80', '-100,0.1,-4,130', '130,0.2,-16,180', '126.6,7.3,-15.4,278', '124.9,7.3,-13.2,20'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
     raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'], stadium: ['', '-22,0.1,-10,60', '0,0.1,14,180'], mountain: ['', '0,230.2,-396,0', '9,0.5,352,30', '-2,30,180,180', '0,3,346,0'],
     raceway_neon: ['-24,1.2,-44,90', '36,7.6,9,290', '0,0,-31,180'], raceway_jungle: ['-24,1.2,-44,90', '70,1,-28,20', '36,5.4,29,230'], raceway_ice: ['-24,1.2,-44,90', '80,1,-34,20', '-70,1,-10,80'],
-    collider: ['', '-13,0.1,23,60', '24.04,0.1,24.04,135', '0,0.1,-18,180'], theatre: ['', '0,1.1,8,180', '0,1.6,-10,0'], club: [''], wilds: [''], cabin: [''], highseas: [''], beach: ['', '-22,2,-18,40', '24,1.9,30,0', '-6,0.1,2,190'], snowforts: ['', '0,0,-22,0', '14,1,8,60'], watertowers: ['', '-13,20.3,0,90', '24,20.3,-9,300', '-47.6,20.3,0,20'],
+    collider: ['', '-13,0.1,23,60', '24.04,0.1,24.04,135', '0,0.1,-18,180'], club: [''], wilds: [''], cabin: [''], highseas: [''], beach: ['', '-22,2,-18,40', '24,1.9,30,0', '-6,0.1,2,190'], snowforts: ['', '0,0,-22,0', '14,1,8,60'], watertowers: ['', '-13,20.3,0,90', '24,20.3,-9,300', '-47.6,20.3,0,20'],
     waterpark: ['0,0.2,-36,0', '-30,0.2,-4,45', '0,12.1,14,180'], themepark: ['0,0.2,-37,0', '2,0.2,4,305', '20,0.2,-14,175'], station: ['0,0.2,-5,0', '0,0.2,9,0', '22,0.2,0,90'], volcano: ['0,0.2,-13,0', '0,0.2,13,30'], hospital: ['0,0.2,-13,0', '-33,0.2,0,90', '10,0.2,4.4,0'], train: ['0,1.3,-28,0', '0,1.3,7,180'], airport: ['0,0.2,-13,0', '-28,3.1,21,90', '0,0.2,44,190'], airfield: ['12,0.2,20,200', '-24,0.2,14,185'], island: ['-30,0.3,-50,85', '0,0.3,-80,0'], arena_dojo: ['-9.5,0.1,-6.5,52', '0,0.1,0,0'], arena_pit: ['0,0.1,-11.5,8', '0,0.1,8,180'], arena_yard: ['-14.5,0.1,-9.5,50', '3,0.1,5,200'], sumo: ['-4,0.1,-3,50', ''], skycourse: ['0,0.1,-2,8', ''], derby: ['0,0.3,-18,0', '12,0.3,-6,300'],
-    war_japan: ['', '0,9,-40,0'], war_trench: ['', '-36,2,-13,340'], war_ancient: ['', '-34,4,-14,310'],
+    war_japan: ['', '0,9,-40,0'], war_trench: ['', '-36,2,-13,340'], war_ancient: ['', '-34,4,-14,310'], war_castle: ['', '-22,9,-34,25'], war_beach: ['', '-4,3,-38,6'], war_desert: ['', '-10,8,-42,14'], warroom: [''],
   };
   const photos = {
     school: [['0,0,-20,0', 0]], parkinglot: [['20,0,2,100', -6]], mineshaft: [['-10.4,0,-6,60', 0]], mall: [['-20,0,0,90', -6]], saloon: [['4,0,-5,320', -3]], rooftops: [['0,0.1,-14,0', -3]],
@@ -576,7 +576,7 @@ await part('maps', async () => {
     paris: [['0,0.1,-70,0', -14]], newyork: [['0,0.2,-12,0', -10]], glasgow: [['-30,0.1,1.5,82', -6]], egypt: [['0,0.1,-46,15', -8]], raceway: [['-30,1,-46,40', -4]], stadium: [['-20,0.1,-9,62', -6]], mountain: [['-6,230.4,-388,8', 6]],
     raceway_neon: [['36,7.6,9,290', -2]], raceway_jungle: [['70,1,-28,20', -2]], raceway_ice: [['-70,1,-10,80', -2]], arena_dojo: [['-9.5,0.6,-6.5,52', -4]], arena_pit: [['0,0.6,-11.5,8', 2]], arena_yard: [['-14.5,1.2,-9.5,50', -2]],
     waterpark: [['34,14,-36,322', 14]], themepark: [['-6,9,-38,12', 6]], station: [['0,0.9,-5,0', 0]], volcano: [['0,1.2,-14,0', -8]], hospital: [['0,0.6,-13,0', 0]], train: [['1.2,4.6,-16,0', 6]], airport: [['-60,20,60,150', 16]], airfield: [['30,9,58,215', 10]], island: [['-30,3,-50,85', 2]], sumo: [['-4,0.9,-3.4,50', -8]], skycourse: [['0,0.6,-2,8', 4]], derby: [['0,1.4,-20,0', -2]],
-    beach: [['-22,3.4,-18.5,38', 8]], collider: [['-13,1.2,22.8,58', -4]], theatre: [['0,1.6,-9.5,0', -2]], snowforts: [['-37,3,-9,72', 6]], watertowers: [['36,20.3,-11,290', -6]], club: [['0,0.1,-4,0', -2]], wilds: [['', 0]], cabin: [['-4,1.2,-16,8', -2]], highseas: [['', -4]],
+    beach: [['-22,3.4,-18.5,38', 8]], collider: [['-13,1.2,22.8,58', -4]], snowforts: [['-37,3,-9,72', 6]], watertowers: [['36,20.3,-11,290', -6]], club: [['0,0.1,-4,0', -2]], wilds: [['', 0]], cabin: [['-4,1.2,-16,8', -2]], highseas: [['', -4]],
     war_japan: [['0,9,-40,0', 6]], war_trench: [['-36,2,-13,340', 0]], war_ancient: [['-34,4,-14,310', -4]],
   };
   for (const [map, at] of share('maps', 4)(Object.entries(views))) {
@@ -1323,7 +1323,7 @@ await part('vrwar', async () => {
   const { button } = handsOf(p);
   const pose = (ly, lz, ry, rz, lx = -0.25, rx = 0.25) => p.page.evaluate(([ly, lz, ry, rz, lx, rx]) => { hand('left', lx, ly, lz, [0, 0, 0, 1]); hand('right', rx, ry, rz, [0, 0, 0, 1]); }, [ly, lz, ry, rz, lx, rx]);
   const state = (r) => { const [score, red, blue, cls, horse, alive, far] = (r.job || '').split(',').map(Number); return { red: Math.floor(score / 1000), blue: score % 1000, flags: [red, blue], cls, horse, alive, far }; };
-  for (const map of share('vrwar', 3)(['war_japan', 'war_trench', 'war_ancient'])) {
+  for (const map of share('vrwar', 6)(['war_japan', 'war_trench', 'war_ancient', 'war_castle', 'war_beach', 'war_desert'])) {
     await pose(1.3, -0.35, 1.3, -0.35);
     await p.send('DevMode', 'War,' + map);
     let r = await p.until(`war on ${map}`, (x) => x.map === map && x.mode >= 0 && x.phase === 'Countdown', 120000);
@@ -1346,7 +1346,7 @@ await part('vrwar', async () => {
     }
     for (let i = 0; i < 6; i++) {
       await p.rest(9000, 6);
-      const views = { war_japan: ['2,2,-9,0', '-30,3,-9,300', '30,3,9,190'], war_trench: ['0,1.5,-9,0', '-30,1.5,-9,300', '30,1.5,9,190'], war_ancient: ['0,1.5,-12,0', '-36,1.5,-10,310', '34,1.5,10,190'] };
+      const views = { war_castle: ['0,2,-12,0', '-34,3,-10,330', '30,4,-14,30'], war_beach: ['0,2,-40,0', '0,6,22,180', '34,6,24,190'], war_desert: ['0,1.5,-12,0', '-36,1.5,-10,350', '30,1.5,10,140'], war_japan: ['2,2,-9,0', '-30,3,-9,300', '30,3,9,190'], war_trench: ['0,1.5,-9,0', '-30,1.5,-9,300', '30,1.5,9,190'], war_ancient: ['0,1.5,-12,0', '-36,1.5,-10,310', '34,1.5,10,190'] };
       if (i % 2 === 0) { await p.send('DevTeleport', views[map][i / 2]); await p.rest(1200); }
       await p.shot(`${map}-battle-${i}`);
     }
@@ -2319,7 +2319,7 @@ await part('vrtowers', async () => {
 });
 
 // ---------------------------------------------------------------- The beach: a cone off the rack, onto somebody, and it melts off again
-// ---- how it looks: EPIC and RAY TRACING, in a few places where it shows
+// ---- how it looks: EPIC and MY OWN with everything on, in a few places where it shows
 await part('vrlook', async () => {
   const [p, r0] = await putOnHeadset('look');
   if (!check('VR starts', r0.vr)) return;
@@ -2332,15 +2332,15 @@ await part('vrlook', async () => {
   await p.send('DevGraphics', 3);
   let r = await look('town', '0,1.4,0,20', 0, 'epic-town', false);
   check('epic has film effects and real materials', /film/.test(r.look) && /probe/.test(r.look) && !/mirror/.test(r.look), r.look);
-  await p.send('DevGraphics', 4);
-  r = await look('town', '0,1.4,0,20', 0, 'rt-town-rain', true);
+  await p.send('DevGraphics', '4,1047396');
+  r = await look('town', '0,1.4,0,20', 0, 'own-town-rain', true);
   await p.until('it rains', (x) => /rain/.test(x.look), 40000);
-  await p.rest(12000, 20); await p.shot('rt-town-wet');
-  r = await look('beach', '0,1.6,-6,180', 0, 'rt-beach', false);
-  check('ray tracing mirrors the ground or the sea', /mirror/.test(r.look), r.look);
-  await look('hub', '0,1.4,0,0', 0, 'rt-hub', false);
-  await look('newyork', '0,1.4,0,0', 0, 'rt-newyork-rain', true);
-  await p.rest(12000, 20); await p.shot('rt-newyork-wet');
+  await p.rest(12000, 20); await p.shot('own-town-wet');
+  r = await look('beach', '0,1.6,-6,180', 0, 'own-beach', false);
+  check('MIRRORS mirrors the ground or the sea', /mirror/.test(r.look), r.look);
+  await look('hub', '0,1.4,0,0', 0, 'own-hub', false);
+  await look('newyork', '0,1.4,0,0', 0, 'own-newyork-rain', true);
+  await p.rest(12000, 20); await p.shot('own-newyork-wet');
   await p.send('DevGraphics', 0); await p.send('DevRain', -1);
   r = await p.report();
   check('and off again on AUTO', r.look === 'off', r.look);
@@ -2381,36 +2381,22 @@ await part('vrbeach', async () => {
   check('and it melts off after ten seconds', r.mess.stayed > 9.5 && r.mess.stayed < 13, `${r.mess.stayed} s`); await p.shot('beach-melted');
 });
 
-// ---------------------------------------------------------------- Talent show: nothing, a speech, a song and a rabbit
-await part('vrtalent', async () => {
-  const [p, r0] = await putOnHeadset('vrta');
+// ---------------------------------------------------------------- The general's table: an order, a battle settled, a battle fought, and back
+await part('vrgeneral', async () => {
+  const [p, r0] = await putOnHeadset('vrge');
   if (!check('VR starts', r0.vr)) return;
-  const { button, rest } = handsOf(p);
-  await p.send('DevMode', 'Talent,theatre'); let r = await p.until('the Grand Theatre', (x) => x.mode >= 0 && x.map === 'theatre', 90000); if (!check('the theatre opens', r.map === 'theatre')) return;
-  await rest(); await p.send('DevSkip');
-  r = await p.until("you're on first", (x) => x.talent[0] === 1 && x.talent[4] === 1, 40000); if (!check("you're on first, and it listens", r.talent[4] === 1, r.talent.join())) return;
-  check('you stand on the stage', r.head[1] > 1.2 && Math.hypot(r.head[0], r.head[2] - 5.9) < 0.8, `${r.head}`); await p.rest(900); await p.shot('talent-stage');
-  /** Do something, wait for the cards. */
-  const turn = async (name, act, marks, what) => {
-    await what(); r = await p.wait(`the jury on ${name}`, (x) => x.talent[2] >= 0, 120000);
-    check(`${name}: ${marks}`, r.talent[1] === act && r.talent[2] === marks, r.talent.join()); await p.rest(1500); await p.shot(`talent-${marks}`);
-    const n = r.talent[0]; await p.send('DevTurn'); r = await p.until("you're on again", (x) => x.talent[0] > n && x.talent[4] === 1, 30000); check('next turn', r.talent[4] === 1, r.talent.join());
-  };
-  await turn('a speech', 1, 3, () => p.send('DevVoice', 1));
-  await turn('singing', 2, 7, () => p.send('DevVoice', 2));
-  await turn('a magic trick', 3, 9, async () => {
-    // The hat is next to you, on your left (you look the other way: left is +x)
-    await p.send('DevTeleport', '0,1.05,5.9,180'); await p.rest(1200); r = await p.report();
-    const at = [-(r.hat[0] - r.head[0]), 1.5 + r.hat[1] - r.head[1], r.hat[2] - r.head[2]];
-    await p.page.evaluate(([x, y, z]) => hand('left', x, y, z, [0, 0, 0, 1]), at); await p.rest(900); r = await p.report();
-    const off = Math.hypot(...[0, 1, 2].map((i) => r.left[i] - r.hat[i])); await button('left', 'squeeze', 1); r = await p.until('something in the hat', (x) => x.talent[3] === 1, 20000);
-    check('there is something in the hat', r.talent[3] === 1, `hand ${off.toFixed(2)} m from the hat`); check('not a trick yet', r.talent[1] !== 3);
-    await p.page.evaluate(([x, y, z]) => hand('left', x, y + 0.45, z, [0, 0, 0, 1]), at); await p.rest(1200); await p.shot('talent-rabbit');
-  });
-  await button('left', 'squeeze', 0); await rest();
-  await turn('standing there', 0, 0, async () => {});
-  // The others get their turn, and somebody wins
-  r = await p.wait('the show ends', (x) => x.phase === 'Over', 240000); check('somebody wins', r.phase === 'Over', r.talent.join()); await p.shot('talent-end');
+  const at = (r) => { const [turn, side, picked, fight, red, blue, gold] = (r.job || '').split(',').map(Number); return { turn, side, picked, fight, red, blue, gold }; };
+  await p.send('DevMode', 'General,warroom'); let r = await p.until('the war room', (x) => x.map === 'warroom' && x.phase === 'Playing', 90000); if (!check('the war room opens', r.map === 'warroom')) return;
+  await p.send('DevGeneral', 'new'); await p.send('DevTeleport', '0,0.05,-3.3,0'); await p.rest(2500); await p.shot('general-table'); r = await p.report();
+  check('three lands each', at(r).red === 3 && at(r).blue === 3, r.job);
+  await p.send('DevGeneral', 'gold'); await p.send('DevGeneral', 'land 0'); r = await p.until('an army picked', (x) => at(x).picked === 0, 15000); check('you can pick an army', at(r).picked === 0, r.job); await p.rest(900); await p.shot('general-picked');
+  const gold = at(r).gold; await p.send('DevGeneral', 'buy 2'); r = await p.until('horses bought', (x) => at(x).gold < gold, 15000); check('gold buys soldiers', at(r).gold === gold - 60, r.job);
+  await p.send('DevGeneral', 'land 3'); r = await p.until('a battle', (x) => at(x).fight === 1, 15000); check('two armies meet: a battle', at(r).fight === 1, r.job); await p.rest(900); await p.shot('general-battle');
+  await p.send('DevGeneral', 'fight'); r = await p.until('on the battlefield', (x) => x.map === 'war_trench' && x.phase === 'Countdown', 90000); check('you can fight it yourself', r.map === 'war_trench', r.map);
+  check('with armies from the table', r.actors >= 10 && r.actors < 30, `${r.actors} actors`);
+  await p.send('DevSkip'); await p.until('it starts', (x) => x.phase === 'Playing', 60000); await p.rest(4000); await p.shot('general-field'); await p.send('DevWar', 'end');
+  r = await p.until('back at the table', (x) => x.map === 'warroom' && x.phase === 'Playing', 90000); check('and it counts on the table', at(r).red === 4 && at(r).fight === 0, r.job);
+  await p.send('DevGeneral', 'end'); r = await p.wait('the blues are done', (x) => at(x).turn === 2 && at(x).side === 0 || at(x).fight === 1, 120000); check('the blues have a turn', at(r).turn === 2 || at(r).fight === 1, r.job); await p.shot('general-turn');
 });
 
 // ---------------------------------------------------------------- THE WAY OUT: through the levels of the Backrooms, one after the other

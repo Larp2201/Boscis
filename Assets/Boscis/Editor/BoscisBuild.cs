@@ -167,7 +167,7 @@ namespace Boscis.EditorTools
                 AssetDatabase.CreateAsset(asset, path);
                 asset.LoadBuiltinRendererData();
             }
-            // Bloom and film colours (EPIC, RAY TRACING) are switched on by the game: what they need has to be in the build.
+            // Bloom and film colours (EPIC) are switched on by the game: what they need has to be in the build.
             foreach (var part in AssetDatabase.FindAssets("t:UniversalRendererData").Select(AssetDatabase.GUIDToAssetPath))
             {
                 var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(part);

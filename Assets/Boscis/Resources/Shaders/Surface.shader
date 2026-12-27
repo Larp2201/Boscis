@@ -129,7 +129,7 @@ Shader "Boscis/Surface"
             return k * k * k * (0.25 + 0.75 * saturate(n.y));
         }
 
-        // EPIC and RAY TRACING (Shine.cs, Rain.cs)
+        // EPIC and MY OWN (Shine.cs, Rain.cs)
         #if defined(_RICH)
             TEXTURECUBE(_BoscisEnv); SAMPLER(sampler_BoscisEnv);
             TEXTURE2D(_BoscisPlaneTex); SAMPLER(sampler_BoscisPlaneTex);

@@ -30,7 +30,7 @@ namespace Boscis
                 return chip.Contains("650") ? Headset.Quest2 : chip.Contains("740") ? Headset.Quest3 : Headset.Unknown;
             }
         }
-        public static Core.Style Style { get { var s = (Style)Mathf.Clamp(Save.Data.Graphics, 0, 5); return Core.Look.Can(s, On) ? s : Core.Style.Epic; } }
+        public static Core.Style Style => (Style)Mathf.Clamp(Save.Data.Graphics, 0, 4);
 
         static readonly int Fine = Shader.PropertyToID("_BoscisFine");
         static readonly float[] Sharp = { 1f, 1f, 0.85f, 0.7f }, SmallFar = { 34f, 28f, 22f, 16f };

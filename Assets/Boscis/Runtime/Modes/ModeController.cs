@@ -91,7 +91,6 @@ namespace Boscis
                 case GameMode.Ultras: m = go.AddComponent<UltrasMode>(); break;
                 case GameMode.CaptureBanana: m = go.AddComponent<CaptureMode>(); break;
                 case GameMode.HotPotato: m = go.AddComponent<PotatoMode>(); break;
-                case GameMode.Talent: m = go.AddComponent<TalentMode>(); break;
                 case GameMode.Snowball: m = go.AddComponent<SnowballMode>(); break;
                 case GameMode.Heist: m = go.AddComponent<HeistMode>(); break;
                 case GameMode.Sumo: m = go.AddComponent<SumoMode>(); break;

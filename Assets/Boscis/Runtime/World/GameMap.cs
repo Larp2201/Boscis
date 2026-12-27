@@ -365,7 +365,7 @@ namespace Boscis
         public virtual Vector3 Nearest(Vector3 from, Vector3 to) => to;
         /// <summary>Underground?</summary>
         public virtual bool InCave(Vector3 at) => false;
-        /// <summary>It can rain here (with ray tracing on).</summary>
+        /// <summary>It can rain here (when rain is switched on).</summary>
         public virtual bool Rains => !Indoors && Gravity >= 0.95f && System.Array.IndexOf(Dry, Id) < 0;
         static readonly string[] Dry = { "hub", "egypt", "mountain", "snowforts", "war_japan", "war_desert", "warroom", "cabin", "station", "moonbase", "saloon", "train", "volcano", "collider", "skycourse" };
         /// <summary>One of the four deep ones, or null.</summary>
@@ -862,7 +862,6 @@ namespace Boscis
                 case "skycourse": map = go.AddComponent<SkyCourseMap>(); break;
                 case "beach": map = go.AddComponent<BeachMap>(); break;
                 case "snowforts": map = go.AddComponent<SnowFortsMap>(); break;
-                case "theatre": map = go.AddComponent<TheatreMap>(); break;
                 case "collider": map = go.AddComponent<ColliderMap>(); break;
                 case "watertowers": map = go.AddComponent<WaterTowersMap>(); break;
                 case "derby": map = go.AddComponent<DerbyMap>(); break;

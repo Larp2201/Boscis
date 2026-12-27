@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 namespace Boscis
 {
     /// <summary>
-    /// What EPIC and RAY TRACING look like: real materials that reflect the room (a picture of everything round you, taken now and then), light that spills over,
+    /// What EPIC looks like: real materials that reflect the room (a picture of everything round you, taken now and then), light that spills over,
     /// film colours; and with ray tracing also mirrors in water and wet floors, light hanging in the air, and rain (Rain.cs). The shader's half: _RICH in Surface.shader.
     /// </summary>
     public sealed class Shine : MonoBehaviour

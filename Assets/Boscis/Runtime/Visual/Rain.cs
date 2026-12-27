@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Boscis
 {
     /// <summary>
-    /// Rain (RAY TRACING, or switched on by hand). It knows how high the roofs round you are: it feels for them from above, a few spots a frame, and keeps that as a little picture
+    /// Rain (switched on by hand, or on the VIDEO page). It knows how high the roofs round you are: it feels for them from above, a few spots a frame, and keeps that as a little picture
     /// the shaders read. So it stays dry under a roof, the ground outside gets wet and shiny, and drops burst where they land.
     /// </summary>
     public sealed class Rain : MonoBehaviour

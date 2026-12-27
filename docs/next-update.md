@@ -70,3 +70,5 @@ New:
 ## Larp, 27 Dec, 22:30: scope is closed
 Only what's already on the list, nothing invented on top (the only extra allowed: new monsters for the new backrooms maps). Quick.
 Open world: don't flood the island with quests, just a couple of side missions here and there. The story shows one mission at a time.
+
+Scrapped by Larp (27 Dec): the ray tracing setting and the talent show.

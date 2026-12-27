@@ -55,7 +55,6 @@ namespace Boscis.Core
                 case GameMode.Backrooms:
                 case GameMode.General:
                 case GameMode.Band:
-                case GameMode.Talent:
                 case GameMode.Parkour:
                 case GameMode.Derby:
                 case GameMode.HotPotato:

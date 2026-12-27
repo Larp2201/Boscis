@@ -3,7 +3,7 @@ namespace Boscis.Core
     /// <summary>What you play on. Unknown: the game guesses.</summary>
     public enum Headset { Unknown, Quest2, Quest3S, Quest3, QuestPro, Pico4, Pc, PcStrong }
     /// <summary>The ways the game can look (what's saved: SaveData.Graphics).</summary>
-    public enum Style { Auto, Performance, Pretty, Epic, RayTracing, Own }
+    public enum Style { Auto, Performance, Pretty, Epic, Own }
 
     /// <summary>Everything the VIDEO page can change, as one set.</summary>
     public struct Look
@@ -12,19 +12,15 @@ namespace Boscis.Core
         public int Grass, Far;       // 0 none, 1 a bit, 2 normal, 3 everywhere; how far away things keep their detail: 0 near .. 2 far
         public bool Bumps, Shadows;  // bumpy textures, the sun's shadows
         public bool Shine, Bloom, Grade; // real materials, light that spills over, film colours: EPIC
-        public bool Mirrors, Air, Rain;  // reflections in water and wet floors, light in the mist, rain: RAY TRACING
+        public bool Mirrors, Air, Rain;  // reflections in water and wet floors, light in the mist, rain: only in MY OWN
 
         public bool Rich => Shine || Mirrors || Air || Rain;
 
-        public static readonly string[] Names = { "AUTO", "PERFORMANCE", "PRETTY", "EPIC", "RAY TRACING", "MY OWN" };
+        public static readonly string[] Names = { "AUTO", "PERFORMANCE", "PRETTY", "EPIC", "MY OWN" };
         public static readonly string[] Headsets = { "Don't know", "Quest 2", "Quest 3S", "Quest 3", "Quest Pro", "Pico 4", "PC headset", "PC headset, fast PC" };
 
-        /// <summary>Is this one strong enough? The Quest 2 (and what has the same chip) can't do ray tracing.</summary>
-        public static bool Can(Style s, Headset h)
-        {
-            bool weak = h == Headset.Quest2 || h == Headset.Pico4;
-            return s != Style.RayTracing || !weak;
-        }
+        /// <summary>Strong enough for mirrors, light in the mist and rain? The Quest 2 (and what has the same chip) isn't.</summary>
+        public static bool Strong(Headset h) => h != Headset.Quest2 && h != Headset.Pico4;
 
         /// <summary>What suits this headset best.</summary>
         public static Style Best(Headset h)
@@ -33,7 +29,7 @@ namespace Boscis.Core
             {
                 case Headset.Quest2: case Headset.Pico4: return Style.Performance;
                 case Headset.Pc: return Style.Pretty;
-                case Headset.PcStrong: return Style.RayTracing;
+                case Headset.PcStrong: return Style.Epic;
                 default: return Style.Auto;
             }
         }
@@ -46,7 +42,6 @@ namespace Boscis.Core
                 case Style.Performance: return new Look { Sharp = h == Headset.Quest2 ? 85 : 90, Grass = 1, Far = 0 };
                 case Style.Pretty: return new Look { Sharp = pc ? 110 : 100, Grass = 3, Far = 2, Bumps = true, Shadows = true };
                 case Style.Epic: return new Look { Sharp = pc ? 110 : 95, Grass = 3, Far = 2, Bumps = true, Shadows = true, Shine = true, Bloom = true, Grade = true };
-                case Style.RayTracing: return new Look { Sharp = pc ? 120 : 90, Grass = 3, Far = 2, Bumps = true, Shadows = true, Shine = true, Bloom = true, Grade = true, Mirrors = true, Air = true, Rain = true };
                 default: return new Look { Sharp = 100, Grass = 2, Far = 1 };
             }
         }

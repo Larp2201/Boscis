@@ -384,7 +384,6 @@ namespace Boscis
             "As fast as it gets: a slightly smaller picture, a bit of grass, details close by only.",
             "Bumpy textures, the sun's shadows, grass everywhere, details far away.",
             "PRETTY plus real materials that reflect the room, glowing light and film colours.",
-            "Everything: mirrors in water and wet floors, light in the mist, and rain. Heavy.",
             "What you picked on the next page."
         };
 
@@ -399,18 +398,15 @@ namespace Boscis
             for (int i = 0; i < Look.Names.Length; i++)
             {
                 var s = (Style)i;
-                bool can = Look.Can(s, Pace.On);
                 var b = _menu.AddButton(Look.Names[i], new Vector2(-1.13f + i % 3 * 1.13f, 0.62f - i / 3 * 0.36f), new Vector2(1.08f, 0.32f), () =>
                 {
-                    if (!can) { G.ShowHud("Too heavy for this headset.\nEPIC is the most it can do", 2.5f); return; }
                     if (s == Style.Own && d.OwnLook == 0) d.OwnLook = Pace.Look.Pack();
                     d.Graphics = (int)s;
                     Save.Profile.Touch();
                     Pace.Restart();
                     Fill();
                 });
-                b.SetStyle(!can ? "ButtonOff" : s == on ? "ButtonOn" : s == Style.RayTracing ? "Yellow" : "Button");
-                if (!can) b.Text.color = new Color(0.45f, 0.48f, 0.52f);
+                b.SetStyle(s == on ? "ButtonOn" : "Button");
             }
             _menu.ContentLabel(Tells[(int)on], new Vector2(0, -0.14f), 0.066f, Color.white);
             _menu.AddButton("My headset:  " + Look.Headsets[(int)Pace.On], new Vector2(-0.57f, -0.42f), new Vector2(2.2f, 0.26f), () => { _sheet = 2; Fill(); }).SetStyle("Button");
@@ -443,7 +439,7 @@ namespace Boscis
         void OwnVideo()
         {
             var l = Pace.Look;
-            bool strong = Look.Can(Style.RayTracing, Pace.On);
+            bool strong = Look.Strong(Pace.On);
             string[] grass = { "OFF", "A BIT", "NORMAL", "LOTS" }, far = { "NEAR", "NORMAL", "FAR" };
             Pick(0, "Sharpness: " + l.Sharp + "%", true, () => { l.Sharp = l.Sharp >= 130 ? 70 : l.Sharp + 10 - l.Sharp % 10; Mine(l); });
             Pick(1, "Grass: " + grass[l.Grass], l.Grass > 0, () => { l.Grass = (l.Grass + 1) % 4; Mine(l); });

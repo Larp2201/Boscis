@@ -66,8 +66,11 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - Newer Blender scripts: make_monsters, make_sofas, make_pipes, make_rides, make_hair, make_signs, make_barber, make_island, make_icons, make_peelcam, make_sea, make_cabin, make_wilds, make_eggs, make_doors (doors that swing: `SwingDoor.Hang` in `World/HomeThings.cs`) (`tools/blender`). Whatever players see is a real model, never a box.
 - Can everybody walk everywhere? `tools/mapview/shells.py` writes the hitboxes of the models, then `tools/mapview/view.sh <MapClass> out.ppm walk` prints CUTOFF for spots nobody can reach. Run shells.py again after changing a model.
 
-- v0.7. Maps: `WaterTowersMap` (`Deadly`: falling off kills), `BeachMap` (ice cream that sticks: `Mess.cs`), `SnowFortsMap` (`Snowy`; `SnowballMode`), `ColliderMap` (Core `TubeSpec`, `Modes/Collider.cs`, `TubeShow`; it fires every 20 s), `TheatreMap` (`TalentMode/View`, Core `Recital`: hears whether you talk or sing, only on the stage, nothing is sent or saved).
-  Drone: `Player/Pilot.cs`. Hijacking the plane: hold A in the air. New Blender scripts: make_towers, make_drone, make_beach, make_collider, make_stage, make_airport.
+- v0.7. Maps: `WaterTowersMap` (`Deadly`: falling off kills), `BeachMap` (ice cream that sticks: `Mess.cs`), `SnowFortsMap` (`Snowy`; `SnowballMode`), `ColliderMap` (Core `TubeSpec`, `Modes/Collider.cs`, `TubeShow`; it fires every 20 s).
+  Drone: `Player/Pilot.cs`. Hijacking the plane: hold A in the air. New Blender scripts: make_towers, make_drone, make_beach, make_collider, make_airport.
+- The Backrooms as a way out (`Core/WayOut.cs`: the levels in order, `Modes/BackroomsMode.cs` + `WayView`; maps on `World/LevelMap.cs`: `BackroomsLevels.cs`, `DreamMap.cs` with Dream Core (nights: `DreamClock`) and the car park; models: make_levels). Playtest `vrway`, console `DevWay`.
+- The General (`Core/Realm.cs` rules, `Modes/GeneralMode.cs` + `GeneralView`, `WarRoomMap`): a war on a table; battles are the War mode with `World.Level` 1. New war maps: `World/WarMaps2.cs`, models: make_realm. Playtest `vrgeneral`, console `DevGeneral`.
+- VIDEO page: `Core/Looks.cs`, `Visual/Shine.cs` (EPIC), `Visual/Rain.cs`. No ray tracing and no talent show: Larp scrapped both.
 - Furniture from BlenderKit (CC0 only): `tools/blender/make_kit.py` → `Kit…` models with one shared picture per batch (`KitA`, `KitB`), drawn with the mesh's own uv (`Palette.Dress`). Credit them in `CREDITS.md`. Hanging ones have their origin at the top.
 - No creepy writing on walls ("he is behind you"): only signs that would really be there.
 
@@ -78,7 +81,7 @@ Still 7 and StillSmall 8 (the melted map pieces: only for drawing, the colliders
 
 ## Checking changes
 - Your own hands and arms as a monster (only you see them): `tools/blender/make_paws.py` → `Paw<Monster>`, `Arm<Monster>`; put on in `MonkeyAvatar.Paws`. Playtest: `vrpaws` (`DevBe` n, `DevPerk`).
-- v0.7 parts: `vrtowers`, `vrhijack`, `vrdrone`, `vrbeach`, `vrsnow`, `vrtube` (`DevZap`), `vrtalent` (`DevTurn`, `DevVoice` 1 talk, 2 sing).
+- v0.7 parts: `vrtowers`, `vrhijack`, `vrdrone`, `vrbeach`, `vrsnow`, `vrtube` (`DevZap`).
 - v0.6, part two: `vrscary`, `vrstreet`, `vrisle`, `vrsea`, `vrcabin`, `vrroyale`, `vrwilds`, `vregg`. Console: `DevCabin` (also police, royale and wilds: see `Dev…` in the mode), `DevSea`, `DevIsle`, `DevBand`, `DevBus`, `DevEgg`, `DevCam`, `DevBlur`, `DevHide`, `DevType`, `DevBlind` (1 = don't draw, much faster waiting).
 - v0.6 parts: `caves:0-3`, `vrbeasts:0-4`, `vrlab`, `vrodd` (odd shop, vape), `vrpowers:0-1`, `vrfilm:0-3` (finishers), `vrwar:0-2`, `vrparty:0-2` (small modes, Banana Island).
 - Playtest parts for VR: `vr`, `vrplay` (hands, computer, toys), `vrbeasts` (taking monsters apart), `vrroulette`, `vrleap` (the same leap as a monkey and as big and small monsters), `vrpeople` (tearing people), `vrguns` (holes, scope), `vrrides:0-3`, `vrsport:0-1` (football, skiing), `vrteams:0-2` (Siege, hostage, Agent and Helper), `smash` (destruction), `shop` (lift, bundle, night), `page` (the website), `maps:0-3`, `modes:0-2`, `life` (hub, bots with nothing to do, animals).
