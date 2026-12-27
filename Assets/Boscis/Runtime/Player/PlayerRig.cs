@@ -884,7 +884,9 @@ namespace Boscis
                 case RideKind.Bike: return "Hold the handlebars to steer (or use the left stick)\nRight trigger: go   Left trigger: brake\nLift the bars: WHEELIE. Push them down: front wheel down   B: get off";
                 case RideKind.Board: return "Lean to steer. Right trigger: push   Left trigger: brake\nA: jump. In the air, left stick: tricks\nLand on a rail to grind   B: get off";
                 case RideKind.Plane: return "Right trigger: more power   Left trigger: less\nGrab the stick: pull back to go up, sideways to turn\n" + (car.Spec.Bombs ? "A: drop a bomb   " : "") + "B in the air: parachute";
-                default: return "Hold the wheel to steer (or use the left stick)\nRight trigger: gas   Left trigger: brake\nB: get out";
+                case RideKind.Saucer: return "Left stick: go and turn\nRight trigger: up   Left trigger: down\nA: the beam   B: get out";
+                default: if (car.Spec.Gun) return "Left stick or the handles: turn\nRight trigger: go   Left trigger: back\nLook where you want to shoot, A: FIRE!";
+                    return "Hold the wheel to steer (or use the left stick)\nRight trigger: gas   Left trigger: brake\nB: get out";
             }
         }
 
@@ -981,19 +983,21 @@ namespace Boscis
                 }
                 else if (Car.Kind == RideKind.Plane)
                 {
-                    if (Car.Spec.Bombs && _jump.Pressed(a)) trick = Car.Bomb;
+                    if (_jump.Pressed(a)) trick = Car.AButton;
                     Vector2 want = Mathf.Abs(st.x) > 0.15f || Mathf.Abs(st.y) > 0.15f ? new Vector2(st.x, -st.y) : HoldStick();
                     _wheel = Mathf.MoveTowards(_wheel, want.x * Car.Lock, 200f * Time.deltaTime);
                     _stick = lift = Mathf.MoveTowards(_stick, want.y, 6f * Time.deltaTime);
                     st = Vector2.zero;
                 }
-                else if (Mathf.Abs(st.x) > 0.2f) _wheel = Mathf.MoveTowards(_wheel, st.x * Car.Lock, 300f * Time.deltaTime);
+                else if (Mathf.Abs(st.x) > 0.2f) _wheel = Mathf.MoveTowards(_wheel, st.x * Car.Lock, Mathf.Max(300f, Car.Lock * 2.5f) * Time.deltaTime);
                 else if (hands > 0) _wheel = Mathf.Clamp(_wheel + turned / hands, -Car.Lock, Car.Lock);
                 else _wheel = Mathf.MoveTowards(_wheel, 0f, 300f * Time.deltaTime);
+                if ((Car.Spec.Gun || Car.Spec.Beam) && _jump.Pressed(a)) trick = Car.AButton;
                 steer = _wheel / Car.Lock;
                 gas = Mathf.Max(Tools.HandBusy(XRNode.RightHand) ? 0f : XRInputs.Trigger(XRNode.RightHand), st.y);
                 brake = Mathf.Max(Tools.HandBusy(XRNode.LeftHand) ? 0f : XRInputs.Trigger(XRNode.LeftHand), -st.y);
                 if (Car.Kind == RideKind.Bike) { lift = a ? 0.8f : hands > 0 ? (_liftL + _liftR) / hands : 0f; _wheelie = lift; }
+                if (Car.Kind == RideKind.Saucer) { lift = Up(true) - Up(false); gas = st.y; brake = -st.y; }
                 if (gas < 0.12f) gas = 0f;
                 if (brake < 0.12f) brake = 0f;
             }
@@ -1005,6 +1009,7 @@ namespace Boscis
                 gas = Mathf.Clamp01(m.y * 1.2f);
                 brake = Mathf.Clamp01(-m.y * 1.2f);
                 if (Car.Kind == RideKind.Plane) { gas = 1f; brake = 0f; lift = _stick = -m.y; if (Car.Spec.Bombs && _jump.Pressed(Controls.AbilityHeld)) trick = Car.Bomb; }
+                else if (Car.AButton != 0) { if (_jump.Pressed(Controls.AbilityHeld)) trick = Car.AButton; if (Car.Kind == RideKind.Saucer) lift = Controls.Run ? 1f : Controls.Down ? -1f : 0f; }
                 else if (Controls.AbilityHeld) lift = 1f;
                 if (Car.Kind == RideKind.Board && Controls.AbilityHeld) trick = TrickOf(_jump.Pressed(true), m);
                 else if (Car.Kind == RideKind.Board) _jump.Pressed(false);
@@ -1018,6 +1023,8 @@ namespace Boscis
             _lifted = lift;
             Game.Instance.Do(new NetAct { Kind = ActKind.Steer, A = Car.Thing.Id, P = Num.N(now), B = trick, F = lift });
         }
+
+        float Up(bool right) { var n = right ? XRNode.RightHand : XRNode.LeftHand; float t = Tools.HandBusy(n) ? 0f : XRInputs.Trigger(n); return t < 0.1f ? 0f : t; }
 
         float _lifted, _stick, _liftL, _liftR, _wheelie;
         bool _stickLeft;

@@ -24,13 +24,18 @@ THINGS = {
     'Supercar': {'Paint_Body': (10, 0.04), 'Leather_Seats': (4, 0.05), 'Black_Trim': (5, 0.05)},
     'Jeep': {'Paint_Body': (9, 0.04), 'Stealth_Canvas': (6, 0.05), 'Leather_Seats': (8, 0.05), 'Black_Trim': (5, 0.05)},
     'Bomber': {'Stealth_Hull': (9, 0.05)}, 'AirBomb': (1, 0.3),
+    'Tank': {'Paint_Body': (7, 0.06), 'Paint_Turret': (4, 0.06), 'Gunmetal_Tracks': (2, 0.5)},
+    'MonsterTruck': {'Paint_Body': (10, 0.04), 'Gunmetal_Frame': (3, 0.1), 'Metal_Bar': (3, 0.1), 'Leather_Seats': (3, 0.05)},
+    'Quad': {'Paint_Body': (7, 0.05), 'Black_Seat': (1, 0.3), 'Metal_Engine': (1, 0.5), 'Gunmetal_Frame': (2, 0.2)},
+    'Bus': {'Trim_Body': (1, 0.9), 'White_Face': (1, 0.9), 'Purple_Skirt': (1, 0.9)},
+    'Ufo': {'Chrome_Body': (6, 0.05), 'Glass_Dome': (1, 0.3), 'Gunmetal_Trim': (4, 0.2)},
     'Skateboard': {'Paint_Deck': (3, 0.05)},
     'Ebike': {'Metal_Frame': (4, 0.1), 'Black_Seat': (2, 0.1), 'Paint_Body': (2, 0.2), 'Gunmetal_Battery': (1, 0.5)},
     'Escooter': {'Paint_Body': (2, 0.1), 'Black_Steer': (4, 0.1)},
     'Plane': {'Paint_Hull': (4, 0.08), 'White_Cowl': (1, 0.5), 'Paint_WingL': (1, 0.5), 'Paint_WingR': (1, 0.5), 'Paint_WingTopL': (1, 0.5), 'Paint_WingTopR': (1, 0.5), 'Paint_TailL': (1, 0.5), 'Paint_TailR': (1, 0.5), 'Paint_Fin': (1, 0.5)},
 }
 # Nothing solid lower than this (metres), or it rests on its belly with its wheels in the air: the pieces close the wheel arches.
-CLEAR = {'Supercar': 0.14}
+CLEAR = {'Supercar': 0.14, 'Bus': 0.3}
 # Monsters come apart, so every limb has its own pieces. The two that are one solid lump break across: limb, from, to (height).
 MONSTERS = ('Brute', 'Crawler', 'Wilt', 'OreGolem', 'Hollow', 'Gnash', 'Sporeback', 'Shard', 'Cinder',
             'Stitches', 'Longneck', 'Clown', 'Diver', 'Conductor', 'Bacteria', 'Partygoer', 'Lurch', 'Warden')

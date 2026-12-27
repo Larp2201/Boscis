@@ -81,6 +81,7 @@ namespace Boscis
                         if (a.F < 1f) Sfx.Play(Sfx.Echo, g.Player.HeadPosition, 0.6f);
                         else { Sfx.Play(Sfx.Whisper, g.Player.HeadPosition - g.Player.Camera.transform.forward * 0.4f, 1f); Sfx.Play(Sfx.Sting, g.Player.HeadPosition, 0.7f); g.Player.Buzz(0.7f, 0.5f); }
                     }
+                    else if (a.A == 56) { var tank = Car.Of(NetThing.Get(a.B)); if (tank != null) tank.Fired(p, q); }
                     else if (a.A == 26) Portal.Enter(Game.Instance.Player.Camera.transform, a.S);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }

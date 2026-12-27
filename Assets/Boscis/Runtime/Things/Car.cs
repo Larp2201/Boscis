@@ -10,7 +10,7 @@ namespace Boscis
     /// machine (PlayerRig.Ride) and the one who drives sends what they're doing.
     /// VR: grab it to get on, turn the wheel or the handlebars with your hands (or the left stick), triggers = gas and brake, B = get off.
     /// </summary>
-    public class Car : MonoBehaviour
+    public partial class Car : MonoBehaviour
     {
         static readonly Color[] Paints = { new Color(0.85f, 0.12f, 0.1f), new Color(0.1f, 0.35f, 0.85f), new Color(0.95f, 0.7f, 0.08f), new Color(0.12f, 0.6f, 0.25f), new Color(0.95f, 0.45f, 0.1f), new Color(0.55f, 0.2f, 0.75f) };
 
@@ -110,6 +110,7 @@ namespace Boscis
                 if (_bars[i] != null) _barRest[i] = inv * _bars[i].rotation;
             }
             Hang();
+            KnowBig();
             if (spec.Alive && _model != null) _steed = Steed.Of(gameObject, _model);
             if (_model != null) _modelRest = _model.localRotation;
             if (Kind == RideKind.Plane) _prop = new[] { Make.Find(transform, "Wood_Prop"), Make.Find(transform, "Yellow_PropTips") };
@@ -289,7 +290,7 @@ namespace Boscis
                 if (was >= 0) _in[was] = null;
                 if (was >= 0) Swing(was % 2, true); // you step out through the door
                 // Out of a plane in the air: that's what the parachute is for.
-                if (was >= 0 && Kind == RideKind.Plane && Aloft(transform.position, 4f)) Off(who, was, Thing.Body != null ? Thing.Body.linearVelocity * 0.5f + Vector3.up * 5f : Vector3.up * 5f);
+                if (was >= 0 && (Kind == RideKind.Plane || Kind == RideKind.Saucer) && Aloft(transform.position, 4f)) Off(who, was, Thing.Body != null ? Thing.Body.linearVelocity * 0.5f + Vector3.up * 5f : Vector3.up * 5f);
                 else who.Command(new NetAct { Kind = ActKind.Seat, A = Thing.Id, B = -1 });
                 return;
             }
@@ -339,12 +340,14 @@ namespace Boscis
             _heard = Time.time;
             if (trick > 0 && trick <= (int)Trick.Backflip) Do((Trick)trick);
             else if (trick == Bomb) Drop(who);
+            else if (trick == Shoot) Fire(who);
+            else if (trick == Suck && Spec.Beam) { _beam = !_beam; Thing.Act = (Gesture)(_beam ? 1 : 0); }
         }
 
         /// <summary>What the driver's A button asks for on a bomber, where a board has its tricks.</summary>
         public const int Bomb = 100;
         /// <summary>A does something on this one, so it can't be the ability button.</summary>
-        public bool WantsA => Kind == RideKind.Bike || Kind == RideKind.Board || Spec.Bombs;
+        public bool WantsA => Kind == RideKind.Bike || Kind == RideKind.Board || Spec.Bombs || Spec.Gun || Spec.Beam;
         float _dropped = -9f;
 
         /// <summary>Host: one out of the bay, as fast as the plane goes.</summary>
@@ -437,9 +440,10 @@ namespace Boscis
 
                 Quaternion way = i < Spec.Front ? Quaternion.AngleAxis(turn, transform.up) * transform.rotation : transform.rotation;
                 Vector3 fwd = Vector3.ProjectOnPlane(way * Vector3.forward, hit.normal).normalized, side = Vector3.ProjectOnPlane(way * Vector3.right, hit.normal).normalized;
-                float vf = Vector3.Dot(v, fwd), vs = Vector3.Dot(v, side);
+                float vf = Vector3.Dot(v, fwd), vs = Vector3.Dot(Spec.Tracks ? vel : v, side);
                 float drive = 0f;
-                if (Kind != RideKind.Plane)
+                if (Kind == RideKind.Saucer) { if (driver && (_lift > 0.05f || _gas > 0.05f || _brake > 0.05f)) continue; }
+                else if (Kind != RideKind.Plane)
                 {
                     // On one wheel, that wheel does all the work.
                     float work = Kind == RideKind.Bike && _pitch > 6f ? 1.8f : 1f;
@@ -454,13 +458,24 @@ namespace Boscis
             }
             // It goes round the corner the wheel asks for, whatever the tyres and the bumps think of it.
             float round = 0f;
-            if (_ground >= (n + 1) / 2 && Mathf.Abs(along) > 0.4f)
+            if (Spec.Tracks)
+            {
+                // One track forwards, one back: it turns where it stands.
+                if (_ground >= 3)
+                {
+                    round = _steer * Mathf.Lerp(1.15f, 0.6f, Mathf.Abs(along) / Spec.Fast) * (along < -0.6f ? -1f : 1f);
+                    rb.AddTorque(transform.up * ((round - Vector3.Dot(rb.angularVelocity, transform.up)) * 9f), ForceMode.Acceleration);
+                }
+            }
+            else if (Kind != RideKind.Saucer && _ground >= (n + 1) / 2 && Mathf.Abs(along) > 0.4f)
             {
                 float most = Spec.Grip * (0.4f + 0.6f * Hold) * 0.93f / Mathf.Abs(along);
                 round = Mathf.Clamp(along * Mathf.Tan(turn * Mathf.Deg2Rad) / Spec.Base, -most, most);
                 rb.AddTorque(transform.up * ((round - Vector3.Dot(rb.angularVelocity, transform.up)) * 7f), ForceMode.Acceleration);
             }
+            if (Spec.Beam) Pull(dt);
             if (Kind == RideKind.Plane) Fly(rb, driver, dt);
+            else if (Kind == RideKind.Saucer) Float(rb, driver, dt);
             else if (Kind != RideKind.Car) Balance(rb, floor, along, round, rear, driver, dt);
             else
             {
@@ -753,6 +768,8 @@ namespace Boscis
             }
             if (Kind == RideKind.Board) Flip();
             SwingDoors(dt);
+            TurnTurret(dt);
+            Glow(dt);
             if (Mathf.Abs(speed) < 0.03f && Mathf.Abs(_show - _drawn) < 0.004f && Mathf.Abs(_bank - _drawnBank) < 0.01f && Time.time > _again) return;
             if (Mathf.Abs(speed) >= 0.03f) _again = Time.time + 1f;
             _drawn = _show;

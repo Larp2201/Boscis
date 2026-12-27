@@ -4,7 +4,7 @@ using Boscis.Core;
 
 namespace Boscis
 {
-    public enum RideKind : byte { Car, Bike, Board, Plane }
+    public enum RideKind : byte { Car, Bike, Board, Plane, Saucer }
     public enum Trick : byte { None, Ollie, Kickflip, Heelflip, Shove, Backflip, Grind }
 
     /// <summary>One kind of vehicle: where its wheels, seats and handles are (measured on the models in make_props.py) and how it goes.</summary>
@@ -31,6 +31,8 @@ namespace Boscis
         public float Beside = 1.45f;
         public float PitchLow = 0.7f, PitchHigh = 2.2f, Loud = 0.46f;
         public bool Electric, Bombs;
+        public bool Tracks, Gun, Beam;      // turns on the spot; a turret that shoots; a beam that pulls things up
+        public Vector3 Turret, Breech;      // what the turret turns round, and where the gun sits on it
         public bool Alive;                  // it has legs (Steed.cs), not wheels
         public Color? Paint;                // always this colour (none: every one gets another)
         public Vector3? Hinge;              // it has doors: the left one's hinge
@@ -118,6 +120,43 @@ namespace Boscis
                 Top = 0.85f, Sink = 0.06f, Shift = 0.05f, SteerAt = V(0, 1.19f, 0.82f), SteerPivot = V(0, 0.8f, 0.86f), Reach = 0.32f, Lock = 22f, SteerParts = new[] { "Black_Stick" },
                 Fast = 32f, Pull = 9f, Stop = 9f, Drag = 0.12f, Grip = 12f, Base = 1.75f, Wide1 = 26f, Wide2 = 4f, Mass = 320f, Spin = V(520f, 1100f, 720f), Centre = V(0, 0.7f, 0.45f),
                 DoorAt = V(0, 1.3f, 0.7f), DoorSize = V(1.4f, 1.1f, 1.7f), Box = V(3.4f, 1.9f, 2.6f), Beside = 3.3f, PitchLow = 0.35f, PitchHigh = 0.8f, Loud = 0.62f } },
+            { SpawnItem.Tank, new RideSpec {
+                Model = "Tank", Name = "Tank", Paint = new Color(0.16f, 0.2f, 0.1f), Tip = "The turret turns where you look. A: fire!", Tracks = true, Gun = true,
+                Turret = V(0, 1.24f, -0.25f), Breech = V(0, 0.28f, 1.23f),
+                Eyes = new[] { V(0, 2.32f, -0.25f), V(-0.5f, 2.15f, -1.62f), V(0.5f, 2.15f, -1.62f) },
+                Hubs = new[] { V(-1.06f, 0.33f, 1.62f), V(1.06f, 0.33f, 1.62f), V(-1.06f, 0.33f, 0.81f), V(1.06f, 0.33f, 0.81f), V(-1.06f, 0.33f, 0f), V(1.06f, 0.33f, 0f), V(-1.06f, 0.33f, -0.81f), V(1.06f, 0.33f, -0.81f), V(-1.06f, 0.33f, -1.62f), V(1.06f, 0.33f, -1.62f) },
+                Wheels = new[] { "L0", "R0", "L1", "R1", "L2", "R2", "L3", "R3", "L4", "R4" }, Front = 0, Radius = new[] { 0.33f, 0.33f, 0.33f, 0.33f, 0.33f, 0.33f, 0.33f, 0.33f, 0.33f, 0.33f }, Wide = 0.23f,
+                Top = 1f, Sink = 0.08f, Shift = 0.05f, SteerAt = V(0, 2.02f, 0.02f), SteerAxis = V(0, 0.6f, -0.8f), Rim = 0.24f, Reach = 0.4f, Lock = 45f,
+                Fast = 9.5f, Pull = 7f, Stop = 12f, Drag = 2.5f, Grip = 16f, Base = 3.2f, Mass = 650f, Spin = V(1500f, 1700f, 700f), Centre = V(0, 0.45f, 0),
+                DoorAt = V(0, 1.7f, -0.3f), DoorSize = V(2.8f, 1.3f, 4.6f), Box = V(1.7f, 2.2f, 3f), Beside = 2.1f, PitchLow = 0.32f, PitchHigh = 0.75f, Loud = 0.62f } },
+            { SpawnItem.MonsterTruck, new RideSpec {
+                Model = "MonsterTruck", Name = "Monster truck", Paint = new Color(0.35f, 0.02f, 0.5f), Tip = "Tyres as tall as you. Drive over things!",
+                Eyes = new[] { V(-0.36f, 2.38f, -0.06f), V(0.36f, 2.38f, -0.06f) },
+                Hubs = Four(1.12f, 0.78f, 1.32f, -1.32f), Wheels = Corners, Front = 2, Radius = new[] { 0.78f, 0.78f, 0.78f, 0.78f }, Wide = 0.3f,
+                Top = 1.7f, Sink = 0.2f, Shift = 0.3f, SteerAt = V(-0.36f, 2.07f, 0.32f), SteerAxis = V(0, 0.469f, -0.883f), Base = 2.64f,
+                Fast = 17f, Pull = 11f, Mass = 230f, Spin = V(480f, 480f, 210f), Centre = V(0, 0.55f, 0),
+                DoorAt = V(0, 2.1f, -0.1f), DoorSize = V(1.9f, 1.2f, 2f), Box = V(1.5f, 2.6f, 2.4f), Beside = 1.9f, PitchLow = 0.45f, PitchHigh = 1.5f, Loud = 0.62f } },
+            { SpawnItem.Quad, new RideSpec {
+                Model = "Quad", Name = "Quad bike", Tip = "Four fat tyres and no brains needed.",
+                Eyes = new[] { V(0, 1.42f, -0.2f), V(0, 1.5f, -0.66f) },
+                Hubs = new[] { V(-0.5f, 0.3f, 0.62f), V(0.5f, 0.3f, 0.62f), V(-0.5f, 0.3f, -0.6f), V(0.5f, 0.3f, -0.6f) }, Wheels = Corners, Front = 2, Radius = new[] { 0.3f, 0.3f, 0.3f, 0.3f }, Wide = 0.12f,
+                Top = 0.65f, Sink = 0.08f, Shift = 0.11f, SteerAt = V(0, 1.06f, 0.16f), SteerPivot = V(0, 0.92f, 0.3f), SteerAxis = V(0, 0.93f, -0.368f), Rim = 0.33f, Reach = 0.5f, Lock = 38f,
+                Fast = 19f, Pull = 12f, Stop = 16f, Grip = 17f, Base = 1.22f, Wide1 = 32f, Wide2 = 7f, Mass = 85f, Throw = 14f, Spin = V(26f, 32f, 13f), Centre = V(0, 0.2f, 0),
+                DoorAt = V(0, 0.85f, -0.1f), DoorSize = V(0.95f, 0.7f, 1.6f), Box = V(0.8f, 1.4f, 1.4f), Beside = 1.05f, PitchLow = 0.75f, PitchHigh = 2.3f, Loud = 0.4f } },
+            { SpawnItem.Bus, new RideSpec {
+                Model = "Bus", Name = "Double-decker bus", Tip = "Ten seats, two floors. The driver sits on the right!",
+                Eyes = new[] { V(0.66f, 1.95f, 4.2f), V(-0.62f, 3.55f, 4.0f), V(0.62f, 3.55f, 4.0f), V(-0.62f, 1.92f, 1.3f), V(0.62f, 1.92f, 1.3f), V(-0.62f, 1.92f, -0.9f), V(0.62f, 1.92f, -0.9f), V(-0.62f, 3.55f, 1.6f), V(0.62f, 3.55f, 1.6f), V(0f, 3.55f, -4.2f) },
+                Hubs = Four(1.05f, 0.48f, 2.9f, -2.7f), Wheels = Corners, Front = 2, Radius = new[] { 0.48f, 0.48f, 0.48f, 0.48f }, Wide = 0.15f,
+                Top = 1f, Sink = 0.1f, Shift = 0.08f, SteerAt = V(0.66f, 1.56f, 4.62f), SteerAxis = V(0, 0.77f, -0.64f), Rim = 0.21f, Reach = 0.42f, Lock = 150f,
+                Fast = 14f, Pull = 5f, Stop = 11f, Drag = 0.5f, Grip = 14f, Base = 5.6f, Wide1 = 40f, Wide2 = 12f, Mass = 520f, Spin = V(6200f, 6200f, 1300f), Centre = V(0, 0.45f, 0),
+                DoorAt = V(0, 1.7f, 0f), DoorSize = V(2.9f, 2.8f, 10.9f), Box = V(1.55f, 4.4f, 5.6f), Beside = 1.95f, PitchLow = 0.4f, PitchHigh = 1.05f, Loud = 0.55f } },
+            { SpawnItem.Ufo, new RideSpec {
+                Model = "Ufo", Name = "Flying saucer", Tip = "Left stick: go. Triggers: up and down. A: the beam!", Kind = RideKind.Saucer, Beam = true, Electric = true,
+                Eyes = new[] { V(0, 1.6f, -0.08f) },
+                Hubs = new[] { V(-1.04f, 0.05f, -0.57f), V(1.02f, 0.05f, -0.6f), V(0.03f, 0.05f, 1.18f) }, Wheels = new[] { "A", "B", "C" }, Front = 0, Radius = new[] { 0.05f, 0.05f, 0.05f },
+                Top = 0.7f, Sink = 0.05f, Shift = 0f, SteerAt = V(0, 1.06f, 0.3f), SteerPivot = V(0, 0.72f, 0.3f), SteerParts = new[] { "Black_Stick" }, Reach = 0.32f, Lock = 25f,
+                Fast = 21f, Pull = 0f, Stop = 0f, Drag = 1f, Grip = 9f, Mass = 160f, Spin = V(170f, 300f, 170f), Centre = V(0, 0.6f, 0),
+                DoorAt = V(0, 1.3f, 0), DoorSize = V(2f, 1.5f, 2f), Box = V(1.9f, 1.6f, 1.9f), Beside = 2.35f, PitchLow = 1.4f, PitchHigh = 2.6f, Loud = 0.3f } },
         };
 
         public static bool Is(SpawnItem i) => All.ContainsKey(i);

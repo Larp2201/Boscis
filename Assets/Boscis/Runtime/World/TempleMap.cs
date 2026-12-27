@@ -20,7 +20,7 @@ namespace Boscis
             Rocks();
             var m = new Mason(Geo, "Temple", Vector3.zero, 0f) { Grime = 0.5f };
             // The middle: a pyramid in four steps with stairs on every side and a room inside
-            Isle(m, V(0, 0, 0), 15f, "Limestone");
+            Isle(m, V(0, 0, 0), 17f, "Limestone");
             float[] half = { 10f, 7.6f, 5.2f, 3f };
             for (int i = 0; i < 4; i++)
             {
@@ -48,7 +48,7 @@ namespace Boscis
             {
                 float a = i * 60f; Vector3 c = Quaternion.Euler(0, a, 0) * V(0, (i % 3 - 1) * 1.6f, 34f);
                 Isle(m, c, 7.5f, i % 2 == 0 ? "Basalt" : "Limestone");
-                Bridge(m, Quaternion.Euler(0, a, 0) * V(0, 0, 14.4f), Quaternion.Euler(0, a, 0) * V(0, c.y, 27f), i);
+                Bridge(m, Quaternion.Euler(0, a, 0) * V(0, 0, 16.4f), Quaternion.Euler(0, a, 0) * V(0, c.y, 27f), i);
                 Vector3 n = Quaternion.Euler(0, a + 60f, 0) * V(0, ((i + 1) % 3 - 1) * 1.6f, 34f), d = (n - c); d.y = 0; d = d.normalized;
                 Stones(m, c + d * 7.6f, n - d * 7.6f);
                 Island(m, i, c, a);
@@ -56,7 +56,7 @@ namespace Boscis
                 Lamp(c + V(0, 3f, 0), new Color(1f, 0.5f, 0.2f), 14f, 1.7f);
             }
             m.Done();
-            for (int i = 0; i < 4; i++) { var q = Quaternion.Euler(0, 45f + i * 90f, 0); Prop("Brazier", q * V(0, 0, 13.4f), 0f); Lamp(q * V(0, 1.6f, 13.2f), new Color(1f, 0.55f, 0.2f), 10f, 1.7f); Prop("Statue", q * V(2.4f, 0, 12.6f), 45f + i * 90f); }
+            for (int i = 0; i < 4; i++) { var q = Quaternion.Euler(0, 45f + i * 90f, 0); Prop("Brazier", q * V(0, 0, 16.3f), 0f); Lamp(q * V(0, 1.6f, 16f), new Color(1f, 0.55f, 0.2f), 10f, 1.7f); Prop("Statue", q * V(2.4f, 0, 12.6f), 45f + i * 90f); }
             Lamp(V(0, 1.7f, 0), new Color(1f, 0.7f, 0.3f), 8f, 1.6f); Prop("Treasure", V(0.7f, 0.02f, 0.7f), 45f);
             Lamp(V(0, 8.6f, 0), new Color(1f, 0.6f, 0.25f), 12f, 2f); for (int i = 0; i < 4; i++) Lamp(Quaternion.Euler(0, i * 90f, 0) * V(0, Lava + 3f, 21f), new Color(1f, 0.35f, 0.08f), 18f, 2f);
             Spawn = new Pose(V(0, 0.1f, -12f), Quaternion.identity);

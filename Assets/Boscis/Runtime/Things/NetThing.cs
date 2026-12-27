@@ -123,12 +123,16 @@ namespace Boscis
         /// <summary>Moving things go out every time; things that sit still only once a second.</summary>
         public bool Due(float now)
         {
-            bool moved = (transform.position - _sentPos).sqrMagnitude > 1e-5f || Kind == Runner || Kind == Monster && !Limp || HeldBy >= 0;
+            bool moved = (transform.position - _sentPos).sqrMagnitude > 1e-5f || Kind == Runner || Kind == Monster && !Limp || HeldBy >= 0 || Kind == Prop && (_sentGun != Gun || _sentAct != Act);
             if (!moved && now < _nextSend) return false;
             _sentPos = transform.position;
+            _sentGun = Gun; _sentAct = Act;
             _nextSend = now + 1f;
             return true;
         }
+
+        WeaponId _sentGun;
+        Gesture _sentAct;
 
         public ThingState State() => new ThingState
         {
