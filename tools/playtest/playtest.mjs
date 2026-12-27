@@ -1789,7 +1789,8 @@ await part('vrisle', async () => {
   r = await p.until('the vault opens', (x) => x.isle.vault, 90000); check('eighteen seconds of drilling open the vault', !!r.isle.vault); await p.rest(5000); await p.shot('isle-vault');
   await p.send('DevIsle', 'star 0');
   // Banana Air
-  r = await p.until('the plane stands at the first island', (x) => x.isle.plane === 0, 60000);
+  // (this machine draws three pictures a second, so the flight takes minutes here: don't draw while waiting)
+  r = await p.wait('the plane stands at the first island', (x) => x.isle.plane === 0, 240000);
   await p.send('DevTeleport', '-58,0.4,-17,270'); await p.rest(1500); await p.shot('isle-airliner');
   // (it doesn't wait for this slow machine, so it's called back to the stand first)
   await p.send('DevIsle', 'home'); await p.rest(200, 2);
@@ -1797,7 +1798,7 @@ await part('vrisle', async () => {
   r = await p.until('it takes off', (x) => x.isle.plane === 1, 20000);
   await p.rest(8000); await p.shot('isle-flying');
   check('you fly in it', r.isle.flights > 0, `${r.isle.flights}`);
-  r = await p.until('you land on the other island', (x) => x.head[2] > 280 && x.isle.plane === 2, 90000); check('twenty seconds later you are on the other island', r.head[2] > 280, `${r.head}`);
+  r = await p.wait('you land on the other island', (x) => x.head[2] > 280 && x.isle.plane === 2, 300000); check('twenty seconds later you are on the other island', r.head[2] > 280, `${r.head}`);
   await p.rest(1500); await p.shot('isle-abroad');
   await p.send('DevWrist', 6); await p.rest(1200); await p.shot('isle-watch-map-2'); await p.send('DevWrist', -1);
   await p.send('DevTeleport', '34,0.4,297,0'); await p.rest(6000); await p.shot('isle-army'); await p.rest(5000); await p.shot('isle-army-2');
