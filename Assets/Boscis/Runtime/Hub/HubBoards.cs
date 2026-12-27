@@ -96,7 +96,7 @@ namespace Boscis
             foreach (bool second in new[] { false, true })
             {
                 bool two = second;
-                _lobby.AddButton(two ? "2  MAP" : "1  MODE", new Vector2(two ? -3.15f : -4.4f, 1.63f), new Vector2(1.18f, 0.3f), () => { if (_step == two) return; _step = two; BuildLobby(); }).SetStyle(_step == two ? "ButtonOn" : "Button");
+                _lobby.AddButton(two ? "2  MAP" : "1  MODE", new Vector2(two ? -3.15f : -4.4f, 1.63f), new Vector2(1.18f, 0.3f), () => { if (_step == two) return; _step = two; BuildLobby(); }).Forward(0.86f).SetStyle(_step == two ? "ButtonOn" : "Button");
             }
             List<Covers.Card> cards;
             int now;
@@ -113,7 +113,7 @@ namespace Boscis
                         _only = g;
                         if (g.HasValue && ModeCatalog.Get(_mode).Group != g) Choose(ModeCatalog.In(g.Value)[0].Mode);
                         BuildLobby();
-                    }).SetStyle(g == _only ? "ButtonOn" : "Button");
+                    }).Forward(0.86f).SetStyle(g == _only ? "ButtonOn" : "Button");
                 }
                 if (_only.HasValue && info.Group != _only) _only = null;
                 var modes = _only.HasValue ? ModeCatalog.In(_only.Value) : groups.SelectMany(g => ModeCatalog.In(g)).ToList();

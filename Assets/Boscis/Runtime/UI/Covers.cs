@@ -13,7 +13,7 @@ namespace Boscis
     {
         public struct Card { public string Name; public Texture Picture; }
 
-        sealed class One { public Transform At; public PokeButton Button; public Material Face, Floor; public Texture Picture; public bool On = true; }
+        sealed class One { public string Name; public Transform At; public PokeButton Button; public Material Face, Floor; public Texture Picture; public bool On = true; }
 
         const int Beside = 5; // that many on either side
         static readonly int LightId = Shader.PropertyToID("_Light"), GlowId = Shader.PropertyToID("_Glow"), CropId = Shader.PropertyToID("_Crop"), MainId = Shader.PropertyToID("_MainTex"), KindId = Shader.PropertyToID("_Kind");
@@ -62,7 +62,7 @@ namespace Boscis
         {
             var root = new GameObject("Cover_" + card.Name).transform;
             root.SetParent(transform, false);
-            var c = new One { At = root, Picture = card.Picture };
+            var c = new One { Name = card.Name, At = root, Picture = card.Picture };
             c.Face = new Material(shader) { name = "Cover" };
             c.Floor = new Material(shader) { name = "CoverFloor", renderQueue = 2021 };
             c.Floor.SetFloat(KindId, 1f); c.Floor.SetFloat("_Dst", 1f); c.Floor.SetFloat("_ZWrite", 0f);
@@ -123,6 +123,7 @@ namespace Boscis
 
         /// <summary>For the playtest: how many there are to choose from.</summary>
         public static int Shown;
+        public static string Front = "";
         int Count => _cards.Count;
         bool Ring => Count > Beside * 2 + 1;
         public void Step(int by) { int i = _now + by; Turn(Ring ? (i % Count + Count) % Count : Mathf.Clamp(i, 0, Count - 1)); }
@@ -175,6 +176,7 @@ namespace Boscis
         {
             float dt = Time.deltaTime;
             _t += dt;
+            Front = _now >= 0 && _now < Count ? _cards[_now].Name : "";
             float to = _at + From(_now, _at);
             _at = Mathf.Lerp(_at, to, 1f - Mathf.Exp(-8f * dt));
             if (Ring) _at = Mathf.Repeat(_at, Count);

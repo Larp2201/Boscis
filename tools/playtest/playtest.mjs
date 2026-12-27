@@ -254,7 +254,7 @@ await part('pc', async () => {
   // A shelf of covers: first the mode, then its maps; what isn't in sight comes round with the arrow.
   const roll = async (name) => {
     for (let i = 0; i < 60; i++) {
-      await p.send('DevFind', name.toUpperCase()); if ((await p.report()).found) return; // its name in big letters: it's the one in front
+      if ((await p.report()).front.replace('\n', ' ') === name) return;
       await p.press('>', '2.6,0,12.2'); await p.rest(300);
     }
   };
@@ -263,7 +263,7 @@ await part('pc', async () => {
   await p.press('SPORT', '0,0,12.2'); await p.rest(900); await look('covers-sport');
   await roll('Race'); await p.rest(900);
   await p.press('2  MAP', '0,0,12.2'); await p.rest(1200); await look('covers-race');
-  g = await p.report(); check('racing only shows the race tracks', g.covers > 2 && g.covers < 9, `${g.covers}`);
+  g = await p.report(); check('racing only shows the race tracks', g.covers > 2 && g.covers < 9 && !['Race', 'Sumo'].includes(g.front), `${g.covers} ${g.front}`);
   await p.press('1  MODE', '0,0,12.2'); await p.rest(900);
   await p.press('FIGHTS', '0,0,12.2'); await p.rest(900);
   await roll('King of the Hill'); await p.rest(1200); await look('covers-hill');
@@ -1875,6 +1875,30 @@ await part('vrcabin', async () => {
   await p.rest(6000); await p.shot('police-search');
   await go('next', 2000); r = await p.report(); check('they leave, or they found it', law(r).part === 'Hide' && law(r).round === 2 || r.phase !== 'Playing', `${r.cabin} ${r.phase}`);
   r = await start('Police,town'); await go('body', 1500); r = await p.report(); check('or a body', law(r).what === 'body', r.cabin); await p.shot('police-body');
+});
+
+// Banana Royale: out of the plane, a chest, the circle, the last one.
+await part('vrroyale', async () => {
+  const [p, r0] = await putOnHeadset('vry');
+  if (!check('VR starts', r0.vr)) return;
+  const { rest } = handsOf(p);
+  await rest();
+  const royale = (x) => { const s = x.cabin.split(' ').map(Number); return { left: s[0], loot: s[1], chests: s[2], drops: s[3], step: s[4], closing: s[5] === 1, wide: s[6], of: s[7] }; };
+  const go = async (what, ms = 1500) => { await p.send('DevCabin', what); await p.rest(ms); };
+  await p.send('DevMode', 'Royale,town');
+  let r = await p.until('Royale,town', (x) => x.map === 'town' && x.mode >= 0, 120000);
+  await p.send('DevSkip'); r = await p.until('out of the plane', (x) => x.phase === 'Playing' && x.head[1] > 35, 60000);
+  check('you start high up in the air', r.head[1] > 35, `${r.head[1]}`); await p.shot('royale-sky');
+  await p.rest(500, 5); await p.shot('royale-falling');
+  check('a lot of monkeys, a lot of chests', royale(r).of >= 24 && royale(r).chests >= 12, r.cabin);
+  r = await p.wait('the parachute', (x) => x.doing === 'Chute' || x.head[1] < 20, 60000); await p.shot('royale-chute');
+  r = await p.wait('down on the ground', (x) => x.head[1] < 12, 180000); check('you land alive', r.head[1] < 12 && !r.dead, `${r.head[1]}`); await p.shot('royale-down');
+  await p.send('DevSafe', 1);
+  await go('chest'); await p.shot('royale-chest');
+  await go('crate', 500); await p.shot('royale-crate'); r = await p.wait('the crate lands', (x) => royale(x).drops === 0, 60000); await p.shot('royale-crate-down');
+  await go('close', 2500); r = await p.report(); check('the circle closes', royale(r).closing, r.cabin); await p.shot('royale-circle');
+  await go('last', 1500); r = await p.until('the last one wins', (x) => x.phase !== 'Playing', 30000); check('the last one wins', r.phase !== 'Playing', `${r.phase} ${r.cabin}`); await p.shot('royale-won');
+  await p.send('DevSafe', 0);
 });
 
 // What you can vote for: under water, through a camcorder, and the thing in the pipes.

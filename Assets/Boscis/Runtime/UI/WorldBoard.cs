@@ -246,6 +246,14 @@ namespace Boscis
 
         void OnDestroy() { if (_plate != null) Destroy(_plate); }
 
+        /// <summary>Further out in front of the board, so nothing that sticks out of it is in the way.</summary>
+        public PokeButton Forward(float by)
+        {
+            transform.localPosition += Vector3.forward * by;
+            if (Text != null) Text.transform.localPosition += Vector3.forward * by;
+            return this;
+        }
+
         public void SetLabel(string label)
         {
             if (Text == null) return;

@@ -568,7 +568,7 @@ namespace Boscis
                 if (left) _wasL = now; else _wasR = now;
                 float speed = (now - was).magnitude / Mathf.Max(0.002f, Time.deltaTime);
                 Vector3 p = transform.InverseTransformPoint(now);
-                if (_slapRest > 0f || speed < 1.1f || speed > 25f || Mathf.Abs(p.x) > 0.55f || p.y < 0f || p.y > 2f || p.z < -0.5f || p.z > 0.5f) continue;
+                if (_slapRest > 0f || speed < 1.1f || speed > 60f || Mathf.Abs(p.x) > 0.62f || p.y < 0f || p.y > 2f || p.z < -0.6f || p.z > 0.6f) continue;
                 _slapRest = 0.45f;
                 _slaps++;
                 Last = "Slap " + _slaps;
@@ -720,13 +720,16 @@ namespace Boscis
                 if (k < 2 && hand == null) continue;
                 Vector3 now = transform.InverseTransformPoint(k == 2 ? _mallet.TransformPoint(0, 0.38f, 0) : hand.position), was = _was[k];
                 _was[k] = now;
-                if (was == Vector3.zero || (now - was).sqrMagnitude > 0.5f || (was.y - now.y) / Mathf.Max(0.002f, Time.deltaTime) < 0.35f) continue;
+                if (was == Vector3.zero || (now - was).sqrMagnitude > 1.5f || (was.y - now.y) / Mathf.Max(0.002f, Time.deltaTime) < 0.35f) continue;
                 float reach = k == 2 ? 0.21f : 0.17f, low = k == 2 ? 0.075f : 0.05f;
                 for (int i = 0; i < 6; i++)
                 {
                     if (_up[i] < 0.45f || _flat[i] > 0f || _want[i] <= 0f) continue;
                     Vector3 h = _heads[i].localPosition + Vector3.up * 0.14f;
-                    if (now.y - low > h.y || now.y < h.y - 0.35f || new Vector2(now.x - h.x, now.z - h.z).sqrMagnitude > reach * reach) continue;
+                    // A quick hit can go right through between two pictures: look where it was when it came past the head.
+                    Vector3 at = now;
+                    if (was.y - low > h.y && now.y < h.y) at = Vector3.Lerp(was, now, (was.y - h.y) / Mathf.Max(0.001f, was.y - now.y));
+                    if (at.y - low > h.y || at.y < h.y - 0.35f || new Vector2(at.x - h.x, at.z - h.z).sqrMagnitude > reach * reach) continue;
                     Bonk(i, k == 2 ? _heldLeft : k == 0);
                     return;
                 }
