@@ -10,7 +10,7 @@ namespace Boscis
     {
         public static bool Wants(GameMode? m) => m.HasValue && (int)m.Value >= (int)GameMode.Duel;
 
-        sealed class Thing { public string Look; public int Owner; public Vector3 At; public Transform Root, Spin; public bool Seen; }
+        sealed class Thing { public string Look; public int Owner; public Vector3 At; public Transform Root, Spin, Label; public bool Seen; }
         readonly Dictionary<string, Thing> _things = new Dictionary<string, Thing>();
         static readonly Dictionary<string, int> Count = new Dictionary<string, int>();
         /// <summary>For the automatic playtest.</summary>
@@ -37,7 +37,7 @@ namespace Boscis
                 int n;
                 Count.TryGetValue(p[0], out n);
                 Count[p[0]] = n + 1;
-                string key = p[0].StartsWith("gun") ? p[0] + p[2] + p[4] : p[0] + n;
+                string key = p[0].StartsWith("gun") || p[0] == "nana" ? p[0] + p[2] + p[4] : p[0] + n;
                 Thing t;
                 if (!_things.TryGetValue(key, out t)) { t = new Thing { Look = p[0] }; Build(t); _things[key] = t; }
                 t.Seen = true;
@@ -75,8 +75,36 @@ namespace Boscis
                 Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 0.02f, new Vector3(0.7f, 0.01f, 0.7f), "Zone");
                 return;
             }
+            int nr;
+            if (l.StartsWith("job") && int.TryParse(l.Substring(3), out nr))
+            {
+                if (nr >= IslandMap.Jobs.Count) return;
+                Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 0.05f, new Vector3(2.2f, 0.05f, 2.2f), "Zone");
+                Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 9f, new Vector3(0.18f, 7f, 0.18f), "Zone");
+                Bare(PrimitiveType.Cube, t.Spin, new Vector3(0, 0.22f, 0), new Vector3(0.14f, 0.5f, 0.14f), "LineYellow");
+                Bare(PrimitiveType.Cube, t.Spin, new Vector3(0, -0.16f, 0), new Vector3(0.14f, 0.14f, 0.14f), "LineYellow");
+                t.Spin.localPosition = Vector3.up * 1.75f;
+                t.Label = Make.Text(t.Root, IslandMap.Jobs[nr].Name, Vector3.up * 2.5f, 0.24f, Color.white).transform;
+                return;
+            }
             switch (l)
             {
+                case "goal":
+                    Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 0.06f, new Vector3(5f, 0.06f, 5f), "Zone").GetComponent<Renderer>().sharedMaterial = Palette.Tinted("Zone", new Color(0.3f, 1f, 0.4f, 0.4f));
+                    Bare(PrimitiveType.Cylinder, t.Root, Vector3.up * 30f, new Vector3(0.7f, 30f, 0.7f), "Zone").GetComponent<Renderer>().sharedMaterial = Palette.Tinted("Zone", new Color(0.3f, 1f, 0.4f, 0.35f));
+                    break;
+                case "hoop":
+                    for (int i = 0; i < 24; i++) Bare(PrimitiveType.Cube, t.Spin, Quaternion.Euler(0, 0, i * 15f) * new Vector3(0, 3f, 0), new Vector3(0.82f, 0.2f, 0.2f), "NeonOrange").transform.localRotation = Quaternion.Euler(0, 0, i * 15f);
+                    break;
+                case "nana":
+                {
+                    var m = Make.Model("Banana", t.Spin);
+                    if (m != null) m.transform.localScale *= 2.4f;
+                    break;
+                }
+                case "prey":
+                    Bare(PrimitiveType.Cube, t.Spin, new Vector3(0, 1.7f, 0), Vector3.one * 0.22f, "MonsterEye").transform.localRotation = Quaternion.Euler(45f, 0, 45f);
+                    break;
                 case "gold0": case "gold1":
                 {
                     var m = Make.Model("Banana", t.Spin);
@@ -151,6 +179,25 @@ namespace Boscis
                 var a = th.Owner >= 0 && th.Look != "boss" ? g.AvatarOf(th.Owner) : null;
                 bool mine = th.Owner == g.MyId;
                 if (th.Look == "boss") { Boss(th.Owner); continue; }
+                if (th.Look == "goal" || th.Look == "hoop" || th.Look == "nana" || th.Look == "prey")
+                {
+                    // Only you see where your job goes.
+                    if (th.Root.gameObject.activeSelf != mine) th.Root.gameObject.SetActive(mine);
+                    th.Root.position = th.At;
+                    Vector3 to = th.At - g.Player.HeadPosition;
+                    if (th.Look == "hoop") { to.y = 0; if (to.sqrMagnitude > 9f) th.Spin.rotation = Quaternion.LookRotation(to); }
+                    else th.Spin.localRotation = Quaternion.Euler(0, t * 110f, 0);
+                    continue;
+                }
+                if (th.Label != null)
+                {
+                    Vector3 to = th.At - g.Player.HeadPosition;
+                    to.y = 0;
+                    bool near = to.sqrMagnitude < 26f * 26f;
+                    if (th.Label.gameObject.activeSelf != near) th.Label.gameObject.SetActive(near);
+                    if (near && to.sqrMagnitude > 0.1f) th.Label.rotation = Quaternion.LookRotation(to);
+                    th.Spin.localRotation = Quaternion.Euler(0, t * 90f, 0);
+                }
                 Vector3 at = th.At;
                 if (th.Look == "potato" && a != null) at = a.RightHand.position + Vector3.up * 0.1f;
                 else if (a != null) at = (mine ? g.Player.HeadPosition : a.Body.position) + Vector3.up * (th.Look == "crown" ? 0.55f : th.Look == "bag" ? 0.42f : 0.1f);

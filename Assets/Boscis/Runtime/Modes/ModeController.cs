@@ -64,6 +64,7 @@ namespace Boscis
                 case GameMode.War: m = go.AddComponent<WarMode>(); break;
                 case GameMode.Helper: m = go.AddComponent<HelperMode>(); break;
                 case GameMode.Race: m = go.AddComponent<RaceMode>(); break;
+                case GameMode.OpenWorld: m = go.AddComponent<IslandMode>(); break;
                 case GameMode.Duel: m = go.AddComponent<DuelMode>(); break;
                 case GameMode.GunGame: m = go.AddComponent<GunGameMode>(); break;
                 case GameMode.Juggernaut: m = go.AddComponent<JuggernautMode>(); break;

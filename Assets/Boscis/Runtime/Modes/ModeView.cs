@@ -189,6 +189,7 @@ namespace Boscis
                 else if (_mode == GameMode.Juggernaut && (m.Flags & ActorFlags.Seeker) != 0) _sb.Append("JUGGERNAUT  ").Append(m.Hp).Append('/').Append(m.MaxHp).Append('\n');
                 else if (fresh && (m.Flags & ActorFlags.Seeker) != 0) _sb.Append("You're SEEKING\n");
                 else if (fresh && (m.Flags & ActorFlags.Monster) != 0) _sb.Append("You're the MONSTER\n");
+                else if (_mode == GameMode.OpenWorld) { if (m.Team > 0 && m.Team <= IslandMap.Jobs.Count) _sb.Append(IslandMap.Jobs[m.Team - 1].Name).Append('\n').Append(IslandMap.Jobs[m.Team - 1].Say).Append('\n'); }
                 else if (PartyView.Wants(_mode) && _mode != GameMode.HotPotato && _mode != GameMode.Sumo && _mode != GameMode.Parkour || _mode == GameMode.War || _mode == GameMode.Siege || _mode == GameMode.Agent || _mode == GameMode.PvP || _mode == GameMode.PvE || _mode == GameMode.ChessBattle) _sb.Append("Health ").Append(Mathf.Max(0, (int)m.Hp)).Append('/').Append(m.MaxHp).Append('\n');
                 if (_mode == GameMode.ChessBattle && _info.Phase == RoundPhase.Playing)
                     _sb.Append(_info.Extra == m.Team ? "YOUR TURN " : "Their turn, keep shooting ").Append(Mathf.Max(0, Mathf.CeilToInt(_turnTime))).Append('\n');

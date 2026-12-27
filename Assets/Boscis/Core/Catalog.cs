@@ -11,7 +11,7 @@ namespace Boscis.Core
         Race, Football, Skiing, Siege, Agent, Helper,
         War,
         // The small ones (Modes/Parties.cs): all of them after Duel.
-        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby
+        Duel, GunGame, Juggernaut, CaptureBanana, HotPotato, Heist, Sumo, Parkour, BossFight, LastMonkey, Derby, OpenWorld
     }
 
     /// <summary>The tabs on the lobby screen.</summary>
@@ -59,6 +59,7 @@ namespace Boscis.Core
             new ModeInfo(GameMode.Agent, "Agent", "Blend in with the monkeys. Take out your targets, quietly.", ModeGroup.Scary),
             new ModeInfo(GameMode.Helper, "Monster's Helper", "One of the monkeys works for the monster.", ModeGroup.Scary),
             new ModeInfo(GameMode.BossFight, "Boss Fight", "Everybody against one monster. It's a big one.", ModeGroup.Scary),
+            new ModeInfo(GameMode.OpenWorld, "Open World", "Banana Island: 20 jobs, cars, planes and a piano.", ModeGroup.Crazy),
             new ModeInfo(GameMode.HotPotato, "Hot Potato", "It's going to blow. Give it to somebody else.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Heist, "Heist", "Crack the vault and fill the van.", ModeGroup.Crazy),
             new ModeInfo(GameMode.Derby, "Demolition Derby", "Ram them until only you still drive.", ModeGroup.Crazy),
@@ -102,7 +103,7 @@ namespace Boscis.Core
         {
             if (mode == GameMode.Sandbox) return Id != "hub"; // you can build anywhere
             if (Id.StartsWith("arena_")) return mode == GameMode.Duel || mode == GameMode.PvP || mode == GameMode.GunGame || mode == GameMode.HotPotato || mode == GameMode.Juggernaut;
-            if (mode == GameMode.Siege) return !Own && !War.Has(Id) && Id != "hub" && Id != "mountain" && Id != "chessboard" && !Id.StartsWith("raceway_"); // any map with doors, walls or something like it
+            if (mode == GameMode.Siege) return !Own && !War.Has(Id) && Id != "hub" && Id != "mountain" && Id != "chessboard" && Id != "island" && !Id.StartsWith("raceway_"); // any map with doors, walls or something like it
             if (mode == GameMode.Agent) return Id == "town" || Fits(GameMode.BotIsMonster);
             if (mode == GameMode.Helper) return Fits(GameMode.BotIsMonster);
             if (_only.Length > 0) return Array.IndexOf(_only, mode) >= 0;
@@ -112,6 +113,7 @@ namespace Boscis.Core
                 case GameMode.Story:
                 case GameMode.RussianRoulette:
                 case GameMode.DontSplash:
+                case GameMode.OpenWorld:
                 case GameMode.Duel:
                 case GameMode.Sumo:
                 case GameMode.Parkour:
@@ -158,6 +160,7 @@ namespace Boscis.Core
             new MapInfo("stadium", "Banana Stadium", true, GameMode.Football),
             new MapInfo("mountain", "Mount Nose", true, GameMode.Skiing),
             new MapInfo("raceway", "Raceway", true, GameMode.Race),
+            new MapInfo("island", "Banana Island", true, GameMode.OpenWorld, GameMode.PvP, GameMode.LastMonkey, GameMode.CaptureBanana, GameMode.HideAndSeek),
             new MapInfo("arena_dojo", "Moon Dojo", true),
             new MapInfo("arena_pit", "The Pit", true),
             new MapInfo("arena_yard", "Container Yard", true),

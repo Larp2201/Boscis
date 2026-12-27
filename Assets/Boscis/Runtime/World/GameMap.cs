@@ -686,6 +686,7 @@ namespace Boscis
                 case "raceway_neon": map = go.AddComponent<NeonCityMap>(); break;
                 case "raceway_jungle": map = go.AddComponent<JungleRunMap>(); break;
                 case "raceway_ice": map = go.AddComponent<IceRingMap>(); break;
+                case "island": map = go.AddComponent<IslandMap>(); break;
                 case "arena_dojo": map = go.AddComponent<DojoMap>(); break;
                 case "arena_pit": map = go.AddComponent<PitMap>(); break;
                 case "arena_yard": map = go.AddComponent<YardMap>(); break;

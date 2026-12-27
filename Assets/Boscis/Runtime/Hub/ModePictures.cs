@@ -138,6 +138,13 @@ namespace Boscis
         {
             switch (m)
             {
+                case GameMode.OpenWorld:
+                    _back = new Color(0.35f, 0.65f, 0.95f); Ground("Grass");
+                    Model("Palm", new Vector3(-1.5f, 0, 1.5f), 20f, 0.55f); Model("SnubVan", new Vector3(1.1f, 0, 1.4f), 235f, 0.55f);
+                    Model("Piano", new Vector3(0.15f, 0.3f, -0.1f), 160f, 0.55f);
+                    Monkey(new Vector3(-0.75f, 0, -0.1f), 100f, Gold, "HatCap"); Monkey(new Vector3(1.05f, 0, -0.1f), -95f, Brown, "HatCone");
+                    eye = new Vector3(0, 0.75f, -2.8f); look = new Vector3(0, 0.5f, 0);
+                    break;
                 case GameMode.Duel:
                     _back = new Color(0.5f, 0.32f, 0.2f); Ground("Sand");
                     Armed(Monkey(Vector3.zero, 0, Red), new Vector3(-0.85f, 0, 0), 90f, WeaponId.Revolver);
