@@ -291,24 +291,20 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.6.${{ github.run_number }}
-          name: Boscis v0.6.${{ github.run_number }}
+          tag_name: v0.7.${{ github.run_number }}
+          name: Boscis v0.7.${{ github.run_number }}
           body: |
             Boscis for Meta Quest 2 / 3.
 
-            **What's new in v0.6**, the biggest update yet
-            - **Banana Island**: an open world with two islands. Jobs, shops, gangs, a bank to rob, a military base to raid, a plane between the islands and a map on your watch.
-            - **The Wilds**: a new island every round. Punch trees, mine, craft, build a house, survive the night, light the gate and beat what lives behind it.
-            - **War**: 15 against 15 with classes, in the snow, in the trenches and in antiquity.
-            - **Banana Royale, Pirates, Last Winter, Nothing To See Here, Ultras Clash, a band with a problem**, 1v1 duels and a lot of small modes.
-            - The Backrooms are much bigger: pools, pipes and a party. Something in there can hear you.
-            - The caves have four segments, with new ores and new monsters.
-            - Duke Street is redone: shops you can walk into, a pub, buses you can drive and a flat upstairs.
-            - A barber, a TV, an aquarium, an arcade and more instruments in the lab. The bots make monkey noises now.
-            - Tanks, buses, horses, hovercraft and more. New raceways, airports, a hospital, a volcano and three parks.
-            - Finishers are back, fingers come off, flags wave and pyros burn.
-            - New menus, new settings to vote for (a camcorder, a flood, a stalker), motion blur and a camera that follows you.
-            - More than seventy easter eggs. Nobody will tell you where.
+            **What's new in v0.7**
+            - **Water Towers**: you start on top of one. Don't fall off.
+            - **The beach**, with ice cream that sticks to people, and a **snowball fight** between two forts.
+            - **The particle accelerator**: every 20 seconds it fires. Be in the tube and something happens to you. Be in the wrong spot and you go off.
+            - **Talent show**: get up on the stage of the Grand Theatre and do something. The jury has cards.
+            - **Drone**: a new ability. Fly it with a remote, see what it sees, and blow it up.
+            - The plane between the islands can be hijacked.
+            - School, hospital, train, Backrooms, parks and more are full of better furniture.
+            - The creepy writing on the walls is gone.
 
             **Install on your Quest**
             1. Turn on developer mode for your headset in the Meta Horizon phone app.

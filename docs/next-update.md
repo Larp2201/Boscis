@@ -19,6 +19,7 @@ Saving and testing happen on the branch; `main` only gets what's ready to be rel
 10. **More items, easter eggs and everything.**
 11. **Open world, sandbox version**: the island map in Sandbox, with your quests and the spawn gun.
 12. **Open world, normal version: a quest line** (below). All islands two times bigger. The military base is a proper facility, and so is the PBI's.
+13. **No needless writing in the maps** ("he is behind you" on a mirror and so on): done.
 
 ## The quest line
 

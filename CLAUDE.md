@@ -8,7 +8,7 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - **Nothing is built in the Unity editor.** The Boot scene is empty; everything (maps, boards, player, monsters)
   is created from C# at runtime. Start reading at `Assets/Boscis/Runtime/Game.cs`.
 - Larp does not use Unity locally. **GitHub Actions builds everything** (`.github/workflows/build.yml`, GameCI):
-  - `quest` job: APK; `release` job: publishes it as a GitHub release `v0.6.<run number>`.
+  - `quest` job: APK; `release` job: publishes it as a GitHub release `v0.7.<run number>`.
   - `web` job: browser build. `playtest` job: plays that build with a real browser (a pretend Quest 3 and Quest 2, a keyboard, two players in one room), split in parts that run side by side,
     and fails on wrong hand positions, broken modes or errors. `publish` job: puts it on GitHub Pages (https://larp2201.github.io/Boscis/).
   - Releases and Pages are only published from `main`, and only after every playtest part and the APK are done (`release` and `publish` jobs). Pushes to `main` that touch Assets/, Packages/, ProjectSettings/, Signing/ or the
@@ -66,6 +66,11 @@ You play a proboscis monkey (no legs, no tail) that moves by pushing the ground 
 - Newer Blender scripts: make_monsters, make_sofas, make_pipes, make_rides, make_hair, make_signs, make_barber, make_island, make_icons, make_peelcam, make_sea, make_cabin, make_wilds, make_eggs, make_doors (doors that swing: `SwingDoor.Hang` in `World/HomeThings.cs`) (`tools/blender`). Whatever players see is a real model, never a box.
 - Can everybody walk everywhere? `tools/mapview/shells.py` writes the hitboxes of the models, then `tools/mapview/view.sh <MapClass> out.ppm walk` prints CUTOFF for spots nobody can reach. Run shells.py again after changing a model.
 
+- v0.7. Maps: `WaterTowersMap` (`Deadly`: falling off kills), `BeachMap` (ice cream that sticks: `Mess.cs`), `SnowFortsMap` (`Snowy`; `SnowballMode`), `ColliderMap` (Core `TubeSpec`, `Modes/Collider.cs`, `TubeShow`; it fires every 20 s), `TheatreMap` (`TalentMode/View`, Core `Recital`: hears whether you talk or sing, only on the stage, nothing is sent or saved).
+  Drone: `Player/Pilot.cs`. Hijacking the plane: hold A in the air. New Blender scripts: make_towers, make_drone, make_beach, make_collider, make_stage.
+- Furniture from BlenderKit (CC0 only): `tools/blender/make_kit.py` → `Kit…` models with one shared picture per batch (`KitA`, `KitB`), drawn with the mesh's own uv (`Palette.Dress`). Credit them in `CREDITS.md`. Hanging ones have their origin at the top.
+- No creepy writing on walls ("he is behind you"): only signs that would really be there.
+
 ## Layers
 World 0 (climbable), Actor 1 (bots, buttons), Player 2 (your hands/colliders), MirrorOnly 3 (your own body: only mirrors draw it),
 HudOnly 5 (on-screen text, never in mirrors), Small 6 (little things, not drawn past 32 m),
@@ -73,6 +78,7 @@ Still 7 and StillSmall 8 (the melted map pieces: only for drawing, the colliders
 
 ## Checking changes
 - Your own hands and arms as a monster (only you see them): `tools/blender/make_paws.py` → `Paw<Monster>`, `Arm<Monster>`; put on in `MonkeyAvatar.Paws`. Playtest: `vrpaws` (`DevBe` n, `DevPerk`).
+- v0.7 parts: `vrtowers`, `vrhijack`, `vrdrone`, `vrbeach`, `vrsnow`, `vrtube` (`DevZap`), `vrtalent` (`DevTurn`, `DevVoice` 1 talk, 2 sing).
 - v0.6, part two: `vrscary`, `vrstreet`, `vrisle`, `vrsea`, `vrcabin`, `vrroyale`, `vrwilds`, `vregg`. Console: `DevCabin` (also police, royale and wilds: see `Dev…` in the mode), `DevSea`, `DevIsle`, `DevBand`, `DevBus`, `DevEgg`, `DevCam`, `DevBlur`, `DevHide`, `DevType`, `DevBlind` (1 = don't draw, much faster waiting).
 - v0.6 parts: `caves:0-3`, `vrbeasts:0-4`, `vrlab`, `vrodd` (odd shop, vape), `vrpowers:0-1`, `vrfilm:0-3` (finishers), `vrwar:0-2`, `vrparty:0-2` (small modes, Banana Island).
 - Playtest parts for VR: `vr`, `vrplay` (hands, computer, toys), `vrbeasts` (taking monsters apart), `vrroulette`, `vrleap` (the same leap as a monkey and as big and small monsters), `vrpeople` (tearing people), `vrguns` (holes, scope), `vrrides:0-3`, `vrsport:0-1` (football, skiing), `vrteams:0-2` (Siege, hostage, Agent and Helper), `smash` (destruction), `shop` (lift, bundle, night), `page` (the website), `maps:0-3`, `modes:0-2`, `life` (hub, bots with nothing to do, animals).
