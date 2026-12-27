@@ -158,6 +158,7 @@ const handsOf = (p) => {
       was = { aim, now };
       aim = aim.map((a, c) => a + off[c] / k[c]);
     }
+    r.aim = aim; // where your own hand had to go for that
     return r;
   };
   const rest = () => p.page.evaluate(() => { hand('left', -0.3, 1.3, -0.2, [0, 0, 0, 1]); hand('right', 0.3, 1.3, -0.2, [0, 0, 0, 1]); });
@@ -2149,7 +2150,7 @@ await part('vrscary', async () => {
 await part('vrpaws', async () => {
   const [p, r0] = await putOnHeadset('vrh');
   if (!check('VR starts', r0.vr)) return;
-  const { put, rest } = handsOf(p);
+  const { put, reach, rest } = handsOf(p);
   await p.send('DevUnlock'); await p.send('DevMode', 'Sandbox,town'); await p.until('Sandbox', (x) => x.mode >= 0 && x.map === 'town'); await p.send('DevSkip'); await p.rest(1000);
   const kinds = ['Brute', 'Crawler', 'Statue', 'Mimic', 'Wilt', 'OreGolem', 'Swarm', 'BunBun', 'Hollow', 'Gnash', 'Umbra', 'Sporeback', 'Shard', 'Cinder', 'Stitches', 'Longneck', 'Clown', 'Diver', 'Conductor', 'Bacteria', 'Partygoer', 'Wyrm', 'Lurch', 'Warden', 'Krampus', 'Wendigo'];
   const be = async (n) => { await p.send('DevBe', n); return p.until(kinds[n], (x) => x.look === n, 15000); };
@@ -2164,9 +2165,17 @@ await part('vrpaws', async () => {
   r = await be(kinds.indexOf('Bacteria')); await p.send('DevTeleport', '0,0,14,0'); await p.send('DevBot', '0.2,0,16,180'); await p.rest(2000);
   await p.send('DevPart', 'Chest'); r = await p.report(); const chest = r.found;
   check('nobody is on your fingers yet', r.botHeld < 0, `${r.botHeld}`);
+  // From above: you're tall, they aren't, and a hand that touches the ground pushes you off it. Aim with the fingertip. And a push is a push
+  // however slow this machine is: every picture counts as a thirtieth of a second.
+  const down = [-0.383, 0, 0, 0.924];
   for (let i = 0; i < 4 && r.botHeld < 0; i++) {
-    r = await p.report(); const f = r.rightFingers, back = (d) => [0, 1, 2].map((c) => chest[c] - f[c] * d);
-    await put('right', back(1.5)); await p.shot('paws-stab-before'); await put('right', back(0.5)); await p.rest(900); r = await p.report();
+    r = await put('right', [chest[0], chest[1] + 0.95, chest[2] - 0.95], down);
+    const way = [0, 1, 2].map((c) => r.rightTip[c] - r.right[c]), long = Math.hypot(...way);
+    const { aim } = await put('right', [0, 1, 2].map((c) => chest[c] - way[c] / long * 1.3), down); await p.shot('paws-stab-before');
+    const from = await p.report(); await p.send('DevFrames', 30);
+    for (let k = 1; k <= 14 && r.botHeld < 0; k++) { await reach('right', from, aim.map((a, c) => a + way[c] / long * 0.08 * k), down); await p.rest(0, 1); r = await p.report(); }
+    await p.rest(300, 8); r = await p.report(); await p.send('DevFrames', 0);
+    console.log(`      try ${i}: head ${r.head}, hand ${r.right}, tip ${r.rightTip}, chest ${chest}, held ${r.botHeld}`);
   }
   await p.shot('paws-stab');
   check('stabbed: they are on your fingers without closing your hand', r.botHeld >= 0, `held by ${r.botHeld}, hand ${r.right}, tip ${r.rightTip}, chest ${chest}`);
