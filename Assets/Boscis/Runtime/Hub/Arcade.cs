@@ -476,6 +476,8 @@ namespace Boscis
                     var hand = left ? rig.LeftHandVisual : rig.RightHandVisual;
                     var node = Digits.Node(left);
                     if (hand == null || rig.Tools.HandBusy(node)) continue;
+                    // Close to it your hand goes where it wants: feeling for the stick doesn't push you off the machine.
+                    if (!Held && (hand.position - _on.TransformPoint(_at)).sqrMagnitude < 0.26f * 0.26f) rig.Mover.LetBe(left);
                     if (!Held && XRInputs.Grip(node) > 0.55f && (hand.position - _on.TransformPoint(_at)).sqrMagnitude < 0.21f * 0.21f)
                     {
                         Held = true;

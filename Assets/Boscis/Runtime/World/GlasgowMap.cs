@@ -347,7 +347,7 @@ namespace Boscis
             Bit(m, "TenStack", V(seed % 3 == 0 ? -2.2f : seed % 3 == 1 ? 2.4f : 0.2f, top + 0.6f, 0.75f), stone, 0.9f, 0.85f, 90f);
             Bit(m, "TenClose", Vector3.zero, stone);
             m.Done();
-            if (home) Flat22(m);
+            if (home) Flats(m);
             CloseDoors(m, seed + side * 3 + 9);
             LightPanel(On(m, V(0, 2.87f, 5f)), V(0.3f, 0.05f, 0.9f), Color.white);
             Lamp(On(m, V(0, 2.4f, 5f)), new Color(1f, 0.92f, 0.75f), 6f, 1.1f);

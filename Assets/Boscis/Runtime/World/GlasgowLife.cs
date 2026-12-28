@@ -104,7 +104,15 @@ namespace Boscis
 
         void Update()
         {
-            if (_glass == null || !_mine) return;
+            if (_glass == null) return;
+            if (!_mine)
+            {
+                // Feeling for it in a rack: your hand doesn't push you off the table meanwhile.
+                var rig = G != null ? G.Player : null;
+                if (rig == null || !rig.InVR || rig.Tools == null || (rig.HeadPosition - transform.position).sqrMagnitude > 2.2f) return;
+                foreach (bool left in new[] { true, false }) { var h = left ? rig.LeftHandVisual : rig.RightHandVisual; if (h != null && (h.position - transform.position).sqrMagnitude < 0.05f && !rig.Tools.HandBusy(Digits.Node(left))) rig.Mover.LetBe(left); }
+                return;
+            }
             bool gone = G.Player.Tools.Loan == _what;
             if (_glass.activeSelf == gone) _glass.SetActive(!gone);
             if (!gone) _mine = false;

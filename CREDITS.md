@@ -34,3 +34,15 @@ From [BlenderKit](https://www.blenderkit.com), all CC0, made lighter by `tools/b
 - PBRPX: Fire Extinguisher
 - ALEX SAMUSENKO: Urban Trash Bin
 - LensError Error: EUR-Pallet
+
+## Letters
+
+- The big words in the short films (ARC 1, ARC 2, ARC 3) are cut after the font [Anton](https://fonts.google.com/specimen/Anton) by Vernon Adams, SIL Open Font License 1.1. The font itself isn't in the game, only the shapes of these words.
+
+## Drawings
+
+- The wallpaper and the picture on cs2.exe on the PCs: drawn by Larpfx.
+
+## More textures
+
+- Grass004, Grass005, Grass007 and Fabric030 from [ambientCG](https://ambientcg.com), CC0.

@@ -15,7 +15,8 @@ namespace Boscis
         public static int TaleDone, TaleAt, TaleStep;
         public static bool TaleOn => (Game.Instance.Mode as IslandMode)?._on ?? false;
         int _step, _hits;
-        bool _on, _failed;
+        bool _on, _failed, _rerun;
+        int _endWas;
         float _left, _still, _beatFor, _again;
         string _film = "";
         int _films;
@@ -27,7 +28,7 @@ namespace Boscis
         static SaveData Kept => Save.Data;
         Scene Now1 { get { var s = Tale.Of(TaleAt, (byte)Kept.TaleEnd); return _on && _step < s.Length ? s[_step] : null; } }
 
-        void TaleBegins() { TaleDone = Mathf.Clamp(Kept.Tale, 0, Tale.Gold); TaleAt = Tale.Next(TaleDone); TaleStep = 0; _on = false; _film = ""; _films = 0; }
+        void TaleBegins() { TaleDone = Mathf.Clamp(Kept.Tale, 0, Tale.Gold); TaleAt = Tale.Next(TaleDone); TaleStep = 0; _on = _rerun = false; _film = ""; _films = 0; }
 
         static Vector3 Place(string name) { Vector3 p; return IslandMap.Spots.TryGetValue(name, out p) ? p : IslandMap.Spots["town"]; }
         /// <summary>Where the next mission starts: with the gang.</summary>
@@ -38,6 +39,7 @@ namespace Boscis
             if (IslandMap.Spots.Count == 0) return;
             var s = Now1;
             to.Add(Mark("way-tale", TaleAt, new Vector3(_on ? _step + 1 : 0, Kept.TaleEnd, Mathf.Round(_left))));
+            if (_rerun) to.Add(Mark("way-again", 1, Vector3.zero));
             if (_film != "") to.Add(Mark("way-film" + _film, _films, Vector3.zero));
             if (TaleAt == 0) return;
             if (!_on) { to.Add(Mark("talestart", -1, Desk(TaleAt))); return; }
@@ -60,6 +62,9 @@ namespace Boscis
             TaleAt = mission; _on = true; _step = -1; _failed = false;
             Tell1(c.Name + "\n" + c.Say, 6f);
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 13, P = Num.N(Desk(mission)) });
+            // A new part of the story: a look at where it happens.
+            int part = mission == 1 ? 1 : mission == 9 ? 2 : mission == 17 ? 3 : mission == 25 ? 4 : 0;
+            if (part > 0 && !_rerun) { _film = "arc" + part; _films++; }
             // These begin somewhere else than where you were.
             if (mission == 1) Bring1("boat3"); else if (mission == 17) Bring1("washup");
             Step();
@@ -110,6 +115,12 @@ namespace Boscis
         {
             var c = Tale.Get(TaleAt);
             int was = TaleAt;
+            if (_rerun)
+            {
+                EndRerun();
+                Tell1(c.Name + ": done again!", 3.5f);
+                return;
+            }
             _on = false; TaleStep = 0;
             TaleDone = Mathf.Max(TaleDone, was);
             Kept.Tale = TaleDone; Save.Flush();
@@ -120,8 +131,60 @@ namespace Boscis
             TaleAt = Tale.Next(TaleDone);
             Show();
             // Washed up: no way back to the start of that one.
-            if (was == 16) StartCoroutine(Later(8f, () => { if (!_on && Playing) Start1(17); }));
+            if (was == 16) StartCoroutine(Later(9.5f, () => { if (!_on && Playing) Start1(17); }));
             if (was == 1) StartCoroutine(Later(7f, () => { if (Playing) Bring1("bureau"); }));
+        }
+
+        /// <summary>From a computer in a hideout: do a mission you've done again. No money, and nothing in the story changes. 0 = stop it.</summary>
+        void Rerun(Actor who, int mission)
+        {
+            if (mission == 0) { if (_rerun) { EndRerun(); Tell1("Stopped", 2f); } return; }
+            if (_on) { who.Hud("Finish this one first", 2.5f); return; }
+            if (mission < 1 || mission > TaleDone) { who.Hud("This room's host hasn't done that one yet", 3f); return; }
+            _rerun = true; _endWas = Kept.TaleEnd;
+            Start1(mission);
+        }
+
+        void EndRerun()
+        {
+            Clean();
+            _on = _rerun = false; TaleStep = 0; _step = 0;
+            Kept.TaleEnd = (byte)_endWas; Save.Flush();
+            TaleAt = Tale.Next(TaleDone);
+            Show();
+        }
+
+        // ---------------------------------------------------------------- the third island
+
+        /// <summary>The third island is private until you've been through the whole story. While a mission happens there (or starts there) it's open.</summary>
+        bool Welcome
+        {
+            get
+            {
+                if (TaleDone >= Tale.Last || TaleAt == 0) return true;
+                if (!_on) return IslandMap.Paradise(Desk(TaleAt));
+                foreach (var s in Tale.Of(TaleAt, (byte)Kept.TaleEnd)) if (s.At != "" && IslandMap.Paradise(Place(s.At))) return true;
+                return false;
+            }
+        }
+        public static int Turned;
+        float _guard;
+
+        void Guard(float dt)
+        {
+            if (IslandMap.Spots.Count == 0 || (_guard -= dt) > 0f) return;
+            _guard = 1f;
+            if (Welcome) return;
+            foreach (var a in Alive.ToList())
+            {
+                if (a.IsBot || !IslandMap.Paradise(a.Body)) continue;
+                var ride = Car.Of(a);
+                if (ride != null) ride.Sit(a, false, Vector3.zero);
+                Vector3 p, w = Place("harbour");
+                Put(a, GameMap.NavPoint(w, 5f, out p) ? p + Vector3.up * 0.1f : w);
+                a.Hud("PRIVATE ISLAND\nIt opens when you've beaten the story", 4.5f);
+                Turned++;
+            }
         }
 
         RunnerBot Foe(Scene s, Vector3 at, int i)

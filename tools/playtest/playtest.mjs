@@ -46,6 +46,8 @@ class Player {
     this.page = page; this.tag = tag; this.reports = []; this.n = 0;
     page.on('console', (m) => {
       const t = m.text();
+      const part = /\[Boscis-part\] (\d+) (\d+) (.*)/.exec(t); // a long report comes in pieces
+      if (part) { if (part[1] === '0') this.half = ''; this.half += part[3]; if (+part[1] === part[2] - 1) { try { this.reports.push(JSON.parse(this.half)); } catch (e) { console.log('bad report', e.message); } } return; }
       const at = t.indexOf('[Boscis-report] ');
       if (at >= 0) { try { this.reports.push(JSON.parse(t.slice(at + 16).split('\n')[0])); } catch (e) { console.log('bad report', t.slice(0, 300)); } return; }
       if (t.startsWith('[Boscis]')) console.log(`      ${tag}: ${t.split('\n')[0]}`);
@@ -563,7 +565,7 @@ await part('maps', async () => {
     mineshaft: ['', '-31,5,-5,90', '29,0,1,270'], mall: ['', '-20,0,0,90', '30,4.5,6,250'], moonbase: ['14,0,-22,320', ''], treehouse: ['', '17,6.4,3,300'],
     rooftops: ['', '-20,3,-20,40'], pirateship: ['', '20,0.6,-9,300', '70,0.7,2,0', '-25,6.3,-8,60'], chessboard: ['', '-14,0,-14,45'], saloon: ['', '4,0,-5,320', '0,0,-34,0'],
     paris: ['', '0,0.1,-72,0', '-14,0.1,-14,45', '9,19.1,-9,315', '0,78.1,-3,180', '-39,0.1,-60,20', '0,0.8,54,180'], newyork: ['', '0,0.2,-12,0', '-20,0.2,-30,30', '0,-5,-40,200', '14,0,0,270', '0,5.2,49,180'],
-    glasgow: ['', '-30,0.1,1.5,82', '-74,0.1,0,75', '60,0.1,-1,262', '120,0.1,0,80', '-100,0.1,-4,130', '130,0.2,-16,180', '126.6,7.3,-15.4,278', '124.9,7.3,-13.2,20'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
+    glasgow: ['', '-30,0.1,1.5,82', '-74,0.1,0,75', '60,0.1,-1,262', '120,0.1,0,80', '-100,0.1,-4,130', '252,0.2,-16,180', '248.6,7.3,-15.4,278', '246.9,7.3,-13.2,20'], egypt: ['', '-34,0.1,-50,40', '0,0.1,-22,0', '0,0.15,9,0', '30,0.1,-40,0', '-34,0.1,-34,250', '0,27.4,4,160'],
     raceway: ['', '-30,0.1,-38,70', '40,0.1,-50,300', '0,0.1,24,20'], stadium: ['', '-22,0.1,-10,60', '0,0.1,14,180'], mountain: ['', '0,230.2,-396,0', '9,0.5,352,30', '-2,30,180,180', '0,3,346,0'],
     raceway_neon: ['-24,1.2,-44,90', '36,7.6,9,290', '0,0,-31,180'], raceway_jungle: ['-24,1.2,-44,90', '70,1,-28,20', '36,5.4,29,230'], raceway_ice: ['-24,1.2,-44,90', '80,1,-34,20', '-70,1,-10,80'],
     collider: ['', '-13,0.1,23,60', '24.04,0.1,24.04,135', '0,0.1,-18,180'], club: [''], wilds: [''], cabin: [''], highseas: [''], beach: ['', '-22,2,-18,40', '24,1.9,30,0', '-6,0.1,2,190'], snowforts: ['', '0,0,-22,0', '14,1,8,60'], watertowers: ['', '-13,20.3,0,90', '24,20.3,-9,300', '-47.6,20.3,0,20'],
@@ -1150,7 +1152,8 @@ await part('vrlab', async () => {
     const ball = await find(`Cabinet ${kind}/Lever/Ball`);
     if (!check(`machine ${i} has a stick`, !!ball)) continue;
     await stand(ball[0] - 0.12, 0, ball[2] + 0.42);
-    await put('right', ball); await button('right', 'squeeze', 1); await p.rest(400, 3);
+    // From above, like a person: coming up from under the panel your hand would push you off it.
+    await put('right', [ball[0], ball[1] + 0.2, ball[2] + 0.06]); await put('right', ball); await button('right', 'squeeze', 1); await p.rest(400, 3);
     await button('right', 'trigger', 1); await p.rest(300, 3); await button('right', 'trigger', 0); await p.rest(900, 8);
     const r = await p.report();
     check(`machine ${i} plays when you take the stick`, r.toy.startsWith(name), r.toy);
@@ -1419,6 +1422,8 @@ await part('vrteams', async () => {
         if (kind === 'hostage') { await p.send('DevGo', 'siege'); await p.rest(700); await p.shot(`siege-${kind}-there`); }
       }
       if (kind === 'hostage') {
+        // (A round that just ended? Then it starts with hiding them again: wait until you're the one who looks for them.)
+        r = await p.until('you look for them', (x) => job(x).stage === 2 && x.team === 0, 600000);
         await p.send('DevGo', 'time'); await pose(1.15, -0.4, 1.15, -0.4);
         for (let i = 0; i < 12 && job(r).lead !== 1 && job(r).stage === 2; i++) { await p.send('DevGo', 'siege'); await p.rest(500, 1); r = await p.report(); }
         check('touch the hostage and they come along', job(r).lead === 1 || job(r).stage === 3, r.job); await p.shot('siege-hostage-follows');
@@ -2331,19 +2336,19 @@ await part('vrlook', async () => {
   };
   await p.send('DevGraphics', 3);
   let r = await look('town', '0,1.4,0,20', 0, 'epic-town', false);
-  check('epic has film effects and real materials', /film/.test(r.look) && /probe/.test(r.look) && !/mirror/.test(r.look), r.look);
+  check('epic has film effects and real materials', /film/.test(r.shine) && /probe/.test(r.shine) && !/mirror/.test(r.shine), r.shine);
   await p.send('DevGraphics', '4,1047396');
   r = await look('town', '0,1.4,0,20', 0, 'own-town-rain', true);
-  await p.until('it rains', (x) => /rain/.test(x.look), 40000);
+  await p.until('it rains', (x) => /rain/.test(x.shine), 40000);
   await p.rest(12000, 20); await p.shot('own-town-wet');
   r = await look('beach', '0,1.6,-6,180', 0, 'own-beach', false);
-  check('MIRRORS mirrors the ground or the sea', /mirror/.test(r.look), r.look);
+  check('MIRRORS mirrors the ground or the sea', /mirror/.test(r.shine), r.shine);
   await look('hub', '0,1.4,0,0', 0, 'own-hub', false);
   await look('newyork', '0,1.4,0,0', 0, 'own-newyork-rain', true);
   await p.rest(12000, 20); await p.shot('own-newyork-wet');
   await p.send('DevGraphics', 0); await p.send('DevRain', -1);
   r = await p.report();
-  check('and off again on AUTO', r.look === 'off', r.look);
+  check('and off again on AUTO', r.shine === 'off', r.shine);
 });
 
 await part('vrbeach', async () => {
@@ -2407,6 +2412,24 @@ await part('vrtale', async () => { for (const which of share('vrtale', 2)(['a', 
   await p.send('DevMode', 'OpenWorld,island'); let r = await p.until('the Open World', (x) => x.map === 'island', 120000); if (!check('the Open World opens', r.map === 'island')) return;
   await p.send('DevSkip'); await p.until('it starts', (x) => x.phase === 'Playing' && x.isle, 60000); await p.send('DevSafe', 1);
   if (which === 'a') {
+    // The third island is private until the story is over.
+    await p.send('DevTale', 'at 3'); await p.rest(800); await p.send('DevTeleport', '-230,1.5,350,180');
+    r = await p.until('you are sent back', (x) => x.isle.turned > 0, 20000); await p.rest(900); r = await p.report(); check('the third island is private until the story is over', r.isle.turned > 0 && r.head[2] < 175, `${r.isle.turned} ${r.head}`); await p.shot('tale-private');
+    await p.send('DevTale', 'at 34'); await p.rest(1200);
+    // The PC in the warehouse: hold the mouse, push it, click.
+    const { button, put, rest } = handsOf(p), pc = (x) => { const w = (x.isle.pc || '').split(' '); return { m: w.slice(0, 3).map(Number), x: +w[3], y: +w[4], held: w[5] === '1', open: w[6], kind: w[7] }; };
+    await p.send('DevTeleport', '16.4,0.3,29.1,0'); await rest(); await p.rest(4500); r = await p.report(); check('there is a PC in the hideout', pc(r).kind === 'Office', r.isle.pc); await p.shot('pc-office');
+    const m0 = pc(r).m; await put('right', [m0[0], m0[1] + 0.2, m0[2]]); await put('right', [m0[0], m0[1] + 0.05, m0[2]]); await button('right', 'squeeze', 1); r = await p.until('you hold the mouse', (x) => pc(x).held, 8000); check('squeeze and you hold the mouse', pc(r).held, r.isle.pc);
+    const c0 = [pc(r).x, pc(r).y], h0 = r.right; await put('right', [h0[0] - 0.05, h0[1], h0[2] + 0.03]); r = await p.report(); check('the cursor goes where the mouse goes', Math.hypot(pc(r).x - c0[0], pc(r).y - c0[1]) > 25, `${c0} -> ${r.isle.pc}`); await p.shot('pc-mouse'); await button('right', 'squeeze', 0);
+    for (const [what, at, open] of [['colour', '60 30', 'Colour'], ['cs2', '60 140', 'Broken'], ['bin', '60 190', 'Bin'], ['replay', '60 85', 'Replay']]) { await p.send('DevPc', at); await p.rest(1600); r = await p.report(); check(`${what} opens`, pc(r).open === open, r.isle.pc); await p.shot('pc-' + what); }
+    await p.send('DevPc', '180 65'); r = await p.until('the mission runs again', (x) => x.isle.taleOn, 12000); check('mission-replay.exe starts a mission again', r.isle.taleOn, r.isle.pcLast); await p.rest(1500); await p.shot('pc-again');
+    await p.send('DevTeleport', '16.4,0.3,29.1,0'); await p.rest(1500); await p.send('DevPc', '60 85'); await p.rest(500); await p.send('DevPc', '205 130'); r = await p.until('and stops', (x) => !x.isle.taleOn, 12000); check('and stops it', !r.isle.taleOn && tale(r).done >= 32, JSON.stringify(tale(r)));
+    for (const [name, at] of [['pc-warehouse', '9,0.3,20.8,25'], ['pc-motel', '136,0.3,-140.8,180'], ['pc-camp', '159.8,0.5,307.9,90'], ['pc-villa', '-238.3,0.3,-0,0'], ['pc-flat', '12,0.3,274,0']].filter((x) => x[0] !== 'pc-villa')) { await p.send('DevTeleport', at); await p.rest(4200); await p.shot(name); }
+    await p.send('DevTeleport', '-238.3,0.3,316.8,180'); await p.rest(4200); r = await p.report(); check('the gaming PC in the villa', pc(r).kind === 'Gaming', r.isle.pc); await p.shot('pc-villa');
+    // Little things that do something when you touch them.
+    await p.send('DevTeleport', '149.8,0.3,-189.7,180'); await rest(); await p.rest(1200); const bell = await (async () => { await p.send('DevFind', 'obj ShipBell'); return (await p.report()).found; })();
+    if (check('there is a bell in the harbour', !!bell)) { await p.shot('touch-bell'); await put('right', [bell[0], bell[1] + 1.1, bell[2] + 0.25]); r = await p.until('it rings', (x) => x.isle.touched === 'Bell', 8000); check('touch the bell and it rings', r.isle.touched === 'Bell', r.isle.touched); }
+    for (const n of [1, 2, 3, 4]) { await p.send('DevTale', 'film arc' + n); await p.rest(1800); await p.shot('film-arc' + n + '-1'); await p.rest(3200); await p.shot('film-arc' + n + '-2'); await p.rest(4500); }
     for (const [name, at] of [['south', '140,3,-170,0'], ['motel', '134,1.2,-152,20'], ['harbour', '152,2,-178,180'], ['bureau', '-172,1.5,52,180'], ['bureauin', '-172,1.2,26,180'], ['facility', '122,1.6,346,0'], ['facilityin', '122,1.2,368,0'], ['camp', '136,1.4,306,90'], ['villa', '-230,1.5,350,180'], ['villain', '-226,1.2,322,270'], ['bank3', '-276,1.5,352,20'], ['club', '-230,1.2,358,0']]) {
       await p.send('DevTeleport', at); await p.rest(1800); await p.shot('tale-' + name);
     }

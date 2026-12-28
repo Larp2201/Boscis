@@ -10,7 +10,9 @@ namespace Boscis
     public class Crt : MonoBehaviour
     {
         public const int W = 320, H = 240;
-        readonly Color32[] _dots = new Color32[W * H];
+        Color32[] _dots;
+        /// <summary>How many dots wide this one is: a wide screen has more.</summary>
+        public int Across { get; private set; }
         Texture2D _tex;
         Material _mat;
         Mesh _mesh;
@@ -19,15 +21,18 @@ namespace Boscis
         public bool On = true;
         public bool Seen => _r != null && _r.isVisible;
 
-        public static Crt Create(Transform parent, Vector3 at, Vector2 size)
+        /// <summary>Bend = how far the middle comes towards you (a tube), below zero: how far the edges do.</summary>
+        public static Crt Create(Transform parent, Vector3 at, Vector2 size, int across = W, float bend = 0.03f)
         {
             var go = new GameObject("Crt") { layer = Layers.Actor };
             go.transform.SetParent(parent, false);
             go.transform.localPosition = at;
             var c = go.AddComponent<Crt>();
-            c._tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Crt", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, anisoLevel = 4 };
+            c.Across = across;
+            c._dots = new Color32[across * H];
+            c._tex = new Texture2D(across, H, TextureFormat.RGBA32, true) { name = "Crt", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, anisoLevel = 4 };
             c._mat = new Material(Resources.Load<Shader>("Shaders/Crt")) { name = "Crt", mainTexture = c._tex };
-            go.AddComponent<MeshFilter>().sharedMesh = c._mesh = Glass(size);
+            go.AddComponent<MeshFilter>().sharedMesh = c._mesh = Glass(size, bend);
             c._r = go.AddComponent<MeshRenderer>();
             c._r.sharedMaterial = c._mat;
             c._r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -35,7 +40,7 @@ namespace Boscis
         }
 
         /// <summary>A pane that bulges towards you.</summary>
-        static Mesh Glass(Vector2 size)
+        static Mesh Glass(Vector2 size, float bend)
         {
             const int N = 12;
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var n = new List<Vector3>(); var t = new List<int>();
@@ -43,7 +48,7 @@ namespace Boscis
                 for (int i = 0; i <= N; i++)
                 {
                     float x = i / (float)N * 2f - 1f, y = j / (float)N * 2f - 1f;
-                    v.Add(new Vector3(-x * size.x * 0.5f, y * size.y * 0.5f, (1f - (x * x + y * y) * 0.5f) * size.x * 0.03f));
+                    v.Add(new Vector3(-x * size.x * 0.5f, y * size.y * 0.5f, bend < 0f ? -x * x * bend * size.x : (1f - (x * x + y * y) * 0.5f) * size.x * bend));
                     n.Add(new Vector3(-x * 0.12f, y * 0.12f, 1f).normalized);
                     uv.Add(new Vector2(i / (float)N, j / (float)N));
                 }
@@ -73,13 +78,13 @@ namespace Boscis
 
         // ------------------------------------------------------------ drawing
 
-        public void Dot(int x, int y, Color32 c) { if (x >= 0 && y >= 0 && x < W && y < H) _dots[(H - 1 - y) * W + x] = c; }
+        public void Dot(int x, int y, Color32 c) { if (x >= 0 && y >= 0 && x < Across && y < H) _dots[(H - 1 - y) * Across + x] = c; }
 
         public void Fill(int x, int y, int w, int h, Color32 c)
         {
-            int x1 = Mathf.Min(W, x + w), y1 = Mathf.Min(H, y + h);
+            int x1 = Mathf.Min(Across, x + w), y1 = Mathf.Min(H, y + h);
             x = Mathf.Max(0, x);
-            for (int j = Mathf.Max(0, y); j < y1; j++) { int row = (H - 1 - j) * W; for (int i = x; i < x1; i++) _dots[row + i] = c; }
+            for (int j = Mathf.Max(0, y); j < y1; j++) { int row = (H - 1 - j) * Across; for (int i = x; i < x1; i++) _dots[row + i] = c; }
         }
 
         /// <summary>From one colour to another, left to right.</summary>

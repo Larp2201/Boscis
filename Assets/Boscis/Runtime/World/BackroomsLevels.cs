@@ -458,7 +458,7 @@ namespace Boscis
             Exit = new Pose(l + V(0, 0.72f, -1.2f), Quaternion.Euler(0, 180f, 0));
             for (int k = 0; k < 10; k++) RunnerSpawns.Add(V(-1.8f + k % 5 * 0.9f, f, -6.5f + k / 5 * 2.4f));
             MonsterSpawns.Add(V(0, Bed + 6f, 60f)); MonsterSpawns.Add(V(-20f, Bed + 6f, 90f));
-            foreach (var s in Stones) { HillSpots.Add(s); ItemSpots.Add(s + V(0.4f, 0.05f, 0.3f)); }
+            foreach (var s in Stones) ItemSpots.Add(s + V(0.4f, 0.05f, 0.3f)); // (nobody walks here: you swim, so no spots for bots to walk to)
             Roam = new Bounds(V(0, 1.4f, 66f), V(60f, 6f, 172f)); RoamDetail = 0.2f;
         }
 

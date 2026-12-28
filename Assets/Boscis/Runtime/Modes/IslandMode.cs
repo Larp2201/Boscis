@@ -177,6 +177,7 @@ namespace Boscis
             _bus.Tick(dt, People);
             Living(dt);
             Story(dt);
+            Guard(dt);
             Favour(dt);
             foreach (var a in People.ToList())
             {

@@ -67,7 +67,7 @@ namespace Boscis
                 Prop("LabArch", Round(i * 90f, 13.1f), i * 90f);
                 RunnerSpawns.Add(Round(a, 7f, 0.1f));
             }
-            Prop("LabSofa", Round(38f, 10.6f), 218f); Prop("LabSofa", Round(56f, 10.6f), 236f); Prop("Planter", Round(28f, 11.8f), 0f); Prop("Planter", Round(65f, 11.8f), 0f);
+            Prop("LabSofa", Round(38f, 10.6f), 218f); Prop("LabSofa", Round(56f, 10.6f), 236f); Prop("HousePlant", Round(28f, 11.8f), 0f); Prop("HousePlant", Round(65f, 11.8f), 0f);
             Prop("LabIsland", Round(135f, 8.8f), 135f); Small(Prop("Microscope", Round(135f, 8.8f, 0.94f), 300f, false)); Prop("LabBench", Round(118f, 11.6f), 298f); Prop("LabBench", Round(152f, 11.6f), 332f);
             Prop("ScreenWall", Round(225f, 12.86f, 2.3f), 45f, false); Prop("ControlDesk", Round(225f, 9.4f), 225f); Prop("OfficeChair", Round(214f, 7.7f), 210f); Prop("OfficeChair", Round(236f, 7.7f), 250f);
             Prop("Lockers", Round(300f, 12f), 120f); Prop("Lockers", Round(309f, 12f), 129f); Prop("Bench", Round(318f, 10.6f), 138f); Prop("FilingCabinet", Round(328f, 12f), 148f); Prop("LabLamp", Round(336f, 11.6f), 0f);
@@ -101,7 +101,7 @@ namespace Boscis
                 case 0: // The control room: everybody looks at the big screens
                     Prop("ScreenWall", at(w - 0.03f, 2.5f, 22.5f), yaw - 90f, false); Prop("ScreenWall", at(-w + 0.03f, 2.5f, 22.5f), yaw + 90f, false);
                     foreach (int s in new[] { -1, 1 }) foreach (float z in new[] { 20.2f, 24.9f }) { Prop("ControlDesk", at(s * 5.3f, 0, z), yaw + s * 90f); Prop("OfficeChair", at(s * 3.7f, 0, z + 0.4f), yaw + s * 80f); }
-                    Prop("FilingCabinet", at(-7.4f, 0, 17.5f), yaw); Prop("Planter", at(7.3f, 0, 17.7f), yaw); Prop("Planter", at(-7.3f, 0, 27.3f), yaw);
+                    Prop("FilingCabinet", at(-7.4f, 0, 17.5f), yaw); Prop("HousePlant", at(7.3f, 0, 17.7f), yaw); Prop("HousePlant", at(-7.3f, 0, 27.3f), yaw);
                     break;
                 case 1: // Magnets waiting to be put in, and what keeps them cold
                     foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 2; k++) Prop("BigMagnet", at(s * 4.7f, 0, 19f + k * 2.3f), yaw + s * 3f);
@@ -145,7 +145,7 @@ namespace Boscis
                 for (int k = 0; k < 4; k++) { float z = a + 1.4f + k * 7.4f; if (z > z0 - 0.6f && z < z1 + 0.6f) continue; m.Box("Concrete", s < 0 ? -x : x - 0.45f, Pit, z - 0.4f, s < 0 ? -x + 0.45f : x, h, z + 0.4f); }
                 // The bridge to the tunnel's door
                 m.Hexa("Gunmetal", V(s * 5.2f, -0.18f, 24f), V(s * 12f, -0.18f, 24f), V(s * 11.6f, -0.18f, 29.6f), V(s * 6.2f, -0.18f, 31f), V(s * 5.2f, 0f, 24f), V(s * 12f, 0f, 24f), V(s * 11.6f, 0f, 29.6f), V(s * 6.2f, 0f, 31f));
-                m.Beam("Steel", V(s * 5.6f, Pit, 25f), V(s * 5.6f, -0.18f, 25f), 0.2f); m.Beam("Steel", V(s * 11.4f, Pit, 25f), V(s * 11.4f, -0.18f, 25f), 0.2f);
+                m.Beam("Steel", V(s * 6.3f, Pit, 27.6f), V(s * 6.3f, -0.18f, 27.6f), 0.2f); m.Beam("Steel", V(s * 11.2f, Pit, 27.6f), V(s * 11.2f, -0.18f, 27.6f), 0.2f);
             }
             for (int k = 0; k < 4; k++) m.Box("LabGlow", -12f + k * 7f, h - 0.05f, 30f, -9f + k * 7f, h, 30.5f, false, Mason.Side.None);
             m.Box("Gunmetal", -x, -0.18f, a, x, 0f, 24.05f, true, Mason.Side.None);

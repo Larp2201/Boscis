@@ -79,3 +79,9 @@ Scrapped by Larp (27 Dec): the ray tracing setting and the talent show.
 25. Small interactions around the open world.
 26. A PC in every house you live in, with a desktop and a mouse you move. Programs with an icon and a name under it: `colour.exe` (paint brush: pick your colour), `mission-replay.exe` (play finished missions again), `cs2.exe` (says the file is corrupted, never opens). Wallpaper and the cs2 icon: drawn by Larp, `tools/textures/desktop/wallpaper.png` and `cs2.png`.
 27. Anything else that fits, small.
+
+28. (28 Dec) Correction to 26: the PC is not in every house but in every gang hideout of the story. Arc 1: the warehouse, an office PC. Arc 2: a better, black office PC. Arc 3 part 1: a dirty old one. Arc 3 part 2: the good (black) office PC. Story beaten: the gaming PC (the setup from the Duke Street flat).
+29. Duke Street flats: every flat gets its own floor, and the sign over the door that says 2/2 becomes 2/3.
+30. Going into each arc: a short film shot of the part of the island you're on, in bold text ARC 1 / ARC 2 / ARC 3: PART 1 / ARC 3: PART 2. Other fonts are allowed.
+31. The diner map: fix it up a bit.
+32. (28 Dec) The piano in the lab: the keys look weird and most of them are missing.

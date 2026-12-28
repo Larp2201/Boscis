@@ -75,6 +75,7 @@ namespace Boscis
                 if (i % 2 == 0) Prop("KitArmchair", G(x - 1.6f, -140.8f, 0.1f), 40f);
                 Lamp(G(x, -140f, 2.7f), new Color(1f, 0.82f, 0.6f), 7f, 1.3f);
             }
+            WorkPlace(G(134.8f + 0.95f, -142.82f, 0.1f), 0f, HomePc.Kind.Black, new Color(0.24f, 0.22f, 0.22f)); // the gang's room
             BoxAt("Forecourt", G(140f, -151f, -0.12f), V(34f, 0.3f, 12f), 0f, "Tarmac"); Prop("Vending", G(155f, -141f, 0.05f), 180f); Prop("IceBlock", G(156.4f, -141f), 0f);
             Leave(SpawnItem.Car, G(132f, -151f, 0.12f), 0f); Leave(SpawnItem.Ebike, G(150f, -148f, 0.12f), 200f);
             Shopfront("SALTY'S", Goods.Food, 172f, -108f, 90f, "HatCaptain", "FaceBeard", "Dungarees", V(180f, 0, -104f)); Pin("food", "Salty's", 179f, -108f);
@@ -86,6 +87,7 @@ namespace Boscis
             Moor(SpawnItem.Speedboat, 158f, -224f, 180f); Moor(SpawnItem.Dinghy, 146f, -224f, 180f);
             Prop("LogCabin", G(214f, -92f), 270f); Built(214f, -92f, 8f); Prop("CampFire", G(206f, -100f), 0f); Pin("beach", "South harbour", 152f, -194f);
             Lamps(3, 10, 14);
+            Prop("ShipBell", G(149.6f, -190.4f), 20f);
             Spot("motel", 140f, -147f); Spot("harbour", 152f, -193f); Spot("cliffs", 222f, -108f); Spot("southgun", 107f, -118f); Spot("southroad", 197f, -122f); Spot("oldcrane", 176f, -182f);
             Prop("GantryRail", G(180f, -186f), 0f); Prop("PalletRack", G(172f, -190f), 90f);
         }
@@ -143,6 +145,7 @@ namespace Boscis
             // The empty house in the woods, and the camp round it
             Vector3 h = G(158f, 306f, 0.01f);
             Prop("LogCabin", h, 270f); Built(158f, 306f, 10f); Prop("CampFire", h + V(-9f, 0, 2f), 0f); Pin("fire", "Empty house in the woods", 149f, 306f);
+            WorkPlace(h + Quaternion.Euler(0, 270f, 0) * V(1.9f, 0.16f, -3.28f), 270f, HomePc.Kind.Dirty, new Color(0.42f, 0.31f, 0.2f)); Prop("KitCrate", h + Quaternion.Euler(0, 270f, 0) * V(-3f, 0.16f, -2.6f), 250f); Prop("BedSingle", h + Quaternion.Euler(0, 270f, 0) * V(3.4f, 0.16f, 1.2f), 270f);
             foreach (int s in new[] { -1, 1 }) { Prop("Tent", G(150f, 306f + s * 10f), 270f - s * 30f); Prop("LogPile", G(146f, 306f + s * 5f), s * 20f); }
             Lamp(h + V(0, 2.4f, 0), new Color(1f, 0.7f, 0.4f), 8f, 1.3f); Lamp(h + V(-9f, 1f, 2f), new Color(1f, 0.55f, 0.25f), 9f, 1.5f);
             Shopfront("THE LAST SHOP", Goods.Food, 84f, 296f, 0f, "HatBucket", "", "Dungarees", V(84f, 0, 304f)); Pin("food", "The Last Shop", 84f, 303f);
@@ -157,6 +160,7 @@ namespace Boscis
             Prop("Villa", v, 0f); Built(-230f, 325f, 17f); Pin("home", "The villa", -230f, 344f);
             Prop("KitSofa", v + V(8f, 0.1f, 1f), 90f); Prop("CoffeeTable", v + V(6.4f, 0.1f, 1f), 90f); Prop("KitTelly", v + V(4.9f, 0.1f, 1f), 270f); Prop("PoolTable", v + V(-1f, 0.1f, 1.5f), 0f); Prop("Piano", v + V(-8f, 0.1f, 2f), 60f);
             Prop("BarFront", v + V(1.5f, 0.1f, -4.2f), 0f); Prop("KitPlant", v + V(10f, 0.1f, 5f), 0f); Prop("Bed", v + V(-6.6f, 3.92f, -3f), 90f); Prop("KitWingChair", v + V(2.4f, 3.92f, -0.4f), 200f); Prop("TrophyCase", v + V(4f, 3.92f, -4.4f), 0f);
+            WorkPlace(v + V(-8.3f, 0.1f, -5.8f), 0f, HomePc.Kind.Gaming, new Color(0.47f, 0.28f, 0.17f)); Prop("OfficeChair", v + V(-9.3f, 0.1f, -4.2f), 30f);
             foreach (float x in new[] { -7f, 0f, 7f }) { Lamp(v + V(x, 3f, 0), new Color(1f, 0.88f, 0.7f), 11f, 1.5f); Lamp(v + V(x * 0.8f, 6.2f, -1f), new Color(1f, 0.88f, 0.7f), 9f, 1.3f); }
             for (int i = 0; i < 4; i++) { Prop("DeckChair", v + V(-6f + i * 4f, 0.08f, 17.6f), 180f); if (i % 2 == 0) Prop("Parasol", v + V(-4.6f + i * 4f, 0.08f, 17.6f), 0f); }
             Leave(SpawnItem.Supercar, G(-212f, 330f, 0.12f), 180f); Leave(SpawnItem.Supercar, G(-216f, 330f, 0.12f), 180f);
@@ -177,11 +181,27 @@ namespace Boscis
             Spot("villa", -230f, 346f); Spot("bank3", -274f, 356f); Spot("bank3in", -272f, 367f, 0.42f); Spot("runway3", -230f, 281f); Spot("boat3", -166f, 334f);
         }
 
+        /// <summary>The gang's first place, across from the junkyard: a warehouse with everything you'd steal first.</summary>
+        void Warehouse()
+        {
+            Vector3 o = G(12f, 25f, 0.01f);
+            var q = Quaternion.Euler(0, 180f, 0);
+            System.Func<float, float, float, Vector3> at = (x, y, z) => o + q * V(x, y + 0.04f, z);
+            Prop("Warehouse", o, 180f); Built(12f, 25f, 10f); Pin("home", "The warehouse", 12f, 25f);
+            WorkPlace(at(-4.2f, 0f, -5.3f), 180f, HomePc.Kind.Office, new Color(0.55f, 0.42f, 0.28f)); Prop("OfficeChair", at(-5.5f, 0, -3.6f), 160f);
+            Prop("FilingCabinet", at(-6.4f, 0, -5f), 180f); Prop("KitBoombox", at(-6.4f, 1.32f, -5f), 190f, false);
+            Prop("HomeSofa", at(5.9f, 0, -1.6f), 90f); Prop("CoffeeTable", at(4.4f, 0, -1.6f), 90f); Prop("KitSmallTelly", at(2.6f, 0, -1.6f), 270f);
+            for (int i = 0; i < 3; i++) Prop("PantryShelf", at(0.2f + i * 1.7f, 0, -5.1f), 180f);
+            Prop("KitPallet", at(-5.4f, 0, 2.6f), 100f); Prop("SupplyCrate", at(-5.6f, 0, 4.2f), 20f); Prop("KitBarrel", at(-6.3f, 0, 1f), 0f); Prop("KitTyre", at(6.3f, 0, 2.6f), 0f); Prop("KitTyre", at(6.2f, 0.2f, 2.5f), 40f, false);
+            foreach (float x in new[] { -3.6f, 3.6f }) Lamp(at(x, 3.7f, -1f), new Color(1f, 0.86f, 0.62f), 10f, 1.7f);
+            Lamp(o + q * V(3.2f, 3.6f, 6.3f), new Color(1f, 0.8f, 0.5f), 7f, 1.2f);
+        }
+
         void More()
         {
             Spots.Clear();
-            South(); West(); Woods(); Rich();
-            Spot("town", 0f, -50f); Spot("hideout", -4f, 24f); Spot("junkyard", -16f, 26f); Spot("junkyardin", -16f, 13f, 0.15f); Spot("docks", 200f, 10f); Spot("docksin", 209f, 10f, 0.15f); Spot("gunshop", 110f, -44f); Spot("bank", 134f, -45f); Spot("bankin", 134f, -55f, 0.45f);
+            South(); West(); Woods(); Rich(); Warehouse();
+            Spot("town", 0f, -50f); Spot("hideout", 12f, 23.4f, 0.15f); Spot("junkyard", -16f, 26f); Spot("junkyardin", -16f, 13f, 0.15f); Spot("docks", 200f, 10f); Spot("docksin", 209f, 10f, 0.15f); Spot("gunshop", 110f, -44f); Spot("bank", 134f, -45f); Spot("bankin", 134f, -55f, 0.45f);
             Spot("carnival", 150f, 6f); Spot("bigtop", 124f, 4f); Spot("fence", 30f, -82f); Spot("camping", 56f, 70f); Spot("farm", 62f, 4f); Spot("dealer", 160f, -47f); Spot("lighthouse", 80f, -54f); Spot("airport", -86f, 10f);
             Spot("village", 10f, 278f); Spot("airport2", -37f, 351f); Spot("base", 32f, 306f); Spot("basein", 34f, 326f); Spot("cafe", 22f, 277f); Spot("flat", 10f, 275f); Spot("smugglers", 52f, 283f); Spot("guns2", -2f, 276f); Spot("fence2", -28f, 268f); Spot("beach2", -4f, 402f);
         }

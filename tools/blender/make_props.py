@@ -1200,11 +1200,7 @@ def Gurney():
     bed = box((0, 0, .65), (.64, 1.8, .11), bevel=.04)
     done("Gurney", [join(fr, "Metal_Frame"), join(wh, "Rubber_Wheels"), join([bed, box((0, .68, .735), (.46, .32, .08), bevel=.035)], "White_Bed"), join([box((0, y, .68), (.67, .06, .085), bevel=.004) for y in (-.45, .1)], "Leather_Straps"), join([ball((.05, .3, .706), (.2, .28, .008), sub=2), ball((-.12, .02, .706), (.1, .12, .008), sub=2)], "Blood_Stain")], {"White_Bed": speck(.2, 6, (.9, .88, .8))}, ao=.6, dist=.25, sharp=False)
 
-def Piano():
-    reset()
-    case = [box((0, .18, .62), (1.5, .34, 1.24), bevel=.012), box((0, -.12, .62), (1.5, .34, .10), bevel=.01), box((0, .18, 1.26), (1.56, .40, .04), bevel=.01)] + [box((s * .72, -.12, .33), (.07, .30, .66), bevel=.01) for s in (1, -1)] + [box((0, .0, .96), (.7, .02, .22), (-14, 0, 0), .004), box((0, -.62, .42), (.75, .32, .05), bevel=.015)] + [box((s * .33, -.62, .2), (.05, .26, .4), bevel=.006) for s in (1, -1)]
-    white = [box((-.66 + k * .0367, -.16, .682), (.034, .2, .022), bevel=0) for k in range(37)]; black = [box((-.6417 + k * .0367, -.115, .698), (.018, .12, .022), bevel=0) for k in range(36) if k % 7 not in (2, 6)]
-    done("Piano", [join(case, "Door_Piano"), join(white, "White_Keys"), join(black, "Black_Keys"), join([box((x, -.04, .05), (.05, .1, .015), bevel=.004) for x in (-.1, 0, .1)], "Gold_Pedals")], {"Door_Piano": speck(.2, 6, (.62, .5, .45))}, ao=.6, dist=.25)
+# (the piano: make_desk.py)
 
 # ------------------------------------------------------------------ the computer in the lab: an off-white box from around 2000, two sizes too big (Hub/Computer.cs)
 def _loft(rows, r=.05, seg=5):

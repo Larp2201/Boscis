@@ -12,7 +12,7 @@ namespace Boscis
     public partial class IslandMode
     {
         /// <summary>What a request (ActKind.Deal) is about.</summary>
-        public const int Gun = 1, Ride = 2, Rob = 3, Bag = 4, Eat = 5, Gold = 6, Hijack = 7;
+        public const int Gun = 1, Ride = 2, Rob = 3, Bag = 4, Eat = 5, Gold = 6, Hijack = 7, Replay = 8;
         const float Drilling = 18f, VaultRest = 300f, TillRest = 180f, LootRest = 240f;
 
         protected override bool Combat => true;
@@ -112,6 +112,7 @@ namespace Boscis
                     return;
                 }
                 case Rob: Hold(who, c, a.B); return;
+                case Replay: Rerun(who, a.B); return;
                 case Hijack:
                 {
                     var car = Car.Of(NetThing.Get(a.B));

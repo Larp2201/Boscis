@@ -498,6 +498,7 @@ namespace Boscis
             var m = Make.Model(model, holder.transform, ov);
             if (m == null) return holder;
             if (model == "Piano") holder.AddComponent<Ivory>();
+            Touchy.On(holder, model);
             if (collider)
             {
                 var shell = Shapes.Shell(model, holder.transform);

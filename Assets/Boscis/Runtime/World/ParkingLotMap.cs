@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Boscis
@@ -278,13 +279,13 @@ namespace Boscis
         {
             const float X0 = 28f, X1 = 50f, Z0 = -8f, Z1 = 8f, H = 3.6f;
             Box("DinerFloor", V(X0, 0, Z0), V(X1, 0.06f, Z1), "PaintWhite");
-            for (int i = 0; i < 11; i++) for (int k = 0; k < 8; k++) if ((i + k) % 2 == 0) Small(Deco("Checker", V(X0 + 1f + i * 2f, 0.065f, Z0 + 1f + k * 2f), V(1.98f, 0.012f, 1.98f), "Black"));
+            Prop("DinerTiles", V((X0 + X1) / 2f, 0.064f, 0), 0f, false);
             WallZ("DinerFront", X0, Z0, Z1, H, "PaintWhite", new Vector3(-5f, 3.6f, 2.7f), new Vector3(0, 1.8f, 2.6f), new Vector3(5f, 3.6f, 2.7f));
             WallX("DinerSide", Z0, X0, X1, H, "PaintWhite", new Vector3(33f, 4f, 2.7f), new Vector3(39f, 4f, 2.7f));
             WallX("DinerSide", Z1, X0, X1, H, "PaintWhite", new Vector3(33f, 4f, 2.7f), new Vector3(47f, 1.5f, 2.4f));
             WallZ("DinerBack", X1, Z0, Z1, H, "PaintWhite");
             WallZ("KitchenWall", 43.6f, Z0, Z1, H, "PaintWhite", new Vector3(-5.6f, 1.6f, 2.5f), new Vector3(0.6f, 5f, 2.2f));
-            Box("Hatch", V(43.4f, 0, -1.9f), V(43.8f, 1.1f, 3.1f), "Red", false);
+            Box("Hatch", V(43.45f, 0, -1.9f), V(43.75f, 1.06f, 3.1f), "PaintWhite", false); Box("HatchTop", V(43.3f, 1.06f, -1.9f), V(43.9f, 1.1f, 3.1f), "Metal", false);
             foreach (float z in new[] { -5f, 5f }) { Box("LowWall", V(X0 - 0.17f, 0, z - 1.8f), V(X0 + 0.17f, 0.9f, z + 1.8f), "Red", false); Box("Pane", V(X0 - 0.03f, 0.9f, z - 1.8f), V(X0 + 0.03f, 2.7f, z + 1.8f), "Glass", false); }
             foreach (var w in new[] { V(33f, 0, Z0), V(39f, 0, Z0), V(33f, 0, Z1) }) { Box("LowWall", V(w.x - 2f, 0, w.z - 0.17f), V(w.x + 2f, 0.9f, w.z + 0.17f), "Red", false); Box("Pane", V(w.x - 2f, 0.9f, w.z - 0.03f), V(w.x + 2f, 2.7f, w.z + 0.03f), "Glass", false); }
             NoNav(Box("DinerRoof", V(X0 - 0.8f, H, Z0 - 0.8f), V(X1 + 0.3f, H + 0.35f, Z1 + 0.8f), "Red"));
@@ -294,19 +295,35 @@ namespace Boscis
             Prop("Jukebox", V(36f, 0.06f, 7.45f), 180f); Lamp(V(36f, 1.3f, 6.6f), new Color(1f, 0.45f, 0.75f), 5f, 1.4f);
             Deco("DinerCeiling", V((X0 + X1) / 2f, H - 0.012f, 0), V(X1 - X0 - 0.4f, 0.02f, Z1 - Z0 - 0.4f), "PaintWhite");
             // Counter and stools
-            Box("Counter", V(40f, 0, -5.6f), V(41f, 1.05f, 5.4f), "Red"); Box("CounterTop", V(39.8f, 1.05f, -5.7f), V(41.2f, 1.12f, 5.5f), "Metal");
+            for (int i = 0; i < 5; i++) Prop("DinerCounter", V(40.5f, 0.06f, -4.5f + i * 2.2f), 270f);
+            Prop("CoffeeMaker", V(40.6f, 1.16f, 3.4f), 90f, false); Prop("PieStand", V(40.5f, 1.16f, 1.9f), 200f, false); Prop("PieStand", V(40.55f, 1.16f, -5.2f), 40f, false); Prop("Till", V(40.6f, 1.16f, 4.7f), 90f, false);
+            foreach (float z in new[] { -3.7f, 0.1f }) Small(Prop("DinerSet", V(40.3f, 1.16f, z), 0f, false));
+            // Along the walls: boards with steel on top, pictures, a clock, and what there is to eat over the hatch.
+            foreach (float z in new[] { -7f, -2.9f, 5f, 7f }) Prop("DinerPanel", V(43.43f, 0.06f, z), 270f, false);
+            foreach (float z in new[] { -0.9f, 0.6f, 2.1f }) Prop("DinerPanel", V(43.44f, 0.06f, z), 270f, false);
+            foreach (float x in new[] { 29.2f, 36f, 42.2f }) { Prop("DinerPanel", V(x, 0.06f, Z0 + 0.17f), 0f, false); if (x < 35f || x > 37f) Prop("DinerPanel", V(x, 0.06f, Z1 - 0.17f), 180f, false); }
+            foreach (float x in new[] { 38f, 40f }) Prop("DinerPanel", V(x, 0.06f, Z1 - 0.17f), 180f, false);
+            foreach (float z in new[] { -2.4f, 2.4f }) Prop("DinerPanel", V(X0 + 0.17f, 0.06f, z), 90f, false);
+            Prop("DinerMenu", V(43.43f, 2.5f, 0.6f), 270f, false);
+            foreach (var w in new[] { new KeyValuePair<string, float>("BURGERS", -0.57f), new KeyValuePair<string, float>("ALL DAY", 0.6f), new KeyValuePair<string, float>("PIE", 1.77f) }) Sign(w.Key, V(43.31f, 3.11f, w.Value), 270f, 0.13f, Color.white);
+            var food = new[] { "CHEESEBURGER   6", "BANANA BURGER   7", "PLAIN BUN   2", "CHERRY PIE   4", "BANANA PIE   4", "COFFEE   FREE" };
+            for (int i = 0; i < 6; i++) Sign(food[i], V(43.32f, 2.94f - i % 3 * 0.15f, i < 3 ? -0.57f : 1.77f), 270f, 0.085f, new Color(0.12f, 0.1f, 0.1f));
+            Prop("KitClock", V(43.42f, 2.75f, 5.6f), 0f, false).transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.left);
+            for (int i = 0; i < 2; i++) Picture(V(42.2f, 1.75f, i == 0 ? Z0 + 0.18f : Z1 - 0.18f), i == 0 ? 0f : 180f, 51 + i);
+            Picture(V(36f, 1.75f, Z0 + 0.18f), 0f, 57, 1.2f);
+            foreach (var l in new[] { V(31.6f, 0, -6.2f), V(36.2f, 0, -6.2f), V(31.6f, 0, 6.2f), V(36.2f, 0, 6.2f), V(40.3f, 0, -3.4f), V(40.3f, 0, 0f), V(40.3f, 0, 3.4f) }) { Prop("PendantLamp", V(l.x, H - 0.02f, l.z), 0f, false); Lamp(V(l.x, H - 1.2f, l.z), new Color(1f, 0.82f, 0.55f), 4.5f, 1.1f); }
             for (int i = 0; i < 6; i++) { { var st = Prop("BarStool", V(39f, 0.06f, -4.8f + i * 1.9f), 0, true, null, "Leather", new Color(0.78f, 0.1f, 0.1f)); st.transform.localScale = V(1.2f, 1.06f, 1.2f); NoNav(st); } if (i % 2 == 0) { Small(Make.Shape(PrimitiveType.Cylinder, Geo, "Cup", V(40.3f, 1.18f, -4.7f + i * 1.9f), V(0.14f, 0.06f, 0.14f), "White")); Small(Deco("Plate", V(40.35f, 1.13f, -4.3f + i * 1.9f), V(0.34f, 0.02f, 0.34f), "White")); } }
             // Booths
             foreach (float z in new[] { -6.2f, 6.2f }) for (int i = 0; i < 2; i++)
             {
                 float x = 31.6f + i * 4.6f;
-                Box("BoothTable", V(x - 0.5f, 0.72f, z - 1.3f), V(x + 0.5f, 0.8f, z + 1.3f), "PaintWhite"); Round("BoothLeg", V(x, 0.36f, z), 0.08f, 0.72f, "Metal");
+                Prop("DinerTable", V(x, 0.06f, z), 0f); Small(Prop("DinerSet", V(x, 0.822f, z + Mathf.Sign(z) * 1.0f), z > 0 ? 180f : 0f, false));
                 foreach (int s in new[] { -1, 1 }) Prop("DinerSeat", V(x + s * 1.24f, 0.06f, z), s * -90f);
             }
             // Kitchen: whatever is in the pot, don't look.
             for (int i = 0; i < 4; i++) Prop("KitStove", V(49.3f, 0.06f, -4.6f + i * 1.04f), 270f); Small(Prop("KitMicrowave", V(45.6f, 0.95f, 3.5f), 90f, false)); Prop("KitPallet", V(47.4f, 0.06f, 5.6f), 10f); Round("Pot", V(49.2f, 1.13f, -3.6f), 0.42f, 0.5f, "Gunmetal"); Round("Soup", V(49.2f, 1.37f, -3.6f), 0.38f, 0.03f, "Blood", false);
             Make.Shape(PrimitiveType.Sphere, Geo, "InTheSoup", V(49.1f, 1.39f, -3.5f), Vector3.one * 0.13f, "EyeWhite"); Make.Shape(PrimitiveType.Sphere, Geo, "InTheSoup", V(49.04f, 1.42f, -3.5f), Vector3.one * 0.06f, "Eye");
-            Box("Freezer", V(48.2f, 0, 1.4f), V(49.8f, 2.4f, 4f), "PaintWhite"); Box("Bench", V(45f, 0, -1f), V(46.2f, 0.95f, 4f), "Metal");
+            Prop("SteelFridge", V(49.4f, 0.06f, 2.7f), 270f); foreach (float z in new[] { 0.2f, 2.7f }) Prop("PrepTable", V(45.6f, 0.06f, z), 90f);
             for (int i = 0; i < 4; i++) Small(Deco("Meat", V(45.6f, 1.02f, -0.4f + i), V(0.5f, 0.12f, 0.34f), i % 2 == 0 ? "Flesh" : "Marrow", i * 25f));
             for (int i = 0; i < 6; i++) Small(Deco("Blood", V(46.8f + i * 0.1f, 0.075f, 4.4f + i * 0.5f), V(0.4f, 0.012f, 0.6f), "Blood", 10f));
             Lamp(V(35f, 3f, 0), new Color(1f, 0.93f, 0.8f), 14f, 1.7f);

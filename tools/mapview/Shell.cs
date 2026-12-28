@@ -91,6 +91,15 @@ namespace Boscis
     public class TubeShow : MonoBehaviour { public TubeSpec Tube; public Vector3[] Lamps; }
     public static class Pint { public static void Put(Transform parent, Vector3 at, Boscis.Core.WeaponId what) { } }
     public static class CaptureMode { public static readonly Color[] Coats = { new Color(0.85f, 0.13f, 0.1f), new Color(0.12f, 0.32f, 0.9f) }; }
+    public static class Touchy { public static void On(GameObject o, string model) { } }
+    public static class HomePc
+    {
+        public enum Kind { Office, Black, Dirty, Gaming }
+        public static void Create(Transform parent, Pose at, Kind kind)
+        {
+            foreach (var n in kind == Kind.Gaming ? new[] { "CurvedMonitor", "GlowKeyboard" } : new[] { kind + "Pc" }) { var g = Make.Model(n, parent); if (g == null) continue; g.transform.position = at.position; g.transform.rotation = at.rotation; }
+        }
+    }
     public class RgbGlow : MonoBehaviour { public static RgbGlow On(params object[] a) => null; }
     public class SwingDoor : MonoBehaviour
     {

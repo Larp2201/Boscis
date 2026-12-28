@@ -27,8 +27,10 @@ namespace Boscis
         public void Hear(RoundInfo r)
         {
             _to = null;
+            Again = false;
             foreach (var o in r.Options)
             {
+                if (o.StartsWith("way-again")) { Again = true; continue; }
                 if (!o.StartsWith("way-tale") && !o.StartsWith("way-film") && !o.StartsWith("tale")) continue;
                 var p = o.Split(' ');
                 int n; float x, y, z;
@@ -72,6 +74,9 @@ namespace Boscis
                 return t;
             }
         }
+        /// <summary>A mission is running; and is it one you're only doing again?</summary>
+        public bool Playing => _mission > 0 && _step > 0;
+        public bool Again { get; private set; }
         public Vector3? To => _to;
         public string Title { get { var c = Tale.Get(_mission); return c == null ? "" : _mission + ". " + c.Name; } }
 

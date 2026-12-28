@@ -44,7 +44,7 @@ def Motel():
     floor = b((0, -.9, .02), (W + .5, D + 2.4, .1)); roof = [b((0, -.8, H + .12), (W + .9, D + 2.8, .24)), b((0, D / 2 + .3, H + .42), (W + .9, .2, .5))]; trim = [b((0, -D / 2 - 1.95, H + .14), (W + 1., .12, .42)), b((0, -D / 2 - 1.98, H - .1), (W + 1., .06, .08))]
     posts = [bar((-W / 2 + step * i, -D / 2 - 1.75, .05), (-W / 2 + step * i, -D / 2 - 1.75, H), .06) for i in range(n + 1)]
     lamps = [ball((-W / 2 + step * (i + .5) - 1.3, -D / 2 - .3, 2.5), .1, sub=2) for i in range(n)]; units = [b((-W / 2 + step * (i + .5) + .95, -D / 2 - .22, .5), (.9, .42, .5), bevel=.03) for i in range(n)]
-    out("Motel", {"HouseB_Walls": walls, "Plaster_Inner": inner, "White_Frames": fr, "Pane_Glass": gl, "Paint_Doors": doors, "Concrete_Floor": [floor], "Roof_Roof": roof, "PaintYellow_Trim": trim, "PaintWhite_Posts": posts, "LampLight_Lamps": lamps, "Metal_Units": units}, ao=.5, dist=1.2)
+    out("Motel", {"HouseB_Walls": walls, "Wall_Inner": inner, "White_Frames": fr, "Pane_Glass": gl, "Paint_Doors": doors, "Concrete_Floor": [floor], "Roof_Roof": roof, "PaintYellow_Trim": trim, "PaintWhite_Posts": posts, "LampLight_Lamps": lamps, "Metal_Units": units}, ao=.5, dist=1.2)
 
 def Villa():
     """Two white storeys, one pushed over the other, glass to the floor, stairs inside, a terrace on the roof of the ground floor and a pool in front."""
@@ -76,6 +76,35 @@ def Villa():
     lamps = [ball((x, -6.45, 3.05), .11, sub=2) for x in (1.2, 4.05)] + [beam((x, y, H - .06), (x, y, H), .16, 14) for x in (-8, -1, 2.6, 8.2) for y in (-3, 2)]
     out("Villa", {"PaintWhite_Walls": wh, "Teak_Wood": wood, "Gunmetal_Frames": fr, "Glass_Panes": gl, "Marble_Floor": fl, "Gold_Rails": gold, "Limestone_Terrace": stone, "PoolTile_Edge": pool, "WaterStill_Pool": [water], "LampLight_Lamps": lamps}, ao=.45, dist=1.4)
 
+def Warehouse():
+    """The gang's first place: 14 x 11, brick, a roller door that's stuck half open, high windows, steel under a tin roof, a loading step."""
+    reset(); W, D, H = 14., 11., 4.6; X, Y = W / 2, D / 2; gate, door = (-3.2, 3.6, 0, 3.4), (3.6, 1.2, 0, 2.3); tops = [(x, 2.2, 2.9, 4.1) for x in (-4.4, 0, 4.4)]
+    walls = wall(-X, -Y, X, -Y, 0, H, .3, [gate, door, (5.6, 1.4, 1.3, 2.7)]) + wall(-X, Y, X, Y, 0, H, .3, tops); fr, gl = pane(-X, Y, X, Y, 0, tops, .3, 3); f, g = pane(-X, -Y, X, -Y, 0, [(5.6, 1.4, 1.3, 2.7)], .3, 1); fr += f; gl += g
+    for s in (-1, 1):
+        side = [(y, 2., 2.9, 4.1) for y in (-3., 0, 3.)]; walls += wall(s * X, -Y, s * X, Y, 0, H, .3, side); f, g = pane(s * X, -Y, s * X, Y, 0, side, .3, 3); fr += f; gl += g
+    # gable ends and piers
+    from make_town import mesh
+    for y in (-Y, Y): walls.append(mesh("g", [(-X - .15, y - .15, H), (X + .15, y - .15, H), (0, y - .15, H + 1.7), (-X - .15, y + .15, H), (X + .15, y + .15, H), (0, y + .15, H + 1.7)], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]))
+    piers = [b((s * (X + .1), y, H / 2), (.24, .4, H)) for s in (1, -1) for y in (-Y + .1, -1.5, 1.5, Y - .1)] + [b((x, Y + .1, H / 2), (.4, .24, H)) for x in (-6.6, -2.2, 2.2, 6.6)]
+    roof = []; n = 58
+    for s in (-1, 1):
+        v = []
+        for j in (0, 1): v += [(s * (X + .45) * (1 - j), -Y - .4 + (D + .8) * i / n, H - .1 + 1.95 * j + (.03 if i % 2 else -.03)) for i in range(n + 1)]
+        o = mesh("r", v, [(i, i + 1, n + 2 + i, n + 1 + i) if s < 0 else (i, n + 1 + i, n + 2 + i, i + 1) for i in range(n)]); m = o.modifiers.new("t", "SOLIDIFY"); m.thickness = .04; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="t"); roof.append(o)
+    steel = []
+    for y in (-2.8, 0, 2.8):
+        steel += [bar((-X, y, H - .12), (X, y, H - .12), .12), bar((-X, y, H - .1), (0, y, H + 1.55), .1), bar((X, y, H - .1), (0, y, H + 1.55), .1), bar((0, y, H - .1), (0, y, H + 1.5), .08)]
+        for s in (-1, 1): steel += [bar((s * X * .5, y, H - .1), (s * X * .5, y, H + .72), .07), bar((s * X * .5, y, H - .1), (0, y, H + 1.4), .06)]
+    for s in (-1, 1): steel += [bar((-3.2 + s * 1.86, -Y - .16, 0), (-3.2 + s * 1.86, -Y - .16, 3.5), .12)]
+    shut = [b((-3.2, -Y - .02 + (.014 if i % 2 else -.014), 3.36 - i * .085), (3.6, .03, .084)) for i in range(10)] + [b((-3.2, -Y - .02, 2.5), (3.64, .06, .06)), beam((-5., -Y + .28, 3.55), (-1.4, -Y + .28, 3.55), .21, 18)]
+    dr = [b((door[0] + s * .65, -Y, 1.18), (.1, .38, 2.36)) for s in (1, -1)] + [b((door[0], -Y, 2.36), (1.4, .38, .1)), b((door[0] + .58, -Y - .58, 1.12), (.06, 1.14, 2.22))]
+    paint = [b((-3.2 + s * 1.98, -Y - .165, .9 + k * .5), (.2, .02, .25), (0, 45, 0)) for s in (1, -1) for k in range(4)]
+    slab = [b((0, 0, -.1), (W + .2, D + .2, .28)), b((-3.2, -Y - 1.3, -.12), (4.6, 2.6, .28)), b((3.6, -Y - .7, -.08), (1.8, 1.3, .24))]
+    # a gutter with a pipe down, a lamp over the gate, a vent
+    pipe = [beam((s * (X + .42), -Y - .4, H - .16), (s * (X + .42), Y + .4, H - .16), .07, 10) for s in (1, -1)] + [beam((s * (X + .34), -Y - .3, 0), (s * (X + .34), -Y - .3, H - .16), .05, 10) for s in (1, -1)] + [beam((-3.2, -Y - .1, 3.95), (-3.2, -Y - .7, 4.05), .03, 8)]
+    lamp = [dome(.24, .2, 16)]; at(lamp, (-3.2, -Y - .72, 3.86)); bulb = [ball((-3.2, -Y - .72, 3.86), .1, sub=2)]
+    out("Warehouse", {"Brick_Walls": walls + piers, "Gunmetal_Steel": steel + fr, "Pane_Glass": gl, "Zinc_Roof": roof, "Metal_Shutter": shut + pipe, "PaintBlue_Door": dr, "LineYellow_Marks": paint, "Concrete_Floor": slab, "Rust_Lamp": lamp, "LampLight_Bulb": bulb}, ao=.5, dist=1.6)
+
 def _complex(name, W, D, H, rooms, skin, inside, floor, army):
     """A long building: a hall down the middle, rooms on both sides, one big room at the end."""
     reset(); C = 2.2; wa, inn, fr, gl, fl, roof, trim, lamps = [], [], [], [], [], [], [], []; y0, y1 = -D / 2, D / 2; big = D * .3; r1 = y1 - big; step = (r1 - y0) / rooms
@@ -103,10 +132,10 @@ def _complex(name, W, D, H, rooms, skin, inside, floor, army):
         trim.append(beam((0, y0 - .2, 3.75), (0, y0 - .3, 3.75), .62, 32))
     out(name, {skin + "_Walls": wa, inside + "_Inner": inn, "Gunmetal_Frames": fr, "Pane_Glass": gl, floor + "_Floor": fl, "Concrete_Roof": roof, ("Olive" if army else "Navy" if False else "PaintBlue") + "_Trim": trim, "LampLight_Lamps": lamps}, ao=.5, dist=1.3)
 
-def Bureau(): _complex("Bureau", 24., 30., 4.4, 3, "Limestone", "Plaster", "OfficeCarpet", False)
+def Bureau(): _complex("Bureau", 24., 30., 4.4, 3, "Limestone", "Wall", "OfficeCarpet", False)
 def Facility(): _complex("Facility", 28., 40., 4.8, 4, "Concrete", "LabPanel", "Concrete", True)
 
-ALL = [Motel, Villa, Bureau, Facility]
+ALL = [Warehouse, Motel, Villa, Bureau, Facility]
 if __name__ == "__main__":
     w = sys.argv[1:]
     for f in ALL:

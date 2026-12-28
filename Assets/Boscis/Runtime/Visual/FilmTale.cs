@@ -10,8 +10,9 @@ namespace Boscis
         public static void Tell(string scene)
         {
             if (G == null || G.Player == null || G.Player.Avatar == null) return;
-            float s = scene == "alone" ? 14f : scene == "gang" ? 11f : 8f;
+            float s = scene.StartsWith("arc") ? 6.4f : scene == "alone" ? 14f : scene == "gang" ? 11f : 8f;
             var f = Roll("Tale " + scene, s);
+            if (scene.StartsWith("arc")) { f.StartCoroutine(f.Arc1(scene[3] - '0')); return; }
             f.StartCoroutine(scene == "alone" ? f.Alone1() : scene == "gang" ? f.Gang1() : scene == "dial" ? f.Dial1() : f.Caught1());
         }
 
@@ -22,6 +23,31 @@ namespace Boscis
             _extras.Add(s);
             return s;
         }
+
+        /// <summary>A new part of the story: a slow flight over the piece of the island where it happens, and its name in big letters.</summary>
+        IEnumerator Arc1(int part)
+        {
+            Vector3 at, from, to, stands; float size = 1f;
+            switch (part)
+            {
+                case 1: at = Spot1("bank3"); from = new Vector3(26f, 13f, -34f); to = new Vector3(12f, 8f, -30f); stands = new Vector3(3f, 5.2f, -8f); size = 1.5f; break;      // the bank on the rich island
+                case 2: at = Spot1("motel"); from = new Vector3(-24f, 12f, -30f); to = new Vector3(-8f, 7f, -27f); stands = new Vector3(0f, 5.4f, -6f); size = 1.4f; break;   // the motel in the south
+                case 3: at = Spot1("camp"); from = new Vector3(-30f, 14f, 10f); to = new Vector3(-22f, 7.5f, 0f); stands = new Vector3(-3f, 4.6f, 0f); size = 1.3f; break;     // the house in the woods
+                default: at = Spot1("village"); from = new Vector3(22f, 12f, 30f); to = new Vector3(8f, 7.5f, 26f); stands = new Vector3(0f, 5.4f, 6f); size = 1.4f; break;    // the village
+            }
+            _set.position = at;
+            GetComponent<BoxCollider>().enabled = false;
+            _air = G.Player.Camera.backgroundColor;
+            var t = Put("TitleArc" + part, stands, 0f);
+            t.localScale = Vector3.one * size;
+            Vector3 way = to - stands; way.y = 0f;
+            t.localRotation = Quaternion.LookRotation(way);
+            Layers.SetRecursive(t.gameObject, Layers.World);
+            Punch.On(t);
+            Play(Sfx.Slam, to, 0.7f); Bump(0.4f);
+            yield return Shot(6.4f, from, to, stands + Vector3.down * 1.2f, stands + Vector3.down * 0.6f, null);
+        }
+        static Vector3 Spot1(string name) { Vector3 p; return IslandMap.Spots.TryGetValue(name, out p) ? p : Vector3.zero; }
 
         IEnumerator Caught1()
         {

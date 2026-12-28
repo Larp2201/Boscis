@@ -163,7 +163,7 @@ namespace Boscis
             Leave(SpawnItem.Plane, V(-38f, 0.2f, 345f), 270f);
             // The village
             Home(false, -14f, 268f, 0f, 12); Shopfront("GUNS & GROCERIES", Goods.Guns, -2f, 269f, 0f, "HatCaptain", "FaceBeard", "HiVis", V(-2f, 0, 278f));
-            Home(true, 10f, 268f, 0f, 13); Shopfront("COCONUT CAFE", Goods.Food, 22f, 270f, 0f, "HatSombrero", "", "HawaiiRed", V(22f, 0, 279f)); Home(false, 34f, 268f, 0f, 14);
+            _pc = HomePc.Kind.Black; Home(true, 10f, 268f, 0f, 13); Shopfront("COCONUT CAFE", Goods.Food, 22f, 270f, 0f, "HatSombrero", "", "HawaiiRed", V(22f, 0, 279f)); Home(false, 34f, 268f, 0f, 14);
             Shopfront("WINGS & WHEELS", Goods.Rides, -34f, 306f, 270f, "HatAntenna", "FaceGoggles", "", V(-41f, 0, 299f), 180f);
             Pin("gun", "Guns & Groceries", -2f, 276f); Pin("food", "Coconut Cafe", 22f, 277f); Pin("car", "Wings & Wheels", -41f, 306f); Pin("plane", "Coconut Airport", -36f, 351f); Pin("home", "Coconut Village", 10f, 282f);
             Pin("army", "Army base. KEEP OUT", 33f, 318f); Pin("gang", "Smugglers", 58f, 283f); Pin("fence", "Another suspicious monkey", -28f, 268f);
