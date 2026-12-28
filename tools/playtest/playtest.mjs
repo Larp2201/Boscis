@@ -2338,7 +2338,8 @@ await part('vrlook', async () => {
   };
   await p.send('DevGraphics', 3);
   let r = await look('town', '0,1.4,0,20', 0, 'epic-town', false);
-  check('epic has film effects and real materials', /film/.test(r.shine) && /probe/.test(r.shine) && !/mirror/.test(r.shine), r.shine);
+  // No film effects in the browser: on some machines they leave one eye black (Shine.Films); only the app has them.
+  check('epic has real materials, and no film effects in the browser', /probe/.test(r.shine) && !/film/.test(r.shine) && !/mirror/.test(r.shine), r.shine);
   await p.send('DevGraphics', '4,1047396');
   r = await look('town', '0,1.4,0,20', 0, 'own-town-rain', true);
   await p.until('it rains', (x) => /rain/.test(x.shine), 40000);

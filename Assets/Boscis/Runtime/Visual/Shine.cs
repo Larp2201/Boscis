@@ -61,6 +61,14 @@ namespace Boscis
             QualitySettings.realtimeReflectionProbes = true;
         }
 
+        /// <summary>In the browser the eyes are drawn one after the other into one picture, and the last step of the film effects may throw
+        /// away what's there already: on some machines one eye stays black. The app draws both eyes at once and can have them.</summary>
+#if UNITY_WEBGL && !UNITY_EDITOR
+        public static readonly bool Films = false;
+#else
+        public static readonly bool Films = true;
+#endif
+
         void Fit()
         {
             var look = Pace.Look;
@@ -69,7 +77,7 @@ namespace Boscis
             Shader.SetGlobalVector(RichId, new Vector4(look.Shine ? 1f : 0f, look.Mirrors ? 1f : 0f, look.Air ? 1f : 0f, look.Rain ? 1f : 0f));
             Rain.Allow(look.Rain);
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-            bool film = look.Bloom || look.Grade;
+            bool film = Films && (look.Bloom || look.Grade);
             if (urp != null) urp.supportsHDR = film;
             var cam = Game.Instance.Player != null ? Game.Instance.Player.Camera : null;
             if (cam != null)

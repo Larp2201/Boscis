@@ -447,8 +447,8 @@ namespace Boscis
             Switch(3, "Bumpy textures", l.Bumps, () => { l.Bumps = !l.Bumps; Mine(l); });
             Switch(4, "Shadows", l.Shadows, () => { l.Shadows = !l.Shadows; Mine(l); });
             Switch(5, "Real materials", l.Shine, () => { l.Shine = !l.Shine; Mine(l); });
-            Switch(6, "Bloom", l.Bloom, () => { l.Bloom = !l.Bloom; Mine(l); });
-            Switch(7, "Film colours", l.Grade, () => { l.Grade = !l.Grade; Mine(l); });
+            if (Shine.Films) Switch(6, "Bloom", l.Bloom, () => { l.Bloom = !l.Bloom; Mine(l); });
+            if (Shine.Films) Switch(7, "Film colours", l.Grade, () => { l.Grade = !l.Grade; Mine(l); });
             Blur(Save.Data, 8);
             Switch(9, "Mirrors", l.Mirrors, () => { l.Mirrors = !l.Mirrors; Mine(l); }, strong);
             Switch(10, "Light in the mist", l.Air, () => { l.Air = !l.Air; Mine(l); }, strong);
