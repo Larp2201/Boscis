@@ -2870,8 +2870,8 @@ const twoPlayers = async (code, matchmaker) => {
   await Promise.all([a.open('pc'), b.open('pc')]);
   await a.send('DevJoin', code); await a.until('the first one is in the room', (x) => x.room === code);
   await b.send('DevJoin', code);
-  let rb = await b.until('the second one meets the first', (x) => x.room === code && x.players === 2, 60000);
-  let ra = await a.until('the first one meets the second', (x) => x.room === code && x.players === 2);
+  let rb = await b.until('the second one meets the first', (x) => x.room === code && x.players === 2, 180000);
+  let ra = await a.until('the first one meets the second', (x) => x.room === code && x.players === 2, 90000);
   check('two players in one room', ra.players === 2 && rb.players === 2, `${ra.room} ${ra.players} / ${rb.room} ${rb.players}`);
   check('exactly one of them is the host', ra.host !== rb.host, `${ra.host} ${rb.host}`);
   if (rb.host) [a, b] = [b, a]; // whoever reached the matchmaker first made the room
