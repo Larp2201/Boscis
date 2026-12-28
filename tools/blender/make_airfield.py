@@ -157,7 +157,7 @@ def tower(name, H, k=1.0, old=False):
     if old: names = {"Concrete_Stem": con, "Tin_Room": wh, "RustMetal_Roof": roof_, "Glass_Panes": gl, "Rust_Stair": st, "RustPaint_Rail": ye, "Black_Desks": dk, "NeonRed_Lamps": rd[:1]}
     out(name, names, dist=1.4)
 def AirTower(): tower("AirTower", 14.4)
-def OldTower(): tower("OldTower", 14.4, old=True)
+def OldAirTower(): tower("OldAirTower", 14.4, old=True)
 def ControlTower(): tower("ControlTower", 9.4, .8)
 
 # ------------------------------------------------------------------------------------------------ the hangars
@@ -285,7 +285,7 @@ def WindSock():
     for i in range(5): r0, r1 = .34 - i * .035, .34 - (i + 1) * .035; o = loft([[(r_ * math.cos(q), y, z + r_ * math.sin(q)) for q in [k / 18 * T for k in range(18)]] for r_, y, z in ((r0, -.12 - i * .48, 6.0 - i * i * .03), (r1, -.12 - (i + 1) * .48, 6.0 - (i + 1) ** 2 * .03), (r1 - .01, -.12 - (i + 1) * .48, 6.0 - (i + 1) ** 2 * .03), (r0 - .01, -.12 - i * .48, 6.0 - i * i * .03))], None, (False, False)); (a if i % 2 == 0 else w).append(o)
     out("WindSock", {"White_Pole": st + w, "Orange_Sock": a, "NeonRed_Lamp": [ball((0, 0, 6.28), .07, sub=2)]}, dist=.6)
 
-ALL = [HallRoof, HallGlass, HallDoor, HallGate, HallColumn, HallEnd, HallName, DeskGantry, FlightBoard, JetBridge, AirTower, OldTower, ControlTower, Hangar, OldHangar, OldHangar2, AirTerminal, PushTug, FuelTruck, StairTruck, WindSock]
+ALL = [HallRoof, HallGlass, HallDoor, HallGate, HallColumn, HallEnd, HallName, DeskGantry, FlightBoard, JetBridge, AirTower, OldAirTower, ControlTower, Hangar, OldHangar, OldHangar2, AirTerminal, PushTug, FuelTruck, StairTruck, WindSock]
 if __name__ == "__main__":
     want = sys.argv[1:]
     for f in ALL:

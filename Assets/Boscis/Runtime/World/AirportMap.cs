@@ -44,7 +44,7 @@ namespace Boscis
         /// <summary>A control tower: a stair winds up to the deck 14.4 m up.</summary>
         protected void Tower(Vector3 at, bool old)
         {
-            Prop(old ? "OldTower" : "AirTower", at, 0f);
+            Prop(old ? "OldAirTower" : "AirTower", at, 0f);
             if (!old) Lamp(at + V(0, 16.8f, 0), new Color(0.6f, 0.9f, 1f), 9f, 1.2f);
         }
 

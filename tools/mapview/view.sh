@@ -20,7 +20,7 @@ head = s[e:f].replace('public MapLights Lights { get; private set; }', 'public M
 open(sys.argv[2], 'w').write('''using System.Collections.Generic; using System.Linq; using Unity.AI.Navigation; using UnityEngine; using Boscis.Core;
 namespace Boscis { ''' + enum + ''' public abstract partial class GameMap : MonoBehaviour {
 ''' + s[c:d] + head + '''
-        protected abstract void BuildGeometry(); protected virtual void AfterBuild() { }
+        protected abstract void BuildGeometry(); protected virtual bool Swum => false; protected virtual void AfterBuild() { }
         public void Start0() { Lights = gameObject.AddComponent<MapLights>(); Geo = new GameObject("Geo").transform; Geo.SetParent(transform, false); Dynamic = new GameObject("Dynamic").transform; Dynamic.SetParent(transform, false); BuildGeometry(); AfterBuild(); }
         static string K(Color c) => c.r + " " + c.g + " " + c.b;
         public string Mood() => K(Sky) + " " + K(Horizon ?? Color.Lerp(Sky, Color.white, 0.4f)) + " " + K(Ambient) + " " + K(SunColor) + " " + SunIntensity + " " + SunAngles.x + " " + SunAngles.y + " " + (Fog ? 1 : 0) + " " + K(FogColor) + " " + FogStart + " " + FogEnd;

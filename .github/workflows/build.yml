@@ -219,7 +219,7 @@ jobs:
     needs: web
     if: ${{ !cancelled() && !inputs.only_live && (needs.web.result == 'success' || inputs.site_run) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix: # side by side, so it's over sooner
@@ -298,6 +298,7 @@ jobs:
 
             **What's new in v0.7**
             - **The open world has a story**: 32 missions, one at a time, a gang, a choice and two endings. The islands are twice as big, there's a third one for the rich, and you can earn respect.
+            - Menus and holograms are black and white now.
             - **The Way Out**: fifteen Backrooms levels one after the other, with Dream Core and the car park.
             - **The General**: a war on a table. Move your armies, fight the battles yourself. Three new war maps.
             - **Video settings**: say which headset you have, or pick PERFORMANCE, PRETTY, EPIC or your own.

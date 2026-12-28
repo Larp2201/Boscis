@@ -158,7 +158,7 @@ namespace Boscis
                 if (!on) continue;
                 float near = Mathf.Clamp01(1f - far), out_ = Mathf.Clamp01((Beside + 0.5f - far) * 2f);
                 near = near * near * (3f - 2f * near);
-                float x = side * (Mathf.Min(far, 1f) * _size.x * 0.90f + Mathf.Max(0f, far - 1f) * _size.x * 0.43f);
+                float x = side * (Mathf.Min(far, 1f) * _size.x * 0.90f + Mathf.Max(0f, far - 1f) * _size.x * 0.35f);
                 float bob = near * Mathf.Sin(_t * 1.5f) * 0.012f;
                 c.At.localPosition = new Vector3(-(_middle.x + x), _middle.y + bob - (1f - near) * _size.y * 0.06f, Mathf.Lerp(0.50f - 0.02f * Mathf.Max(0f, far - 1f), 0.82f, near));
                 c.At.localRotation = Quaternion.Euler(0, Mathf.Clamp(k, -1f, 1f) * 37f, 0);

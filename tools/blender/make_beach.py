@@ -203,12 +203,18 @@ def SwanBoat():
     reset(); hull = []; n = 13
     for k in range(n):
         t = k / (n - 1); y = -1.25 + t * 2.7; w = .82 * math.sin(math.pi * (.08 + .84 * t)) ** .5; hull.append([(w * math.copysign(abs(math.cos(a)) ** .7, math.cos(a)), y + (.10 if math.sin(a) > 0 else 0) * (t - .5), .12 + (.40 if math.sin(a) > 0 else .34) * math.copysign(abs(math.sin(a)) ** .75, math.sin(a)) * (1 + .3 * t * t)) for a in [j / 22 * T for j in range(22)]])
-    body = loft(hull); cut(body, ball((0, .22, .72), (.60, .74, .52), sub=3)); chest = ball((0, -1.10, .16), (.46, .36, .40), sub=3); neck = tube([(0, -.95, .30), (0, -1.28, .70), (0, -1.12, 1.18), (0, -.98, 1.52), (0, -1.14, 1.78), (0, -1.34, 1.74)], [.27, .21, .155, .135, .15, .13], 16)
+    body = loft(hull); cut(body, ball((0, .22, .72), (.60, .74, .52), sub=3)); chest = ball((0, -1.10, .16), (.46, .36, .40), sub=3); neck = tube([(0, -.98, .30), (.02, -1.25, .62), (.05, -1.30, .92), (.05, -1.12, 1.20), (.02, -.96, 1.46), (-.02, -.98, 1.70), (-.10, -1.10, 1.80)], [.26, .15, .10, .085, .078, .078, .085], 16)
     wing = both(ball((.72, .45, .52), (.13, .72, .30), (10, 0, 8), sub=3)); wing += both(*[ball((.76, .92 + i * .10, .60 - i * .09), (.07, .30, .08), (14, 0, 6), sub=2) for i in range(4)]); tail = [ball((0, 1.42, .62), (.24, .34, .13), (32, 0, 0), sub=3)]
-    beak = [cone((0, -1.42, 1.72), (0, -1.74, 1.62), .075, .02, 12)]; mask = [ball((0, -1.40, 1.755), (.085, .10, .075), sub=2)]; eye = both(ball((.105, -1.31, 1.80), .026, sub=2)); seat = [b((s * .27, .52, .36), (.46, .40, .10), bevel=.04) for s in (-1, 1)] + [b((s * .27, .74, .58), (.46, .10, .42), (-12, 0, 0), .04) for s in (-1, 1)]
+    # It looks to the side: whoever sits in it sees the eye and the beak, not the back of a neck.
+    q = V((-.80, -.60, 0)); r = V((.60, -.80, 0)); up = V((0, 0, 1)); h = V((-.16, -1.16, 1.82)); yaw = math.degrees(math.atan2(q.y, q.x))
+    head = ball(h, (.165, .115, .115), (0, 0, yaw), sub=3); beak = [cone(h + q * .12 - up * .01, h + q * .40 - up * .075, .062, .022, 14), ball(h + q * .40 - up * .075, (.030, .030, .018), (0, 0, yaw), sub=2)]
+    mask = [ball(h + q * .135 + up * .008, (.045, .075, .072), (0, 0, yaw), sub=2)]; eye = [ball(h + q * .055 + r * (s * .100) + up * .035, .024, sub=2) for s in (-1, 1)]
+    top = h + up * .10 - q * .03; crown = [ring(top + up * .02, .070, .013, (0, 0, 0), 20, 6)] + [o for k in range(6) for o in (cone(top + V((math.cos(k * T / 6), math.sin(k * T / 6), 0)) * .070 + up * .02, top + V((math.cos(k * T / 6), math.sin(k * T / 6), 0)) * .088 + up * .11, .022, .004, 8), ball(top + V((math.cos(k * T / 6), math.sin(k * T / 6), 0)) * .089 + up * .115, .012, sub=1))]
+    tie = V((.05, -1.12, 1.20)); bow = [ring(tie, .092, .024, (52, 0, 0), 18, 8)] + [ball(tie + V((s * .125, .085, .03)), (.095, .030, .060), (0, s * -14, 0), sub=3) for s in (-1, 1)] + [ball(tie + V((0, .10, .02)), (.034, .030, .036), sub=2)] + [b(tie + V((s * .045, .11, -.12)), (.055, .014, .22), (0, s * -12, 0), .006) for s in (-1, 1)]
+    seat = [b((s * .27, .52, .36), (.46, .40, .10), bevel=.04) for s in (-1, 1)] + [b((s * .27, .74, .58), (.46, .10, .42), (-12, 0, 0), .04) for s in (-1, 1)]
     ped = [cyl((-.45, -.15, .34), (.45, -.15, .34), .022, seg=8)] + [b((x, -.15 + d, .34 + d), (.14, .09, .025), bevel=.008) for x, d in ((-.36, .08), (-.16, -.08), (.16, .08), (.36, -.08))] + [cyl((.27, -.22, .30), (.27, -.02, .68), .016, seg=8)]
     wheel = [ring((.27, 0, .70), .12, .014, (40, 0, 0), 20, 6), b((.27, 0, .70), (.22, .02, .012), (40, 0, 0), .004)]
-    out("SwanBoat", {"White_Swan": [body, neck, chest] + wing + tail, "Orange_Beak": beak, "Black_Mask": mask + eye + ped, "Red_Seats": seat, "Black_Steer": wheel}, {"Black_Steer": (.27, 0, .70)}, dist=.5, sharp=50)
+    out("SwanBoat", {"White_Swan": [body, neck, chest, head] + wing + tail, "Gold_Crown": crown, "Red_Bow": bow, "Orange_Beak": beak, "Black_Mask": mask + eye + ped, "Red_Seats": seat, "Black_Steer": wheel}, {"Black_Steer": (.27, 0, .70)}, dist=.5, sharp=50)
 def SwimBuoys():
     """Ten metres of rope along X with floats on it."""
     reset(); z = lambda x: .03 * math.sin(x * 1.9); rope = [tube([(x, 0, z(x)) for x in [-5 + i for i in range(11)]], [.018] * 11, 5)]; fl = [[], []]

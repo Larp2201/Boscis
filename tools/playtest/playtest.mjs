@@ -269,7 +269,7 @@ await part('pc', async () => {
   check('the board switches bots off', (g.rules & 1) === 0, String(g.rules));
   // A shelf of covers: first the mode, then its maps; what isn't in sight comes round with the arrow.
   const roll = async (name) => {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 25; i++) {
       if ((await p.report()).front.replace('\n', ' ') === name) return;
       await p.press('>', '2.6,0,12.2'); await p.rest(300);
     }
