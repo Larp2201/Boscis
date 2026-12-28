@@ -400,6 +400,10 @@ namespace Boscis
         }
 
         /// <summary>A small board right in front of you, in reach of your hands.</summary>
+        static WorldBoard _asks;
+        /// <summary>A menu hangs in front of your nose.</summary>
+        public static bool Asking => _asks != null;
+
         internal WorldBoard Close(string title, Vector2 size)
         {
             var cam = G.Player.Camera.transform;
@@ -409,6 +413,7 @@ namespace Boscis
             float k = G.Player.InVR ? 0.34f : 0.4f;
             Vector3 at = cam.position + f * (G.Player.InVR ? 0.52f : 0.85f) + Vector3.down * 0.16f;
             var b = WorldBoard.Create(new Pose(at, Quaternion.LookRotation(-f)), size, title, false, transform);
+            _asks = b;
             b.transform.localScale = Vector3.one * k;
             foreach (var c in b.GetComponentsInChildren<Collider>()) if (!c.isTrigger) c.enabled = false; // never in the way
             return b;

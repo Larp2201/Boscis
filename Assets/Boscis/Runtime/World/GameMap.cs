@@ -566,7 +566,7 @@ namespace Boscis
         }
 
         /// <summary>Where the picture goes on a mesh that's made here: in metres, from the side it faces most. Without this it's one flat colour.</summary>
-        protected static List<Vector2> Metres(List<Vector3> v, Vector3[] n)
+        public static List<Vector2> Metres(IList<Vector3> v, Vector3[] n)
         {
             var uv = new List<Vector2>(v.Count);
             for (int i = 0; i < v.Count; i++)

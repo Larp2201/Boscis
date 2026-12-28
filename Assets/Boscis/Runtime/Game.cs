@@ -559,6 +559,7 @@ namespace Boscis
         void PlaceObjective()
         {
             if (_objective == null) return;
+            _objective.GetComponent<MeshRenderer>().enabled = !ModeView.Asking; // never over a menu that's right in front of you
             if (Player.InVR) { _objective.transform.localPosition = new Vector3(-0.42f, 0.27f, 0.95f); return; }
             const float z = 0.95f;
             float h = Mathf.Tan(Player.Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * z;

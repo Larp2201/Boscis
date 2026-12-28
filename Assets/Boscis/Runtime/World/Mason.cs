@@ -186,6 +186,7 @@ namespace Boscis
                     m.triangles = t;
                     m.RecalculateNormals();
                     m.RecalculateBounds();
+                    m.SetUVs(0, GameMap.Metres(m.vertices, m.normals)); // or a whole wall is one dot of its picture
                     var go = new GameObject(kv.Key) { layer = Layers.World };
                     go.transform.SetParent(_root, false);
                     go.AddComponent<MeshFilter>().sharedMesh = m;
