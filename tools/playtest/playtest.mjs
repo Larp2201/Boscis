@@ -148,7 +148,11 @@ async function getPc() { if (!pc) { pc = await pcPage('pc'); pc.shotMenu = true;
 /** The hands of a pretend headset, while you look along +Z: `reach` or `put` one somewhere in the world, press its `button`s, hold them up (`rest`) or let them `hang`. */
 const handsOf = (p) => {
   const button = (which, b, v) => p.page.evaluate(([w, b, v]) => xr.controllers[w].updateButtonValue(b, v), [which, b, v]);
-  const reach = async (which, r, at, q = [0, 0, 0, 1]) => p.page.evaluate(([w, x, y, z, q]) => hand(w, x, y, z, q), [which, at[0] - r.head[0], at[1] - r.head[1] + 1.5, -(at[2] - r.head[2]), q]);
+  // `p.yaw`: which way the last teleport turned you (0 unless a part says so). Your own room doesn't turn with you.
+  const reach = async (which, r, at, q = [0, 0, 0, 1]) => {
+    const a = (p.yaw || 0) * Math.PI / 180, dx = at[0] - r.head[0], dz = at[2] - r.head[2];
+    return p.page.evaluate(([w, x, y, z, q]) => hand(w, x, y, z, q), [which, dx * Math.cos(a) - dz * Math.sin(a), at[1] - r.head[1] + 1.5, -(dx * Math.sin(a) + dz * Math.cos(a)), q]);
+  };
   /** Hand to a place in the world, whatever size your arms are now: look where it ends up and put that right. */
   const put = async (which, at, q) => {
     // On a slow day the report is from before your hand moved, and correcting that sends it anywhere: then start again, slower.
@@ -2364,28 +2368,28 @@ await part('vrbeach', async () => {
   check('cones in the racks', r.pints >= 9, `${r.pints}`);
   /** Stand in front of the rack on the crate by the van on the sand and take one. */
   const take = async () => {
-    await p.send('DevTeleport', '9,0.2,-3.9,180'); await rest(); await p.rest(1500); r = await p.report();
+    p.yaw = 180; await p.send('DevTeleport', '9,0.2,-3.9,180'); await rest(); await p.rest(1500); r = await p.report();
     const c = r.mess.cone; await p.send('DevTeleport', `${c[0]},0.2,${c[2] + 0.45},180`); await p.rest(1200); r = await p.report();
-    // (you look the other way: your right hand is at -x)
+    // (your gun is in your right hand: take it with the other one)
     // (from above: between the crate and the van's side there's no room for a fist)
-    const over = r.mess.cone; await put('right', [over[0], over[1] + 0.3, over[2] + 0.12]); await put('right', [over[0], over[1] + 0.08, over[2] + 0.03]); r = await p.report();
-    const off = Math.hypot(...[0, 1, 2].map((i) => r.right[i] - r.mess.cone[i]));
-    await p.shot('beach-rack'); await button('right', 'squeeze', 1); r = await p.until('a cone in your hand', (x) => x.mess.has === 'IceCream', 20000);
+    const over = r.mess.cone; await put('left', [over[0], over[1] + 0.3, over[2] + 0.12]); await put('left', [over[0], over[1] + 0.08, over[2] + 0.03]); r = await p.report();
+    const off = Math.hypot(...[0, 1, 2].map((i) => r.left[i] - r.mess.cone[i]));
+    await p.shot('beach-rack'); await button('left', 'squeeze', 1); r = await p.until('a cone in your hand', (x) => x.mess.has === 'IceCream', 20000);
     return check('you take a cone off the rack', r.mess.has === 'IceCream', `${r.mess.has}, hand ${off.toFixed(2)} m from it`);
   };
   if (!(await take())) return;
-  await p.page.evaluate(() => hand('right', 0.14, 1.3, -0.4, [0, 0, 0, 1])); await p.rest(900); await p.shot('beach-cone');
+  await p.page.evaluate(() => hand('left', -0.14, 1.3, -0.4, [0, 0, 0, 1])); await p.rest(900); await p.shot('beach-cone');
   // Lick it
-  const licks = r.mess.licks; await p.page.evaluate(() => hand('right', 0.0, 1.30, -0.09, [0, 0, 0, 1])); r = await p.until('a lick', (x) => x.mess.licks > licks, 15000);
+  const licks = r.mess.licks; await p.page.evaluate(() => hand('left', 0.0, 1.30, -0.09, [0, 0, 0, 1])); r = await p.until('a lick', (x) => x.mess.licks > licks, 15000);
   check('you can lick it', r.mess.licks > licks, `${licks} -> ${r.mess.licks}`);
-  if (r.mess.has !== 'IceCream') { await button('right', 'squeeze', 0); await p.rest(600); if (!(await take())) return; }
+  if (r.mess.has !== 'IceCream') { await button('left', 'squeeze', 0); await p.rest(600); if (!(await take())) return; }
   // Stick it on somebody
-  await p.page.evaluate(() => hand('right', 0.3, 1.25, -0.2, [0, 0, 0, 1]));
+  await p.page.evaluate(() => hand('left', -0.3, 1.25, -0.2, [0, 0, 0, 1]));
   await p.send('DevTeleport', '0,0.3,2,0'); await p.send('DevBot', '0,0.2,2.7,180'); await p.rest(1500);
   const stuck = (await p.report()).mess.stuck;
-  for (const [x, y, z] of [[0, 1.2, -0.45], [0, 1.3, -0.6], [0, 1.05, -0.7], [0.1, 1.2, -0.75]]) { await p.page.evaluate(([x, y, z]) => hand('right', x, y, z, [0, 0, 0, 1]), [x, y, z]); await p.rest(900); r = await p.report(); if (r.mess.stuck > stuck) break; }
-  check('it sticks to them', r.mess.stuck > stuck && r.mess.on > 0, JSON.stringify(r.mess)); await p.page.evaluate(() => hand('right', 0.35, 1.2, -0.1, [0, 0, 0, 1])); await p.rest(500); await p.shot('beach-stuck');
-  await button('right', 'squeeze', 0);
+  for (const [x, y, z] of [[0, 1.2, -0.45], [0, 1.3, -0.6], [0, 1.05, -0.7], [0.1, 1.2, -0.75]]) { await p.page.evaluate(([x, y, z]) => hand('left', x, y, z, [0, 0, 0, 1]), [x, y, z]); await p.rest(900); r = await p.report(); if (r.mess.stuck > stuck) break; }
+  check('it sticks to them', r.mess.stuck > stuck && r.mess.on > 0, JSON.stringify(r.mess)); await p.page.evaluate(() => hand('left', -0.35, 1.2, -0.1, [0, 0, 0, 1])); await p.rest(500); await p.shot('beach-stuck');
+  await button('left', 'squeeze', 0);
   r = await p.wait('it falls off again', (x) => x.mess.fell > 0 && x.mess.stayed > 9, 120000);
   check('and it melts off after ten seconds', r.mess.stayed > 9.5 && r.mess.stayed < 13, `${r.mess.stayed} s`); await p.shot('beach-melted');
 });

@@ -423,6 +423,7 @@ namespace Boscis
         /// <summary>Where you can stand, one after the other; the last one is the lighthouse.</summary>
         public static readonly List<Vector3> Stones = new List<Vector3>();
         const float Bed = -17f;
+        protected override bool Swum => true;
 
         protected override void BuildGeometry()
         {

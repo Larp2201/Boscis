@@ -239,9 +239,13 @@ namespace Boscis
                 }
         }
 
+        /// <summary>You swim here from place to place, and what hunts you does too: nothing has to be joined up on foot.</summary>
+        protected virtual bool Swum => false;
+
         /// <summary>Everybody has to be able to get to everybody: a place that isn't joined up with where you start isn't used.</summary>
         void Join()
         {
+            if (Swum) return;
             var lists = new[] { RunnerSpawns, MonsterSpawns, HillSpots };
             var names = new[] { "runner", "monster", "hill" };
             for (int k = 0; k < lists.Length; k++)

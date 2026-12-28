@@ -72,7 +72,7 @@ namespace Boscis
             if (stand != null) stand.transform.localPosition = new Vector3(0, 0, -0.46f);
             for (int k = 0; k < 3; k++)
             {
-                Vector3 at = Pad(k);
+                Vector3 at = Pad(k) + new Vector3(0, 0.01f, 0); // on top of the skin and its hoop, not in it: they flickered through each other
                 s.Pads[k] = Make.Shape(PrimitiveType.Cylinder, s.Root, "Pad", at, new Vector3(0.2f, 0.006f, 0.2f), Neon[k]).transform;
             }
             if (i == 1 || i == 3) { var st = Make.Model("GuitarStand", s.Root, null); if (st != null) { st.transform.localPosition = new Vector3(0.74f, 0, -0.3f); st.transform.localRotation = Quaternion.Euler(0, 165f, 0) * st.transform.localRotation; } }
