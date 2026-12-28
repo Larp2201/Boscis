@@ -130,6 +130,7 @@ namespace Boscis
             { "Amber", new Entry("#D9820F", smooth: 0.8f, glow: 0.25f) },
             { "Foam", new Entry("#F4EAD2") },
             { "Glass", new Entry("#8FC4DE66", Kind.Clear, smooth: 0.9f) },
+            { "PointerDot", new Entry("#FFFFFFE8", Kind.Clear, smooth: 0f) },
             { "PointerLine", new Entry("#FFFFFF90", Kind.Clear, smooth: 0f) },
             { "Bubble", new Entry("#D8F4FF70", Kind.Clear, smooth: 0.95f) },
             { "Shade", new Entry("#0000008C", Kind.Clear, smooth: 0f) },

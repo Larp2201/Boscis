@@ -84,7 +84,7 @@ namespace Boscis
             bool flies = Game.Instance.Map == null || Game.Instance.Map.Planes;
             int n = _page == 0 ? Things.Length : _page == 1 ? Drive.Length - (flies ? 0 : 2) : _page == 2 ? Alive.Length : ToolList.Length;
             const int per = 15;
-            int pages = _page == 0 || _page == 2 ? (n + per - 1) / per : 1, first = 0;
+            int pages = n > 18 || _page == 0 || _page == 2 ? (n + per - 1) / per : 1, first = 0;
             if (pages > 1)
             {
                 _sheet = (_sheet % pages + pages) % pages;

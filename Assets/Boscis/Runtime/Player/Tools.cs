@@ -713,7 +713,7 @@ namespace Boscis
             if (_dot == null)
             {
                 if (!on) return;
-                _dot = Make.Shape(PrimitiveType.Sphere, null, "Pointer", Vector3.zero, Vector3.one * 0.03f, "Glow").transform;
+                _dot = Make.Shape(PrimitiveType.Sphere, null, "Pointer", Vector3.zero, Vector3.one * 0.03f, "PointerDot").transform;
                 _beam = Make.Shape(PrimitiveType.Cylinder, null, "PointerLine", Vector3.zero, Vector3.one * 0.003f, "PointerLine").transform;
                 foreach (var t in new[] { _dot, _beam }) { DontDestroyOnLoad(t.gameObject); t.gameObject.layer = Layers.Player; }
             }
