@@ -32,9 +32,10 @@ namespace Boscis
             {
                 case 1: at = Spot1("bank3"); from = new Vector3(26f, 13f, -34f); to = new Vector3(12f, 8f, -30f); break;      // the bank on the rich island
                 case 2: at = Spot1("motel"); from = new Vector3(-24f, 12f, -30f); to = new Vector3(-8f, 7f, -27f); break;   // the motel in the south
-                case 3: at = Spot1("camp"); from = new Vector3(-30f, 14f, 10f); to = new Vector3(-22f, 7.5f, 0f); break;     // the house in the woods
+                case 3: at = Spot1("camp"); from = new Vector3(-21f, 11f, 9f); to = new Vector3(-15f, 6.5f, -1f); break;     // the house in the woods
                 default: at = Spot1("village"); from = new Vector3(22f, 12f, 30f); to = new Vector3(8f, 7.5f, 26f); break;    // the village
             }
+            from = Clear(at, from); to = Clear(at, to);
             _set.position = at;
             GetComponent<BoxCollider>().enabled = false;
             _air = G.Player.Camera.backgroundColor;
@@ -48,6 +49,18 @@ namespace Boscis
             Punch.On(t);
             Play(Sfx.Slam, to, 0.7f); Bump(0.4f);
             yield return Shot(6.4f, from, to, stands + Vector3.down * 4f, stands + Vector3.down * 3.2f, null);
+        }
+        /// <summary>As high as it takes to see the place over the hills in between.</summary>
+        static Vector3 Clear(Vector3 at, Vector3 eye)
+        {
+            float up = 0f;
+            for (int i = 0; i < 9; i++)
+            {
+                float k = i / 10f;
+                Vector3 p = at + Vector3.Lerp(eye, Vector3.up * 2f, k);
+                up = Mathf.Max(up, (IslandMap.High(p.x, p.z) + 1.2f - p.y) / (1f - k));
+            }
+            return eye + Vector3.up * Mathf.Min(up, 14f);
         }
         static Vector3 Spot1(string name) { Vector3 p; return IslandMap.Spots.TryGetValue(name, out p) ? p : Vector3.zero; }
 

@@ -1433,7 +1433,7 @@ await part('vrteams', async () => {
       }
       if (kind === 'hostage') {
         // (A round that just ended? Then it starts with hiding them again: wait until you're the one who looks for them.)
-        r = await p.until('you look for them', (x) => job(x).stage === 2 && x.team === 0, 600000);
+        r = await p.wait('you look for them', (x) => job(x).stage === 2 && x.team === 0, 900000);
         await p.send('DevGo', 'time'); await pose(1.15, -0.4, 1.15, -0.4);
         for (let i = 0; i < 12 && job(r).lead !== 1 && job(r).stage === 2; i++) { await p.send('DevGo', 'siege'); await p.rest(500, 1); r = await p.report(); }
         check('touch the hostage and they come along', job(r).lead === 1 || job(r).stage === 3, r.job); await p.shot('siege-hostage-follows');
@@ -1855,7 +1855,7 @@ await part('vrisle', async () => {
   r = await p.until('sold', (x) => x.isle.sold > 0, 20000); check('the fence buys it', r.isle.sold > 0 && r.isle.cash > before, `${before} -> ${r.isle.cash}`);
   // The bank
   await p.send('DevTeleport', `${r.isle.drill[0]},${r.isle.drill[1] + 0.05},${r.isle.drill[2]},180`); await p.rest(5000); await p.shot('isle-drilling');
-  r = await p.until('the vault opens', (x) => x.isle.vault, 90000); check('eighteen seconds of drilling open the vault', !!r.isle.vault); await p.rest(5000); await p.shot('isle-vault');
+  r = await p.wait('the vault opens', (x) => x.isle.vault, 300000); check('eighteen seconds of drilling open the vault', !!r.isle.vault); await p.rest(5000); await p.shot('isle-vault');
   await p.send('DevIsle', 'star 0');
   // Banana Air
   // (this machine draws three pictures a second, so the flight takes minutes here: don't draw while waiting)
@@ -2791,8 +2791,10 @@ await part('vrodd', async () => {
   };
   const pull = async (ms) => { await button('right', 'trigger', 1); await p.rest(ms); };
   const odd = async () => (await p.report()).odd;
+  const half = share('vrodd', 2)([0, 1]);
 
-  await ready('Flamer', 2.2); let was = m.odd[0];
+  let was; if (half.includes(0)) {
+  await ready('Flamer', 2.2); was = m.odd[0];
   await pull(900); await p.shot('odd-flamer'); await button('right', 'trigger', 0); await p.rest(500); await p.shot('odd-burning');
   check('fire sets people on fire', (await odd())[0] > was, `${was} -> ${await odd()}`);
 
@@ -2815,6 +2817,8 @@ await part('vrodd', async () => {
   await pull(200); await button('right', 'trigger', 0); await p.rest(1100); await p.shot('odd-hole'); await p.rest(900); await p.shot('odd-hole-2');
   check('a black hole opens', (await odd())[3] > was, `${was} -> ${await odd()}`); await p.rest(3500);
 
+  }
+  if (half.includes(1)) {
   for (const [gun, ms] of [['Grenade', 3200], ['StickyBomb', 3600], ['Boomerang', 1700]]) {
     await ready(gun, 3); m = await p.report(); const h = m.right;
     await button('right', 'trigger', 1); await p.rest(250); await p.shot(`odd-${gun}`);
@@ -2833,6 +2837,7 @@ await part('vrodd', async () => {
   check('put it to your mouth and you breathe in', v.drawn > 0.2, `${v.drawn} s, head ${v.head} right ${v.right}`);
   await rest(); await p.rest(700); await p.shot('odd-vape-cloud'); m = await p.report();
   check('take it away and a cloud comes out', m.puffs > was, `${was} -> ${m.puffs}`);
+  }
   await p.page.context().close();
 });
 

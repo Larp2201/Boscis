@@ -136,7 +136,7 @@ namespace Boscis
         void Hold(Actor who, Crook c, int shop)
         {
             if (shop < 0 || shop >= _till.Length || _robberies.Any(r => r.Shop == shop) || (who.Body - IslandMap.Shops[shop].Till).sqrMagnitude > 64f) return;
-            if (_till[shop] > 0f) { if (Time.time > c.Told) { c.Told = Time.time + 4f; who.Hud("The till's empty.\nSomebody was faster", 2f); } return; }
+            if (_till[shop] > 0f) { if (Time.time > c.Told) { c.Told = Time.time + 4f; who.Hud("The till's empty", 2f); } return; }
             _robberies.Add(new Robbery { By = who, Shop = shop, Left = 6f, Next = 1f, Bits = 5, Money = Underworld.Till(shop, IslandMap.Shops[shop].Sells == Goods.Bank, Rng.Next(100)) });
             who.Command(new NetAct { Kind = ActKind.Cash, B = Respect.Robbery });
             who.Hud("HANDS UP!\nStay there until the till's empty", 2.5f);
