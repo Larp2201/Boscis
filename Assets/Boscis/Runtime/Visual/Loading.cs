@@ -154,7 +154,7 @@ namespace Boscis
                 float wide = Mathf.Max(0.001f, Mathf.Floor(_is * 28f) / 28f * Size);
                 _bar.localScale = new Vector3(wide, 0.05f, 1f);
                 _bar.localPosition = new Vector3((wide - Size) * 0.5f, -Size * 0.5f - 0.17f, -0.002f);
-                _light.SetColor("_Color", new Color(0.35f, 0.85f, 1f, a));
+                _light.SetColor("_Color", new Color(0.85f, 0.85f, 0.85f, a));
                 _dim.SetColor("_Color", new Color(0.16f, 0.18f, 0.22f, a));
                 _version.color = new Color(1f, 1f, 1f, a * 0.8f);
             }

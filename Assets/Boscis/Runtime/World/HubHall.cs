@@ -74,7 +74,8 @@ namespace Boscis
             Bench(new Vector3(-9.5f, 0, -14.2f), 0f, 0);
             Bench(new Vector3(9.5f, 0, -14.2f), 0f, 1);
             foreach (var a in new[] { new Vector3(-8.35f, 0.82f, -14.2f), new Vector3(10.7f, 0.82f, -14.1f) }) Arms.Add(a);
-            foreach (var p in new[] { new Vector3(-14.7f, 0, -8.15f), new Vector3(14.6f, 0, 2.4f), new Vector3(14.6f, 0, 14.6f) }) Server(p, p.x < 0 ? 90f : -90f);
+            foreach (var p in new[] { new Vector3(-14.7f, 0, -8.15f), new Vector3(14.6f, 0, 2.4f) }) Server(p, p.x < 0 ? 90f : -90f);
+            Server(new Vector3(9.2f, 0, -19.2f), 0f); // not next to the staff door: the keypad hangs there
             Prop("Crate", new Vector3(13.7f, 0, -17.8f), 12);
             Prop("Crate", new Vector3(12.9f, 0, -18.7f), 40);
             Prop("Crate", new Vector3(13.6f, 0.5f, -18.1f), 65);
@@ -181,6 +182,9 @@ namespace Boscis
                 }
             }
         }
+
+        /// <summary>Where the fish hangs: on a free bit of the south wall, right of the way out (Hub/Eggs.cs).</summary>
+        public static readonly Vector3 FishAt = new Vector3(-4.7f, 1.5f, -19.67f);
 
         /// <summary>The top of the pedestal the camera stands on (Hub/PeelCam.cs).</summary>
         public static readonly Vector3 CamAt = new Vector3(-9.95f, 0.66f, 14.0f);

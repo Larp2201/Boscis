@@ -90,14 +90,8 @@ namespace Boscis
             _out = Put("Doorway", HubMap.CourtDoor + Vector3.forward * 0.08f, 0f);
             for (int i = 0; i < 12; i++) _jury.Add(Put(i % 6 == 4 ? "Gnome" : "Duck", HubMap.JuryAt + Quaternion.Euler(0, 90f, 0) * new Vector3(-1.35f + i % 6 * 0.54f, i < 6 ? 0.80f : 0.48f, i < 6 ? -0.62f : 0.35f), 90f, i % 6 == 4 ? 0.9f : 1f));
             _jury.Add(Put("Gnome", HubMap.Judge, 180f, 1.9f));
-            // On whatever wall is closest
-            if (GameMap.NavPoint(new Vector3(-12f, 0, -6f), 5f, out p))
-            {
-                RaycastHit best = new RaycastHit(), hit;
-                float near = 9f;
-                for (int i = 0; i < 8; i++) if (Physics.Raycast(p + Vector3.up * 1.3f, Quaternion.Euler(0, i * 45f, 0) * Vector3.forward, out hit, near, Layers.WorldMask, QueryTriggerInteraction.Ignore) && Mathf.Abs(hit.normal.y) < 0.1f) { best = hit; near = hit.distance; }
-                if (best.collider != null) { _fish = Put("SingingFish", best.point + best.normal * 0.03f - Vector3.up * 0.1f, Quaternion.LookRotation(best.normal).eulerAngles.y, 1.15f); _fishHead = Make.Find(_fish, "Turtle_Head"); _fishTail = Make.Find(_fish, "Turtle_Tail"); }
-            }
+            _fish = Put("SingingFish", HubMap.FishAt, 0f, 1.15f);
+            _fishHead = Make.Find(_fish, "Turtle_Head"); _fishTail = Make.Find(_fish, "Turtle_Tail");
         }
 
         static int Hash(string s) { int h = 17; foreach (char c in s ?? "") h = h * 31 + c & 0xFFFFFF; return h; }

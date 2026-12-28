@@ -210,6 +210,26 @@ def Townhouse():
     finish("Townhouse", {"HouseA_Walls": walls, "PaintWhite_Trim": fr + att, "Glass_Panes": gl, "Trim_Shutters": sh, "Door_Doors": leaf, "Gold_Knobs": knob, "Roof_Roof": roof, "Wood_Floor": wood, "Brick_Chimney": ch})
 
 
+def ware(at, s, kind, colour, goods, n):
+    """What stands on a shop's shelf: tins, bottles, packets with a label, or jars. s: which way it faces (-1: the front)."""
+    x, y, z = at; c = goods[colour]
+    if kind == 0:  # tins, the back ones two high
+        for dx, up in ((-.085, 0), (.085, 0), (0 if n % 2 else -.085, .125)):
+            c.append(cyl((x + dx, y, z + up + .012), (x + dx, y, z + up + .108), .062, seg=8)); goods["Tin"].append(cyl((x + dx, y, z + up), (x + dx, y, z + up + .12), .058, seg=8))
+    elif kind == 1:  # bottles
+        for dx in (-.08, .07):
+            c.append(lathe([(0, 0), (.042, 0), (.042, .16), (.016, .215), (.016, .25)], seg=7)); c[-1].location = (x + dx, y, z)
+            goods["White"] += [cyl((x + dx, y, z + .245), (x + dx, y, z + .272), .02, seg=6), cyl((x + dx, y, z + .05), (x + dx, y, z + .125), .0435, seg=8)]
+    elif kind == 2:  # packets, a bit crooked
+        for dx, h, t in ((-.09, .3, 4), (.09, .27, -5)):
+            c.append(box((x + dx, y, z + h / 2), (.16, .075, h), rot=(0, 0, t), bevel=0)); goods["White"].append(box((x + dx, y, z + h * .52), (.12, .079, h * .34), rot=(0, 0, t), bevel=0))
+            goods["Tin"].append(box((x + dx, y, z + h * .85), (.09, .079, .025), rot=(0, 0, t), bevel=0))
+    else:  # jars
+        for dx in (-.095, .095):
+            c.append(lathe([(0, 0), (.066, 0), (.07, .13), (.052, .155)], seg=8)); c[-1].location = (x + dx, y, z)
+            goods["Tin"].append(cyl((x + dx, y, z + .15), (x + dx, y, z + .185), .058, seg=8)); goods["White"].append(cyl((x + dx, y, z + .045), (x + dx, y, z + .11), .0715, seg=8))
+
+
 def Store():
     """A corner shop: brick, 10 x 9, two big windows, a striped awning, shelves inside, a flat roof to run over and a ladder up at the back."""
     reset(); w, d, h = 10.0, 9.0, 4.0; F, B = -d / 2 + .12, d / 2 - .12; W = w / 2 - .12
@@ -235,14 +255,14 @@ def Store():
     sign = [box((0, -d / 2 - .06, 3.72), (6.2, .12, .82), bevel=.02, seg=1)]
     f, leaf, knob = door(2.8, B, out=1); fr += f
     floor = [slab(-W + .12, W - .12, F + .12, B - .12, 0, .05)]; roof = [slab(-W + .1, W - .1, F + .1, B - .1, h - .2, h)]
-    wood = [slab(-3.9, -2.9, -1.6, 1.8, .05, .98, step=1.7), box((-3.4, .1, 1.01), (1.15, 3.55, .07), bevel=0)]; goods = {"Red": [], "Yellow": [], "NeonGreen": []}
+    wood = [slab(-3.9, -2.9, -1.6, 1.8, .05, .98, step=1.7), box((-3.4, .1, 1.01), (1.15, 3.55, .07), bevel=0)]; goods = {"Red": [], "Yellow": [], "NeonGreen": [], "White": [], "Tin": []}
     for r in range(2):
         y = .2 + r * 2.0
         wood += [box((1.4, y, .85), (3.6, .05, 1.6), bevel=0)] + [box((1.4, y, .12 + k * .48), (3.6, .6, .045), bevel=0) for k in range(4)] + [box((1.4 + s * 1.8, y, .85), (.05, .62, 1.62), bevel=0) for s in (-1, 1)]
         for k in range(3):
             for i in range(9):
-                for s in (-1, 1): goods[("Red", "Yellow", "NeonGreen")[(i // 2 + k + r + (s > 0)) % 3]].append(box((-.15 + i * .385, y + s * .17, .145 + k * .48 + .13), (.2, .17, .24 + (i % 3) * .03), bevel=0))
-    finish("Store", {"Brick_Walls": walls, "PaintWhite_Trim": fr + white + cap, "HullDark_Frames": dark, "Glass_Panes": gl, "Red_Awning": red + goods["Red"], "Yellow_Sign": sign + goods["Yellow"], "Jungle_Goods": goods["NeonGreen"], "Metal_Bits": metal, "Door_Doors": leaf, "Gold_Knobs": knob, "Concrete_Roof": roof + floor, "Wood_Shelves": wood})
+                for s in (-1, 1): ware((-.15 + i * .385, y + s * .17, .1425 + k * .48), s, (i // 2 + k * 2 + r + (s > 0)) % 4, ("Red", "Yellow", "NeonGreen")[(i + k + r + (s > 0)) % 3], goods, i)
+    finish("Store", {"Brick_Walls": walls, "PaintWhite_Trim": fr + white + cap + goods["White"], "HullDark_Frames": dark, "Glass_Panes": gl, "Red_Awning": red + goods["Red"], "Yellow_Sign": sign + goods["Yellow"], "Jungle_Goods": goods["NeonGreen"], "Metal_Bits": metal + goods["Tin"], "Door_Doors": leaf, "Gold_Knobs": knob, "Concrete_Roof": roof + floor, "Wood_Shelves": wood})
 
 
 # ------------------------------------------------------------------------------------------------ gardens and streets

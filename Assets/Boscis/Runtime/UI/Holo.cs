@@ -35,23 +35,23 @@ namespace Boscis
         public static void Set(Material m, float power, float glitch) { m.SetFloat(Power, power); m.SetFloat(Glitch, glitch); }
         public static bool Is(Material m) => m != null && _shader != null && m.shader == _shader;
 
-        /// <summary>What a style from the layout code looks like as light: its colour, and how bright (alpha).</summary>
+        /// <summary>What a style from the layout code looks like as light: black and white, and how bright (alpha).</summary>
         public static Color Tint(string style)
         {
             switch (style)
             {
-                case "Button": return new Color(0.25f, 0.72f, 1f, 0.42f);
-                case "ButtonOn": return new Color(0.25f, 1f, 0.6f, 0.85f);
-                case "ButtonOff": return new Color(0.42f, 0.62f, 0.85f, 0.12f);
-                case "ButtonRed": return new Color(1f, 0.28f, 0.3f, 0.55f);
-                case "Yellow": return new Color(1f, 0.78f, 0.2f, 0.7f);
+                case "Button": return new Color(0.8f, 0.8f, 0.8f, 0.32f);
+                case "ButtonOn": return new Color(1f, 1f, 1f, 0.95f);
+                case "ButtonOff": return new Color(0.6f, 0.6f, 0.6f, 0.1f);
+                case "ButtonRed": return new Color(0.6f, 0.6f, 0.6f, 0.4f);
+                case "Yellow": return new Color(0.95f, 0.95f, 0.95f, 0.6f);
             }
             var c = Palette.Entries.TryGetValue(style, out var e) ? e.Color : Color.white;
             c.a = 0.8f;
             return c;
         }
 
-        public static readonly Color Cyan = new Color(0.2f, 0.78f, 1f, 1f);
+        public static readonly Color Light = new Color(0.78f, 0.78f, 0.78f, 1f);
 
         /// <summary>A flat plate with cut corners, looking at +Z. <paramref name="halo"/>: room around it for its glow.</summary>
         public static Mesh Plate(Vector2 size, float cut, float halo, Color tint)
@@ -95,7 +95,7 @@ namespace Boscis
                 {
                     if (m[i] == null || Is(m[i]) || m[i].name.StartsWith("Fog")) continue; // the black fog stays black
                     var c = m[i].HasProperty("_BaseColor") ? m[i].GetColor("_BaseColor") : Color.white;
-                    c = Color.Lerp(c, new Color(0.35f, 0.85f, 1f), 0.3f);
+                    c = Color.Lerp(c, new Color(0.85f, 0.85f, 0.85f), 0.2f);
                     c.a = 1f;
                     string key = ColorUtility.ToHtmlStringRGB(c);
                     Material g;
@@ -135,7 +135,7 @@ namespace Boscis
             h._body = body;
             h._panel = Holo.PanelMat();
             h._buttons = Holo.ButtonMat();
-            Holo.Show(body, "HoloPanel", new Vector3(0, 0, 0.03f), Holo.Plate(size, Mathf.Min(0.12f, size.y * 0.1f), 0.07f, Holo.Cyan), h._panel);
+            Holo.Show(body, "HoloPanel", new Vector3(0, 0, 0.03f), Holo.Plate(size, Mathf.Min(0.12f, size.y * 0.1f), 0.07f, Holo.Light), h._panel);
             if (wall)
             {
                 float w = Mathf.Clamp(size.x * 0.3f, 0.3f, 2.2f), y = -size.y * 0.5f - 0.17f;
@@ -153,7 +153,7 @@ namespace Boscis
             var mesh = new Mesh { name = "HoloFan" };
             mesh.vertices = new[] { new Vector3(-w0, y0, 0.03f), new Vector3(w0, y0, 0.03f), new Vector3(w1, y1, 0.03f), new Vector3(-w1, y1, 0.03f) };
             mesh.uv = new[] { new Vector2(-1, 0), new Vector2(1, 0), new Vector2(1, 0.75f), new Vector2(-1, 0.75f) };
-            mesh.colors = new[] { Holo.Cyan, Holo.Cyan, Holo.Cyan, Holo.Cyan };
+            mesh.colors = new[] { Holo.Light, Holo.Light, Holo.Light, Holo.Light };
             mesh.triangles = new[] { 0, 1, 2, 2, 3, 0 };
             mesh.RecalculateBounds();
             _beamMat = Holo.BeamMat();
@@ -173,7 +173,7 @@ namespace Boscis
             var tri = new int[12];
             for (int i = 0; i < 4; i++)
             {
-                c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = Holo.Cyan;
+                c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = Holo.Light;
                 uv[i * 3] = new Vector2(0, 0);
                 uv[i * 3 + 1] = new Vector2(-0.98f, 1f);
                 uv[i * 3 + 2] = new Vector2(0.98f, 1f);

@@ -89,7 +89,7 @@ Shader "Boscis/Hologram"
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
-                half3 violet = half3(0.42, 0.16, 1.0);
+                half3 violet = half3(0.38, 0.38, 0.38); // black and white: only the light turns darker, no colour
                 float power = _Power * (0.985 + 0.015 * sin(_Time.y * 47.0));
 
                 if (_Kind > 1.5 && _Kind < 2.5)
@@ -107,9 +107,9 @@ Shader "Boscis/Hologram"
                     half face = saturate(dot(n, e)), rim = (1.0 - face) * (1.0 - face);
                     half scan = Lines(i.normal.w * 190.0, 1.6);
                     half3 paint = _BaseColor.rgb * i.color.rgb;
-                    half3 light = paint * (0.35 + 0.55 * face + 0.25 * saturate(n.y)) * (0.72 + 0.28 * scan) + lerp(half3(0.1, 0.75, 1.0), violet, saturate(n.x * 0.5 + 0.5) * 0.6) * (rim * 1.25 + 0.05);
+                    half3 light = paint * (0.35 + 0.55 * face + 0.25 * saturate(n.y)) * (0.72 + 0.28 * scan) + lerp(half3(0.72, 0.72, 0.72), violet, saturate(n.x * 0.5 + 0.5) * 0.6) * (rim * 1.25 + 0.05);
                     half band = exp2(-90.0 * abs(frac(i.normal.w * 0.9 - _Time.y * 0.28) - 0.5));
-                    light += half3(0.2, 0.8, 1.0) * band * 0.5;
+                    light += half3(0.8, 0.8, 0.8) * band * 0.5;
                     half a = 0.86 * saturate(_Power);
                     return half4(light * power, a);
                 }
@@ -130,7 +130,7 @@ Shader "Boscis/Hologram"
                     float band = floor(i.uv.y * 60.0);
                     pic *= 0.9 + 0.1 * Lines(i.uv.y * 90.0, 0.3) + step(0.985, Hash(band + floor(_Time.y * 7.0))) * 0.25;
                     half grey = dot(pic, half3(0.3, 0.6, 0.1));
-                    pic = lerp(pic, grey * half3(0.45, 0.8, 1.15), 0.4) * dim * 0.5;
+                    pic = lerp(pic, grey * half3(0.85, 0.85, 0.85), 0.4) * dim * 0.5;
                     return half4(pic, 1) * saturate(_Power);
                 }
                 if (_Kind > 3.5)
@@ -139,7 +139,7 @@ Shader "Boscis/Hologram"
                     half scan = Lines(i.uv.y * 70.0, 0.4);
                     float2 b = min(i.uv, 1.0 - i.uv);
                     half edge = saturate(1.0 - min(b.x * 1.6, b.y) * 26.0);
-                    pic = pic * (0.86 + 0.14 * scan) + half3(0.05, 0.45, 0.7) * (edge * edge * 0.8 + 0.02);
+                    pic = pic * (0.86 + 0.14 * scan) + half3(0.42, 0.42, 0.42) * (edge * edge * 0.8 + 0.02);
                     return half4(pic, 1) * saturate(_Power);
                 }
 
@@ -156,7 +156,7 @@ Shader "Boscis/Hologram"
                 half edge = saturate(1.0 - (abs(d + wide) - wide) / soft);
                 half3 tint = i.color.rgb * _BaseColor.rgb;
                 float3 e = normalize(i.eye);
-                half3 foil = lerp(tint, violet, saturate(abs(e.x) * 1.1 - 0.12) * (button ? 0.35 : 0.65)); // its colour depends on where you stand
+                half3 foil = lerp(tint, violet, saturate(abs(e.x) * 1.1 - 0.12) * (button ? 0.35 : 0.65)); // how bright depends on where you stand
                 half heat = i.color.a;
                 half scan = Lines(p.y * 88.0, 0.5);
                 half3 light;
@@ -186,7 +186,7 @@ Shader "Boscis/Hologram"
                     light = foil * (inside * (0.03 + 0.035 * scan + dots * 0.30 + sweep * 0.10 + low * low * low * 0.10) + edge * 0.95 + corner * 0.9 + glow * 0.20);
                     cover = inside * 0.80;
                 }
-                light += half3(0.003, 0.010, 0.022) * inside;
+                light += half3(0.009, 0.009, 0.009) * inside;
                 clip(max(max(light.r, light.g), max(light.b, cover)) - 0.012);
                 return half4(light * power, cover * saturate(_Power * 1.2));
             }

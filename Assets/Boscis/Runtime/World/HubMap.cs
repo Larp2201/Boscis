@@ -59,7 +59,7 @@ namespace Boscis
             SuitSpot = new Pose(new Vector3(24.3f, 0, 7.2f), Quaternion.Euler(0, -45f, 0));
             FirstPlayers(new Vector3(21.3f, 2.05f, z0 + 0.19f));
             BoardSpots["mods"] = new Pose(new Vector3(25.72f, 1.6f, 10.7f), Quaternion.Euler(0, -90f, 0));
-            BoardSpots["keypad"] = new Pose(new Vector3(x0 - 0.18f, 1.25f, 13.4f), Quaternion.Euler(0, -90f, 0));
+            BoardSpots["keypad"] = new Pose(new Vector3(x0 - 0.36f, 1.25f, 13.62f), Quaternion.Euler(0, -90f, 0));
             BoardSpots["labdoor"] = new Pose(new Vector3(x0, 1.25f, 11.5f), Quaternion.Euler(0, -90f, 0));
         }
 

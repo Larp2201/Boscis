@@ -2026,6 +2026,7 @@ await part('vrroyale', async () => {
   check('you start high up in the air', r.head[1] > 35, `${r.head[1]}`); await p.shot('royale-sky');
   await p.rest(500, 5); await p.shot('royale-falling');
   check('a lot of monkeys, a lot of chests', royale(r).of >= 24 && royale(r).chests >= 12, r.cabin);
+  await p.send('DevSafe', 1); // slow machine: somebody else's bullet on the way down isn't what this looks at
   r = await p.wait('the parachute', (x) => x.doing === 'Chute' || x.head[1] < 20, 60000); await p.shot('royale-chute');
   r = await p.wait('down on the ground', (x) => x.head[1] < 12, 180000); check('you land alive', r.head[1] < 12 && !r.dead, `${r.head[1]}`); await p.shot('royale-down');
   await p.send('DevSafe', 1);

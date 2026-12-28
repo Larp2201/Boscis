@@ -40,7 +40,7 @@ namespace Boscis
                 back.transform.localPosition = new Vector3(0, 0, 0.03f);
                 back.AddComponent<BoxCollider>().size = new Vector3(size.x, size.y, 0.06f);
             }
-            b.Title = b.Label(title, new Vector2(0, size.y / 2 - 0.15f), 0.12f, new Color(1f, 0.85f, 0.3f));
+            b.Title = b.Label(title, new Vector2(0, size.y / 2 - 0.15f), 0.12f, Color.white);
             b._content = new GameObject("Content").transform;
             b._content.SetParent(b.Body, false);
             if (holo) b._holo = Hologram.Create(go, b.Body, size, solid);
