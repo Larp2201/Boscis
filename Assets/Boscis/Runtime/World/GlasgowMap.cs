@@ -302,7 +302,7 @@ namespace Boscis
                 for (int i = 0; i < shops.Length; i++)
                 {
                     float u = a + w * i, v = u + w;
-                    if (shops[i].Look == Look.Open) { Room(m, u, v, 0f, Deep, 0f, G, "Wall", i % 2 == 0 ? "ShopTile" : "BoardLight", "White"); Inside(m, u, v, shops[i], seed + i); }
+                    if (shops[i].Look == Look.Open) { Room(m, u, v, 0f, Deep, 0f, G, "Wall", i % 2 == 0 ? "ShopTile" : "BoardLight", "WhiteWall"); Inside(m, u, v, shops[i], seed + i); }
                     else m.Box(stone, u, 0, 0, v, G, Deep, true, Mason.Side.Bottom);
                     ShopFront(m, u, v, shops[i], seed + i * 3);
                     Bit(m, "ShopCorbel", V(s < 0 ? u + 0.05f : v - 0.05f, 2.72f, -0.02f), stone);
@@ -522,7 +522,7 @@ namespace Boscis
         {
             const float W = 5.4f, D = 10.5f, H = 3.5f;
             var m = new Mason(Geo, "Blue bar", V(278f, 0.13f, -Front0 - 0.3f), 180f) { Grime = 0.6f };
-            Room(m, -W, W, 0f, D, 0f, H, "Wallpaper", "BoardLight", "White");
+            Room(m, -W, W, 0f, D, 0f, H, "Wallpaper", "BoardLight", "WhiteWall");
             foreach (int s in new[] { -1, 1 })
             {
                 float a = s < 0 ? -W : 0.95f, b = s < 0 ? -0.95f : W;
@@ -646,7 +646,7 @@ namespace Boscis
             float top = G + 4f * 2.95f + 0.3f;
             m.Box("Brick", -7f, G, 0, 7f, top, Deep, true, Mason.Side.None);
             m.Box("Brick", 2.6f, 0, 0, 7f, G, Deep);
-            Room(m, -7f, 2.6f, 0, Deep, 0, G, "Wall", "BoardLight", "White"); Inside(m, -7f, 2.6f, shops[0], 5);
+            Room(m, -7f, 2.6f, 0, Deep, 0, G, "Wall", "BoardLight", "WhiteWall"); Inside(m, -7f, 2.6f, shops[0], 5);
             ShopFront(m, -7f, 2.6f, shops[0], 5); ShopFront(m, 2.6f, 7f, shops[1], 6);
             foreach (float x in new[] { -4.6f, 0f, 4.6f }) m.Windows(x - 1.3f, x + 1.3f, G, 2.95f, x == 0f ? 1 : 2, 4, 0f, new Mason.Win { Wide = x == 0f ? 1.9f : 0.95f, High = 1.7f, Sill = 0.7f, Frame = "White", Stone = "Limestone", Lit = 0 }, (int)x + 9);
             m.Box("White", -1.2f, G + 0.1f, -0.7f, 1.2f, G + 0.25f, 0f, true, Mason.Side.Back);
@@ -726,7 +726,7 @@ namespace Boscis
             Ramp(V(-88f + 46f, 0f, 38.5f), V(-88f + 27.8f, 1.6f, 38.5f), 6f, "Asphalt", 0.4f);
             // LIDEL: low, white and grey, a long row of blue windows under a roof that goes up to one side
             var m = new Mason(Geo, "Lidel", V(-101f, 1.6f, 27f), 0f) { Grime = 0.6f };
-            Room(m, -7f, 9f, 0f, 16f, 0f, 4.6f, "Wall", "ShopTile", "White");
+            Room(m, -7f, 9f, 0f, 16f, 0f, 4.6f, "Wall", "ShopTile", "WhiteWall");
             m.Hexa("Statue", V(-7.6f, 4.5f, -1.3f), V(9.6f, 4.5f, -1.3f), V(9.6f, 5.2f, -1.3f), V(-7.6f, 6.4f, -1.3f), V(-7.6f, 4.5f, 16.2f), V(9.6f, 4.5f, 16.2f), V(9.6f, 5.2f, 16.2f), V(-7.6f, 6.4f, 16.2f));
             for (int i = 0; i < 9; i++) { float x = -7f + i * 1.78f; if (i == 4) continue; m.Box("PaneBlue", x + 0.05f, 0.7f, -0.05f, x + 1.73f, 4.4f, 0f, true, Mason.Side.None); m.Box("Statue", x, 0, -0.12f, x + 1.78f, 0.7f, 0.05f); m.Box("White", x - 0.04f, 0.7f, -0.12f, x + 0.04f, 4.5f, 0.05f, false); }
             for (int a = 0; a < 3; a++) for (int r = 0; r < 4; r++) { float x = -4.2f + a * 4.2f; m.Box("Metal", x - 0.5f, 0.1f + r * 0.5f, 4f, x + 0.5f, 0.15f + r * 0.5f, 13f, true, Mason.Side.None); for (int k = 0; k < 14; k++) foreach (int e in new[] { -1, 1 }) m.Box(new[] { "Red", "Yellow", "Green", "Blue", "White", "Orange" }[(k / 2 + r + a * 2 + (e > 0 ? 1 : 0)) % 6], x + e * 0.27f - 0.18f, 0.15f + r * 0.5f, 4.15f + k * 0.62f, x + e * 0.27f + 0.18f, 0.48f + r * 0.5f, 4.6f + k * 0.62f, false, Mason.Side.Bottom); }
@@ -907,7 +907,7 @@ namespace Boscis
             // A low black corner house with a dark tiled roof; you can go in and sit down
             var m = new Mason(Geo, "Dunia", V(153.5f + Dn, 0.13f, -Front0 - 0.6f), 180f) { Grime = 0.8f };
             const float W = 7f, D = 11f, H = 3.3f;
-            Room(m, -W, W, 0f, D, 0f, H, "Wallpaper", "BoardLight", "White");
+            Room(m, -W, W, 0f, D, 0f, H, "Wallpaper", "BoardLight", "WhiteWall");
             ShopFrontWide(m, W);
             m.Hexa("Slate", V(-W - 0.6f, H, -0.8f), V(W + 0.6f, H, -0.8f), V(2.6f, H + 2.8f, D * 0.5f), V(-2.6f, H + 2.8f, D * 0.5f), V(-W - 0.6f, H, D + 0.6f), V(W + 0.6f, H, D + 0.6f), V(2.6f, H + 2.8f, D * 0.5f + 0.1f), V(-2.6f, H + 2.8f, D * 0.5f + 0.1f));
             foreach (int s in new[] { -1, 1 }) { m.At = V(s * W, 0, D * 0.5f); m.Turn = Quaternion.Euler(0, -90f * s, 0); m.Box("Black", -D * 0.5f, 0, -0.08f, D * 0.5f, H, 0f, true, Mason.Side.Back | Mason.Side.Bottom); for (int i = 0; i < 4; i++) m.Flat("NightGlow", -4.6f + i * 2.4f, 0.8f, -2.7f + i * 2.4f, 2.4f, -0.1f); m.At = Vector3.zero; m.Turn = Quaternion.identity; }

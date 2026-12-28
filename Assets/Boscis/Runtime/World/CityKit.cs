@@ -152,7 +152,7 @@ namespace Boscis
             const float D = 10f;
             var rng = new System.Random(seed);
             m.Tone = 0.9f + (float)rng.NextDouble() * 0.1f;
-            if (open) { Room(m, -w, w, 0f, D, 0f, g, "Wallpaper", "BoardLight", "White"); m.Box("Limestone", -w, g, 0, w, top, D); }
+            if (open) { Room(m, -w, w, 0f, D, 0f, g, "Wallpaper", "BoardLight", "WhiteWall"); m.Box("Limestone", -w, g, 0, w, top, D); }
             else m.Box("Limestone", -w, 0, 0, w, top, D);
             Front(m, -w + 0.3f, w - 0.3f, 0, g - 0.1f, paint, shop, Color.white, false, open, open ? 2.2f : 1.5f);
             if (seed % 2 == 0) Awning(m, -w + 0.5f, w - 0.5f, g - 0.85f, 1.5f, paint, "White");

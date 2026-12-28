@@ -184,7 +184,7 @@ namespace Boscis
                         bool open = i == 1 && n % 2 == 1 || n == 6;
                         string wall = Walls[(n * 5 + 1) % 6];
                         var m = Tower(V(s * Front0, 0.15f, z), s > 0 ? 90f : -90f, 18f, 14f, highs[n], wall, n);
-                        if (open) Room(m, -9f, 9f, 0, 11f, 0, 4.6f, "Wall", "ShopTile", "White"); else m.Box(wall, -9f, 0, 0.05f, 9f, 4.6f, 14f);
+                        if (open) Room(m, -9f, 9f, 0, 11f, 0, 4.6f, "Wall", "ShopTile", "WhiteWall"); else m.Box(wall, -9f, 0, 0.05f, 9f, 4.6f, 14f);
                         Front(m, -8.7f, 8.7f, 0, 4.5f, n % 2 == 0 ? "Curtain" : "Gunmetal", shops[n], Ink("#FFE9A0"), true, open, open ? 2.4f : 1.6f);
                         if (n % 3 == 0) Awning(m, -8f, 8f, 3.7f, 1.4f, "Red", "White");
                         Adverts(m, n, highs[n]);

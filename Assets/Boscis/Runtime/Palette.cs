@@ -151,6 +151,7 @@ namespace Boscis
             { "Floor", new Entry("#E2DCCB", texture: "schooltile", tile: 2.6f, smooth: 0.45f) },
             { "Dado", new Entry("#6E8F86", texture: "paintedwall", tile: 3f) },
             { "DadoB", new Entry("#A8745A", texture: "paintedwall", tile: 3f) },
+            { "WhiteWall", new Entry("#F1EFE9", texture: "plaster", tile: 2.4f, smooth: 0.05f) }, // white walls and ceilings (White and PaintWhite are for things)
             { "Wall", new Entry("#EDE6D2", texture: "paintedwall", tile: 3f) },
             { "Trim", new Entry("#3F6EA3") },
             { "Locker", new Entry("#3768B0", texture: "paintedmetal", tile: 1.6f, smooth: 0.5f) },

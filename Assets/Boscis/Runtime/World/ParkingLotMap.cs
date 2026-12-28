@@ -93,10 +93,10 @@ namespace Boscis
 
             // Ticket booth, barrier, dumpsters, bins
             Box("BoothFloor", new Vector3(-6f, 0, 30f), new Vector3(-3f, 0.04f, 33f), "PaintWhite");
-            WallX("Booth", 33f, -6f, -3f, 2.6f, "PaintWhite", new Vector3(-4.5f, 1.4f, 2.3f));
-            WallZ("Booth", -6f, 30f, 33f, 2.6f, "PaintWhite");
-            WallZ("Booth", -3f, 30f, 33f, 2.6f, "PaintWhite", new Vector3(31f, 1.3f, 2.1f));
-            WallX("Booth", 30f, -6f, -3f, 2.6f, "PaintWhite", new Vector3(-4.5f, 2f, 2.1f));
+            WallX("Booth", 33f, -6f, -3f, 2.6f, "WhiteWall", new Vector3(-4.5f, 1.4f, 2.3f));
+            WallZ("Booth", -6f, 30f, 33f, 2.6f, "WhiteWall");
+            WallZ("Booth", -3f, 30f, 33f, 2.6f, "WhiteWall", new Vector3(31f, 1.3f, 2.1f));
+            WallX("Booth", 30f, -6f, -3f, 2.6f, "WhiteWall", new Vector3(-4.5f, 2f, 2.1f));
             Box("BoothFront", new Vector3(-5.5f, 0, 29.85f), new Vector3(-3.5f, 1.1f, 30.15f), "PaintWhite", false);
             Box("BoothSide", new Vector3(-3.15f, 0, 30.35f), new Vector3(-2.85f, 1.1f, 31.65f), "PaintWhite", false);
             Box("BoothPane", new Vector3(-5.5f, 1.1f, 29.98f), new Vector3(-3.5f, 2.1f, 30.02f), "Glass", false);
@@ -280,11 +280,11 @@ namespace Boscis
             const float X0 = 28f, X1 = 50f, Z0 = -8f, Z1 = 8f, H = 3.6f;
             Box("DinerFloor", V(X0, 0, Z0), V(X1, 0.06f, Z1), "PaintWhite");
             Prop("DinerTiles", V((X0 + X1) / 2f, 0.064f, 0), 0f, false);
-            WallZ("DinerFront", X0, Z0, Z1, H, "PaintWhite", new Vector3(-5f, 3.6f, 2.7f), new Vector3(0, 1.8f, 2.6f), new Vector3(5f, 3.6f, 2.7f));
-            WallX("DinerSide", Z0, X0, X1, H, "PaintWhite", new Vector3(33f, 4f, 2.7f), new Vector3(39f, 4f, 2.7f));
-            WallX("DinerSide", Z1, X0, X1, H, "PaintWhite", new Vector3(33f, 4f, 2.7f), new Vector3(47f, 1.5f, 2.4f));
-            WallZ("DinerBack", X1, Z0, Z1, H, "PaintWhite");
-            WallZ("KitchenWall", 43.6f, Z0, Z1, H, "PaintWhite", new Vector3(-5.6f, 1.6f, 2.5f), new Vector3(0.6f, 5f, 2.2f));
+            WallZ("DinerFront", X0, Z0, Z1, H, "WhiteWall", new Vector3(-5f, 3.6f, 2.7f), new Vector3(0, 1.8f, 2.6f), new Vector3(5f, 3.6f, 2.7f));
+            WallX("DinerSide", Z0, X0, X1, H, "WhiteWall", new Vector3(33f, 4f, 2.7f), new Vector3(39f, 4f, 2.7f));
+            WallX("DinerSide", Z1, X0, X1, H, "WhiteWall", new Vector3(33f, 4f, 2.7f), new Vector3(47f, 1.5f, 2.4f));
+            WallZ("DinerBack", X1, Z0, Z1, H, "WhiteWall");
+            WallZ("KitchenWall", 43.6f, Z0, Z1, H, "WhiteWall", new Vector3(-5.6f, 1.6f, 2.5f), new Vector3(0.6f, 5f, 2.2f));
             Box("Hatch", V(43.45f, 0, -1.9f), V(43.75f, 1.06f, 3.1f), "PaintWhite", false); Box("HatchTop", V(43.3f, 1.06f, -1.9f), V(43.9f, 1.1f, 3.1f), "Metal", false);
             foreach (float z in new[] { -5f, 5f }) { Box("LowWall", V(X0 - 0.17f, 0, z - 1.8f), V(X0 + 0.17f, 0.9f, z + 1.8f), "Red", false); Box("Pane", V(X0 - 0.03f, 0.9f, z - 1.8f), V(X0 + 0.03f, 2.7f, z + 1.8f), "Glass", false); }
             foreach (var w in new[] { V(33f, 0, Z0), V(39f, 0, Z0), V(33f, 0, Z1) }) { Box("LowWall", V(w.x - 2f, 0, w.z - 0.17f), V(w.x + 2f, 0.9f, w.z + 0.17f), "Red", false); Box("Pane", V(w.x - 2f, 0.9f, w.z - 0.03f), V(w.x + 2f, 2.7f, w.z + 0.03f), "Glass", false); }
@@ -293,7 +293,7 @@ namespace Boscis
             Sign("DINER", V(X0 - 0.56f, H + 1.45f, 0), 270f, 1.6f, new Color(0.5f, 0.85f, 1f)); Deco("NeonLine", V(X0 - 0.84f, H + 0.16f, 0), V(0.06f, 0.08f, 17f), "NeonBlue");
             foreach (float y in new[] { 3.02f, 3.16f, 3.3f }) Deco("Chrome", V(X0 - 0.17f, y, 0), V(0.06f, 0.07f, 16.2f), "Metal");
             Prop("Jukebox", V(36f, 0.06f, 7.45f), 180f); Lamp(V(36f, 1.3f, 6.6f), new Color(1f, 0.45f, 0.75f), 5f, 1.4f);
-            Deco("DinerCeiling", V((X0 + X1) / 2f, H - 0.012f, 0), V(X1 - X0 - 0.4f, 0.02f, Z1 - Z0 - 0.4f), "PaintWhite");
+            Deco("DinerCeiling", V((X0 + X1) / 2f, H - 0.012f, 0), V(X1 - X0 - 0.4f, 0.02f, Z1 - Z0 - 0.4f), "WhiteWall");
             // Counter and stools
             for (int i = 0; i < 5; i++) Prop("DinerCounter", V(40.5f, 0.06f, -4.5f + i * 2.2f), 270f);
             Prop("CoffeeMaker", V(40.6f, 1.16f, 3.4f), 90f, false); Prop("PieStand", V(40.5f, 1.16f, 1.9f), 200f, false); Prop("PieStand", V(40.55f, 1.16f, -5.2f), 40f, false); Prop("Till", V(40.6f, 1.16f, 4.7f), 90f, false);
