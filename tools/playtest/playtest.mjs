@@ -61,7 +61,7 @@ class Player {
     if (!problems.has(k)) console.log(`ERROR ${this.tag}: ${k}`);
     problems.set(k, (problems.get(k) || 0) + 1);
   }
-  send(method, arg = '') { return this.page.evaluate(([m, a]) => window.unityInstance.SendMessage('Boscis', m, a), [method, String(arg)]); }
+  send(method, arg = '') { if (/^Dev(Mode|Map|Way|General|Tale|Hub|Skip)$/.test(method)) this.travels = true; return this.page.evaluate(([m, a]) => window.unityInstance.SendMessage('Boscis', m, a), [method, String(arg)]); }
   async report() {
     const tag = `r${++this.n}`;
     await this.send('DevReport', tag);
@@ -110,6 +110,8 @@ class Player {
     await wait(1500);
   }
   async shot(name) {
+    // After going into a map: wait until its portal is out of the picture.
+    if (this.travels && !name.startsWith('portal')) { this.travels = false; for (let i = 0; i < 12 && (await this.report()).portal; i++) await this.rest(500); }
     const file = path.join(out, `${this.tag}-${name}.jpg`);
     await this.page.screenshot({ path: file, type: 'jpeg', quality: 60, scale: 'css', timeout: 120000 });
     if (process.env.PRINT_SHOTS) {
