@@ -30,12 +30,13 @@ def carnival(d, c):
     for i in range(8): a = i * math.pi / 4; x, y = 128 + math.sin(a) * 68, 116 + math.cos(a) * 68; d.line([(128, 116), (x, y)], W, 5); d.ellipse((x - 13, y - 13, x + 13, y + 13), W)
     d.line([(128, 116), (90, 212)], W, 10); d.line([(128, 116), (166, 212)], W, 10)
 def job(d, c): d.rounded_rectangle((114, 54, 142, 150), 12, W); d.ellipse((112, 166, 144, 198), W)
+def music(d, c): d.ellipse((60, 156, 112, 200), W); d.ellipse((140, 140, 192, 184), W); d.rectangle((98, 72, 112, 178), W); d.rectangle((178, 56, 192, 162), W); d.polygon([(98, 72), (192, 52), (192, 84), (98, 104)], W)
 def flag(d, c): d.rectangle((92, 50, 104, 206), W); d.polygon([(104, 56), (186, 84), (104, 116)], W)
 def me(d, c): d.polygon([(128, 44), (190, 196), (128, 160), (66, 196)], W)
 def goal(d, c): d.ellipse((60, 60, 196, 196), outline=W, width=14); d.ellipse((104, 104, 152, 152), W)
 GREEN, RED, BLUE, YEL, PUR, OR, OLIVE, GREY = (38, 158, 72), (196, 40, 40), (36, 110, 210), (214, 160, 20), (150, 60, 190), (232, 112, 30), (92, 104, 46), (70, 78, 92)
 ICONS = {"bank": (bank, GREEN), "gun": (gun, GREY), "car": (car, BLUE), "food": (food, OR), "plane": (plane, BLUE), "gang": (gang, RED), "fence": (fence, PUR), "army": (army, OLIVE), "home": (home, GREEN), "farm": (farm, YEL), "light": (light, GREY),
-         "beach": (beach, YEL), "fire": (fire, RED), "camp": (camp, GREEN), "carnival": (carnival, PUR), "job": (job, YEL), "flag": (flag, RED), "me": (me, (20, 20, 26)), "goal": (goal, GREEN)}
+         "beach": (beach, YEL), "fire": (fire, RED), "camp": (camp, GREEN), "carnival": (carnival, PUR), "music": (music, PUR), "job": (job, YEL), "flag": (flag, RED), "me": (me, (20, 20, 26)), "goal": (goal, GREEN)}
 os.makedirs(OUT, exist_ok=True)
 for n, (f, c) in ICONS.items():
     im = Image.new("RGBA", (N, N), (*c, 0)); d = ImageDraw.Draw(im)

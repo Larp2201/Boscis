@@ -465,8 +465,10 @@ namespace Boscis
         {
             Vector2 o = OnMap(at, abroad);
             o = new Vector2(Mathf.Clamp(o.x, -0.49f, 0.49f), Mathf.Clamp(o.y, -0.48f, 0.48f));
-            var q = menu.AddPicture(Resources.Load<Texture2D>("Icons/" + icon), mid + Vector2.Scale(o, size), new Vector2(big, big));
-            q.GetComponent<Renderer>().sharedMaterial = menu.IconOf(Resources.Load<Texture2D>("Icons/" + icon));
+            var pic = Resources.Load<Texture2D>("Icons/" + icon);
+            if (pic == null) pic = Resources.Load<Texture2D>("Icons/flag"); // one missing picture may not take the whole map away
+            var q = menu.AddPicture(pic, mid + Vector2.Scale(o, size), new Vector2(big, big));
+            q.GetComponent<Renderer>().sharedMaterial = menu.IconOf(pic);
             var l = q.transform.localPosition;
             q.transform.localPosition = new Vector3(l.x, l.y, z);
             return q.transform;

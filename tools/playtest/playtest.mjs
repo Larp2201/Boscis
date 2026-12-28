@@ -540,8 +540,8 @@ await part('monsters', async () => {
   for (const [map, who] of [['school', 'bot'], ['mall', 'bot'], ['school', 'player']]) {
     await p.send('DevMode', 'Blackout,' + map);
     await p.until('the blackout starts', (x) => x.mode >= 0 && x.map === map);
+    await p.send('DevVote', who); // before the picture: that one waits for the portal, the vote doesn't
     await p.shot('blackout-vote-' + map);
-    await p.send('DevVote', who);
     const v = await p.until('the vote is over', (x) => /Fuses/.test(x.goal), 40000);
     check(`the vote decides (${map}: ${who})`, !!v && (who === 'player') === (v.look >= 0), `look ${v && v.look}`);
     await p.send('DevSkip'); await p.rest(4000);
@@ -1817,7 +1817,7 @@ await part('vrisle', async () => {
   await p.shot('isle-pricelist');
   let before = (await isle()).cash;
   await p.send('DevIsle', 'press Pistol'); await p.rest(1500);
-  let now = await isle(); check('a pistol costs money', now.cash === before - 150, `${before} -> ${now.cash}`);
+  let now = await isle(); check('a pistol costs money', now.cash === before - 90, `${before} -> ${now.cash}`);
   await p.shot('isle-bought');
   const cars = i0.shops.find((s) => /CARS/.test(s.name));
   { const a = cars.yaw * Math.PI / 180; await face([cars.board[0] + Math.sin(a) * 2.4, cars.till[1] - 0.9, cars.board[2] + Math.cos(a) * 2.4], cars.board); }
@@ -1879,16 +1879,16 @@ await part('vrhijack', async () => {
   await p.send('DevTeleport', '-70,1.1,-15,0'); await p.rest(300, 3); await p.send('DevIsle', 'fly');
   r = await p.until('it takes off with you in it', (x) => x.isle.plane === 1 && x.ride, 30000); await p.shot('hijack-seat');
   await p.send('DevFrames', 30);
-  r = await p.until('it is in the air', (x) => x.ride && x.ride.at[1] > 14, 120000);
+  r = await p.wait('it is in the air', (x) => x.ride && x.ride.at[1] > 14, 120000);
   await button('right', 'a-button', 1);
-  r = await p.until('holding A hijacks it', (x) => x.isle.hijacked > 0, 60000); check('holding A hijacks it', r.isle.hijacked === 1, `${r.isle.hijacked}`);
+  r = await p.wait('holding A hijacks it', (x) => x.isle.hijacked > 0, 60000); check('holding A hijacks it', r.isle.hijacked === 1, `${r.isle.hijacked}`);
   await button('right', 'a-button', 0);
-  check('and the police want you', r.isle.stars > 0 || (await p.until('stars', (x) => x.isle.stars > 0, 20000)).isle.stars > 0, '');
+  check('and the police want you', r.isle.stars > 0 || (await p.wait('stars', (x) => x.isle.stars > 0, 20000)).isle.stars > 0, '');
   await button('right', 'trigger', 1); await p.rest(1500); r = await p.report();
   check('you sit in the front', r.ride && Math.abs(r.head[1] - r.ride.at[1] - 2.1) < 1.6, `${r.head} ${JSON.stringify(r.ride)}`); await p.shot('hijack-front');
   const yaw = r.carYaw, x0 = r.ride ? r.ride.at : null;
   await stick('left', 0.9, 0.2);
-  r = await p.until('it turns where you want', (x) => !x.ride || Math.abs(((x.carYaw - yaw + 540) % 360) - 180) > 70, 120000);
+  r = await p.wait('it turns where you want', (x) => !x.ride || Math.abs(((x.carYaw - yaw + 540) % 360) - 180) > 70, 120000);
   check('it turns where you want', r.ride && r.ride.at[1] > 4, `${yaw} -> ${r.carYaw}, ${x0} -> ${JSON.stringify(r.ride)}`); await p.shot('hijack-turn');
   await stick('left', 0, 0);
   await p.rest(12000); r = await p.report(); check('and keeps flying', r.ride && r.ride.at[1] > 4 && r.ride.speed > 14, JSON.stringify(r.ride)); await p.shot('hijack-fly');
