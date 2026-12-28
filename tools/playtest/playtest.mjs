@@ -2802,8 +2802,11 @@ await part('vrodd', async () => {
   await pull(250); await p.shot('odd-freeze'); await button('right', 'trigger', 0); await p.rest(300); await p.shot('odd-frozen');
   check('the freeze gun freezes', (await odd())[1] > was, `${was} -> ${await odd()}`);
 
-  await ready('Harpoon', 5); was = m.odd[2];
-  await pull(200); await p.shot('odd-harpoon'); await button('right', 'trigger', 0); await p.rest(500);
+  for (let i = 0; i < 6; i++) { // (somebody who walks off before it gets there isn't hit)
+    await ready('Harpoon', 5); if (i === 0) was = m.odd[2];
+    await pull(200); if (i === 0) await p.shot('odd-harpoon'); await button('right', 'trigger', 0); await p.rest(500);
+    if ((await odd())[2] > was) break;
+  }
   check('the harpoon pulls them over', (await odd())[2] > was, `${was} -> ${await odd()}`);
 
   for (let i = 0; i < 8; i++) { // it takes a second to charge: somebody who moves in that time isn't hit
