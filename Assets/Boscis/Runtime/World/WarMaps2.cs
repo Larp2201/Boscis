@@ -213,7 +213,7 @@ namespace Boscis
             }
             for (float x = -7.5f; x <= 7.5f; x += 3f) NoNav(Box("Beam", V(x - 0.14f, 4.9f, -7), V(x + 0.14f, 5.2f, 7), "Bark", false));
             foreach (int s in new[] { -1, 1 }) NoNav(Prop("KitChandelier", V(s * 2.6f, 4.9f, 0), 0f, false));
-            NoNav(Prop("RealmTable", V(0, 0, 0), 0f));
+            NoNav(Prop("RealmTable", V(0, -0.3f, 0), 0f)); // low: a monkey has to look down on the map
             Spawn = new Pose(V(0, 0.05f, -3.9f), Quaternion.identity);
             for (int i = 0; i < 8; i++) RunnerSpawns.Add(V(-3.5f + i % 8, 0.05f, -4.2f - i % 2));
             MonsterSpawns.Add(V(0, 0.05f, 5f)); HillSpots.Add(V(0, 0.05f, -5f)); ItemSpots.Add(V(7f, 0.05f, 0));

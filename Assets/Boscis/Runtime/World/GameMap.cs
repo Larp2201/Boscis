@@ -529,12 +529,14 @@ namespace Boscis
                     var v = new List<Vector3>();
                     var nn = new List<Vector3>();
                     var c = new List<Color32>();
+                    var uv = new List<Vector2>(); // in metres: without it the ground is one flat colour
                     var t = new List<int>();
                     for (int k = 0; k <= d; k++)
                         for (int i = 0; i <= w; i++)
                         {
                             float x = x0 + (bx + i) * step, z = z0 + (bz + k) * step, e = step * 0.5f;
                             v.Add(new Vector3(x, high(x, z), z));
+                            uv.Add(new Vector2(x, z));
                             nn.Add(new Vector3(high(x - e, z) - high(x + e, z), step, high(x, z - e) - high(x, z + e)).normalized);
                             byte g = (byte)(255f * Mathf.Clamp01(tone == null ? 1f : tone(x, z)));
                             c.Add(new Color32(g, g, g, 255));
@@ -550,6 +552,7 @@ namespace Boscis
                     m.SetVertices(v);
                     m.SetNormals(nn);
                     m.SetColors(c);
+                    m.SetUVs(0, uv);
                     m.SetTriangles(t, 0);
                     m.RecalculateBounds();
                     var go = new GameObject("Land") { layer = Layers.World };
@@ -560,6 +563,18 @@ namespace Boscis
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     go.AddComponent<MeshCollider>().sharedMesh = m;
                 }
+        }
+
+        /// <summary>Where the picture goes on a mesh that's made here: in metres, from the side it faces most. Without this it's one flat colour.</summary>
+        protected static List<Vector2> Metres(List<Vector3> v, Vector3[] n)
+        {
+            var uv = new List<Vector2>(v.Count);
+            for (int i = 0; i < v.Count; i++)
+            {
+                float x = Mathf.Abs(n[i].x), y = Mathf.Abs(n[i].y), z = Mathf.Abs(n[i].z);
+                uv.Add(y >= x && y >= z ? new Vector2(v[i].x, v[i].z) : x > z ? new Vector2(v[i].z, v[i].y) : new Vector2(v[i].x, v[i].y));
+            }
+            return uv;
         }
 
         /// <summary>A shape of your own making, solid, flat or smooth: corners, and three of them for every triangle (clockwise from outside).</summary>
@@ -575,6 +590,7 @@ namespace Boscis
             m.SetTriangles(t, 0);
             m.RecalculateNormals();
             m.RecalculateBounds();
+            m.SetUVs(0, Metres(v, m.normals));
             var go = new GameObject(name) { layer = Layers.World };
             go.transform.SetParent(parent != null ? parent : Geo, false);
             go.AddComponent<MeshFilter>().sharedMesh = m;

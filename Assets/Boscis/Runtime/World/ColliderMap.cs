@@ -53,9 +53,9 @@ namespace Boscis
                 Vector3 p = Round(a, r), q = Round(b, r), p1 = Round(a, r + 0.3f), q1 = Round(b, r + 0.3f), up = Vector3.up;
                 float from = door ? 3.0f : 0f;
                 m.Hexa("LabWall", p + up * from, q + up * from, q1 + up * from, p1 + up * from, p + up * h, q + up * h, q1 + up * h, p1 + up * h);
-                if (!door) { m.Quad("NeonBlue", Round(b, r - 0.02f, 3.1f), Round(b, r - 0.02f, 3.18f), Round(a, r - 0.02f, 3.18f), Round(a, r - 0.02f, 3.1f), false); m.Quad("Gunmetal", Round(b, r - 0.03f, 0f), Round(b, r - 0.03f, 0.22f), Round(a, r - 0.03f, 0.22f), Round(a, r - 0.03f, 0f), false); }
+                if (!door) { m.Quad("NeonBlue", Round(a, r - 0.02f, 3.1f), Round(a, r - 0.02f, 3.18f), Round(b, r - 0.02f, 3.18f), Round(b, r - 0.02f, 3.1f), false); m.Quad("Gunmetal", Round(a, r - 0.03f, 0f), Round(a, r - 0.03f, 0.22f), Round(b, r - 0.03f, 0.22f), Round(b, r - 0.03f, 0f), false); }
                 // The ceiling climbs to a ring of light in the middle
-                m.Quad("LabPanel", Round(a, r, h), Round(b, r, h), Round(b, 4f, h + 1.6f), Round(a, 4f, h + 1.6f)); m.Quad("LabGlow", Round(a, 4f, h + 1.6f), Round(b, 4f, h + 1.6f), Round(b, 3.4f, h + 1.62f), Round(a, 3.4f, h + 1.62f), false); m.Tri("LabPanel", Round(a, 3.4f, h + 1.62f), Round(b, 3.4f, h + 1.62f), V(0, h + 1.62f, 0));
+                m.Quad("LabPanel", Round(a, 4f, h + 1.6f), Round(b, 4f, h + 1.6f), Round(b, r, h), Round(a, r, h)); m.Quad("LabGlow", Round(a, 3.4f, h + 1.62f), Round(b, 3.4f, h + 1.62f), Round(b, 4f, h + 1.6f), Round(a, 4f, h + 1.6f), false); m.Tri("LabPanel", V(0, h + 1.62f, 0), Round(b, 3.4f, h + 1.62f), Round(a, 3.4f, h + 1.62f));
             }
             m.Round("LabFloor", V(0, -0.4f, 0), r + 0.3f, r + 0.3f, 0.4f, 48);
             m.Done();

@@ -122,7 +122,7 @@ namespace Boscis
     /// <summary>The lands on the table, the tin armies on them, and the board with the orders.</summary>
     public class GeneralView : MonoBehaviour
     {
-        const float Top = 0.52f, High = 0.07f;
+        const float Top = 0.22f, High = 0.07f;
         static readonly Color Grey = new Color(0.62f, 0.58f, 0.48f);
         Game G => Game.Instance;
         readonly Transform[] _camps = new Transform[Realm.Count];

@@ -40,7 +40,16 @@ namespace Boscis
             return p;
         }
 
-        public void Tri(string mat, Vector3 a, Vector3 b, Vector3 c, bool solid = true)
+        /// <summary>
+        /// Faces laid by hand have both sides: whole ceilings used to be missing because their corners were given the other way round.
+        /// What's closed anyway (boxes, posts) uses Face and has only its outside.
+        /// </summary>
+        public void Tri(string mat, Vector3 a, Vector3 b, Vector3 c, bool solid = true) { Face(mat, a, b, c, solid); Face(mat, a, c, b, solid); }
+
+        /// <summary>Four corners, seen from both sides.</summary>
+        public void Quad(string mat, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool solid = true) { Tri(mat, a, b, c, solid); Tri(mat, a, c, d, solid); }
+
+        void Face(string mat, Vector3 a, Vector3 b, Vector3 c, bool solid)
         {
             var p = Of(mat);
             a = At + Turn * a; b = At + Turn * b; c = At + Turn * c;
@@ -56,12 +65,12 @@ namespace Boscis
             foreach (var v in new[] { a, b, c }) { _hardT.Add(_hardV.Count); _hardV.Add(v); }
         }
 
-        /// <summary>Four corners, clockwise when you look at it.</summary>
-        public void Quad(string mat, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool solid = true) { Tri(mat, a, b, c, solid); Tri(mat, a, c, d, solid); }
+        /// <summary>Four corners, clockwise when you look at it: only that side.</summary>
+        void Side4(string mat, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool solid) { Face(mat, a, b, c, solid); Face(mat, a, c, d, solid); }
 
         [System.Flags] public enum Side { None = 0, Left = 1, Right = 2, Bottom = 4, Top = 8, Front = 16, Back = 32, All = 63 }
 
-        public void Box(string mat, float x0, float y0, float z0, float x1, float y1, float z1, bool solid = true, Side skip = Side.Bottom)
+        public void Box(string mat, float x0, float y0, float z0, float x1, float y1, float z1, bool solid = true, Side skip = Side.None)
         {
             Vector3 a = new Vector3(x0, y0, z0), b = new Vector3(x1, y0, z0), c = new Vector3(x1, y1, z0), d = new Vector3(x0, y1, z0);
             Vector3 e = new Vector3(x0, y0, z1), f = new Vector3(x1, y0, z1), g = new Vector3(x1, y1, z1), h = new Vector3(x0, y1, z1);
@@ -77,12 +86,12 @@ namespace Boscis
                 Vector3 t = a; a = e; e = t; t = b; b = f; f = t; t = c; c = g; g = t; t = d; d = h; h = t;
                 skip = skip & ~(Side.Front | Side.Back) | ((skip & Side.Front) != 0 ? Side.Back : Side.None) | ((skip & Side.Back) != 0 ? Side.Front : Side.None);
             }
-            if ((skip & Side.Front) == 0) Quad(mat, a, d, c, b, solid);
-            if ((skip & Side.Back) == 0) Quad(mat, f, g, h, e, solid);
-            if ((skip & Side.Left) == 0) Quad(mat, e, h, d, a, solid);
-            if ((skip & Side.Right) == 0) Quad(mat, b, c, g, f, solid);
-            if ((skip & Side.Top) == 0) Quad(mat, d, h, g, c, solid);
-            if ((skip & Side.Bottom) == 0) Quad(mat, a, b, f, e, solid);
+            if ((skip & Side.Front) == 0) Side4(mat, a, d, c, b, solid);
+            if ((skip & Side.Back) == 0) Side4(mat, f, g, h, e, solid);
+            if ((skip & Side.Left) == 0) Side4(mat, e, h, d, a, solid);
+            if ((skip & Side.Right) == 0) Side4(mat, b, c, g, f, solid);
+            if ((skip & Side.Top) == 0) Side4(mat, d, h, g, c, solid);
+            if ((skip & Side.Bottom) == 0) Side4(mat, a, b, f, e, solid);
         }
 
         /// <summary>A bar from here to there.</summary>
@@ -100,8 +109,9 @@ namespace Boscis
             {
                 float a = Mathf.PI * 2f * i / sides, b = Mathf.PI * 2f * (i + 1) / sides;
                 Vector3 p = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)), q = new Vector3(Mathf.Cos(b), 0, Mathf.Sin(b));
-                if (r1 > 0.001f) Quad(mat, foot + p * r0, up + p * r1, up + q * r1, foot + q * r0, solid); else Tri(mat, foot + p * r0, up, foot + q * r0, solid);
-                if (top && r1 > 0.001f) Tri(mat, up, up + q * r1, up + p * r1, solid);
+                if (r1 > 0.001f) Side4(mat, foot + p * r0, up + p * r1, up + q * r1, foot + q * r0, solid); else Face(mat, foot + p * r0, up, foot + q * r0, solid);
+                if (top && r1 > 0.001f) Face(mat, up, up + q * r1, up + p * r1, solid);
+                if (r0 > 0.001f) Face(mat, foot, foot + p * r0, foot + q * r0, solid); // parasols and roofs are looked at from below
             }
         }
 

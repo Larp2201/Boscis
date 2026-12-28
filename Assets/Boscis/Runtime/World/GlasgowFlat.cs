@@ -117,7 +117,7 @@ namespace Boscis
         void FlatWalls(Mason m, int f)
         {
             float y = G + f * Floor, D = y + 2.05f, t = y + Floor - (f < 2 ? 0.16f : 0f);
-            m.Box("Laminate", 1f, y - 0.16f, 0.36f, 6.9f, y, Deep - 0.05f, true, Mason.Side.None);
+            m.Box("Laminate", 1f, y - 0.16f, 0.36f, 6.9f, y + (f == 0 ? 0.012f : 0f), Deep - 0.05f, true, Mason.Side.None);
             m.Quad("White", V(1f, t - 0.01f, 0.3f), V(7f, t - 0.01f, 0.3f), V(7f, t - 0.01f, Deep), V(1f, t - 0.01f, Deep), false);
             Pierce(m, "White", false, 0.42f, Inner, y, t, 1f, 1.08f, 7.04f, 8.26f, y, D);                   // to the stairs
             Pierce(m, "White", false, 3.9f, Inner, y, t, 2.3f, 2.4f, 3.94f, 4.96f, y, D, 7.44f, 8.46f, y, D);  // hall: bedroom and kitchen
@@ -159,7 +159,7 @@ namespace Boscis
         void SmallWalls(Mason m, int f)
         {
             float y = G + f * Floor, D = y + 2.05f, t = y + Floor - (f < 2 ? 0.16f : 0f);
-            m.Box("Laminate", -Shaft, y - 0.16f, 0.36f, 1f, y, ShaftZ, true, Mason.Side.None);
+            m.Box("Laminate", -Shaft, y - 0.16f, 0.36f, 1f, y + (f == 0 ? 0.012f : 0f), ShaftZ, true, Mason.Side.None);
             m.Quad("White", V(-Shaft, t - 0.01f, 0.3f), V(1f, t - 0.01f, 0.3f), V(1f, t - 0.01f, ShaftZ), V(-Shaft, t - 0.01f, ShaftZ), false);
             m.Box("White", -Shaft, y, 0.42f, -Shaft + 0.1f, t, ShaftZ, true, Mason.Side.None); m.Box("White", 0.92f, y, 0.42f, 1f, t, ShaftZ, true, Mason.Side.None);
             Pierce(m, "White", true, -Shaft + 0.1f, 0.92f, y, t, ShaftZ - 0.08f, ShaftZ, -0.47f, 0.47f, y, D);

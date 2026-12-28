@@ -22,14 +22,16 @@ namespace Boscis
         }
 
         /// <summary>A cone standing at a, open underneath; its tip can have another colour (snow).</summary>
-        public void Cone(Vector3 a, float r, float high, int sides, Color32 col, Color32 tip, float turn = 0f)
+        public void Cone(Vector3 a, float r, float high, int sides, Color32 col, Color32 tip, float turn = 0f, bool under = false)
         {
             Vector3 top = a + Vector3.up * high;
             for (int i = 0; i < sides; i++)
             {
                 float p = (i + turn) * Mathf.PI * 2f / sides, q = (i + 1 + turn) * Mathf.PI * 2f / sides;
                 if (high < 0f) { float o = p; p = q; q = o; } // upside down
-                Tri(a + new Vector3(Mathf.Cos(q) * r, 0, Mathf.Sin(q) * r), top, a + new Vector3(Mathf.Cos(p) * r, 0, Mathf.Sin(p) * r), col, tip);
+                Vector3 u = a + new Vector3(Mathf.Cos(q) * r, 0, Mathf.Sin(q) * r), w = a + new Vector3(Mathf.Cos(p) * r, 0, Mathf.Sin(p) * r);
+                Tri(u, top, w, col, tip);
+                if (under) Tri(u, w, a, col); // you stand under it
             }
         }
 
@@ -39,7 +41,7 @@ namespace Boscis
         {
             Color32 g = seed % 2 == 0 ? Pine : Pine2;
             Cone(at + Vector3.down * 0.3f * s, 0.26f * s, 2.4f * s, 4, Bark, Bark);
-            Cone(at + Vector3.up * 0.9f * s, 1.55f * s, 2.3f * s, 7, g, Snow, seed * 0.3f);
+            Cone(at + Vector3.up * 0.9f * s, 1.55f * s, 2.3f * s, 7, g, Snow, seed * 0.3f, true);
             Cone(at + Vector3.up * 2.2f * s, 1.2f * s, 2.0f * s, 7, g, Snow, seed * 0.7f);
             Cone(at + Vector3.up * 3.5f * s, 0.8f * s, 1.9f * s, 6, g, Snow, seed * 0.5f);
         }

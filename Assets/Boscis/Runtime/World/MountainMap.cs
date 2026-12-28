@@ -463,7 +463,7 @@ namespace Boscis
                     t.AddRange(new[] { a, b, b + 1, a, b + 1, a + 1 });
                 }
             var m = new Mesh { name = "Run" };
-            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetTriangles(t, 0);
+            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, v.ConvertAll(p => new Vector2(p.x, p.z))); m.SetTriangles(t, 0);
             m.RecalculateBounds();
             var land = new GameObject("Snow") { layer = Layers.World };
             land.transform.SetParent(go.transform, false);
