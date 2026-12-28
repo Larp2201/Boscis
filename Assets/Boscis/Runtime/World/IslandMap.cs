@@ -319,7 +319,7 @@ namespace Boscis
             for (int i = 0; i < 4; i++) { Prop("BeachHut", G(-76f + i * 6.5f, -62f + i % 2 * 3f), 200f + i * 14f); Built(-76f + i * 6.5f, -62f + i % 2 * 3f, 4f); }
             for (int i = 0; i < 9; i++) { Vector3 p = G(-86f + i * 4.6f, -78f + i % 3 * 3.4f, 0.02f); if (Shore(p.x, p.z) > 3f) Prop("Parasol", p, i * 40f); }
             for (int i = 0; i < 16; i++) { Vector3 p = G(-92f + i * 3.7f, -56f - i % 4 * 8f); if (Shore(p.x, p.z) > 4f && !OnRoad(p, 6f)) Prop("Palm", p, i * 47f); }
-            Leave(SpawnItem.Jeep, G(-56f, -62f, 0.1f), 30f);
+            Leave(SpawnItem.Jeep, G(-55f, -62f, 0.1f), 85f);
         }
 
         void Camping()

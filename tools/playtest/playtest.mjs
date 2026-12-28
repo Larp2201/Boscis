@@ -2903,7 +2903,7 @@ await part('friends', async () => {
   await a.until('the host too', (x) => x.map === 'island' && x.mode >= 0, 120000);
   await a.send('DevSkip'); await a.send('DevSafe', 1); await b.send('DevSafe', 1); await b.until('it starts', (x) => x.phase === 'Playing', 60000); await wait(3000);
   // The parked car and the jeep, one after another.
-  for (const [name, at] of [['car', '-6,0.1,-47,0'], ['jeep', '-56,0.1,-64.2,0']]) {
+  for (const [name, at] of [['car', '-6,0.1,-47,0'], ['jeep', '-55,0.1,-64.2,0']]) {
     await b.send('DevTeleport', at); await b.send('DevLook', 14); await b.rest(2500); await look('guest-at-' + name);
     await b.page.keyboard.press('f', { delay: 400 });
     r = await b.until(`the guest sits in the ${name}`, (x) => x.ride, 15000);
