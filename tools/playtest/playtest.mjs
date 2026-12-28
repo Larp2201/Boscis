@@ -2895,25 +2895,28 @@ await part('friends', async () => {
   PeerServer({ port, host: '127.0.0.1' });
   for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${port}/`); break; } catch { await wait(100); } }
   const [a, b, done] = await twoPlayers('CARS', `ws://127.0.0.1:${port}/peerjs`);
+  // Two islands on a machine without a graphics card: a picture can take so long that the other side thinks you're gone. Only draw what's looked at.
+  await a.send('DevBlind', 1); await b.send('DevBlind', 1);
+  const look = async (name) => { await b.send('DevBlind', 0); await b.shot(name); await b.send('DevBlind', 1); };
   await a.send('DevMode', 'OpenWorld,island');
   let r = await b.until('the guest is in the open world', (x) => x.map === 'island' && x.mode >= 0, 180000);
   await a.until('the host too', (x) => x.map === 'island' && x.mode >= 0, 120000);
   await a.send('DevSkip'); await a.send('DevSafe', 1); await b.send('DevSafe', 1); await b.until('it starts', (x) => x.phase === 'Playing', 60000); await wait(3000);
   // The parked car and the jeep, one after another.
   for (const [name, at] of [['car', '-6,0.1,-47,0'], ['jeep', '-56,0.1,-64.2,0']]) {
-    await b.send('DevTeleport', at); await b.send('DevLook', 14); await b.rest(2500); await b.shot('guest-at-' + name);
+    await b.send('DevTeleport', at); await b.send('DevLook', 14); await b.rest(2500); await look('guest-at-' + name);
     await b.page.keyboard.press('f', { delay: 400 });
     r = await b.until(`the guest sits in the ${name}`, (x) => x.ride, 15000);
     if (!check(`a guest gets into the ${name}`, !!r.ride, JSON.stringify(r.ride))) continue;
     const was = r.ride.at; await b.page.keyboard.down('w');
     r = await b.until(`the guest drives the ${name}`, (x) => x.ride && Math.hypot(x.ride.at[0] - was[0], x.ride.at[2] - was[2]) > 4, 30000);
-    await b.page.keyboard.up('w'); await b.shot('guest-drives-' + name);
+    await b.page.keyboard.up('w'); await look('guest-drives-' + name);
     check(`a guest drives the ${name}`, r.ride && Math.hypot(r.ride.at[0] - was[0], r.ride.at[2] - was[2]) > 4, `${was} -> ${r.ride && r.ride.at}`);
     await b.page.keyboard.press('f', { delay: 400 }); await b.until('and out again', (x) => !x.ride, 15000);
   }
   // Flags and flares: the other one sees the cloth and the smoke, not a bare stick.
   await a.send('DevTeleport', '-6,0.1,-40,180'); await b.send('DevTeleport', '-6,0.1,-43,0'); await b.send('DevLook', 0);
-  for (const [name, gun] of [['flag', 'FlagBlue'], ['flare', 'PyroRed'], ['pint', 'Beer']]) { await a.send('DevGun', gun); await wait(4000); await b.rest(1500); r = await b.report(); check(`you see the other one's ${name}`, r.othersHold === gun, r.othersHold); await b.shot('sees-' + name); }
+  for (const [name, gun] of [['flag', 'FlagBlue'], ['flare', 'PyroRed'], ['pint', 'Beer']]) { await a.send('DevGun', gun); await wait(4000); await b.rest(1500); r = await b.report(); check(`you see the other one's ${name}`, r.othersHold === gun, r.othersHold); await look('sees-' + name); }
   await done();
 });
 
