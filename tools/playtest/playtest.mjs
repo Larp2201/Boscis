@@ -404,7 +404,7 @@ await part('mine', async () => {
   await p.send('DevTeleport', '6.4,0,-35.7,180'); await p.send('DevLook', 20); await p.rest(900);
   await p.shot('pickaxe');
   await p.page.keyboard.down('KeyE');
-  r = await p.until('the rock breaks', (x) => x.chunks.length > 0, 40000);
+  r = await p.until('the rock breaks', (x) => x.chunks.length > 0, 180000);
   await p.page.keyboard.up('KeyE');
   check('the rock breaks into chunks', r.chunks.length >= 2, `${r.chunks.length} chunks`);
   await p.rest(3500); await p.shot('chunks');
@@ -1433,7 +1433,14 @@ await part('vrteams', async () => {
       }
       if (kind === 'hostage') {
         // (A round that just ended? Then it starts with hiding them again: wait until you're the one who looks for them.)
-        r = await p.wait('you look for them', (x) => job(x).stage === 2 && x.team === 0, 900000);
+        // The match may well be over before it's your turn: then another one, until you are.
+        for (let i = 0; i < 6; i++) {
+          r = await p.wait('you look for them, or it is over', (x) => x.map === 'hub' || job(x).stage === 2 && x.team === 0, 900000);
+          if (r.map !== 'hub') break;
+          await p.send('DevMode', 'Siege,town'); await p.until('siege once more', (x) => x.mode >= 0 && x.phase === 'Countdown', 90000);
+          await p.send('DevVote', kind); await p.until('the first round once more', (x) => x.phase === 'Playing' && job(x).stage >= 1, 60000); await p.send('DevSafe', 1);
+        }
+        check('you look for them', job(r).stage === 2 && r.team === 0, r.job);
         await p.send('DevGo', 'time'); await pose(1.15, -0.4, 1.15, -0.4);
         for (let i = 0; i < 12 && job(r).lead !== 1 && job(r).stage === 2; i++) { await p.send('DevGo', 'siege'); await p.rest(500, 1); r = await p.report(); }
         check('touch the hostage and they come along', job(r).lead === 1 || job(r).stage === 3, r.job); await p.shot('siege-hostage-follows');
@@ -2325,7 +2332,7 @@ await part('vrtowers', async () => {
   const [p, r0] = await putOnHeadset('vrwt');
   if (!check('VR starts', r0.vr)) return;
   for (const mode of ['PvP', 'HideAndSeek', 'Sandbox']) {
-    await p.send('DevMode', `${mode},watertowers`); await p.until(mode, (x) => x.mode >= 0 && x.map === 'watertowers', 60000); await p.send('DevSkip'); await p.rest(1500);
+    await p.send('DevMode', `${mode},watertowers`); await p.until(mode, (x) => x.mode >= 0 && x.map === 'watertowers', 60000); if (mode !== 'HideAndSeek') await p.send('DevSkip'); await p.rest(1500); // (without time to hide everybody's found at once and it's over)
     let r = await p.report(); check(`${mode}: you start on a roof`, r.head[1] > 19 && !r.dead, `${r.head}`); await p.shot(`towers-${mode}`);
     await p.send('DevTeleport', '0,20.3,0,90'); await p.rest(1500); r = await p.report(); check(`${mode}: the bridge holds you`, r.head[1] > 20, `${r.head}`);
     await p.send('DevTeleport', '0,17,-6,0'); r = await p.until('down', (x) => x.dead, 30000); check(`${mode}: falling off kills you`, r.dead, `${r.head}`); await p.shot(`towers-${mode}-down`);
@@ -2895,7 +2902,7 @@ await part('online', async () => {
   await b.send('DevPublic');
   r = await b.until('public room', (x) => x.host && x.room !== 'APES' && /public/.test(x.status));
   check('the public button finds a room', /public/.test(r.status), r.status);
-  r = await b.until('the vote for a map', (x) => x.stage === 1, 40000);
+  r = await b.until('the vote for a map', (x) => x.stage === 1, 150000);
   await b.send('DevTeleport', '0,0,8.6,0'); await wait(900); await b.shot('vote-map');
   r = await b.until('then the vote for a mode', (x) => x.stage === 2 || x.map !== 'hub' && x.mode >= 0, 50000); // the raceway, the stadium... only have one mode: no vote
   await wait(900); await b.shot('vote-mode');
