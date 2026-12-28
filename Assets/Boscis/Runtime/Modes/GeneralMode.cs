@@ -152,6 +152,8 @@ namespace Boscis
                 _names[i] = b.AddButton(Realm.Lands[i].Name, Vector2.zero, new Vector2(0.68f, 0.2f), () => Ask("land " + k));
             }
             _board = WorldBoard.Create(WarRoomMap.Board, new Vector2(3.6f, 1.9f), "THE GENERAL", false, transform);
+            _board.transform.localScale *= 1.45f; // read from the other side of the table
+            ModeView.Reads = _board;
         }
 
         void Ask(string what) => G.Do(new NetAct { Kind = ActKind.Vote, S = what });

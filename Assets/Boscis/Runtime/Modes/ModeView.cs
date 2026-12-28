@@ -402,7 +402,9 @@ namespace Boscis
         /// <summary>A small board right in front of you, in reach of your hands.</summary>
         static WorldBoard _asks;
         /// <summary>A menu hangs in front of your nose.</summary>
-        public static bool Asking => _asks != null;
+        public static bool Asking => _asks != null || Reads != null && Reads.gameObject.activeInHierarchy;
+        /// <summary>A board that already says everything the round's text says (The General).</summary>
+        internal static WorldBoard Reads;
 
         internal WorldBoard Close(string title, Vector2 size)
         {

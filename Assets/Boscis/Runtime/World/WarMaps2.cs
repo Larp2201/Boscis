@@ -196,7 +196,7 @@ namespace Boscis
     /// <summary>Where the general stands: a stone hall, banners, a fire, and the table (GeneralView puts the lands and the armies on it).</summary>
     public class WarRoomMap : CityMap
     {
-        public static readonly Pose Board = new Pose(new Vector3(0, 1.75f, 3.5f), Quaternion.Euler(0, 180f, 0));
+        public static readonly Pose Board = new Pose(new Vector3(0, 2.0f, 3.3f), Quaternion.Euler(0, 180f, 0));
         protected override void BuildGeometry()
         {
             Id = "warroom"; Indoors = true;
