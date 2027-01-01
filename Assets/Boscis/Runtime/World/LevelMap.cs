@@ -8,8 +8,6 @@ namespace Boscis
     public abstract class LevelMap : GameMap
     {
         protected static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
-        public override bool Stands => true;
-        public override bool Loops => true;
 
         protected void Air(string id, Color sky, Color ambient, Color fog, float from, float to, float sun = 0.22f)
         {

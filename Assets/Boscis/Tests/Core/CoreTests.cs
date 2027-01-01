@@ -33,8 +33,8 @@ namespace Boscis.Tests
         public void VoteForMapNotOnBoardIsIgnored()
         {
             var vote = new MapVote(new[] { "school" }, new Random(1));
-            Assert.IsFalse(vote.Cast("a", "moon"));
-            Assert.AreEqual(0, vote.Count("moon"));
+            Assert.IsFalse(vote.Cast("a", "nowhere"));
+            Assert.AreEqual(0, vote.Count("nowhere"));
         }
 
         [Test]
@@ -79,12 +79,6 @@ namespace Boscis.Tests
 
     public class ModeCatalogTests
     {
-        [Test]
-        public void SandboxIsNeverPublic()
-        {
-            Assert.IsFalse(ModeCatalog.Get(GameMode.Sandbox).AllowedInPublic);
-        }
-
         [Test]
         public void MonsterModesArePlayable()
         {

@@ -18,8 +18,6 @@ namespace Boscis
         public readonly List<Vector3> ItemSpots = new List<Vector3>();
         /// <summary>The story exit (a door/car/sign you reach at the end).</summary>
         public Pose Exit { get; protected set; }
-        /// <summary>Backrooms mode: a wall that isn't there, instead of a door.</summary>
-        public Pose? Hole { get; protected set; }
         /// <summary>Backrooms mode: big switches on the walls you have to pull (PowerMap).</summary>
         public readonly List<Pose> Levers = new List<Pose>();
         /// <summary>What grows here instead of grass (Meadow.cs): the name of the model, or nothing.</summary>
@@ -27,51 +25,18 @@ namespace Boscis
         public bool Lush { get; protected set; }
         public string Crop { get; protected set; }
         public readonly Dictionary<string, Pose> BoardSpots = new Dictionary<string, Pose>();
-        public bool AllowPickaxe { get; protected set; }
         /// <summary>King of the Hill moves between these.</summary>
         public readonly List<Vector3> HillSpots = new List<Vector3>();
         /// <summary>War: where the reds and the blues start. The flags are the hills.</summary>
         public readonly List<Vector3> Camps = new List<Vector3>();
-        /// <summary>Ways up for the bots in Don't Splash, lowest step first.</summary>
-        public readonly List<Vector3[]> ClimbPaths = new List<Vector3[]>();
-        /// <summary>Russian Roulette chairs: feet position, facing the table.</summary>
-        public readonly List<Pose> Seats = new List<Pose>();
-        /// <summary>Sandbox: where the parked cars are. They're real ones there (Car.cs).</summary>
-        public readonly List<Pose> Parking = new List<Pose>();
-        public struct Parked { public SpawnItem Item; public Pose At; }
-        /// <summary>Other things to ride that stand here in the Sandbox.</summary>
-        public readonly List<Parked> Garage = new List<Parked>();
         /// <summary>Does it get dark here?</summary>
         public virtual bool Nights => false;
-        /// <summary>Can you fly here? (Not over New York.)</summary>
-        public virtual bool Planes => true;
-        protected void Leave(SpawnItem item, Vector3 pos, float yaw) => Garage.Add(new Parked { Item = item, At = new Pose(pos, Quaternion.Euler(0, yaw, 0)) });
-        /// <summary>A boat on the water: one you can drive where things can be driven, otherwise it only floats there.</summary>
-        protected void Moor(SpawnItem boat, float x, float z, float yaw) { var at = new Vector3(x, OpenSea ?? 0f, z); if (Garaged) Leave(boat, at, yaw); else Prop(Rides.Get(boat).Model, at, yaw, false); }
-        /// <summary>A bus stop: where people stand and wait.</summary>
-        public struct Stop { public Vector3 Wait, Out; }
-        public readonly List<Stop> Stops = new List<Stop>();
-        /// <summary>A shelter with its open side towards the road; monkeys wait here for the bus.</summary>
-        protected void BusStop(Vector3 at, float yaw) { NoNav(Prop("BusStop", at, yaw)); Stops.Add(new Stop { Wait = at + Quaternion.Euler(0, yaw, 0) * new Vector3(1.9f, 0.05f, 0.7f), Out = Quaternion.Euler(0, yaw, 0) * Vector3.forward }); }
-        /// <summary>On before a map is built for a mode where you can take what's parked there.</summary>
-        public static bool Garaged;
-        /// <summary>A double-decker: one you can drive where things can be driven, otherwise it only stands there.</summary>
-        protected void Decker(Vector3 at, float yaw) { if (Garaged) Leave(SpawnItem.Bus, at + Vector3.up * 0.06f, yaw); else NoNav(Prop("Bus", at, yaw)); }
-        /// <summary>Don't Splash: water height at the start and at the end.</summary>
-        /// <summary>Close your hand on the ground here and you have a snowball.</summary>
-        public bool Snowy { get; protected set; }
-        public float WaterFrom { get; protected set; } = -0.6f;
-        public float WaterTo { get; protected set; } = 9f;
         /// <summary>Middle of the action; people face this way when a round starts.</summary>
         public Vector3 Centre { get; protected set; }
         /// <summary>Fall below this and you're put back on the map.</summary>
         public float FallY { get; protected set; } = -40f;
         /// <summary>How high the sea is, on maps where you can swim in it and boats float.</summary>
         public float? OpenSea { get; protected set; }
-        /// <summary>...or you aren't: here falling off kills you.</summary>
-        public bool Deadly { get; protected set; }
-        /// <summary>A particle accelerator runs through here (Modes/Collider.cs).</summary>
-        public TubeSpec Tube { get; protected set; }
         /// <summary>How far a plane may go: a circle round the middle of the map, and how high over it.</summary>
         public Vector3 Middle { get; private set; }
         public float Wide { get; private set; } = 60f;
@@ -127,12 +92,6 @@ namespace Boscis
         /// <summary>Turns the lights down, makes them flicker, brings them back.</summary>
         public MapLights Lights { get; private set; }
 
-        /// <summary>Holes in the walls, but nothing here ever comes down (New York).</summary>
-        public virtual bool Stands => false;
-
-        /// <summary>The floor breaks too, and whoever falls through it comes out of the ceiling somewhere else.</summary>
-        public virtual bool Loops => false;
-
         public void Build() { foreach (var step in Steps()) { } }
 
         /// <summary>The same, one thing after another: gives back how far it is, 0 to 1.</summary>
@@ -150,7 +109,6 @@ namespace Boscis
             Settle();
             _walk = new Walkable(transform, Roam, RoamDetail);
             if (Roam2.HasValue) { yield return 0.42f; _walk2 = new Walkable(transform, Roam2, RoamDetail); }
-            if (Flood.Coming) Reef();
             yield return 0.5f;
             Join();
             Stills.Traced.Clear();
@@ -158,63 +116,10 @@ namespace Boscis
             Stills.Merge(Geo, Lights.Painted());
             Stills.Tracing = false;
             yield return 0.65f;
-            WoodWall.Forget();
-            if (Stills.Keep) Wrecks.Create(this, Geo); else Wrecks.Forget();
-            Stills.Kept.Clear();
             Measure();
             Life = Critters.Fill(this);
             if (!Indoors && Blades > 0f) Meadow.Create(this, Blades);
-            Flood.Fill(this);
             foreach (float k in Finish()) yield return Mathf.Lerp(0.7f, 1f, k);
-            Eggs.Hide(this);
-        }
-
-        /// <summary>Where the corals stand in a flood.</summary>
-        public readonly List<Vector3> Reefs = new List<Vector3>();
-
-        /// <summary>Under water things start to grow: corals, kelp and rocks along the walls, a good way apart. You swim right through them.</summary>
-        void Reef()
-        {
-            var rng = new System.Random(4711);
-            var t = UnityEngine.AI.NavMesh.CalculateTriangulation();
-            if (t.indices.Length < 3) return;
-            // Pick spots by how much floor there is, not by how many triangles.
-            var sum = new float[t.indices.Length / 3];
-            float all = 0f;
-            for (int i = 0; i < sum.Length; i++)
-            {
-                Vector3 a = t.vertices[t.indices[i * 3]], b = t.vertices[t.indices[i * 3 + 1]], c = t.vertices[t.indices[i * 3 + 2]];
-                sum[i] = all += Vector3.Cross(b - a, c - a).magnitude * 0.5f;
-            }
-            int want = Mathf.Clamp((int)(all / 45f), 10, 42);
-            string[] paints = { "#FF6A5E", "#FF9F45", "#B66BFF", "#FF5FA8", "#4FD6C4", "#FFD75E" };
-            for (int tries = 0; tries < want * 12 && Reefs.Count < want; tries++)
-            {
-                int at = System.Array.BinarySearch(sum, (float)rng.NextDouble() * all);
-                if (at < 0) at = ~at;
-                at = Mathf.Min(at, sum.Length - 1) * 3;
-                float u = (float)rng.NextDouble(), v = (float)rng.NextDouble();
-                if (u + v > 1f) { u = 1f - u; v = 1f - v; }
-                Vector3 o = t.vertices[t.indices[at]], p = o + (t.vertices[t.indices[at + 1]] - o) * u + (t.vertices[t.indices[at + 2]] - o) * v;
-                bool close = (p - Spawn.position).sqrMagnitude < 9f;
-                foreach (var r in Reefs) close |= (r - p).sqrMagnitude < 25f;
-                RaycastHit hit;
-                if (close || !Physics.Raycast(p + Vector3.up * 0.6f, Vector3.down, out hit, 1.4f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.8f) continue;
-                Reefs.Add(hit.point);
-                int n = 3 + rng.Next(3);
-                for (int k = 0; k < n; k++)
-                {
-                    float turn = (float)rng.NextDouble() * 360f, far = k == 0 ? 0f : 0.45f + (float)rng.NextDouble() * 0.75f;
-                    Vector3 w = hit.point + Quaternion.Euler(0, turn, 0) * Vector3.forward * far + Vector3.up * 0.4f;
-                    RaycastHit down;
-                    if (!Physics.Raycast(w, Vector3.down, out down, 1f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || down.normal.y < 0.7f) continue;
-                    string what = new[] { "CoralBrain", "CoralFan", "Kelp", "CoralTubes", "Kelp", "Boulder" }[(k + rng.Next(3)) % 6];
-                    Color c;
-                    ColorUtility.TryParseHtmlString(paints[rng.Next(paints.Length)], out c);
-                    var g = Prop(what, transform.InverseTransformPoint(down.point) - Vector3.up * 0.03f, turn, false, null, what.StartsWith("Coral") ? "Coral" : null, what.StartsWith("Coral") ? c : (Color?)null);
-                    g.transform.localScale = Vector3.one * (what == "Kelp" ? 0.9f + (float)rng.NextDouble() * 0.9f : what == "Boulder" ? 0.25f + (float)rng.NextDouble() * 0.3f : 0.7f + (float)rng.NextDouble() * 0.7f);
-                }
-            }
         }
 
         /// <summary>What comes after the walls stand: things that move. In pieces, when it's a lot.</summary>
@@ -278,12 +183,6 @@ namespace Boscis
             fog = Color.Lerp(fog, glow, dusk * 0.6f);
             amb0 = Color.Lerp(amb0, amb0 * new Color(1.12f, 0.92f, 0.86f), dusk);
             // The sun sinks (or comes up) and the shadows get long.
-            if (Flood.On || Flood.Coming)
-            {
-                sky = dark(Flood.Deep, day);
-                fog = dark(Color.Lerp(Flood.Deep, FogColor, 0.12f), day);
-                amb0 = Color.Lerp(amb0, dark(Flood.Bright, day) * 0.75f, 0.42f);
-            }
             float grey = Rain.Much;
             if (grey > 0f)
             {
@@ -304,7 +203,6 @@ namespace Boscis
             {
                 Color horizon = dark(Horizon ?? (Fog ? FogColor : Color.Lerp(Sky, Color.white, 0.55f)), day);
                 horizon = Color.Lerp(horizon, glow, dusk * 0.85f);
-                if (Flood.Coming) horizon = fog;
                 horizon = Color.Lerp(horizon, fog, grey * 0.9f);
                 _sky.SetColor("_Top", sky);
                 _sky.SetColor("_Horizon", horizon);
@@ -345,13 +243,6 @@ namespace Boscis
                 if (_sky != null) foreach (var part in new[] { "_Top", "_Horizon", "_Bottom" }) _sky.SetColor(part, RenderSettings.fogColor);
                 if (_sky != null) { _sky.SetFloat("_Stars", 0f); _sky.SetFloat("_Clouds", 0f); }
             }
-            if (!black && Flood.Coming)
-            {
-                RenderSettings.fog = true;
-                if (under) RenderSettings.fogColor = Color.Lerp(Lights.Dark, Flood.Deep * 0.35f, 0.6f);
-                RenderSettings.fogStartDistance = Mathf.Min(RenderSettings.fogStartDistance, 1f);
-                RenderSettings.fogEndDistance = Mathf.Min(RenderSettings.fogEndDistance, 36f);
-            }
             if (sun != null)
             {
                 sun.intensity = SunIntensity * day;
@@ -371,11 +262,7 @@ namespace Boscis
         public virtual bool InCave(Vector3 at) => false;
         /// <summary>It can rain here (when rain is switched on).</summary>
         public virtual bool Rains => !Indoors && Gravity >= 0.95f && System.Array.IndexOf(Dry, Id) < 0;
-        static readonly string[] Dry = { "hub", "egypt", "mountain", "snowforts", "war_japan", "war_desert", "warroom", "cabin", "station", "moonbase", "saloon", "train", "volcano", "collider", "skycourse" };
-        /// <summary>One of the four deep ones, or null.</summary>
-        public virtual CaveZone CaveAt(Vector3 at) => null;
-        /// <summary>Where the cave ends (which way is out, and how far along it): from inside, what's past it stays as light as it is.</summary>
-        public virtual Vector4? CaveMouth => null;
+        static readonly string[] Dry = { "hub", "war_japan", "war_desert" };
         /// <summary>Inside solid rock: nobody belongs there (PlayerRig.OutOfRock).</summary>
         public virtual bool InRock(Vector3 at) => false;
         public float Brightness => Ambient.grayscale;
@@ -501,7 +388,6 @@ namespace Boscis
             if (recolor != null && color.HasValue) ov = new Dictionary<string, Material> { { recolor, Shared(recolor, color.Value) } };
             var m = Make.Model(model, holder.transform, ov);
             if (m == null) return holder;
-            if (model == "Piano") holder.AddComponent<Ivory>();
             Touchy.On(holder, model);
             if (collider)
             {
@@ -645,46 +531,6 @@ namespace Boscis
         }
         static float Side(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 
-        /// <summary>A pipe on posts, or the metal edge of something: skateboards slide along it.</summary>
-        protected void Grind(Vector3 a, Vector3 b, float posts = 0f, float thick = 0.06f)
-        {
-            Vector3 d = b - a;
-            var pipe = Make.Shape(PrimitiveType.Cylinder, Geo, "Rail", (a + b) * 0.5f, new Vector3(thick, d.magnitude * 0.5f, thick), "Metal", true);
-            pipe.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d);
-            NoNav(pipe);
-            if (posts > 0f)
-                foreach (float f in new[] { 0.06f, 0.94f })
-                {
-                    Vector3 p = a + d * f;
-                    NoNav(Make.Shape(PrimitiveType.Cylinder, Geo, "RailPost", p - Vector3.up * posts * 0.5f, new Vector3(thick * 0.9f, posts * 0.5f, thick * 0.9f), "Metal", true));
-                }
-            var r = new GameObject("Grind").AddComponent<Rail>();
-            r.transform.SetParent(transform, false);
-            r.A = transform.TransformPoint(a + Vector3.up * thick * 0.5f);
-            r.B = transform.TransformPoint(b + Vector3.up * thick * 0.5f);
-        }
-
-        /// <summary>A quarter pipe: its foot is at <paramref name="pos"/> and it goes up along the way it's turned (+X), with a deck behind it and a pipe on the edge.</summary>
-        protected void Quarter(Vector3 pos, float yaw, float width, float high, float round, float deck, string mat)
-        {
-            var line = new List<Vector2> { new Vector2(0, -0.12f) };
-            float most = Mathf.Acos(Mathf.Clamp(1f - high / round, -1f, 1f));
-            for (int i = 0; i <= 14; i++) { float a = most * i / 14f; line.Add(new Vector2(Mathf.Sin(a) * round, (1f - Mathf.Cos(a)) * round)); }
-            float x = line[line.Count - 1].x;
-            line.Add(new Vector2(x + deck, high));
-            line.Add(new Vector2(x + deck, -0.12f));
-            Extrude("Quarter", line.ToArray(), pos, yaw, width, mat);
-            var q = Quaternion.Euler(0, yaw, 0);
-            Grind(pos + q * new Vector3(x, high, -width / 2f), pos + q * new Vector3(x, high, width / 2f));
-        }
-
-        /// <summary>Scenery in most modes, a car you can drive in the Sandbox.</summary>
-        protected void ParkedCar(Vector3 pos, float yaw, Color paint)
-        {
-            if (Game.Instance != null && Game.Instance.Playing == Core.GameMode.Sandbox) Parking.Add(new Pose(pos, Quaternion.Euler(0, yaw, 0)));
-            else Prop("Car", pos, yaw, true, null, "Paint", paint);
-        }
-
         /// <summary>Glowing light panel; with <paramref name="realLight"/> it also lights the area (use sparingly on Quest).</summary>
         protected void LightPanel(Vector3 pos, Vector3 size, Color color, bool realLight = false, float range = 8f, float intensity = 1.2f)
         {
@@ -822,7 +668,6 @@ namespace Boscis
             switch (id)
             {
                 case "school": map = go.AddComponent<SchoolMap>(); break;
-                case "parkinglot": map = go.AddComponent<ParkingLotMap>(); break;
                 case "backrooms": map = go.AddComponent<BackroomsMap>(); break;
                 case "backrooms_pool": map = go.AddComponent<PoolroomsMap>(); break;
                 case "backrooms_pipes": map = go.AddComponent<PipesMap>(); break;
@@ -838,56 +683,16 @@ namespace Boscis
                 case "backrooms_dream": map = go.AddComponent<DreamMap>(); break;
                 case "backrooms_garage": map = go.AddComponent<GarageMap>(); break;
                 case "backrooms_wheat": map = go.AddComponent<WheatMap>(); break;
-                case "town": map = go.AddComponent<TownMap>(); break;
                 case "mineshaft": map = go.AddComponent<MineshaftMap>(); break;
                 case "mall": map = go.AddComponent<MallMap>(); break;
-                case "moonbase": map = go.AddComponent<MoonBaseMap>(); break;
-                case "treehouse": map = go.AddComponent<TreehouseMap>(); break;
-                case "rooftops": map = go.AddComponent<RooftopsMap>(); break;
-                case "pirateship": map = go.AddComponent<PirateShipMap>(); break;
-                case "chessboard": map = go.AddComponent<ChessBoardMap>(); break;
-                case "paris": map = go.AddComponent<ParisMap>(); break;
-                case "newyork": map = go.AddComponent<NewYorkMap>(); break;
-                case "glasgow": map = go.AddComponent<GlasgowMap>(); break;
-                case "egypt": map = go.AddComponent<EgyptMap>(); break;
                 case "war_japan": map = go.AddComponent<ShrineMap>(); break;
                 case "war_trench": map = go.AddComponent<TrenchMap>(); break;
                 case "war_castle": map = go.AddComponent<TwoCastlesMap>(); break;
                 case "war_beach": map = go.AddComponent<LandingMap>(); break;
                 case "war_desert": map = go.AddComponent<DustTownMap>(); break;
-                case "warroom": map = go.AddComponent<WarRoomMap>(); break;
                 case "war_ancient": map = go.AddComponent<LegionMap>(); break;
-                case "stadium": map = go.AddComponent<StadiumMap>(); break;
-                case "mountain": map = go.AddComponent<MountainMap>(); break;
-                case "raceway": map = go.AddComponent<RacewayMap>(); break;
-                case "raceway_neon": map = go.AddComponent<NeonCityMap>(); break;
-                case "raceway_jungle": map = go.AddComponent<JungleRunMap>(); break;
-                case "raceway_ice": map = go.AddComponent<IceRingMap>(); break;
                 case "hospital": map = go.AddComponent<HospitalMap>(); break;
-                case "train": map = go.AddComponent<TrainMap>(); break;
-                case "volcano": map = go.AddComponent<TempleMap>(); break;
-                case "waterpark": map = go.AddComponent<WaterParkMap>(); break;
-                case "themepark": map = go.AddComponent<ThemeParkMap>(); break;
-                case "station": map = go.AddComponent<StationMap>(); break;
-                case "airport": map = go.AddComponent<AirportMap>(); break;
-                case "airfield": map = go.AddComponent<AirfieldMap>(); break;
-                case "island": map = go.AddComponent<IslandMap>(); break;
-                case "arena_dojo": map = go.AddComponent<DojoMap>(); break;
-                case "arena_pit": map = go.AddComponent<PitMap>(); break;
-                case "arena_yard": map = go.AddComponent<YardMap>(); break;
-                case "club": map = go.AddComponent<ClubMap>(); break;
-                case "wilds": map = go.AddComponent<WildsMap>(); break;
-                case "cabin": map = go.AddComponent<CabinMap>(); break;
-                case "highseas": map = go.AddComponent<SeaMap>(); break;
-                case "sumo": map = go.AddComponent<SumoMap>(); break;
-                case "skycourse": map = go.AddComponent<SkyCourseMap>(); break;
-                case "beach": map = go.AddComponent<BeachMap>(); break;
-                case "snowforts": map = go.AddComponent<SnowFortsMap>(); break;
-                case "collider": map = go.AddComponent<ColliderMap>(); break;
-                case "watertowers": map = go.AddComponent<WaterTowersMap>(); break;
-                case "derby": map = go.AddComponent<DerbyMap>(); break;
-                case "saloon": map = go.AddComponent<SaloonMap>(); break;
-                default: map = go.AddComponent<HubMap>(); break;
+                default: map = go.AddComponent<SubMap>(); break;
             }
             return map;
         }

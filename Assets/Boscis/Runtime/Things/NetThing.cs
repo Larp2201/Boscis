@@ -72,7 +72,7 @@ namespace Boscis
         GameObject _gun;
         int _gunId = -1;
 
-        public bool CanGrab => (Kind == Prop && !Rides.Is((SpawnItem)Variant) || Kind == Part) && Body != null || (Kind == Runner || Kind == Corpse) && Limp || (Kind == Monster && Beast == MonsterKind.BunBun);
+        public bool CanGrab => (Kind == Prop && Props.IsPackage((SpawnItem)Variant) || Kind == Part) && Body != null || (Kind == Runner || Kind == Corpse) && Limp || (Kind == Monster && Beast == MonsterKind.BunBun);
         /// <summary>A monster takes hold of a monkey that's still on its feet, too.</summary>
         public bool CanTake(bool monster) => CanGrab || monster && Kind == Runner && !Limp;
         public Vector3 Centre => Avatar != null ? Avatar.Body.position - Avatar.Body.up * 0.25f : Kind == Monster ? transform.position + transform.up * (Beast == MonsterKind.Crawler || Beast == MonsterKind.BunBun ? 0.4f : 1f) : transform.position;
@@ -206,8 +206,8 @@ namespace Boscis
                     Carcass.Dress(avatar, s.Variant);
                     break;
                 case Prop: go = Props.Build((SpawnItem)s.Variant, Vector3.zero, 0f); break;
-                case Item: go = StoryItem.Model((byte)s.Variant); break;
                 case Part: go = Props.BuildPart(s.Variant); break;
+                case Item: go = Pickup.Model((byte)s.Variant); break;
                 default: return null;
             }
             go.transform.SetPositionAndRotation(Num.U(s.Pos), Num.U(s.Rot));
@@ -251,7 +251,7 @@ namespace Boscis
         /// <summary>Everybody sees it: its gun kicks.</summary>
         public void Kicks(WeaponId w)
         {
-            if (_acting != null) _acting.Recoil(w == WeaponId.Shotgun || w == WeaponId.Sniper || w == WeaponId.Revolver || w == WeaponId.Launcher ? 1.5f : w == WeaponId.Minigun || w == WeaponId.Smg || w == WeaponId.Rifle ? 0.6f : w == WeaponId.Taser ? 0.2f : 1f);
+            if (_acting != null) _acting.Recoil(w == WeaponId.Shotgun || w == WeaponId.Sniper || w == WeaponId.Revolver ? 1.5f : w == WeaponId.Minigun || w == WeaponId.Smg || w == WeaponId.Rifle ? 0.6f : 1f);
         }
 
         /// <summary>...and it gets hit, by something flying that way.</summary>
@@ -273,32 +273,14 @@ namespace Boscis
             ShowGun(armed ? (int)Gun : 0);
             if (Mounted || _steed != null) Saddle();
             if (_acting == null) _acting = new Acting(Id);
-            if (Avatar.Shoes == Footwear.Skis) { OnSkis(); return; }
             if (_steed != null) { _acting.Animate(Avatar, _steed.Seat, 0f, false, armed, Act == Gesture.None || Act == Gesture.Punch ? Gesture.Ride : Act); return; }
-            _acting.Animate(Avatar, transform, Speed, (Anim & Mood.Angry) != 0, armed, Act == Gesture.None && armed && Gun == WeaponId.Bow && Speed < 0.5f ? Gesture.Draw : Act);
+            _acting.Animate(Avatar, transform, Speed, (Anim & Mood.Angry) != 0, armed, Act);
             if (Kind != Runner) return;
             if (_habits == null) _habits = new Habits(Avatar, transform);
             // In a round they keep their mouths shut, except to show off: you'd hear where everybody is.
-            bool playing = Game.Instance.Playing.HasValue && Game.Instance.Playing != GameMode.Sandbox;
+            bool playing = Game.Instance.Playing.HasValue;
             _habits.Tick(Speed > 0.4f ? Gesture.None : Act, armed || playing && Act != Gesture.Cheer && Act != Gesture.Wave || Act == Gesture.Scared);
         }
-
-        /// <summary>Knees bent (well), both skis on the snow, leaning into the turn.</summary>
-        void OnSkis()
-        {
-            var t = transform;
-            float yaw = t.eulerAngles.y, dt = Mathf.Max(1e-4f, Time.deltaTime);
-            _lean = Mathf.Lerp(_lean, Mathf.Clamp(Mathf.DeltaAngle(_leanYaw, yaw) / dt * 0.25f, -22f, 22f), 1f - Mathf.Exp(-5f * dt));
-            _leanYaw = yaw;
-            bool up = Act == Gesture.Cheer;
-            var q = t.rotation * Quaternion.Euler(0, 0, -_lean);
-            Vector3 head = t.position + q * new Vector3(0, up ? 0.62f : 0.54f, 0.08f);
-            float lift = up ? 0.75f + 0.12f * Mathf.Sin(Time.time * 8f + Id) : 0.06f;
-            Vector3 l = t.TransformPoint(new Vector3(-0.17f, lift, up ? 0.1f : 0.2f)), r = t.TransformPoint(new Vector3(0.17f, lift, up ? 0.1f : 0.2f));
-            Quaternion hands = up ? t.rotation * Quaternion.Euler(-50f, 0, 0) : t.rotation;
-            Avatar.Pose(head, q * Quaternion.Euler(up ? -10f : 12f, 0, 0), l, hands, r, hands, Curl.Fist, Curl.Fist);
-        }
-        float _lean, _leanYaw;
 
         Habits _habits;
         Vector3 _swingL, _swingR, _speedL, _speedR;
@@ -360,8 +342,6 @@ namespace Boscis
             var w = Weapons.Get((WeaponId)id);
             if (w == null || Avatar == null) return;
             _gun = Make.Model(w.Model, Avatar.RightHand);
-            if (_gun != null && w.Id == WeaponId.Bow) BowString.On(_gun.transform);
-            if (_gun != null && w.Show) Ultras.Dress(_gun, w.Id); // a flag has cloth and a flare burns, also in somebody else's hand
             if (_gun == null) return;
             _gun.transform.localRotation = (ToolBelt.Stick(w) ? Fist.Stick(Quaternion.identity, false) : Fist.Gun(Quaternion.identity, false)) * _gun.transform.localRotation;
             _gun.transform.localPosition += Fist.Palm;
@@ -433,7 +413,7 @@ namespace Boscis
         }
     }
 
-    /// <summary>Things that only exist on your own machine (ore chunks).</summary>
+    /// <summary>Things that only exist on your own machine.</summary>
     [RequireComponent(typeof(Rigidbody))]
     public class Grabbable : MonoBehaviour
     {
@@ -601,7 +581,7 @@ namespace Boscis
                     if (t != null && t.Kind == _expectKind && (t.HeldBy < 0 || t.Kind == NetThing.Runner && t.HeldBy == Game.Instance.MyId) && t.CanGrab && Away(t) < 0.8f && t.Mine == null) { Hold(t); _expect = 0f; break; }
 
             // No hand, no holding.
-            bool handless = _rig.Shod || !_rig.Avatar.Has(Left ? BodyPart.LeftHand : BodyPart.RightHand);
+            bool handless = !_rig.Avatar.Has(Left ? BodyPart.LeftHand : BodyPart.RightHand);
             if (Holding && handless) Drop();
             if (handless || _rig.Dead) Untie();
             // The host didn't let you have it.
@@ -821,7 +801,7 @@ namespace Boscis
         public static Car CarNear(Vector3 palm)
         {
             int n = Physics.OverlapSphereNonAlloc(palm, 0.42f, Wide, Layers.AllButPlayer, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++) { var c = Wide[i].GetComponentInParent<Car>(); if (c != null && !c.Spec.Remote) return c; }
+            for (int i = 0; i < n; i++) { var c = Wide[i].GetComponentInParent<Car>(); if (c != null) return c; }
             return null;
         }
 
@@ -832,15 +812,12 @@ namespace Boscis
             var car = hit.collider.GetComponentInParent<Car>();
             if (car != null) { if (!_rig.JustOut) car.Ask(hit.point); return; }
             int n = Physics.OverlapSphereNonAlloc(hit.point, 0.2f, Hits, Layers.AllButPlayer, QueryTriggerInteraction.Collide);
-            // With the pickaxe out you can still pick up what you mined.
-            var ore = hit.collider.GetComponentInParent<OreChunk>();
-            if (ore != null && OreSack.Mine != null && OreSack.Mine.Put(ore)) { _rig.Punch(); return; }
             // Hands full of gun: put it away first, but only for something you can really take.
             if (_rig.Tools.Current != ToolKind.Hands)
             {
                 bool any = false;
                 for (int i = 0; i < n && !any; i++) any = Hits[i].GetComponent<RipSpot>() != null || Hits[i].GetComponentInParent<Grabbable>() != null || Hits[i].GetComponentInParent<NetThing>() != null && Hits[i].GetComponentInParent<NetThing>().CanGrab;
-                if (!any || _rig.Using(Ability.BananaGun)) return;
+                if (!any) return;
                 _rig.Tools.Holster();
             }
             _rig.Punch();
@@ -862,7 +839,7 @@ namespace Boscis
             return false;
         }
 
-        static bool Lifts => !Game.Instance.Playing.HasValue || Game.Instance.Playing == GameMode.Sandbox || Game.Instance.Playing == GameMode.Siege; // the hostage
+        static bool Lifts => !Game.Instance.Playing.HasValue;
 
         float _hintAt;
         string _hint = "";
@@ -877,9 +854,6 @@ namespace Boscis
             if (!Aimed(out hit)) return _hint;
             string key = "F: ";
             if (hit.collider.GetComponentInParent<Car>() != null) return _hint = key + "get on";
-            if (hit.collider.GetComponentInParent<PickRack>() != null) return _hint = key + (hit.collider.GetComponentInParent<PickRack>().transform.InverseTransformPoint(hit.point).y > 1.12f ? "take a flashlight" : "take the pickaxe");
-            if (hit.collider.GetComponentInParent<RouletteTable>() != null) return _hint = key + "pick up the gun";
-            if (OreSack.Mine != null && hit.collider.GetComponentInParent<OreChunk>() != null) return _hint = key + "in the bag";
             if (_rig.Tools.Current != ToolKind.Hands) return _hint;
             if (hit.collider.GetComponentInParent<Grabbable>() != null) return _hint = key + "pick up";
             var thing = hit.collider.GetComponentInParent<NetThing>();
@@ -920,13 +894,12 @@ namespace Boscis
         {
             int me = Game.Instance.MyId;
             // With your own hands you can lift a bot off its feet as well, where nobody's fighting for real.
-            bool hunts = _rig.InVR && _rig.Hunting, lifts = _rig.InVR && !hunts && Lifts, beasts = Game.Instance.Mode != null ? Game.Instance.Mode.Breakable : Game.Instance.Playing == GameMode.Sandbox;
+            bool hunts = _rig.InVR && _rig.Hunting, lifts = _rig.InVR && !hunts && Lifts, beasts = Game.Instance.Mode != null && Game.Instance.Mode.Breakable;
             RipSpot rip = null;
             NetThing thing = null;
             Grabbable local = null;
             Hitbox fur = null;
             Car car = null;
-            PickRack rack = null;
             float bestRip = float.MaxValue, best = float.MaxValue, thingAway = float.MaxValue;
             var other = Other;
             for (int i = 0; i < n; i++)
@@ -941,9 +914,6 @@ namespace Boscis
                 var g = Hits[i].GetComponentInParent<Grabbable>();
                 if (g != null && g.HeldBy == null && d < best) { local = g; thing = null; best = d; }
                 if (car == null) car = Hits[i].GetComponentInParent<Car>();
-                if (rack == null) rack = Hits[i].GetComponentInParent<PickRack>();
-                var table = Hits[i].GetComponentInParent<RouletteTable>();
-                if (table != null && table.Take(Left)) return;
             }
             // A floppy monkey: the first hand picks it up, and what the other hand takes hold of then can be torn off.
             bool body = thing != null && (thing.Kind == NetThing.Runner || thing.Kind == NetThing.Corpse);
@@ -952,9 +922,6 @@ namespace Boscis
             if (thing != null && !(body && rip != null && rip.TargetId == thing.Id && (other.PullsOn(thing.Id) || thing.HeldBy >= 0))) { Hold(thing); return; }
             if (local != null)
             {
-                // PC and phone: straight into the bag.
-                var chunk = _rig.InVR || OreSack.Mine == null ? null : local.GetComponent<OreChunk>();
-                if (chunk != null && OreSack.Mine.Put(chunk)) return;
                 Held = local;
                 local.HeldBy = this;
                 local.Body.isKinematic = true;
@@ -963,10 +930,6 @@ namespace Boscis
                 XRInputs.Buzz(Node, 0.4f, 0.05f);
                 return;
             }
-            if (rack != null) { rack.Take(Left, at); return; }
-            var pint = Pint.Near(at);
-            if (pint != null) { pint.Take(Left); return; }
-            if (fur == null && rip == null && car == null && _rig.Tools.Scoop(Left, at)) return;
             // A monster takes a whole player in its fist. What its other hand gets hold of after that comes off.
             int prey = fur != null ? fur.TargetId : rip != null ? rip.TargetId : -1;
             if (lifts && prey >= 1000 && !other.PullsOn(prey) && (rip == null || rip.Part == BodyPart.Half || fur != null && rip.Part == BodyPart.Head && Away(rip.GetComponent<Collider>(), at) > 0.012f))
@@ -1072,10 +1035,6 @@ namespace Boscis
             g.HeldBy = null;
             g.Body.isKinematic = false;
             LastDrop = Time.time;
-            // PC and phone: aim at the mine cart and it goes in, instead of flying over it.
-            RaycastHit hit;
-            var cart = !_rig.InVR && g.GetComponent<OreChunk>() != null && Physics.Raycast(_rig.AimRay, out hit, 4f, Layers.AllButPlayer, QueryTriggerInteraction.Ignore) ? hit.collider.GetComponentInParent<MineCart>() : null;
-            if (cart != null && cart.Load(g)) return;
             g.Body.linearVelocity = v;
         }
     }

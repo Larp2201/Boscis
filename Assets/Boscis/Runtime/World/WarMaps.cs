@@ -126,7 +126,7 @@ namespace Boscis
 
         protected override void BuildGeometry()
         {
-            Id = "war_japan"; Snowy = true;
+            Id = "war_japan";
             Sky = new Color(0.52f, 0.60f, 0.74f);
             Horizon = new Color(0.90f, 0.86f, 0.86f);
             Ambient = new Color(0.62f, 0.66f, 0.76f);
@@ -771,7 +771,6 @@ namespace Boscis
             PlaneRoom = 50f;
             Roam = new Bounds(V(0, 5f, 0), V(148f, 40f, 150f));
             RoamDetail = 0.25f;
-            foreach (int s in Both) { Leave(SpawnItem.Horse, On(-17f, s * 58f, 0.15f), s < 0 ? 0f : 180f); Leave(SpawnItem.Horse, On(17f, s * 58f, 0.15f), s < 0 ? 0f : 180f); }
         }
 
         /// <summary>A column with grooves, whole or not.</summary>

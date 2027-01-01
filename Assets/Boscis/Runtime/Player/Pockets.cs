@@ -6,7 +6,7 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>
-    /// The slots of your inventory, on your body: right hip, left hip, over the right shoulder, over the left one.
+    /// The slots of your inventory, on your body: right hip, left hip.
     /// In VR you see what hangs there, and a ring lights up when a hand gets close. On a screen there's a row at the bottom.
     /// </summary>
     public class Pockets : MonoBehaviour
@@ -79,8 +79,6 @@ namespace Boscis
             switch (p.Kind)
             {
                 case PocketKind.Gun: var w = Weapons.Get((WeaponId)p.Variant); return w != null ? w.Name : "Gun";
-                case PocketKind.SpawnGun: return "Spawn gun";
-                case PocketKind.Pickaxe: return "Pickaxe";
                 case PocketKind.Prop: return Props.Label((SpawnItem)p.Variant);
                 case PocketKind.Part:
                     if (Limbs.IsPiece((ushort)p.Variant)) return MonsterPiece.Label((ushort)p.Variant);
@@ -137,7 +135,7 @@ namespace Boscis
                 if (_models[i] == null) continue;
                 if (_models[i].activeSelf != show) _models[i].SetActive(show);
                 // Guns hang down at the hips and stick up behind the shoulders.
-                _models[i].transform.SetPositionAndRotation(Spot(i), body * (_belt.Slots[i].Kind == PocketKind.Pickaxe ? Quaternion.Euler(i < 2 ? 160f : 20f, 90f, 0) : Quaternion.Euler(i < 2 ? 78f : -72f, i % 2 == 0 ? 8f : -8f, 0)));
+                _models[i].transform.SetPositionAndRotation(Spot(i), body * (Quaternion.Euler(i < 2 ? 78f : -72f, i % 2 == 0 ? 8f : -8f, 0)));
             }
             string want = vr || !show || _belt.MenuOpen ? "" : _barText;
             if (_bar.text != want) _bar.text = want;

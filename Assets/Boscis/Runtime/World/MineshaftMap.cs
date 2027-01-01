@@ -61,7 +61,6 @@ namespace Boscis
         {
             Id = "mineshaft";
             Indoors = true;
-            AllowPickaxe = true;
             Sky = new Color(0.02f, 0.017f, 0.015f);
             Ambient = new Color(0.3f, 0.27f, 0.26f);
             SunIntensity = 0f;
@@ -167,7 +166,6 @@ namespace Boscis
             // Planks from the rings into the tunnels, over the crack along the rock.
             Ramp(V(13.4f, Low + 0.012f, 0.42f), V(18.2f, Low + 0.03f, 1.28f), 3.2f, "Plank", 0.12f);
             Ramp(V(-13f, High + 0.012f, -0.44f), V(-18f, High + 0.03f, -1.55f), 3f, "Plank", 0.12f);
-            ClimbPaths.Add(new[] { V(-3.6f, Bottom, -3f), V(-2.4f, -3f, -2.4f), V(-2.4f, Low, -2.4f), V(-2.4f, 2.6f, -2.4f), V(-1.4f, High + 0.02f, -1.4f) });
         }
 
         /// <summary>The lift: it hasn't gone anywhere for years.</summary>
@@ -205,8 +203,6 @@ namespace Boscis
         protected override void AfterBuild()
         {
             var rng = new System.Random();
-            foreach (var o in Ore) OreRock.Spawn(Dynamic, V(o.x, o.y, o.z), Mining.Roll(rng, o.w), o.w, 0);
-            MineCart.Spawn(Dynamic, Track);
         }
     }
 }

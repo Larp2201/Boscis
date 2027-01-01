@@ -30,7 +30,7 @@ namespace Boscis
         {
             Info.Goal = "RUN";
             _bag = Horde.OrderBy(_ => Rng.Next()).ToList();
-            foreach (var a in Actors) { a.Give(WeaponId.None, true); _at[a.Id] = CheatedMap.Metres(a.Body); _run[a.Id] = 0f; }
+            foreach (var a in Actors) { a.Give(WeaponId.None); _at[a.Id] = CheatedMap.Metres(a.Body); _run[a.Id] = 0f; }
             foreach (var a in People) a.Hud("YOU CHEATED", 3f);
             for (int i = 0; i < 6; i++) Add(Map.MonsterSpawns[i % Map.MonsterSpawns.Count]).Frozen = true;
         }
@@ -119,13 +119,12 @@ namespace Boscis
         void End()
         {
             var best = First;
-            Finish($"{best.Name}: {best.Score} METRES", a => a == best, 45, 15);
+            Finish($"{best.Name}: {best.Score} METRES");
         }
 
         protected override void TimeUp()
         {
-            foreach (var p in People) if (p.Alive) p.Quest(QuestKind.SurviveMonster);
-            Finish($"{AliveCount} GOT AWAY WITH IT", a => a.Alive, 90, 20);
+            Finish($"{AliveCount} GOT AWAY WITH IT");
         }
     }
 }

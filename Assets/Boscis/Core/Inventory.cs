@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Boscis.Core
 {
-    public enum PocketKind : byte { Empty, Gun, SpawnGun, Pickaxe, Prop, Part }
+    public enum PocketKind : byte { Empty, Gun, Prop, Part }
 
     /// <summary>What one body slot holds: a gun or tool, or something you picked up off the floor.</summary>
     public struct Pocket : IEquatable<Pocket>
@@ -13,53 +13,33 @@ namespace Boscis.Core
         public Pocket(PocketKind kind, int variant = 0) { Kind = kind; Variant = (ushort)variant; }
         public bool Empty => Kind == PocketKind.Empty;
         /// <summary>Guns and tools belong to their slot: let go and they jump back in. Loose things really leave it.</summary>
-        public bool Tool => Kind == PocketKind.Gun || Kind == PocketKind.SpawnGun || Kind == PocketKind.Pickaxe;
+        public bool Tool => Kind == PocketKind.Gun;
         public bool Equals(Pocket o) => Kind == o.Kind && Variant == o.Variant;
         public override bool Equals(object o) => o is Pocket && Equals((Pocket)o);
         public override int GetHashCode() => (int)Kind * 65536 + Variant;
     }
 
     /// <summary>
-    /// The slots on your body (hips first, then over the shoulders). Most modes give you one, PvP two and Sandbox four.
+    /// The slots on your body (hips first, then over the shoulders). Most modes give you one, War two.
     /// <see cref="Out"/> is the slot whose gun or tool is in your hand right now.
     /// </summary>
     public sealed class Inventory
     {
-        public const int Most = 4;
+        public const int Most = 2;
         Pocket[] _slots = new Pocket[0];
         public int Count => _slots.Length;
         public int Out { get; private set; } = -1;
         public Pocket this[int i] => i >= 0 && i < _slots.Length ? _slots[i] : default(Pocket);
         public Pocket Held => this[Out];
 
-        /// <summary>null = walking around the lab: the guns you bought and a pickaxe.</summary>
+        /// <summary>War gives you two, most modes one. In the submarine and where you can only run: none.</summary>
         public static int SlotsFor(GameMode? mode)
         {
-            if (!mode.HasValue) return Most;
+            if (!mode.HasValue) return 0;
             switch (mode.Value)
             {
-                case GameMode.OpenWorld:
-                case GameMode.Sandbox: return 4;
-                case GameMode.PvP:
-                case GameMode.War:
-                case GameMode.Siege:
-                case GameMode.Duel:
-                case GameMode.Ultras:            // the flag and a flare
-                case GameMode.LastMonkey:
-                case GameMode.Wilds: case GameMode.Royale: case GameMode.Cabin: case GameMode.Pirates:           // a sword and a gun
-                case GameMode.Agent: return 2;
-                case GameMode.HideAndSeek:       // you're a crate, or looking for one
-                case GameMode.Sumo:
-                case GameMode.Cheated:
-                case GameMode.PipeDreams:
-                case GameMode.Backrooms:
-                case GameMode.General:
-                case GameMode.Band:
-                case GameMode.Parkour:
-                case GameMode.Derby:
-                case GameMode.HotPotato:
-                case GameMode.RussianRoulette:   // you're sitting at a table
-                    return 0;
+                case GameMode.War: return 2;
+                case GameMode.Cheated: case GameMode.PipeDreams: case GameMode.Backrooms: return 0;
                 default: return 1;
             }
         }
@@ -127,7 +107,7 @@ namespace Boscis.Core
             return -1;
         }
 
-        /// <summary>Only the guns go: your spawn gun and pickaxe stay.</summary>
+        /// <summary>The guns go, loose things stay.</summary>
         public void ClearGuns()
         {
             for (int i = 0; i < _slots.Length; i++)

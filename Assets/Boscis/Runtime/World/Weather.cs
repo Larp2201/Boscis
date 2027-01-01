@@ -15,7 +15,7 @@ namespace Boscis
         void Update()
         {
             var g = Game.Instance;
-            if (g == null || g.Player == null || g.Player.Watching) return;
+            if (g == null || g.Player == null) return;
             float dt = Mathf.Min(0.1f, Time.deltaTime);
             Vector3 eye = g.Player.HeadPosition, f = g.Player.Camera.transform.forward;
             f.y = 0;

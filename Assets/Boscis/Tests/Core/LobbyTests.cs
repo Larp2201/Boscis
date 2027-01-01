@@ -23,7 +23,7 @@ namespace Boscis.Tests
                 Assert.AreEqual(want, v.Map);
                 if (v.Stage == 2)
                 {
-                    int able = ModeCatalog.All.Count(m => m.AllowedInPublic && m.Mode != GameMode.Story && MapCatalog.Get(want).Fits(m.Mode));
+                    int able = ModeCatalog.All.Count(m => m.AllowedInPublic && MapCatalog.Get(want).Fits(m.Mode));
                     Assert.AreEqual(Math.Min(4, able), v.Vote.Candidates.Count, want);
                     string mode = v.Vote.Candidates[1];
                     v.Cast("1", mode);
@@ -32,7 +32,6 @@ namespace Boscis.Tests
                 }
                 Assert.AreEqual(3, v.Stage);
                 Assert.IsTrue(MapCatalog.Get(v.Map).Fits(v.Mode));
-                Assert.AreNotEqual(GameMode.Sandbox, v.Mode);
                 Assert.IsFalse(v.Tick(5f));
             }
         }
@@ -50,17 +49,6 @@ namespace Boscis.Tests
                 sawSpecial |= special == 1;
             }
             Assert.IsTrue(sawSpecial);
-        }
-
-        [Test] public void TheNewModesFitWhereTheyShould()
-        {
-            Assert.IsTrue(MapCatalog.Get("town").Fits(GameMode.Siege));
-            Assert.IsTrue(MapCatalog.Get("glasgow").Fits(GameMode.Siege));
-            Assert.IsFalse(MapCatalog.Get("hub").Fits(GameMode.Siege));
-            Assert.IsFalse(MapCatalog.Get("mountain").Fits(GameMode.Siege));
-            Assert.IsTrue(MapCatalog.Get("town").Fits(GameMode.Agent));
-            Assert.IsFalse(MapCatalog.Get("chessboard").Fits(GameMode.Helper));
-            Assert.AreEqual(2, Inventory.SlotsFor(GameMode.Siege));
         }
 
         [Test] public void BlackoutMonsterIsWhoGetsTheMostVotes()
@@ -144,20 +132,6 @@ namespace Boscis.Tests
 
     public class SecretTests
     {
-        [Test] public void SecretThingsAreFoundNotBought()
-        {
-            var p = new Profile(new SaveData { Bananas = 99999 });
-            Assert.IsFalse(p.Has(Ability.IronBoscis));
-            Assert.IsFalse(p.Has(MonsterKind.Umbra));
-            Assert.AreEqual(BuyResult.Unknown, p.Buy("AbilityIron"));
-            Assert.IsFalse(p.Find("AbilityJet"), "that one costs money");
-            Assert.IsTrue(p.Find("AbilityIron"));
-            Assert.IsTrue(p.Has(Ability.IronBoscis));
-            Assert.IsFalse(p.Find("AbilityIron"));
-            p.UnlockAll();
-            Assert.IsTrue(p.Has(MonsterKind.Umbra));
-        }
-
         [Test] public void EveryMonsterHasAPerk()
         {
             foreach (var m in Monsters.All) { Assert.IsNotEmpty(m.Perk); Assert.IsNotEmpty(m.PerkTip); }

@@ -32,10 +32,10 @@ namespace Boscis
         }
     }
 
-    /// <summary>Saved progress (bananas, cosmetics, name, colour, VIP, story...) in PlayerPrefs as JSON.</summary>
+    /// <summary>Saved progress (coins, gear, name, colour, settings) in PlayerPrefs as JSON.</summary>
     public static class Save
     {
-        const string Key = "boscis.save.v2";
+        const string Key = "boscis.save.v3";
         static Profile _profile;
         static float _dirtyAt = -1f;
 
@@ -94,11 +94,8 @@ namespace Boscis
             set { Data.Gore = value; _dirtyAt = Time.unscaledTime; }
         }
 
-        /// <summary>Gore, only it's all cheese.</summary>
-        public static bool Cheese => Data.Gore && Data.Cheese;
 
         public const string Credits = "By: Larpfx";
-        public const string LabCode = "888213";
     }
 
     /// <summary>Little helpers for building things.</summary>

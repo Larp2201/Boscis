@@ -140,10 +140,6 @@ namespace Boscis
                 case "mineshaft":
                     Bats(8, spots, 2.4f, 2.5f); Rats(4);
                     break;
-                case "hub":
-                    Bats(5, CaveZone.All[0].Walk, 3f, 2.4f); Bats(4, CaveZone.All[3].Walk, 4f, 3f); Glows(16, CaveZone.All[1].Walk);
-                    Bats(6, MineCave.Walk, 2.3f, 2.2f); Rats(3, MineCave.Walk);
-                    break;
             }
         }
 

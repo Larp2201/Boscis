@@ -8,49 +8,10 @@ namespace Boscis
     /// <summary>The same number always gives the same monkey, so everybody online sees the same bot.</summary>
     public static class BotLook
     {
-        /// <summary>What somebody would tell you about this one over the phone.</summary>
-        public static string Describe(int look)
-        {
-            var rng = new System.Random(look * 31 + 7);
-            var fur = Color.HSVToRGB(0.02f + (float)rng.NextDouble() * 0.1f, 0.45f + (float)rng.NextDouble() * 0.35f, 0.42f + (float)rng.NextDouble() * 0.42f);
-            bool odd = rng.Next(6) == 0;
-            if (odd) fur = Color.HSVToRGB((float)rng.NextDouble(), 0.55f, 0.75f);
-            string hat = Hats[rng.Next(Hats.Length)];
-            bool glasses = rng.Next(5) == 0;
-            float h, s, v;
-            Color.RGBToHSV(fur, out h, out s, out v);
-            string colour = !odd ? v > 0.7f ? "Light brown" : v < 0.52f ? "Dark brown" : "Brown" : h < 0.05f || h > 0.93f ? "Red" : h < 0.12f ? "Orange" : h < 0.2f ? "Yellow" : h < 0.45f ? "Green" : h < 0.7f ? "Blue" : h < 0.82f ? "Purple" : "Pink";
-            return colour + " fur, " + (hat == "" ? "no hat" : hat.Substring(3).ToLowerInvariant() + " hat") + (glasses ? ", glasses" : "");
-        }
-        /// <summary>From here: police, soldiers, dock rats, smugglers and pirates, twenty of each.</summary>
-        public const int Police = 700;
-        static readonly string[] Hats = { "", "", "CapRed", "BucketGreen", "HatBanana", "HatCone", "HatDuck", "HatFez", "HatParty", "HatBeanie", "HatCowboy", "HatPropeller", "HatSanta" };
-
         public static void Dress(MonkeyAvatar a, int look)
         {
             var rng = new System.Random(look * 31 + 7);
-            if (look >= Police && look < Police + 100)
-            {
-                int side = (look - Police) / 20;
-                string[] who = { "POLICE", "SOLDIER", "DOCK RAT", "SMUGGLER", "PIRATE" };
-                a.SetLook(Color.HSVToRGB(0.02f + (float)rng.NextDouble() * 0.08f, 0.5f, 0.35f + (float)rng.NextDouble() * 0.35f), "", side == 2 ? "MaskSkull" : side == 3 ? "FaceBeard" : side == 4 ? rng.Next(2) == 0 ? "FacePatch" : "FaceBeard" : rng.Next(3) == 0 ? "FaceMoustache" : "", false);
-                a.Issue(side == 0 ? new MonkeyAvatar.Uniform { Hat = "HatPolice", Coat = "FieldVest", Dye = new Color(0.05f, 0.08f, 0.2f) } : side == 1 ? new MonkeyAvatar.Uniform { Hat = "FieldHelmet", Coat = "FieldVest", Dye = new Color(0.25f, 0.29f, 0.12f) }
-                    : side == 2 ? new MonkeyAvatar.Uniform { Hat = "HatBeanie", Coat = "HiVis", Dye = new Color(0.1f, 0.1f, 0.12f) }
-                    : side == 4 ? new MonkeyAvatar.Uniform { Hat = "HatPirate", Coat = "PirateCoat", Dye = Color.HSVToRGB((float)rng.NextDouble(), 0.35f, 0.16f) } : new MonkeyAvatar.Uniform { Hat = "HatFedora", Coat = "Suit", Dye = new Color(0.1f, 0.1f, 0.12f) });
-                a.SetName(who[side], side == 0 ? new Color(0.5f, 0.7f, 1f) : side == 1 ? new Color(0.75f, 0.85f, 0.5f) : new Color(1f, 0.6f, 0.5f));
-                return;
-            }
-            if (Nightlife.IsRoadman(look))
-            {
-                string[] caps = { "GoggleBlack", "GoggleGrey", "GoggleWhite", "", "GoggleBlack" }, coats = { "PufferBlack", "PufferBlack", "PufferBlack", "PufferGreen", "PufferBlue" };
-                string cap = caps[look % 5];
-                a.SetLook(Color.HSVToRGB(0.03f + (float)rng.NextDouble() * 0.06f, 0.5f, 0.3f + (float)rng.NextDouble() * 0.35f), cap, cap == "" || rng.Next(2) == 0 ? "Balaclava" : "", false, coats[rng.Next(coats.Length)]);
-                a.SetName(BotNames.Road(look), new Color(0.75f, 0.78f, 0.85f));
-                return;
-            }
-            var fur = Color.HSVToRGB(0.02f + (float)rng.NextDouble() * 0.1f, 0.45f + (float)rng.NextDouble() * 0.35f, 0.42f + (float)rng.NextDouble() * 0.42f);
-            if (rng.Next(6) == 0) fur = Color.HSVToRGB((float)rng.NextDouble(), 0.55f, 0.75f);
-            a.SetLook(fur, Hats[rng.Next(Hats.Length)], rng.Next(5) == 0 ? "Glasses" : "", false);
+            a.SetLook(Color.HSVToRGB(0.02f + (float)rng.NextDouble() * 0.1f, 0.4f + (float)rng.NextDouble() * 0.35f, 0.3f + (float)rng.NextDouble() * 0.45f));
             a.SetName(BotNames.Pick(look), new Color(0.85f, 0.88f, 0.95f));
         }
     }
@@ -73,24 +34,12 @@ namespace Boscis
         /// <summary>One arm: half as fast. No arms: going nowhere.</summary>
         float ArmSpeed => Actor.Avatar == null ? 1f : Actor.Avatar.Arms == 2 ? 1f : Actor.Avatar.Arms == 1 ? 0.5f : 0f;
         /// <summary>Its gun, as long as it still has a hand to hold it.</summary>
-        Weapon Armed => Actor.Avatar != null && !Actor.Avatar.Has(BodyPart.RightHand) || Weapons.Get(Weapon) == null || Weapons.Get(Weapon).Show || Weapons.Get(Weapon).Shines ? null : Weapons.Get(Weapon);
+        Weapon Armed => Actor.Avatar != null && !Actor.Avatar.Has(BodyPart.RightHand) || Weapons.Get(Weapon) == null || Weapons.Get(Weapon).Shines ? null : Weapons.Get(Weapon);
 
         /// <summary>Run away from here.</summary>
         public Vector3? Threat;
         /// <summary>Go here and stay near it.</summary>
         public Vector3? Goal;
-        /// <summary>Run there, now, and keep looking where that is (football).</summary>
-        public Vector3? Dash;
-        /// <summary>Something else moves it (skis): no walking.</summary>
-        public bool Sliding { get; private set; }
-        public void Slide(bool on)
-        {
-            if (on == Sliding) return;
-            Sliding = on;
-            if (on && _bit != Bit.None) Quit();
-            _agent.enabled = !on;
-            Thing.Speed = 0f;
-        }
         /// <summary>Run after this one (infected, seekers, brawlers).</summary>
         public Actor Prey;
         /// <summary>Shoot at this one.</summary>
@@ -101,7 +50,7 @@ namespace Boscis
         public bool Limp => _ragdoll != null;
         /// <summary>It sits on a horse (War): faster, and higher up.</summary>
         public bool Horse;
-        static Gesture Swings(WeaponId w) => w == WeaponId.Spear || w == WeaponId.Knife ? Gesture.Thrust : w == WeaponId.Sword || w == WeaponId.Cleaver || w == WeaponId.Katana || w == WeaponId.Bat ? Gesture.Slash : Gesture.Punch;
+        static Gesture Swings(WeaponId w) => w == WeaponId.Knife ? Gesture.Thrust : w == WeaponId.Sword || w == WeaponId.Cleaver || w == WeaponId.Katana ? Gesture.Slash : Gesture.Punch;
         /// <summary>How steady its hand is: 1 = a decent player. Everyone's a bit different.</summary>
         public float Skill = 1f;
         float _seen, _lost = 9f, _burst;
@@ -131,7 +80,7 @@ namespace Boscis
 
         void Build(int look)
         {
-            BotName = Nightlife.IsRoadman(look) ? BotNames.Road(look) : BotNames.Pick(look);
+            BotName = BotNames.Pick(look);
             var avatar = MonkeyAvatar.Create(transform, false, Layers.Actor);
             BotLook.Dress(avatar, look);
             Thing = NetThing.Host(gameObject, NetThing.Runner, (ushort)look);
@@ -150,7 +99,6 @@ namespace Boscis
         }
 
         bool Ready => _agent != null && _agent.enabled && _agent.isOnNavMesh;
-        float _tide, _float;
 
         /// <summary>Nobody's anywhere near and it isn't after anybody: it only thinks every fourth picture. (Its feet go on by themselves.)</summary>
         bool Lonely()
@@ -178,7 +126,6 @@ namespace Boscis
             Thing.Mind = _ragdoll != null ? Feeling.Calm : _rage ? Feeling.Angry : begs ? Feeling.Sad : _panic > 0f || Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 100f ? Feeling.Scared : Foe != null || Prey != null ? Feeling.Angry : Feeling.Calm;
             if (_ragdoll != null) { if (_bit != Bit.None) Quit(); Thing.Speed = 0; if (_seized) Struggle(); return; }
             if (Riding != null || _riding) { Ride(); return; }
-            if (Sliding) { Thing.Speed = 0f; return; }
             var look = Watch ?? _face;
             if (look.HasValue && !Hopping && Thing.Speed < 0.3f)
             {
@@ -188,14 +135,6 @@ namespace Boscis
             }
             _panic -= Time.deltaTime;
             _repath -= Time.deltaTime;
-            if (Flood.On && Ready)
-            {
-                // Swimming about: up and down as they like, but to the same height as whoever they're after.
-                _tide -= Time.deltaTime;
-                if (_tide <= 0f) { _tide = Random.Range(2f, 6f); _float = Random.value < 0.25f ? 0f : Random.Range(0.3f, 3.4f); }
-                Vector3 floor = transform.position - Vector3.up * _agent.baseOffset;
-                _agent.baseOffset = Flood.Rise(floor, _agent.baseOffset, Foe != null && Foe.Alive ? Foe.Body.y - floor.y - 0.6f : _float, 1.1f, Time.deltaTime);
-            }
             _shoot -= Time.deltaTime;
             if (_knock > 0f)
             {
@@ -204,7 +143,7 @@ namespace Boscis
                 _knockV *= Mathf.Exp(-4f * Time.deltaTime);
             }
             if (begs) { if (Ready) _agent.isStopped = true; Thing.Speed = 0f; return; }
-            bool busy = !Dash.HasValue && Idle(Time.deltaTime);
+            bool busy = Idle(Time.deltaTime);
             if (_hop >= 0f) { Hop(); if (_hop >= 1f && !Frozen && Foe != null && Foe.Alive) Fight(); return; }
             if (!Ready) { Thing.Speed = 0; return; }
             _boostLeft -= Time.deltaTime;
@@ -215,7 +154,7 @@ namespace Boscis
 
             if (busy) { _agent.updateRotation = true; _agent.speed = 2.6f * SpeedScale * pace; Thing.Speed = _agent.velocity.magnitude; return; }
             bool scared = Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 12f * 12f;
-            _agent.speed = (Dash.HasValue ? 5.2f : _panic > 0 ? 4.8f : Prey != null ? 4.0f : 3.5f) * SpeedScale * pace;
+            _agent.speed = (_panic > 0 ? 4.8f : Prey != null ? 4.0f : 3.5f) * SpeedScale * pace;
             if (Foe != null && Foe.Alive) Fight();
             else _agent.updateRotation = true;
             if (Foe != null && Foe.Alive) { }
@@ -223,8 +162,7 @@ namespace Boscis
             {
                 Vector3 to;
                 bool ok;
-                if (Dash.HasValue) { _repath = 0.13f; ok = GameMap.NavPoint(Dash.Value, 2.5f, out to); }
-                else if (scared) { _repath = 0.4f; ok = FleePoint(Threat.Value, out to); }
+                if (scared) { _repath = 0.4f; ok = FleePoint(Threat.Value, out to); }
                 else if (Prey != null && Prey.Alive) { _repath = 0.25f; ok = GameMap.NavPoint(Prey.Feet, 2.5f, out to); }
                 else if (Goal.HasValue)
                 {
@@ -243,11 +181,11 @@ namespace Boscis
             Vector3 d = Foe.Body - transform.position;
             float dist = d.magnitude;
             d.y = 0;
-            bool see = !Foe.Unseen && !Physics.Linecast(Actor.Head, Foe.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            bool see = !Physics.Linecast(Actor.Head, Foe.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
             var w = Armed;
             bool war = Game.Instance.Playing == GameMode.War;
-            float want = w == null || w.Melee ? w != null && w.Id == WeaponId.Spear ? 1.7f : 0.9f : w.Id == WeaponId.Shotgun ? 4f : w.Id == WeaponId.Sniper ? war ? 32f : 14f
-                : w.Id == WeaponId.Bow ? 17f : w.Id == WeaponId.BoltRifle ? 22f : war && w.Id != WeaponId.Shuriken ? 13f : 7f;
+            float want = w == null || w.Melee ? 0.9f : w.Id == WeaponId.Shotgun ? 4f : w.Id == WeaponId.Sniper ? war ? 32f : 14f
+                : w.Id == WeaponId.BoltRifle ? 22f : war ? 13f : 7f;
             if (_repath <= 0f && Ready)
             {
                 _repath = Random.Range(0.35f, 0.8f);
@@ -269,7 +207,7 @@ namespace Boscis
             }
             if (w.Melee)
             {
-                if (dist > (w.Id == WeaponId.Spear ? 2.7f : 1.7f)) return;
+                if (dist > 1.7f) return;
                 _shoot = Random.Range(0.8f, 1.4f);
                 Thing.Swing();
                 _landed++;
@@ -311,7 +249,7 @@ namespace Boscis
             _foeV = Vector3.Lerp(_foeV, Vector3.ClampMagnitude(v, 14f), 1f - Mathf.Exp(-5f * dt));
             Vector3 across = _foeV - Vector3.Project(_foeV, Foe.Body - Actor.Head);
             // How many degrees off: tired hands, a target that dodges, its own legs.
-            float sway = (1.9f + across.magnitude * 9f / Mathf.Max(4f, dist) * 1.5f + Thing.Speed * 0.5f + (Foe.Is(PlayerFlags.Speed) ? 5f : 0f)) / Skill;
+            float sway = (1.9f + across.magnitude * 9f / Mathf.Max(4f, dist) * 1.5f + Thing.Speed * 0.5f) / Skill;
             _repick -= dt;
             if (_repick <= 0f) { _repick = Random.Range(0.25f, 0.6f); _wander = Random.insideUnitCircle * Mathf.Min(13f, sway); }
             _off = Vector2.Lerp(_off, _wander, 1f - Mathf.Exp(-3.2f * Skill * dt));
@@ -333,15 +271,12 @@ namespace Boscis
                 RaycastHit wall;
                 float reach = Physics.Raycast(muzzle, dir, out wall, w.Range, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? wall.distance : w.Range;
                 if (i == 0) end = muzzle + dir * Mathf.Min(reach, w.Range);
-                if (i == 0 && reach < w.Range && WoodWall.All.Count > 0) WoodWall.Hit(end, 0.14f);
                 Closest(muzzle, muzzle + dir * reach, top, bottom, out a, out b);
                 if ((a - b).sqrMagnitude > 0.19f * 0.19f) continue;
                 if (hits++ == 0) { where = a; if (i == 0) end = a; }
             }
             Game.Instance.Emit(new NetAct { Kind = ActKind.Shot, A = (int)w.Id, B = Actor.Id, P = Num.N(muzzle), Q = Num.N(end) });
-            if (w.Splash > 0f) Game.Instance.Mode.Explode(Actor, end, w, Vector3.Distance(muzzle, end) / 38f);
-            else if (hits > 0 && w.Flies > 0f) Game.Instance.Mode.Lands(Actor, Foe, w, where, dist / w.Flies);
-            else if (hits > 0) Game.Instance.Mode.Hit(Actor, Foe.Id, w.Damage * hits, where, w.Id, -1, Holes.Aim(Foe.Id, muzzle, where - muzzle, w.Id));
+            if (hits > 0) Game.Instance.Mode.Hit(Actor, Foe.Id, w.Damage * hits, where, w.Id, -1, Holes.Aim(Foe.Id, muzzle, where - muzzle, w.Id));
         }
 
         /// <summary>Where two lines come closest to each other.</summary>
@@ -405,18 +340,16 @@ namespace Boscis
             else { transform.position = p; _agent.enabled = true; }
         }
 
-        /// <summary>The kart (or whatever) this bot sits in.</summary>
+        /// <summary>The horse this bot sits on.</summary>
         public Car Riding { get; private set; }
         bool _riding;
-        int _seat;
 
-        public void Mount(Car car, int seat)
+        public void Mount(Car car)
         {
             if (car == null || _ragdoll != null) return;
             if (_bit != Bit.None) Quit();
             Riding = car;
             _riding = true;
-            _seat = seat;
             _agent.enabled = false;
             foreach (var a in GetComponentsInChildren<Collider>()) foreach (var b in car.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(a, b, true);
         }
@@ -428,7 +361,7 @@ namespace Boscis
             Riding = null;
             _riding = false;
             if (car != null) foreach (var a in GetComponentsInChildren<Collider>()) foreach (var b in car.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(a, b, false);
-            Warp(car != null ? car.Beside(_seat) : transform.position, transform.eulerAngles.y);
+            Warp(car != null ? car.Beside() : transform.position, transform.eulerAngles.y);
             if (way.sqrMagnitude > 1f) Knock(way);
         }
 
@@ -437,7 +370,7 @@ namespace Boscis
         {
             if (Riding == null) { Dismount(Vector3.zero); return; }
             Thing.Speed = 0f;
-            transform.SetPositionAndRotation(Riding.Eye(_seat) - Riding.transform.up * 0.62f, Riding.transform.rotation);
+            transform.SetPositionAndRotation(Riding.Eye - Riding.transform.up * 0.62f, Riding.transform.rotation);
         }
 
         /// <summary>Jump in an arc to a spot that isn't on the walking grid (climbing, chess squares).</summary>
@@ -893,7 +826,7 @@ namespace Boscis
             foreach (var t in Targets)
             {
                 if (_rest > 0f) break;
-                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor) || Cares != null && !Cares(t) || Hidden(t)) continue;
+                if (t == null || !t.Alive || (ModeController.Invincible && t is LocalActor) || Cares != null && !Cares(t) || Hidden(t)) continue;
                 float d = (t.Body - transform.position).magnitude, ears = Ears;
                 if (d < nearD) { nearD = d; near = t; }
                 if (!KnowsAll)
@@ -976,11 +909,6 @@ namespace Boscis
             Thing.Speed = v.magnitude;
             // The Mimic keeps its friendly face on until it's nearly on you.
             if (Mind == State.Chase && (Kind != MonsterKind.Mimic || dist < 4.5f)) Thing.Anim |= NetThing.Mood.Angry;
-            if (Flood.On && Kind != MonsterKind.Swarm && _agent.enabled && _agent.isOnNavMesh)
-            {
-                Vector3 floor = transform.position - Vector3.up * _agent.baseOffset;
-                _agent.baseOffset = Flood.Rise(floor, _agent.baseOffset, Prey != null && Prey.Alive ? Prey.Body.y - floor.y - _agent.height * 0.6f : 0.4f + 0.4f * Mathf.Sin(Time.time * 0.6f), _agent.height, dt);
-            }
             Special(dist, dt);
             Touch();
         }
@@ -1100,7 +1028,7 @@ namespace Boscis
             if (_rest > 0f) return;
             foreach (var t in Targets)
             {
-                if (t == null || !t.Alive || t.Unseen || (Mods.Invincible && t is LocalActor) || Cares != null && !Cares(t) || Hidden(t)) continue;
+                if (t == null || !t.Alive || (ModeController.Invincible && t is LocalActor) || Cares != null && !Cares(t) || Hidden(t)) continue;
                 if ((t.Body - ReachPoint).sqrMagnitude > r2 && (t.Head - ReachPoint).sqrMagnitude > r2 * 0.8f) continue;
                 _touchWait = 0.8f;
                 OnTouch(this, t);

@@ -74,7 +74,6 @@ namespace Boscis
         {
             Sfx.Note(Sfx.PianoKey(note / 12), transform.TransformPoint(at), 0.9f * loud, Mathf.Pow(2f, note % 12 / 12f));
             XRInputs.Buzz(Digits.Node(left), 0.25f, 0.03f);
-            Toys.Last = "Piano " + note;
             int white = -1;
             for (int i = 0; i < 7; i++) if (Major[i] == note % 12) white = i;
             bool black = white < 0;

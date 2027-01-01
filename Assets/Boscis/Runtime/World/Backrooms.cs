@@ -81,12 +81,9 @@ namespace Boscis
             for (int i = 0; i < 3; i++) Lamp(V(-Half + (10.5f + i * 1.5f) * Cell, H - 0.4f, -Half + (4f + i % 2) * Cell), new Color(1f, 0.95f, 0.7f), 11f, 0.6f);
 
             float ex = Half - Cell / 2, ez = Half - 0.17f;
-            Deco("ExitDoor", V(ex, 1.1f, ez), V(1.2f, 2.2f, 0.06f), "Metal");
-            Deco("ExitSign", V(ex, 2.55f, ez), V(0.8f, 0.28f, 0.05f), "ButtonOn");
             Exit = new Pose(V(ex, 0, ez - 0.6f), Quaternion.identity);
             Spawn = new Pose(V(-Half + Cell / 2, 0, -Half + Cell / 2), Quaternion.identity);
             blocked.Add(Cells - 1);
-            NotThere();
 
             var free = new List<Vector3>();
             for (int i = 0; i < Cells; i++)
@@ -108,18 +105,6 @@ namespace Boscis
                 NoNav(Prop(left[k], p, Mathf.Atan2(Spawn.position.x - p.x, Spawn.position.z - p.z) * Mathf.Rad2Deg + (k % 4) * 9f, true, null, cloth ? "Paint" : null, cloth ? new Color(0.36f, 0.3f, 0.14f) : (Color?)null));
                 if (left[k].EndsWith("Telly")) Lamp(p + V(0, 0.5f, 0), new Color(0.6f, 0.8f, 1f), 4f, 1.2f);
             }
-        }
-
-        /// <summary>In the corner with the most wallpaper: a wall you can walk through. There's a chair behind it, facing the wall.</summary>
-        void NotThere()
-        {
-            float x1 = Half - 0.15f, x0 = x1 - 3f, z0 = -Half + 0.15f, z1 = z0 + 2.6f;
-            Box("Closet", V(x0 - 0.2f, 0, z0), V(x0, H, z1), "Wallpaper", false);
-            Deco("NotThere", V((x0 + x1) * 0.5f, H * 0.5f, z1), V(x1 - x0 + 0.1f, H, 0.12f), "Wallpaper");
-            Prop("Stool", V((x0 + x1) * 0.5f, 0, z0 + 0.7f), 0f);
-            Hole = new Pose(V((x0 + x1) * 0.5f, 0, z0 + 1.35f), Quaternion.identity);
-            Prop("Banana", V((x0 + x1) * 0.5f, 0.52f, z0 + 0.7f), 40f, false);
-            Lamp(V((x0 + x1) * 0.5f, 2.2f, z0 + 1.2f), new Color(1f, 0.8f, 0.4f), 4f, 0.8f);
         }
 
         void Pillar(float x, float z, float r, string mat) => Box("Pillar", V(x - r, 0, z - r), V(x + r, H, z + r), mat, false);

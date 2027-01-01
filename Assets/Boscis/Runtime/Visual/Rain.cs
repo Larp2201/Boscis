@@ -80,7 +80,7 @@ namespace Boscis
             if (g == null || g.Player == null || g.Map == null || !_may) return;
             if (g.Map != _map) { _map = g.Map; for (int i = 0; i < _of.Length; i++) { _of[i] = int.MinValue; _high[i] = 999f; _px[i] = new Color(999f, 0, 0, 0); } _changed = true; }
             _clock += Time.deltaTime;
-            bool rains = _map.Rains && !Film.On && (Force >= 0 ? Force == 1 : Mathf.Repeat(_clock, 210f) < 130f);
+            bool rains = _map.Rains && (Force >= 0 ? Force == 1 : Mathf.Repeat(_clock, 210f) < 130f);
             _much = Mathf.MoveTowards(_much, rains ? 1f : 0f, Time.deltaTime / 6f);
             if (Mathf.Abs(_much - _told) > 0.08f || _much != _told && (_much == 0f || _much == 1f)) { _told = _much; g.ApplyMood(); } // clouds come in and the light goes grey
             _wet = Mathf.MoveTowards(_wet, _much > 0.3f ? 1f : _map.Rains ? 0f : -1f, Time.deltaTime / (_much > 0.3f ? 14f : 40f));

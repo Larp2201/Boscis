@@ -239,7 +239,6 @@ namespace Boscis
                     v.Add(to.MultiplyPoint3x4(mv[i]));
                     n.Add(i < mn.Length ? to.MultiplyVector(mn[i]).normalized : Vector3.up);
                     Color own = i < mc.Length ? ((Color)mc[i]).linear : Color.white;
-                    if (!skin && Save.Cheese) own = Color.white * Mathf.Lerp(0.55f, 1f, own.grayscale);
                     c.Add(new Color(own.r * paint.r, own.g * paint.g, own.b * paint.b, 1f).gamma);
                 }
                 var t = mesh.triangles;

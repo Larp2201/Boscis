@@ -208,7 +208,7 @@ namespace Boscis
             LetGo();
             Turn(false);
             _spawned = false;
-            if (G.Map is HubMap) transform.SetPositionAndRotation(_home.position, _home.rotation);
+            if (G.Map is SubMap) transform.SetPositionAndRotation(_home.position, _home.rotation);
             else gameObject.SetActive(false);
         }
 
@@ -364,7 +364,6 @@ namespace Boscis
                     _shutter = true;
                     _gripAt = Quaternion.Inverse(hand.rotation) * (transform.position - hand.position);
                     _gripTurn = Quaternion.Inverse(hand.rotation) * transform.rotation;
-                    Toys.Last = "PeelCam taken";
                     XRInputs.Buzz(node, 0.5f, 0.06f);
                     _idle = 0f;
                     Turn(true);

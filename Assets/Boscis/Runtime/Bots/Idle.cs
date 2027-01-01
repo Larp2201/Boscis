@@ -41,7 +41,7 @@ namespace Boscis
                 var g = Game.Instance;
                 if (Upset || Act != Gesture.None || Foe != null || Prey != null || Goal.HasValue || Weapon != WeaponId.None || _panic > 0f || _knock > 0f || Frozen) return false;
                 if (Threat.HasValue && (Threat.Value - transform.position).sqrMagnitude < 144f) return false;
-                return !g.Playing.HasValue || g.Playing == GameMode.Sandbox || g.Playing == GameMode.Agent;
+                return !g.Playing.HasValue;
             }
         }
 
@@ -113,7 +113,7 @@ namespace Boscis
         {
             foreach (var p in Game.Instance.People)
             {
-                if (!p.Alive || p.Unseen) continue;
+                if (!p.Alive) continue;
                 float last;
                 if ((p.Head - Actor.Head).sqrMagnitude > 10f || _met.TryGetValue(p.Id, out last) && Time.time - last < 28f) continue;
                 _met[p.Id] = Time.time;

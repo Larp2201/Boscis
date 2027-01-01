@@ -36,7 +36,7 @@ namespace Boscis
             _map = (PipesMap)Map;
             _calm = Random.Range(17f, 24f);
             Info.Goal = "Don't look back";
-            foreach (var a in Actors) a.Give(WeaponId.None, true);
+            foreach (var a in Actors) a.Give(WeaponId.None);
             foreach (var a in People) a.Hud("When he comes dont make a sound", 7f);
         }
 
@@ -207,13 +207,12 @@ namespace Boscis
 
         protected override void OnKill(Actor by, Actor target)
         {
-            if (People.All(p => !p.Alive)) Finish("IT FOUND YOU", null);
+            if (People.All(p => !p.Alive)) Finish("IT FOUND YOU");
         }
 
         protected override void TimeUp()
         {
-            foreach (var p in People) if (p.Alive) p.Quest(QuestKind.SurviveMonster);
-            Finish("YOU GOT OUT", a => a.Alive, 50);
+            Finish("YOU GOT OUT");
         }
     }
 }

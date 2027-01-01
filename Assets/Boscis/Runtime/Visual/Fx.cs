@@ -14,20 +14,11 @@ namespace Boscis
             switch (a.Kind)
             {
                 case ActKind.Shot:
-                    Gizmo.Hit(q);
-                    PirateView.Hit(p, q, a.B, (WeaponId)a.A);
-                    CabinView.Hit(p, q, a.B, (WeaponId)a.A);
-                    var flies = Weapons.Get((WeaponId)a.A);
-                    if (flies != null && flies.Messy) Mess.Fly(flies, p, q - p, a.F, a.B == g.MyId);
-                    else if (flies != null && (flies.Thrown || flies.Id == WeaponId.BlackHole)) Lob.Fly(flies, p, q - p, a.F, a.B == g.MyId, a.B);
-                    else if (flies != null && flies.Flies > 0f) Dart.Fly(flies, p, q - p, a.F > 0f ? a.F : 0f, a.B == g.MyId);
-                    else Shot((WeaponId)a.A, p, q);
+                    Shot((WeaponId)a.A, p, q);
                     var shooter = a.B == g.MyId ? null : NetThing.Get(a.B);
                     if (shooter != null) shooter.Kicks((WeaponId)a.A);
-                    if (a.B == g.MyId && g.Player.Tools.Loan != WeaponId.None) g.Player.Tools.Kicks();
                     break;
                 case ActKind.Sound: Sfx.Play(Sfx.ByIndex(a.A), p, 0.9f); break;
-                case ActKind.Wreck: if (a.A >= 10) WoodWall.Take(a); else Wrecks.Take(a); break;
                 case ActKind.Explosion: Gore.Boom(p, Mathf.Clamp(a.F, 0.5f, 6f)); Shake(p, a.F * 3f); break;
                 case ActKind.Fx:
                     if (a.A == 1) Gore.Burst(p, q.sqrMagnitude > 0.01f ? q : Vector3.up, 24);
@@ -41,37 +32,13 @@ namespace Boscis
                     else if (a.A == 8) { Gore.Dust(p, Vector3.up, 30); Sfx.Play(Sfx.RockBreak, p); Shake(p, 6f); }
                     else if (a.A == 12) Headshot(a.B, p, q, a.F > 0.5f);
                     else if (a.A == 13) EchoMark.Ping(a.S, a.F);
-                    else if (a.A == 15) { var board = Car.Of(NetThing.Get(a.B)); if (board != null) board.Show((Trick)Mathf.Clamp((int)a.F, 0, 6)); }
-                    else if (a.A == 16) { var plane = Car.Of(NetThing.Get(a.B)); if (plane != null) plane.Scatter(p, q); }
-                    else if (a.A == 17) { Sfx.Play(Sfx.Whoosh2, p, 0.9f); var kart = Car.Of(NetThing.Get(a.B)); if (kart != null && Game.Instance.Player.Car == kart) Game.Instance.ShowHud("BOOST!", 0.8f); }
                     else if (a.A == 19) { Sfx.Play(Sfx.Thud, p, Mathf.Clamp(a.F * 0.06f, 0.15f, 1f)); if (a.F > 9f) Gore.Dust(p + Vector3.down * 0.1f, Vector3.up, 6); }
-                    else if (a.A == 20) { Sfx.Play(Sfx.Win, Game.Instance.Player.HeadPosition, 0.8f); StadiumMap.Cheer(a.B); Confetti.Throw(p + Vector3.up * 2f); }
-                    else if (a.A == 18) Lift.Move(a.B, (int)a.F);
-                    else if (a.A == 22) { var jeep = Car.Of(NetThing.Get(a.B)); if (jeep != null) jeep.DoorsAre((int)a.F & 3); }
-                    else if (a.A == 21) Rope.Take(a.B, p, a.F > 0f);
+                    else if (a.A == 30) { if (a.B == g.MyId) { Sfx.Play(Sfx.Sting, g.Player.HeadPosition, 0.8f); g.Player.Buzz(0.9f, 0.4f); } Sfx.Play(Sfx.Growl, p, 0.5f); }
+                    else if (a.A == 31) Swallow.Show(a.B, p, a.F > 0.5f);
+                    else if (a.A == 32) { Sfx.Play(Sfx.Roar, p, 0.5f); Sfx.Play(Sfx.Rumble, p, 1f); }
                     else if (a.A == 23) Spores.Show(p, Mathf.Clamp(a.F, 1f, 8f));
                     else if (a.A == 24) IceSpikes.Show(p, q);
                     else if (a.A == 25) FireBreath.Show(a.B, p, q, Mathf.Clamp(a.F, 0.2f, 4f));
-                    else if (a.A == 27) { var who = (a.S ?? "").Split(','); int by, to; if (who.Length == 2 && int.TryParse(who[0], out by) && int.TryParse(who[1], out to)) Film.Play((Finisher)a.B, by, to); }
-                    else if (a.A == 30) Ablaze.On(a.B, a.F);
-                    else if (a.A == 31) Iced.On(a.B, a.F);
-                    else if (a.A == 104) Smear.On(a.B, p, q, (WeaponId)(int)a.F);
-                    else if (a.A == 105) SnowSuit.On(a.B, a.F);
-                    else if (a.A == 106) Mutant.On(a.B, (Doing)(int)p.x, a.F);
-                    else if (a.A == 107) TubeShow.Go();
-                    else if (a.A == 108) TubeShow.Tick(a.B, a.F);
-                    else if (a.A == 32) Vapour.Blow(a.B, p, q, a.F, a.S == "o");
-                    else if (a.A == 33) Hole.Open(p, a.F);
-                    else if (a.A == 34) GrappleLine.Show(a.B, p, a.F, a.S ?? "r");
-                    else if (a.A == 35) PowerShow.Blink(p, q);
-                    else if (a.A == 37) Decoy.Send(a.B, p, q, a.F);
-                    else if (a.A == 38) PowerShow.Bolt(p, q, a.B == 1);
-                    else if (a.A == 39) IceRink.Lay(p, a.F, a.B);
-                    else if (a.A == 40) { Sfx.Play(Sfx.Bong, p, 0.5f); for (int i = 0; i < 8; i++) Gore.Flake(p, Random.onUnitSphere * 1.5f, 0.5f); }
-                    else if (a.A == 41) MagnetField.On(a.B, a.F);
-                    else if (a.A == 42) Gizmo.Shatter(p, q);
-                    else if (a.A == 43) Avalanche.Come(a.F, Mathf.Min(33f, 25f + a.B * 2.5f));
-                    else if (a.A == 44) Thread_.Tie(a.B, p, q, a.F);
                     else if (a.A == 45) { var neck = BeastFx.Look(a.B); if (neck != null) neck.Stretch(p, a.F); Sfx.Play(Sfx.Swish, p); }
                     else if (a.A == 46) ClownBalloon.Throw(p, q, a.F, a.B);
                     else if (a.A == 47) Undertow.Show(p, Mathf.Clamp(a.F, 1f, 14f));
@@ -81,14 +48,9 @@ namespace Boscis
                     else if (a.A == 51) Doom.Mark(p, 1.7f, a.F);
                     else if (a.A == 52) PipeDoor.Take(a);
                     else if (a.A == 57) { if (a.B != g.MyId) Sonar.Noise(p, a.F, true); }
-                    else if (a.A == 58) BusSign.Take(a);
                     else if (a.A == 66) PartyBalloon.Let(a.B, p, q, a.F);
                     else if (a.A == 67) PartyBalloon.Burst(a.B, p);
-                    else if (a.A == 65) WildsView.Knock(a.B, p);
                     else if (a.A == 64) TongueFx.Show(p, q, a.F);
-                    else if (a.A == 63) PirateView.Show(a, p, q);
-                    else if (a.A == 62) BandView.Heard(a.B, a.F, p);
-                    else if (a.A == 61) { Sfx.Play(Sfx.Gulp, p, 0.7f); if (a.F <= 0f) Sfx.Play(Sfx.Burp, p, 0.9f); }
                     else if (a.A == 60) Sfx.Play(Sfx.Knock, p, 0.3f);
                     else if (a.A == 59) { Sfx.Play(Sfx.Scream, p, 1f); Sfx.Play(Sfx.Roar, p, 0.8f); Shake(p, 14f); }
                     else if (a.A == 53) { Sonar.Noise(p, a.F > 1f ? 1.1f : 0.7f, false); Sfx.Play(Sfx.Step, p, a.F); if (a.F > 1f) { Sfx.Play(Sfx.Thud, p, 0.8f); Shake(p, 1.2f); } }
@@ -99,7 +61,6 @@ namespace Boscis
                         if (a.F < 1f) Sfx.Play(Sfx.Echo, g.Player.HeadPosition, 0.6f);
                         else { Sfx.Play(Sfx.Whisper, g.Player.HeadPosition - g.Player.Camera.transform.forward * 0.4f, 1f); Sfx.Play(Sfx.Sting, g.Player.HeadPosition, 0.7f); g.Player.Buzz(0.7f, 0.5f); }
                     }
-                    else if (a.A == 56) { var tank = Car.Of(NetThing.Get(a.B)); if (tank != null) tank.Fired(p, q); }
                     else if (a.A == 26) Portal.Enter(Game.Instance.Player.Camera.transform, a.S);
                     else if (a.A == 14) Smack(p, q, a.F);
                     else if (a.A == 5) { Gore.Dust(p, Vector3.up, 20); Sfx.Play(Sfx.Squeak, p, 0.6f); }
@@ -134,13 +95,6 @@ namespace Boscis
                     Speech.Hush(a.A);
                     break;
                 }
-                case ActKind.LaserShow:
-                    Sfx.Play(Sfx.Laser, p, 0.5f);
-                    Tracer.Show(p, q, 0.055f, "Laser");
-                    Tracer.Show(p, q, 0.02f, "Light");
-                    Flash.Show(q, 0.16f);
-                    Gore.Dust(q, (p - q).normalized, 2);
-                    break;
                 case ActKind.LightsOut:
                     if (g.Map != null && (g.Player.HeadPosition - p).magnitude < a.F) { g.Map.Lights.Flicker(0.5f); g.Map.Lights.Dim(Mathf.Clamp(a.A, 1, 12)); Sfx.Play(Sfx.Bang, g.Player.HeadPosition, 0.5f); }
                     break;
@@ -246,7 +200,6 @@ namespace Boscis
 
         static void Shot(WeaponId w, Vector3 from, Vector3 to)
         {
-            w = Weapons.Plain(w);
             switch (w)
             {
                 case WeaponId.None: Sfx.Play(Sfx.Pew, from, 0.6f); MuzzleFire.Show(from, to - from, 0.15f, false); return;
@@ -258,20 +211,7 @@ namespace Boscis
                     Casing.Eject(from, to - from, false);
                     Gore.Dust(to, (from - to).normalized, 3);
                     return;
-                case WeaponId.Taser: Sfx.Play(Sfx.Laser, from, 0.8f); TaserWires.Show(from, to); return;
-                case WeaponId.Launcher: Sfx.Play(Sfx.Launch, from); Rocket.Launch(from, to); return;
-                case WeaponId.GoldCannon: Sfx.Play(Sfx.Launch, from); Sfx.Play(Sfx.Coin, from, 0.6f); Rocket.Gold(from, to); MuzzleFire.Show(from, to - from, 0.4f, true); return;
-                case WeaponId.Firework: Sfx.Play(Sfx.Whoosh2, from, 0.9f); Rocket.Party(from, to); return;
-                case WeaponId.Flamer: Gadgets.Fire(from, to - from); return;
-                case WeaponId.FreezeGun: Sfx.Play(Sfx.Ice, from, 0.5f); Gadgets.Frost(from, to); return;
-                case WeaponId.Railgun: Beam.Show(from, to); return;
-                case WeaponId.Harpoon: Sfx.Play(Sfx.Twang, from); HarpoonLine.Show(from, to); return;
-                case WeaponId.Chainsaw: Gadgets.Sparks(to, (from - to).normalized); return;
-                case WeaponId.Flashlight: case WeaponId.Vape: case WeaponId.Beer: case WeaponId.PyroBlue: case WeaponId.PyroGreen: case WeaponId.PyroRed: case WeaponId.PyroYellow: case WeaponId.FlagBlue: case WeaponId.FlagGreen: return;
-                case WeaponId.BananaGun:
-                    Sfx.Play(Sfx.Pew, from, 0.8f);
-                    Rocket.Banana(from, to);
-                    return;
+                case WeaponId.Flashlight: return;
                 case WeaponId.DoubleBarrel:
                 case WeaponId.Shotgun:
                     Sfx.Play(Sfx.Buckshot, from);
@@ -281,7 +221,6 @@ namespace Boscis
                 case WeaponId.Sniper:
                 case WeaponId.LeverGun: case WeaponId.HandCannon: Sfx.Play(Sfx.BigShot, from, 0.9f); break;
                 case WeaponId.BoltRifle: Sfx.Play(Sfx.BigShot, from); break;
-                case WeaponId.Crossbow: Sfx.Play(Sfx.Twang, from); Bolt.Fly(from, to); return;
                 default: Sfx.Play(w == WeaponId.Minigun ? Sfx.Rattle : w == WeaponId.Revolver ? Sfx.Revolver : Sfx.Shot, from, w == WeaponId.Minigun ? 0.55f : 1f); break;
             }
             // A bang you feel: something low under it, and a flame out of the barrel.
@@ -290,55 +229,6 @@ namespace Boscis
             MuzzleFire.Show(from, to - from, big ? 0.34f : fast ? 0.19f : 0.23f, !fast || Random.value < 0.3f);
             if (w != WeaponId.Revolver) Casing.Eject(from, to - from, w == WeaponId.Shotgun || w == WeaponId.DoubleBarrel);
             Gore.Dust(to, (from - to).normalized, 4);
-        }
-    }
-
-    /// <summary>A taser: two thin wires, and lightning that keeps jumping along them for as long as it hurts.</summary>
-    public class TaserWires : MonoBehaviour
-    {
-        Vector3 _a, _b;
-        float _t = 1.1f, _next;
-        LineRenderer _bolt;
-
-        public static void Show(Vector3 a, Vector3 b)
-        {
-            var go = new GameObject("Wires") { layer = Layers.Actor };
-            go.transform.SetParent(GameMap.Loose, false);
-            var w = go.AddComponent<TaserWires>();
-            w._a = a;
-            w._b = b;
-            Vector3 side = Vector3.Cross(b - a, Vector3.up).normalized * 0.012f;
-            foreach (int s in new[] { -1, 1 })
-            {
-                var l = Line(go.transform, "Metal", 0.004f, 8);
-                for (int i = 0; i < 8; i++) { float k = i / 7f; l.SetPosition(i, Vector3.Lerp(a, b, k) + side * s * (1f + k * 2f) + Vector3.down * Mathf.Sin(k * Mathf.PI) * 0.08f); }
-            }
-            w._bolt = Line(go.transform, "NeonBlue", 0.014f, 14);
-            Flash.Show(b, 0.12f);
-        }
-
-        static LineRenderer Line(Transform on, string mat, float width, int n)
-        {
-            var go = new GameObject("Line") { layer = Layers.Actor };
-            go.transform.SetParent(on, false);
-            var l = go.AddComponent<LineRenderer>();
-            l.sharedMaterial = Palette.Mat(mat);
-            l.widthMultiplier = width;
-            l.positionCount = n;
-            l.useWorldSpace = true;
-            l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return l;
-        }
-
-        void Update()
-        {
-            _t -= Time.deltaTime;
-            if (_t <= 0f) { Destroy(gameObject); return; }
-            _next -= Time.deltaTime;
-            if (_next > 0f) return;
-            _next = 0.045f;
-            for (int i = 0; i < 14; i++) { float k = i / 13f; _bolt.SetPosition(i, Vector3.Lerp(_a, _b, k) + Vector3.down * Mathf.Sin(k * Mathf.PI) * 0.08f + (i == 0 || i == 13 ? Vector3.zero : Random.insideUnitSphere * 0.05f)); }
-            _bolt.enabled = Random.value < 0.75f;
         }
     }
 
@@ -698,35 +588,6 @@ namespace Boscis
         }
     }
 
-    /// <summary>A crossbow's bolt: it flies fast and stays where it lands for a while.</summary>
-    public class Bolt : MonoBehaviour
-    {
-        Vector3 _a, _b;
-        float _t, _time;
-        public static void Fly(Vector3 a, Vector3 b)
-        {
-            var go = new GameObject("Bolt");
-            go.transform.SetParent(GameMap.Loose, false);
-            Make.Shape(PrimitiveType.Cylinder, go.transform, "Shaft", new Vector3(0, 0, -0.14f), new Vector3(0.011f, 0.15f, 0.011f), "Wood").transform.localRotation = Quaternion.Euler(90f, 0, 0);
-            Make.Shape(PrimitiveType.Cylinder, go.transform, "Head", new Vector3(0, 0, 0.01f), new Vector3(0.018f, 0.02f, 0.018f), "Metal").transform.localRotation = Quaternion.Euler(90f, 0, 0);
-            Make.Shape(PrimitiveType.Cube, go.transform, "Fin", new Vector3(0, 0, -0.26f), new Vector3(0.05f, 0.003f, 0.05f), "Red");
-            Layers.SetRecursive(go, Layers.Actor);
-            Vector3 d = b - a;
-            go.transform.rotation = d.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(d) : Quaternion.identity;
-            go.transform.position = a;
-            var f = go.AddComponent<Bolt>();
-            f._a = a; f._b = b; f._time = Mathf.Max(0.02f, d.magnitude / 75f);
-        }
-        void Update()
-        {
-            _t += Time.deltaTime;
-            if (_t > _time + 5f) { Destroy(gameObject); return; }
-            bool was = transform.position == _b;
-            transform.position = Vector3.Lerp(_a, _b, _t / _time);
-            if (!was && _t >= _time) Sfx.Play(Sfx.Knock, _b, 0.6f);
-        }
-    }
-
     /// <summary>A bullet's streak.</summary>
     public class Tracer : MonoBehaviour
     {
@@ -752,41 +613,4 @@ namespace Boscis
         }
     }
 
-    /// <summary>Slow shots you can see coming (rockets and bananas). Only for show: the shooter's machine decides what they hit.</summary>
-    public class Rocket : MonoBehaviour
-    {
-        Vector3 _a, _b;
-        float _t, _time;
-        bool _banana;
-        public static void Launch(Vector3 a, Vector3 b) => Make(a, b, false, 38f);
-        public static void Banana(Vector3 a, Vector3 b) => Make(a, b, true, 55f);
-        public static void Gold(Vector3 a, Vector3 b) => Make(a, b, false, 38f, "Gold")._end = 1;
-        public static void Party(Vector3 a, Vector3 b) => Make(a, b, false, 38f, "Red")._end = 2;
-        int _end;
-        static Rocket Make(Vector3 a, Vector3 b, bool banana, float speed, string paint = "Olive")
-        {
-            var go = new GameObject("Shot");
-            go.transform.SetParent(GameMap.Loose, false);
-            go.transform.position = a;
-            if (banana) Boscis.Make.Model("Banana", go.transform);
-            else { Boscis.Make.Shape(PrimitiveType.Sphere, go.transform, "Shell", Vector3.zero, new Vector3(0.12f, 0.12f, 0.24f), paint); Boscis.Make.Shape(PrimitiveType.Sphere, go.transform, "Fire", new Vector3(0, 0, -0.16f), Vector3.one * 0.12f, "NightGlow"); }
-            Layers.SetRecursive(go, Layers.Actor);
-            var r = go.AddComponent<Rocket>();
-            r._a = a; r._b = b; r._banana = banana;
-            r._time = Mathf.Max(0.03f, Vector3.Distance(a, b) / speed);
-            if ((b - a).sqrMagnitude > 0.001f) go.transform.rotation = Quaternion.LookRotation(b - a);
-            return r;
-        }
-        void Update()
-        {
-            _t += Time.deltaTime / _time;
-            transform.position = Vector3.Lerp(_a, _b, _t);
-            if (_banana) transform.Rotate(900f * Time.deltaTime, 0, 0, Space.Self);
-            if (_end == 2) Gore.Flame(transform.position, Random.insideUnitSphere * 0.6f, 0.3f, 0.1f);
-            if (_t < 1f) return;
-            if (_banana) Gore.Dust(_b, (_a - _b).normalized, 5);
-            if (_end > 0) Sparkle.Show(_b + (_a - _b).normalized * 0.3f, _end == 1);
-            Destroy(gameObject);
-        }
-    }
 }

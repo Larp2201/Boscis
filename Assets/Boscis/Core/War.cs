@@ -29,50 +29,46 @@ namespace Boscis.Core
 
         static readonly WarClass[] Japan =
         {
-            new WarClass { Name = "Samurai", Blurb = "Katana, thick armour", First = WeaponId.Katana, Second = WeaponId.Spear, Hp = 150, Speed = 0.95f, Hat = "Kabuto", Coat = "SamuraiArmour" },
-            new WarClass { Name = "Archer", Blurb = "Bow and a short sword", First = WeaponId.Bow, Second = WeaponId.Knife, Hp = 90, Speed = 1.05f, Hat = "Jingasa", Coat = "SamuraiArmour" },
-            new WarClass { Name = "Spearman", Blurb = "Two metres of spear", First = WeaponId.Spear, Second = WeaponId.Knife, Hp = 125, Hat = "Jingasa", Coat = "SamuraiArmour" },
-            new WarClass { Name = "Ninja", Blurb = "Fast. Stars and a katana", First = WeaponId.Shuriken, Second = WeaponId.Katana, Hp = 75, Speed = 1.3f, Hat = "NinjaHood" },
-            new WarClass { Name = "Banner Monk", Blurb = "Friends near your flag heal", First = WeaponId.Spear, Second = WeaponId.None, Hp = 120, Hat = "Jingasa", Coat = "SamuraiArmour", Banner = true, Heals = true },
+            new WarClass { Name = "Samurai", Blurb = "Katana, thick armour", First = WeaponId.Katana, Second = WeaponId.Knife, Hp = 150, Speed = 0.95f, Hat = "Kabuto", Coat = "SamuraiArmour" },
+            new WarClass { Name = "Musketeer", Blurb = "One shot, then the blade", First = WeaponId.BoltRifle, Second = WeaponId.Knife, Hp = 90, Speed = 1.05f, Hat = "Jingasa", Coat = "SamuraiArmour" },
+            new WarClass { Name = "Ronin", Blurb = "Sword and a revolver", First = WeaponId.Sword, Second = WeaponId.Revolver, Hp = 120, Speed = 1f, Hat = "Jingasa", Coat = "SamuraiArmour" },
+            new WarClass { Name = "Ninja", Blurb = "Fast and quiet", First = WeaponId.Knife, Second = WeaponId.Katana, Hp = 75, Speed = 1.3f, Hat = "NinjaHood", Coat = "" },
+            new WarClass { Name = "Banner Monk", Blurb = "Friends near your flag heal", First = WeaponId.Sword, Second = WeaponId.None, Hp = 120, Speed = 1f, Hat = "Jingasa", Coat = "SamuraiArmour", Banner = true, Heals = true },
         };
         static readonly WarClass[] Trench =
         {
-            new WarClass { Name = "Rifleman", Blurb = "Rifle with a bayonet", First = WeaponId.BoltRifle, Second = WeaponId.Pistol, Hp = 100, Hat = "FieldHelmet", Coat = "FieldVest" },
+            new WarClass { Name = "Rifleman", Blurb = "Slow, and it does not miss", First = WeaponId.BoltRifle, Second = WeaponId.Pistol, Hp = 100, Speed = 1f, Hat = "FieldHelmet", Coat = "FieldVest" },
             new WarClass { Name = "Machine Gunner", Blurb = "Slow, loud, a lot of bullets", First = WeaponId.Minigun, Second = WeaponId.Knife, Hp = 130, Speed = 0.8f, Hat = "FieldHelmet", Coat = "FieldVest" },
-            new WarClass { Name = "Stormer", Blurb = "Shotgun, first over the top", First = WeaponId.Shotgun, Second = WeaponId.Bat, Hp = 120, Speed = 1.15f, Hat = "FieldHelmet", Coat = "FieldVest" },
-            new WarClass { Name = "Sharpshooter", Blurb = "One shot at a time", First = WeaponId.Sniper, Second = WeaponId.Revolver, Hp = 80, Hat = "FieldHelmet", Coat = "FieldVest" },
+            new WarClass { Name = "Stormer", Blurb = "Shotgun, first over the top", First = WeaponId.Shotgun, Second = WeaponId.Knife, Hp = 120, Speed = 1.15f, Hat = "FieldHelmet", Coat = "FieldVest" },
+            new WarClass { Name = "Sharpshooter", Blurb = "One shot at a time", First = WeaponId.Sniper, Second = WeaponId.Revolver, Hp = 80, Speed = 1f, Hat = "FieldHelmet", Coat = "FieldVest" },
             new WarClass { Name = "Medic", Blurb = "Friends near you heal", First = WeaponId.Smg, Second = WeaponId.None, Hp = 100, Speed = 1.1f, Hat = "FieldHelmet", Coat = "FieldVest", Heals = true },
         };
         static readonly WarClass[] Legion =
         {
-            new WarClass { Name = "Horseman", Blurb = "A horse and a spear", First = WeaponId.Spear, Second = WeaponId.Sword, Hp = 120, Hat = "LegionHelmet", Coat = "LegionArmour", Horse = true },
+            new WarClass { Name = "Horseman", Blurb = "A horse and a sword", First = WeaponId.Sword, Second = WeaponId.Knife, Hp = 120, Speed = 1f, Hat = "LegionHelmet", Coat = "LegionArmour", Horse = true },
             new WarClass { Name = "Legionary", Blurb = "Sword and a big shield", First = WeaponId.Sword, Second = WeaponId.None, Hp = 140, Speed = 0.95f, Hat = "LegionHelmet", Coat = "LegionArmour", Shield = true },
-            new WarClass { Name = "Archer", Blurb = "Bow and a short sword", First = WeaponId.Bow, Second = WeaponId.Sword, Hp = 90, Speed = 1.05f, Coat = "LegionArmour" },
-            new WarClass { Name = "Spearman", Blurb = "Two metres of spear", First = WeaponId.Spear, Second = WeaponId.Sword, Hp = 125, Hat = "LegionHelmet", Coat = "LegionArmour" },
-            new WarClass { Name = "Standard Bearer", Blurb = "Friends near your flag heal", First = WeaponId.Sword, Second = WeaponId.None, Hp = 130, Hat = "LegionHelmet", Coat = "LegionArmour", Banner = true, Heals = true },
+            new WarClass { Name = "Scout", Blurb = "Two knives and quick hands", First = WeaponId.Knife, Second = WeaponId.Sword, Hp = 85, Speed = 1.25f, Hat = "", Coat = "LegionArmour" },
+            new WarClass { Name = "Veteran", Blurb = "A long blade, slow feet", First = WeaponId.Katana, Second = WeaponId.Knife, Hp = 130, Speed = 0.95f, Hat = "LegionHelmet", Coat = "LegionArmour" },
+            new WarClass { Name = "Standard Bearer", Blurb = "Friends near your flag heal", First = WeaponId.Sword, Second = WeaponId.None, Hp = 130, Speed = 1f, Hat = "LegionHelmet", Coat = "LegionArmour", Banner = true, Heals = true },
         };
-
         static readonly WarClass[] Castle =
         {
             new WarClass { Name = "Knight", Blurb = "Sword, shield, a lot of iron", First = WeaponId.Sword, Second = WeaponId.None, Hp = 155, Speed = 0.9f, Hat = "GreatHelm", Coat = "Tabard", Shield = true },
-            new WarClass { Name = "Crossbowman", Blurb = "Crossbow and a knife", First = WeaponId.Crossbow, Second = WeaponId.Knife, Hp = 90, Hat = "KettleHat", Coat = "Tabard" },
-            new WarClass { Name = "Hammerer", Blurb = "Slow. One hit is enough", First = WeaponId.WarHammer, Second = WeaponId.None, Hp = 140, Speed = 0.9f, Hat = "KettleHat", Coat = "Tabard" },
-            new WarClass { Name = "Horseman", Blurb = "A horse and a spear", First = WeaponId.Spear, Second = WeaponId.Sword, Hp = 125, Hat = "GreatHelm", Coat = "Tabard", Horse = true },
-            new WarClass { Name = "Banner Bearer", Blurb = "Friends near your flag heal", First = WeaponId.Spear, Second = WeaponId.None, Hp = 125, Hat = "KettleHat", Coat = "Tabard", Banner = true, Heals = true },
+            new WarClass { Name = "Scout", Blurb = "A knife, and gone again", First = WeaponId.Knife, Second = WeaponId.Sword, Hp = 90, Speed = 1.25f, Hat = "KettleHat", Coat = "Tabard" },
+            new WarClass { Name = "Headsman", Blurb = "Slow. One hit is enough", First = WeaponId.Katana, Second = WeaponId.Cleaver, Hp = 140, Speed = 0.9f, Hat = "KettleHat", Coat = "Tabard" },
+            new WarClass { Name = "Horseman", Blurb = "A horse and a sword", First = WeaponId.Sword, Second = WeaponId.Knife, Hp = 125, Speed = 1f, Hat = "GreatHelm", Coat = "Tabard", Horse = true },
+            new WarClass { Name = "Banner Bearer", Blurb = "Friends near your flag heal", First = WeaponId.Sword, Second = WeaponId.None, Hp = 125, Speed = 1f, Hat = "KettleHat", Coat = "Tabard", Banner = true, Heals = true },
         };
         static readonly WarClass[] Desert =
         {
-            new WarClass { Name = "Soldier", Blurb = "Rifle and a pistol", First = WeaponId.Rifle, Second = WeaponId.Pistol, Hp = 110, Hat = "DustHelmet", Coat = "FieldVest" },
+            new WarClass { Name = "Soldier", Blurb = "Rifle and a pistol", First = WeaponId.Rifle, Second = WeaponId.Pistol, Hp = 110, Speed = 1f, Hat = "DustHelmet", Coat = "FieldVest" },
             new WarClass { Name = "Gunner", Blurb = "Slow, loud, a lot of bullets", First = WeaponId.Minigun, Second = WeaponId.Knife, Hp = 135, Speed = 0.8f, Hat = "DustHelmet", Coat = "FieldVest" },
-            new WarClass { Name = "Rocketeer", Blurb = "For tanks. And everybody else", First = WeaponId.Launcher, Second = WeaponId.Pistol, Hp = 110, Speed = 0.95f, Hat = "DustHelmet", Coat = "FieldVest" },
-            new WarClass { Name = "Sniper", Blurb = "One shot at a time", First = WeaponId.Sniper, Second = WeaponId.Silenced, Hp = 80, Hat = "DustScarf", Coat = "FieldVest" },
+            new WarClass { Name = "Breacher", Blurb = "Shotgun, through the door first", First = WeaponId.Shotgun, Second = WeaponId.Pistol, Hp = 120, Speed = 1.1f, Hat = "DustHelmet", Coat = "FieldVest" },
+            new WarClass { Name = "Sniper", Blurb = "One shot at a time", First = WeaponId.Sniper, Second = WeaponId.Silenced, Hp = 80, Speed = 1f, Hat = "DustScarf", Coat = "FieldVest" },
             new WarClass { Name = "Medic", Blurb = "Friends near you heal", First = WeaponId.Smg, Second = WeaponId.None, Hp = 100, Speed = 1.1f, Hat = "DustHelmet", Coat = "FieldVest", Heals = true },
         };
 
         public static readonly string[] Maps = { "war_japan", "war_trench", "war_ancient", "war_castle", "war_beach", "war_desert" };
-        /// <summary>On the general's table there are only three kinds of soldiers: who's which, here.</summary>
-        public static Troop KindOf(WarClass c) =>
-            c.Horse || c.First == WeaponId.Minigun || c.Speed > 1.12f ? Troop.Horse : c.First == WeaponId.Bow || c.First == WeaponId.Crossbow || c.First == WeaponId.Sniper || c.First == WeaponId.Shuriken || c.First == WeaponId.Launcher ? Troop.Bows : Troop.Foot;
         public static bool Has(string map) => Array.IndexOf(Maps, map) >= 0;
         public static IReadOnlyList<WarClass> Of(string map) => map == "war_trench" || map == "war_beach" ? Trench : map == "war_ancient" ? Legion : map == "war_castle" ? Castle : map == "war_desert" ? Desert : Japan;
         public static WarClass Get(string map, int i) { var all = Of(map); return all[i >= 0 && i < all.Count ? i : 0]; }

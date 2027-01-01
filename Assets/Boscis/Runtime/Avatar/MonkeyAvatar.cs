@@ -21,8 +21,6 @@ namespace Boscis
         const float ArmLength = 0.66f, WristBack = 0.085f;
 
         public int TargetId { get; private set; } = -1;
-        public string HatId => _hatId;
-        public string FaceId => _faceId;
         public Material Fur { get; private set; }
         public Transform Body { get; private set; }
         public Transform LeftHand { get; private set; }
@@ -57,10 +55,9 @@ namespace Boscis
             if (a.Fingers == null || Monster != null && a.Plain == null) return a.Hand.position + a.Hand.forward * 0.1f + a.Hand.right * ((finger == 1 ? 0.02f : -0.02f) * (left ? -1f : 1f));
             return a.Fingers.Tip(finger);
         }
-        Transform _hatSlot, _faceSlot, _badgeSlot, _root;
-        GameObject _hat, _face, _badge, _maw, _disguise, _crown;
-        string _hatId = "", _faceId = "";
-        int _disguiseKind = -1, _crownKind = -1;
+        Transform _hatSlot, _root;
+        GameObject _maw, _disguise;
+        int _disguiseKind = -1;
         TextMesh _name;
         Color _furColor = Color.white;
         Color? _tint;
@@ -75,15 +72,6 @@ namespace Boscis
         float _monsterSpeed;
         /// <summary>You, playing a monster: these arms are its arms.</summary>
         MonsterBody _body;
-        AvatarEffects _effects;
-        public AvatarEffects Effects
-        {
-            get
-            {
-                if (_effects == null) { _effects = gameObject.AddComponent<AvatarEffects>(); _effects.Init(this); }
-                return _effects;
-            }
-        }
         Holes _shot;
         /// <summary>The bullet holes in this one.</summary>
         public Holes Shot => _shot != null ? _shot : (_shot = Holes.On(this));
@@ -131,8 +119,6 @@ namespace Boscis
                 _slicer = new BodySlicer(Body, model);
             }
             _hatSlot = Slot("Hat", new Vector3(0, 0.112f, -0.012f));
-            _faceSlot = Slot("Face", new Vector3(0, 0.026f, 0.128f));
-            _badgeSlot = Slot("Badge", new Vector3(0.075f, -0.30f, 0.135f));
             _left = BuildArm(true, paint);
             _right = BuildArm(false, paint);
             LeftHand = _left.Hand;
@@ -194,41 +180,28 @@ namespace Boscis
 
         // ---------------------------------------------------------------- looks
 
-        public void SetLook(Color fur, string hat, string face, bool vip, string jacket = "")
+        public void SetLook(Color fur)
         {
-            _mine = new Clothes { Fur = fur, Hat = hat, Face = face, Jacket = jacket, Vip = vip, On = true };
+            _mine = new Clothes { Fur = fur, On = true };
             if (!_copy.On) Dress(_mine);
         }
 
-        struct Clothes { public Color Fur; public string Hat, Face, Jacket, Name; public bool Vip, On; }
+        struct Clothes { public Color Fur; public string Name; public bool On; }
         Clothes _mine, _copy;
 
         /// <summary>The Mimic: look exactly like this one from now on (null = like yourself again).</summary>
         public void Copy(MonkeyAvatar other)
         {
             if (other == null && !_copy.On) return;
-            _copy = other == null ? default(Clothes) : new Clothes { Fur = other._furColor, Hat = other._hatId, Face = other._faceId, Jacket = other._coatId, Vip = other._badge != null, Name = other._name != null ? other._name.text : Save.Data.Name, On = true };
+            _copy = other == null ? default(Clothes) : new Clothes { Fur = other._furColor, Name = other._name != null ? other._name.text : Save.Data.Name, On = true };
             if (_copy.On || _mine.On) Dress(_copy.On ? _copy : _mine);
             if (other != null) Issue(other.Issued);
             if (_name != null && _copy.On) _name.text = _copy.Name;
         }
 
-        void Dress(Clothes c) => Dress(c.Fur, c.Hat, c.Face, c.Jacket, c.Vip);
+        void Dress(Clothes c) { _furColor = c.Fur; ApplyFur(); }
 
-        void Dress(Color fur, string hat, string face, string jacket, bool vip)
-        {
-            _furColor = fur;
-            ApplyFur();
-            Wear(ref _hat, ref _hatId, hat ?? "", _hatSlot);
-            Wear(ref _face, ref _faceId, face ?? "", _faceSlot);
-            if (_coatId != (jacket ?? "")) { _coatId = jacket ?? ""; _changedClothes = true; Coat(); }
-            if (vip && _badge == null) { _badge = Make.Model("VipBadge", _badgeSlot); Relayer(_badge); }
-            else if (!vip && _badge != null) { Destroy(_badge); _badge = null; }
-            if (_effects != null && _changedClothes) _effects.Repaint();
-            _changedClothes = false;
-        }
-
-        /// <summary>Agent: nobody has a name over their head.</summary>
+        /// <summary>Nobody has a name over their head.</summary>
         public static bool Nameless;
         public void SetName(string text, Color color)
         {
@@ -258,18 +231,6 @@ namespace Boscis
             if (_flash > 0f) c = Color.Lerp(c, new Color(1f, 0.25f, 0.2f), Mathf.Clamp01(_flash * 4f));
             Fur.SetColor("_BaseColor", c);
             if (_shot != null) _shot.Paint(Fur, c);
-        }
-
-        bool _changedClothes;
-        void Wear(ref GameObject current, ref string id, string want, Transform slot)
-        {
-            if (id == want) return;
-            id = want;
-            _changedClothes = true;
-            if (current != null) Destroy(current);
-            current = string.IsNullOrEmpty(want) ? null : Clothing(ShopCatalog.Get(want), slot);
-            Relayer(current);
-            if (current != null && want == "HatPropeller") current.AddComponent<Spinner>().Target = Make.Find(current.transform, "Yellow_Prop");
         }
 
         void Relayer(GameObject go) { if (go == null) return; Layers.SetRecursive(go, Body.gameObject.layer); if (Far) Unseen(go, true); }
@@ -360,7 +321,7 @@ namespace Boscis
         {
             var rig = (left ? _left : _right).Fingers;
             BodyPart? best = null;
-            if (rig == null || Shoes != Footwear.None || HideMonkey) return null;
+            if (rig == null || HideMonkey) return null;
             for (int i = 0; i < 3; i++)
             {
                 if (!Has(FingerPart.Of(left, i))) continue;
@@ -513,7 +474,6 @@ namespace Boscis
                 if (t.name != "HitBody" && !t.name.StartsWith("Rip_") && t.GetComponent<TextMesh>() == null && t.GetComponent<BlobShadow>() == null) t.gameObject.SetActive(show);
             if (_slicer != null) _slicer.Keep(_gone[(int)BodyPart.Half] <= 0f ? -BodySlicer.All : BodySlicer.Waist, head ? BodySlicer.All : BodySlicer.Neck, split ? -1 : 0);
             _hatSlot.gameObject.SetActive(show && head && !split);
-            _faceSlot.gameObject.SetActive(show && head && !split);
             if (Looks != null) { Looks.Show(show && head); Looks.Half(split ? -1 : 0); }
             if (_maw != null) _maw.SetActive(show && head && _mawOpen);
             if (Nose != null) Nose.gameObject.SetActive(_gone[(int)BodyPart.Nose] <= 0f && !_mawOpen);
@@ -524,11 +484,9 @@ namespace Boscis
                 a.Upper.gameObject.SetActive(arm);
                 a.Lower.gameObject.SetActive(arm);
                 a.Hand.gameObject.SetActive(arm || _own);
-                if (a.Fingers != null) foreach (var r in a.Fingers.Renderers) if (r != null) r.enabled = hand && Shoes == Footwear.None;
+                if (a.Fingers != null) foreach (var r in a.Fingers.Renderers) if (r != null) r.enabled = hand;
                 if (a.Plain != null) foreach (var r in a.Plain.Renderers) if (r != null) r.enabled = false;
-                if (a.Fingers != null) a.Fingers.Keep((_gone[(int)FingerPart.Of(a.Left, 0)] <= 0f ? 1 : 0) | (_gone[(int)FingerPart.Of(a.Left, 1)] <= 0f ? 2 : 0) | (_gone[(int)FingerPart.Of(a.Left, 2)] <= 0f ? 4 : 0), hand && Shoes == Footwear.None);
-                var shoe = _shoes[a.Left ? 0 : 1];
-                if (shoe != null) shoe.SetActive(hand);
+                if (a.Fingers != null) a.Fingers.Keep((_gone[(int)FingerPart.Of(a.Left, 0)] <= 0f ? 1 : 0) | (_gone[(int)FingerPart.Of(a.Left, 1)] <= 0f ? 2 : 0) | (_gone[(int)FingerPart.Of(a.Left, 2)] <= 0f ? 4 : 0), hand);
                 if (a.ArmSpot != null) a.ArmSpot.SetActive(arm);
                 if (a.HandSpot != null) a.HandSpot.SetActive(hand);
             }
@@ -541,22 +499,21 @@ namespace Boscis
 
         public void Flash() { _flash = 0.25f; ApplyFur(); if (Looks != null) Looks.Wince(); }
 
-        // ---------------------------------------------------------------- costumes: monster, prop, chess piece, dead
+        // ---------------------------------------------------------------- costumes: monster, prop, dead
 
         /// <summary>Its head isn't a monkey's right now.</summary>
         public bool HideHead => HideMonkey && !_dead;
         bool HideMonkey => (Monster != null && AsMonster != MonsterKind.Mimic) || _disguiseKind >= 0 || _dead;
 
-        /// <summary>From the scoreboard: 0 monkey, 1 + monster, 50 + prop disguise, 100 + chess piece on your head.</summary>
+        /// <summary>From the scoreboard: 0 monkey, 1 + monster, 50 + prop disguise.</summary>
         /// <param name="dead">You don't see them any more: a player who died floats around as a ghost.</param>
         /// <param name="body">A dead bot: that stays lying there as it is, only without a name.</param>
         public void SetCostume(byte look, bool dead, bool body = false)
         {
             if (_name != null && _lying != body) { _lying = body; _name.gameObject.SetActive(!dead && !body && _disguiseKind < 0); }
             MonsterKind? monster = look >= 1 && look < 50 ? (MonsterKind)(look - 1) : (MonsterKind?)null;
-            int prop = look >= 50 && look < 100 ? look - 50 : -1;
-            int piece = look >= 100 ? look - 100 : -1;
-            if (_dead == dead && AsMonster == monster && _disguiseKind == prop && _crownKind == piece) return;
+            int prop = look >= 50 ? look - 50 : -1;
+            if (_dead == dead && AsMonster == monster && _disguiseKind == prop) return;
             _dead = dead;
             if (_shot != null && (AsMonster != monster || _disguiseKind != prop)) _shot.Clear();
             if (AsMonster != monster)
@@ -588,21 +545,8 @@ namespace Boscis
                     Layers.SetRecursive(_disguise, _own ? Layers.Player : Layers.Actor);
                 }
             }
-            if (_crownKind != piece)
-            {
-                _crownKind = piece;
-                if (_crown != null) Destroy(_crown);
-                _crown = null;
-                if (piece >= 0)
-                {
-                    bool white = piece < 10;
-                    _crown = Make.Model("Piece" + (Piece)(piece % 10), _hatSlot, new Dictionary<string, Material> { { "Piece", Palette.ModelMat(white ? "PieceLight" : "PieceDark") } });
-                    if (_crown != null) { _crown.transform.localScale = Vector3.one * 0.42f; Relayer(_crown); }
-                }
-            }
             Refresh();
             if (_name != null) _name.gameObject.SetActive(!_dead && !_lying && (_disguiseKind < 0));
-            if (_hat != null) _hat.SetActive(_crown == null && _helmet == null);
             foreach (var c in GetComponentsInChildren<Collider>(true)) if (c.isTrigger) c.enabled = !_dead;
             if (_shadow != null) _shadow.gameObject.SetActive(!_dead);
         }
@@ -615,7 +559,6 @@ namespace Boscis
                 foreach (var a in new[] { _left, _right })
                     foreach (var part in new[] { a.Upper, a.Lower, a.Hand })
                         foreach (var r in part.GetComponentsInChildren<MeshRenderer>(true)) r.gameObject.layer = b != null && b.Arm != "Fur" ? Layers.HudOnly : Layers.Player;
-            if (_effects != null) _effects.Show(Doing.None);
             _body = b;
             foreach (var a in new[] { _left, _right })
             {
@@ -703,19 +646,6 @@ namespace Boscis
             Vector3 r = headRot * Vector3.right;
             float roll = Mathf.Asin(Mathf.Clamp(r.y, -1f, 1f)) * Mathf.Rad2Deg;
             Body.SetPositionAndRotation(head, yaw * Quaternion.Euler(-pitch * 0.38f, 0, roll * 0.5f));
-            if (_effects != null && _effects.Upside) Body.SetPositionAndRotation(head + Vector3.down * 0.42f * transform.localScale.x, Body.rotation * Quaternion.Euler(0, 0, 180f));
-            if (_effects != null && _effects.Missile)
-            {
-                // A missile: nose first, belly behind, arms flat along the sides.
-                Body.rotation = Quaternion.LookRotation(headRot * Vector3.down, headRot * Vector3.forward);
-                if (!_own)
-                {
-                    left = Body.TransformPoint(new Vector3(-0.21f, -0.62f, 0.02f));
-                    right = Body.TransformPoint(new Vector3(0.21f, -0.62f, 0.02f));
-                    leftRot = rightRot = Quaternion.LookRotation(-Body.up, Body.forward);
-                    leftFingers = rightFingers = Curl.Open;
-                }
-            }
             Limb(_left, ShoulderLeft, left, leftRot, leftFingers);
             Limb(_right, ShoulderRight, right, rightRot, rightFingers);
 

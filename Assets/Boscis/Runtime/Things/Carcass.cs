@@ -165,7 +165,7 @@ namespace Boscis
             go.AddComponent<Carcass>().Monkey(t, push);
         }
 
-        public static void Dress(MonkeyAvatar a, ushort variant) => a.SetLook(Props.PartColor(variant), "", "", false);
+        public static void Dress(MonkeyAvatar a, ushort variant) => a.SetLook(Props.PartColor(variant));
 
         static byte MissingOf(MonkeyAvatar a)
         {

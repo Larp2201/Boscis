@@ -6,7 +6,7 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>
-    /// The computer in the lab: an off-white box from around 2000 with a fat monitor and a real keyboard, and nothing else to press.
+    /// The computer in the submarine: an off-white box from around 2000 with a fat monitor and a real keyboard, and nothing else to press.
     /// On the screen: your colour (how much red, green and blue, 1 to 10; the monkey on the desk shows it), your name, and the room code.
     /// Up and down choose, left and right change, letters type, ENTER saves or joins. The arrows on the number pad work too.
     /// </summary>
@@ -103,7 +103,7 @@ namespace Boscis
             if (_doll.childCount > 0 && col == _dollColor) return;
             _dollColor = col;
             foreach (Transform old in _doll) Destroy(old.gameObject);
-            var m = Looks.Monkey(col, 0.36f, Save.Data.Hat, Save.Data.Face, Save.Data.Jacket);
+            var m = Looks.Monkey(col, 0.36f);
             if (m != null) { m.transform.SetParent(_doll, false); Layers.SetRecursive(m, Layers.Actor); }
         }
 

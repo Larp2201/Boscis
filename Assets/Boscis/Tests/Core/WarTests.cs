@@ -12,7 +12,6 @@ namespace Boscis.Tests
             foreach (var m in War.Maps)
             {
                 Assert.IsTrue(MapCatalog.Get(m).Fits(GameMode.War), m);
-                Assert.IsFalse(MapCatalog.Get(m).Fits(GameMode.Siege), m);
                 var all = War.Of(m);
                 Assert.AreEqual(5, all.Count);
                 Assert.AreEqual(5, all.Select(c => c.Name).Distinct().Count());

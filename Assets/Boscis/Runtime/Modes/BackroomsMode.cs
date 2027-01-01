@@ -39,9 +39,9 @@ namespace Boscis
         protected override void Setup()
         {
             _stop = WayOut.At(World.Level);
-            _exit = (_stop.Hidden && Map.Hole.HasValue ? Map.Hole.Value : Map.Exit).position;
+            _exit = Map.Exit.position;
             Info.Spot = Num.N(_exit);
-            foreach (var a in Actors) a.Give(WeaponId.None, true);
+            foreach (var a in Actors) a.Give(WeaponId.None);
             foreach (var a in Actors) if (_stop.Task != WayTask.Run) Put(a, a.IsBot || People.Count() > 1 ? Round(Map.Spawn.position, 2.2f) : Map.Spawn.position, Map.Spawn.position + Map.Spawn.rotation * Vector3.forward * 5f);
             foreach (var a in People) a.Hud(_stop.Level + "\n" + _stop.Name, 5f);
 
@@ -66,7 +66,7 @@ namespace Boscis
 
         NetThing Lay(byte kind, Vector3 at)
         {
-            var go = StoryItem.Model(kind);
+            var go = Pickup.Model(kind);
             go.transform.position = at + Vector3.up * 0.35f;
             go.transform.SetParent(GameMap.Loose, true);
             return NetThing.Host(go, NetThing.Item, kind);
@@ -160,7 +160,6 @@ namespace Boscis
                 {
                     _got++;
                     G.Emit(new NetAct { Kind = ActKind.Sound, A = 8, P = Num.N(a.Body) });
-                    a.Quest(QuestKind.CollectStoryItem);
                     Noise(a.Feet);
                     if (_got >= _need) Opens(); else All($"{_got}/{_need}", 1.5f);
                     Goal();
@@ -396,11 +395,10 @@ namespace Boscis
         {
             foreach (var p in People)
             {
-                p.Command(new NetAct { Kind = ActKind.QuestTick, A = 200 + (WayOut.Last(World.Level) ? WayOut.Stops.Count : WayOut.After(World.Level)) });
-                if (p.Alive && _stop.Hunters.Length > 0) p.Quest(QuestKind.SurviveMonster);
+                p.Command(new NetAct { Kind = ActKind.WayTo, A = WayOut.Last(World.Level) ? WayOut.Stops.Count : WayOut.After(World.Level) });
             }
             G.Emit(new NetAct { Kind = ActKind.Sound, A = 13, P = Num.N(first.Head) });
-            if (WayOut.Last(World.Level)) { _going = true; Finish("YOU'RE OUT", a => !a.IsBot, WayOut.Pay(World.Level), 0); return; }
+            if (WayOut.Last(World.Level)) { _going = true; Finish("YOU'RE OUT"); return; }
             foreach (var p in People) p.Reward(WayOut.Pay(World.Level), "");
             Leave(WayOut.After(World.Level), null, 0.4f);
         }
@@ -455,12 +453,11 @@ namespace Boscis
         void Build()
         {
             Doors = Levers = 0;
-            var at = _stop.Hidden && _map.Hole.HasValue ? _map.Hole.Value : _map.Exit;
+            var at = _map.Exit;
             var root = new GameObject("WayOut").transform;
             root.SetParent(transform, false);
             root.SetPositionAndRotation(at.position, at.rotation);
             Sfx.Looped(root.gameObject, Sfx.Hum, 0.55f, false);
-            if (!_stop.Hidden)
             {
                 var door = Make.Model("WayDoor", root);
                 if (door != null)

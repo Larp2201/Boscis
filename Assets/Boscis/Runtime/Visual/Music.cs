@@ -45,7 +45,7 @@ namespace Boscis
         {
             if (G == null || G.Map == null || G.Player == null) return;
             float dt = Time.deltaTime;
-            bool on = Save.Data.Music, dead = G.Player.Dead && G.Playing.HasValue && G.Playing != GameMode.Sandbox;
+            bool on = Save.Data.Music, dead = G.Player.Dead && G.Playing.HasValue;
             if (dead && !_was && on && _grave != null) { _dead.Stop(); _dead.volume = 0.5f; _dead.Play(); }
             _was = dead;
             if (_dead.isPlaying && (!dead || !on)) { _dead.volume = Mathf.MoveTowards(_dead.volume, 0f, dt * 0.8f); if (_dead.volume <= 0f) _dead.Stop(); }

@@ -27,7 +27,7 @@ namespace Boscis.Core.Tests
         public void ItStartsInLevelZeroAndOnlyThere()
         {
             Assert.AreEqual(new[] { "backrooms" }, MapCatalog.All.Where(m => m.Built && m.Fits(GameMode.Backrooms)).Select(m => m.Id).ToArray());
-            Assert.IsFalse(MapCatalog.Get("backrooms_ocean").Fits(GameMode.PvP));
+            Assert.IsFalse(MapCatalog.Get("backrooms_ocean").Fits(GameMode.Infection));
             Assert.IsTrue(MapCatalog.Get("backrooms_hotel").Fits(GameMode.BotIsMonster));
         }
 

@@ -80,8 +80,7 @@ namespace Boscis
                     _monkey = MonkeyAvatar.Create(transform, false, Layers.Actor);
                     _acting = new Acting(seed);
                     var rng = new System.Random(seed + 5);
-                    string[] hats = { "", "HatParty", "HatBeanie", "HatCowboy" };
-                    _monkey.SetLook(Color.HSVToRGB((float)rng.NextDouble(), 0.6f, 0.75f), hats[rng.Next(hats.Length)], "", false);
+                    _monkey.SetLook(Color.HSVToRGB((float)rng.NextDouble(), 0.6f, 0.75f));
                     _monkey.SetName(BotNames.Pick(rng.Next(100)), Color.white);
                     break;
                 case MonsterKind.Umbra:

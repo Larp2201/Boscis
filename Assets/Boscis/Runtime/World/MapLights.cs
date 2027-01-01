@@ -93,11 +93,10 @@ namespace Boscis
         public void ForMode(GameMode? mode, string map)
         {
             if (map == "hub") return;
-            Cycle = _map.Nights && mode != GameMode.Story && mode != GameMode.BotIsMonster && mode != GameMode.BeTheMonster && mode != GameMode.Blackout;
+            Cycle = _map.Nights && mode != GameMode.BotIsMonster && mode != GameMode.BeTheMonster && mode != GameMode.Blackout;
             if (Cycle) { Turn(0f); Set(_day, _lamp, false, false, true); }
             switch (mode)
             {
-                case GameMode.Story: Set(Until(map == "backrooms" ? 0.26f : 0.12f), 0.8f, true, true, true); break;
                 case GameMode.BotIsMonster: Set(Until(0.17f), 0.85f, true, true, true); break;
                 case GameMode.BeTheMonster: Set(Until(0.22f), 0.9f, true, true, true); break;
                 case GameMode.Blackout: Set(0f, 0f, true, false, true); Black = _black = true; Shader.SetGlobalFloat(BlackId, Pitch); Show(0f, 0f, true); break;
@@ -144,20 +143,10 @@ namespace Boscis
             var g = Game.Instance;
             bool under = g != null && g.Player != null && _map.InCave(g.Player.HeadPosition);
             if (under != Under) { Under = under; _glow = -1f; Dark = CaveDark; See = 38f; }
-            // Every cave has its own dark.
-            var cave = under ? _map.CaveAt(g.Player.HeadPosition) : null;
-            Color dark = cave != null ? cave.Fog : CaveDark;
-            float see = cave != null ? cave.See : 38f;
-            if (under && (Mathf.Abs(See - see) > 0.05f || Mathf.Abs(Dark.r - dark.r) + Mathf.Abs(Dark.g - dark.g) + Mathf.Abs(Dark.b - dark.b) > 0.002f))
-            {
-                Dark = Color.Lerp(Dark, dark, dt * 1.6f);
-                See = Mathf.MoveTowards(See, see, dt * 8f);
-                _glow = -1f;
-            }
             bool eyes = g != null && g.Player != null && Mist && (g.Player.AsMonster.HasValue || _black && g.Player.Dead);
             bool black = _black && !eyes;
             if (black != Black) { Black = black; Shader.SetGlobalFloat(BlackId, black ? Pitch : 0f); _glow = -1f; }
-            Day = Mathf.MoveTowards(Day, Mathf.Max((under ? Mathf.Min(_day, Until(cave != null ? cave.Day : 0.075f)) : _day) * (eyes ? 1f : k), eyes ? Until(_black ? 0.2f : 0.34f) : 0f), dt * (k < 1f ? 2.5f : 0.7f));
+            Day = Mathf.MoveTowards(Day, Mathf.Max((under ? Mathf.Min(_day, Until(0.075f)) : _day) * (eyes ? 1f : k), eyes ? Until(_black ? 0.2f : 0.34f) : 0f), dt * (k < 1f ? 2.5f : 0.7f));
             float lamp = Mathf.MoveTowards(_shownLamp, _lamp * k, dt * (k < 1f ? 4f : 1.2f));
             Show(Day * Mathf.Lerp(1f, _flickNow, 0.35f), lamp, false);
         }
@@ -196,11 +185,6 @@ namespace Boscis
             Day = day;
             if (Game.Instance != null) Game.Instance.ApplyMood();
             Day = real;
-            // From down in the mine you look back into a lab with its lights on.
-            var mouth = Under && !Black ? _map.CaveMouth : null;
-            Color outside = mouth.HasValue ? _map.Daylight.linear * (Mathf.Max(0f, _day - day) * 1.15f) : Color.black;
-            Shader.SetGlobalVector(MouthId, mouth ?? Vector4.zero);
-            Shader.SetGlobalVector(OutId, new Vector4(outside.r, outside.g, outside.b, mouth.HasValue ? 1f : 0f));
         }
         float _glow = 1f, _shownDusk;
     }

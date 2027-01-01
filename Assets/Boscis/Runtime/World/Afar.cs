@@ -328,7 +328,7 @@ namespace Boscis
             var g = Game.Instance;
             if (g == null || g.Player == null) return;
             float d = (g.Player.HeadPosition - transform.position).magnitude, reach = _reach * (Pace.Level == 0 ? 2f : Pace.Level == 1 ? 1.2f : 0.9f);
-            int how = g.Player.Watching ? 0 : d > reach * 7f ? 2 : d > (_now == 1 ? reach - 1.5f : reach) ? 1 : 0;
+            int how = d > reach * 7f ? 2 : d > (_now == 1 ? reach - 1.5f : reach) ? 1 : 0;
             if (how == _now) return;
             _now = how;
             foreach (var r in _parts) if (r != null) r.forceRenderingOff = how != 0;

@@ -7,86 +7,12 @@ using Boscis.Core;
 
 namespace Boscis.Core.Tests
 {
-    public class ChessTests
-    {
-        static readonly Square[] None = new Square[0];
-        static List<Square> Moves(Piece p, int x, int y, Square[] own = null, Square[] enemy = null, bool white = true)
-            => ChessRules.Moves(p, new Square(x, y), white, own ?? None, enemy ?? None);
-
-        [Test] public void EmptyBoardMoveCounts()
-        {
-            Assert.AreEqual(8, Moves(Piece.Knight, 3, 3).Count);
-            Assert.AreEqual(2, Moves(Piece.Knight, 0, 0).Count);
-            Assert.AreEqual(14, Moves(Piece.Rook, 3, 3).Count);
-            Assert.AreEqual(13, Moves(Piece.Bishop, 3, 3).Count);
-            Assert.AreEqual(27, Moves(Piece.Queen, 3, 3).Count);
-            Assert.AreEqual(8, Moves(Piece.King, 3, 3).Count);
-            Assert.AreEqual(3, Moves(Piece.King, 0, 0).Count);
-        }
-
-        [Test] public void OwnPiecesBlockAndEnemiesCanBeTaken()
-        {
-            var m = Moves(Piece.Rook, 0, 0, new[] { new Square(0, 2) }, new[] { new Square(3, 0) });
-            CollectionAssert.AreEquivalent(new[] { new Square(0, 1), new Square(1, 0), new Square(2, 0), new Square(3, 0) }, m);
-        }
-
-        [Test] public void PawnsGoForwardAndCaptureDiagonally()
-        {
-            CollectionAssert.AreEquivalent(new[] { new Square(4, 2), new Square(4, 3) }, Moves(Piece.Pawn, 4, 1));
-            CollectionAssert.AreEquivalent(new[] { new Square(4, 5), new Square(4, 4) }, Moves(Piece.Pawn, 4, 6, white: false));
-            CollectionAssert.AreEquivalent(new[] { new Square(5, 3) }, Moves(Piece.Pawn, 4, 2, enemy: new[] { new Square(4, 3), new Square(5, 3) }));
-            Assert.IsNotEmpty(Moves(Piece.Pawn, 4, 7), "a pawn at the end isn't stuck");
-        }
-
-        [Test] public void TeamsRespectPieceLimits()
-        {
-            for (int n = 1; n <= 10; n++)
-            {
-                var team = ChessRules.Team(n);
-                Assert.AreEqual(n, team.Count);
-                Assert.AreEqual(Piece.King, team[0]);
-                foreach (var g in team.GroupBy(p => p)) Assert.LessOrEqual(g.Count(), ChessRules.Limit(g.Key));
-                // nobody starts on the same square
-                var used = new Dictionary<Piece, int>();
-                var squares = team.Select(p => { int i; used.TryGetValue(p, out i); used[p] = i + 1; return ChessRules.Home(p, i, true); }).ToList();
-                Assert.AreEqual(n, squares.Distinct().Count());
-            }
-        }
-    }
-
     public class CombatTests
     {
         [Test] public void EveryWeaponExists()
         {
             foreach (WeaponId id in Enum.GetValues(typeof(WeaponId)))
                 if (id != WeaponId.None) Assert.IsNotNull(Weapons.Get(id), id.ToString());
-        }
-
-        [Test] public void SplashFadesWithDistance()
-        {
-            var w = Weapons.Get(WeaponId.Launcher);
-            Assert.AreEqual(w.Damage, Weapons.SplashDamage(w, 0));
-            Assert.Greater(Weapons.SplashDamage(w, 0.5f), Weapons.SplashDamage(w, 2f));
-            Assert.AreEqual(0, Weapons.SplashDamage(w, 3f));
-        }
-
-        [Test] public void AbilitiesRunThenCoolDown()
-        {
-            var c = new AbilityClock(Ability.Parry);
-            Assert.IsTrue(c.Use());
-            Assert.IsTrue(c.Active);
-            Assert.IsFalse(c.Use());
-            c.Tick(1f);
-            Assert.IsFalse(c.Active);
-            Assert.IsFalse(c.Use(), "still cooling down");
-            c.Tick(10f);
-            Assert.IsTrue(c.Use());
-        }
-
-        [Test] public void WavesAreNeverEmptyOrHuge()
-        {
-            for (int w = 1; w <= Waves.Count; w++)
-                for (int p = 1; p <= 10; p++) Assert.That(Waves.For(w, p).Count, Is.InRange(1, 12));
         }
 
         [Test] public void InfectionEndsWhenEveryoneTurnsOrTimeRunsOut()
@@ -106,35 +32,12 @@ namespace Boscis.Core.Tests
         }
     }
 
-    public class QuestTests
-    {
-        [Test] public void SameThreeQuestsAllDay()
-        {
-            CollectionAssert.AreEqual(Quests.ForDay(5).Select(q => q.Kind), Quests.ForDay(5).Select(q => q.Kind));
-            for (int d = 0; d < 40; d++) Assert.AreEqual(3, Quests.ForDay(d).Select(q => q.Kind).Distinct().Count());
-        }
-
-        [Test] public void ProgressFinishesAndPaysOnce()
-        {
-            var p = new Profile(new SaveData { Bananas = 0 });
-            var q = p.TodaysQuests(9)[0];
-            Assert.AreEqual(0, p.ClaimQuest(9, 0));
-            Assert.AreEqual(1, p.QuestEvent(9, q.Kind, q.Goal + 5).Count);
-            Assert.AreEqual(0, p.QuestEvent(9, q.Kind).Count);
-            Assert.AreEqual(q.Reward, p.ClaimQuest(9, 0));
-            Assert.AreEqual(0, p.ClaimQuest(9, 0));
-            Assert.AreEqual(q.Reward, p.Data.Bananas);
-            p.TodaysQuests(10);
-            Assert.AreEqual(0, p.Data.QuestProgress[0], "new day, new quests");
-        }
-    }
-
     public class CatalogTests
     {
         [Test] public void EveryModeHasAMap()
         {
             foreach (var m in ModeCatalog.All)
-                if (m.Mode != GameMode.Story) Assert.IsNotEmpty(MapCatalog.AllFor(m.Mode), m.Name);
+                Assert.IsNotEmpty(MapCatalog.AllFor(m.Mode), m.Name);
             Assert.IsTrue(ModeCatalog.All.All(m => m.Playable));
         }
 

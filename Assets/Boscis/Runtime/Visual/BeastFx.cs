@@ -39,7 +39,6 @@ namespace Boscis
         /// <summary>Come and dance.</summary>
         public static void Invite(Vector3 at)
         {
-            Confetti.Throw(at + Vector3.up * 0.8f);
             Sfx.Play(Sfx.Laugh, at, 1f);
             Sfx.Play(Sfx.Pop, at, 0.8f);
         }
@@ -101,7 +100,6 @@ namespace Boscis
             transform.position = Vector3.Lerp(_a, _b, k) + Vector3.up * Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI) * (_a - _b).magnitude * 0.16f;
             transform.localScale = Vector3.one * (1f + Mathf.Max(0f, k - 0.7f) * 1.4f * (1f + 0.2f * Mathf.Sin(_t * 60f)));
             if (k < 1f) return;
-            Confetti.Throw(_b + Vector3.up * 0.4f);
             Gore.Dust(_b, Vector3.up, 16);
             Sfx.Play(Sfx.Pop, _b);
             Sfx.Play(Sfx.Boom, _b, 0.7f);
@@ -157,7 +155,6 @@ namespace Boscis
             if (All.TryGetValue(id, out b) && b != null) { at = b.transform.position; Destroy(b.gameObject); }
             All.Remove(id);
             Popped++;
-            Confetti.Throw(at);
             Sfx.Play(Sfx.Pop, at, 1f);
         }
 

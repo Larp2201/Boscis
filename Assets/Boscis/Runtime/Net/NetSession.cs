@@ -267,7 +267,7 @@ namespace Boscis
         }
 
         /// <summary>Players may show their own shots and noises; what happens to people is up to the host.</summary>
-        static bool ClientMayShow(ActKind k) => k == ActKind.Shot || k == ActKind.Sound || k == ActKind.Fx || k == ActKind.LaserShow;
+        static bool ClientMayShow(ActKind k) => k == ActKind.Shot || k == ActKind.Sound || k == ActKind.Fx;
         static bool Sure(ActKind k) => !ClientMayShow(k);
 
         void Others(int not, byte[] data, bool reliable) { foreach (var p in _idOf.Keys) if (p != not) _link.Send(p, data, reliable); }
@@ -366,7 +366,6 @@ namespace Boscis
         public RemotePlayer Remote(int id) { RemotePlayer p; return _remotes.TryGetValue(id, out p) ? p : null; }
         public IEnumerable<RemotePlayer> Remotes => _remotes.Values;
         /// <summary>Flood: are they holding their breath?</summary>
-        public bool Hushed(int id) { RemotePlayer p; return _remotes.TryGetValue(id, out p) && p != null && ((Doing)p.State.Doing & Doing.Hush) != 0; }
 
         void Drop(int id)
         {
@@ -379,7 +378,6 @@ namespace Boscis
         /// <summary>For the automatic playtest: how many of the others have boots or skis instead of hands.</summary>
         /// <summary>What another one holds, as you see it: only if its cloth hangs or its smoke comes out.</summary>
         public string Holds { get { foreach (var r in _remotes.Values) if (r != null && r.Holding != "") return r.Holding; return ""; } }
-        public int Shod { get { int n = 0; foreach (var r in _remotes.Values) if (r != null && r.Avatar.Shoes != Footwear.None) n++; return n; } }
 
         /// <summary>A new map: everyone disappears until they've arrived too.</summary>
         public void WorldChanged()
@@ -401,9 +399,9 @@ namespace Boscis
                 Right = Num.N(at.Right), RightRot = Num.N(at.RightRot),
                 Flags = (byte)LocalActor.FlagsOf(p), Doing = (ushort)p.Doing,
                 Fingers = (byte)(Curl.Bits(p.LeftCurl, p.RightCurl) | (p.Tools.Left && p.Tools.Current != ToolKind.Hands ? (byte)Fingers.ToolInLeft : (byte)0)),
-                Weapon = p.Tools.Current == ToolKind.Weapon ? (byte)p.Tools.Shooting : p.Tools.Current == ToolKind.Hands ? (byte)0 : (byte)(100 + (int)p.Tools.Current),
+                Weapon = p.Tools.Current == ToolKind.Weapon ? (byte)p.Tools.Gun : (byte)0,
                 R = (byte)d.R, G = (byte)d.G, B = (byte)d.B,
-                Vip = d.Vip, Name = d.Name, Hat = d.Hat, Face = d.Face, Jacket = d.Jacket,
+                Name = d.Name,
             };
         }
     }
@@ -465,8 +463,8 @@ namespace Boscis
             PlayerName = Names.Clean(s.Name, "MONKEY");
             float r, g, b;
             Profile.ColorFromCode(s.R, s.G, s.B, out r, out g, out b);
-            Avatar.SetLook(new Color(Mathf.Lerp(0.08f, 1f, r), Mathf.Lerp(0.08f, 1f, g), Mathf.Lerp(0.08f, 1f, b)), s.Hat, s.Face, s.Vip, s.Jacket);
-            Avatar.SetName(PlayerName, s.Vip ? new Color(1f, 0.85f, 0.3f) : Color.white);
+            Avatar.SetLook(new Color(Mathf.Lerp(0.08f, 1f, r), Mathf.Lerp(0.08f, 1f, g), Mathf.Lerp(0.08f, 1f, b)));
+            Avatar.SetName(PlayerName, Color.white);
             ShowTool(s.Weapon, (s.Fingers & (byte)Fingers.ToolInLeft) != 0);
         }
 
@@ -479,7 +477,7 @@ namespace Boscis
             {
                 if (_held == null || !_held.activeInHierarchy || _tool >= 100) return "";
                 var w = Weapons.Get((WeaponId)_tool);
-                return w == null || w.Show && _held.GetComponentInChildren<Pyro>() == null && _held.GetComponentInChildren<Cloth2>() == null ? "" : w.Id.ToString();
+                return w == null ? "" : w.Id.ToString();
             }
         }
 
@@ -492,14 +490,12 @@ namespace Boscis
             if (_held != null) Destroy(_held);
             _held = null;
             var w = tool < 100 ? Weapons.Get((WeaponId)tool) : null;
-            var kind = w != null ? ToolKind.Weapon : tool == 100 + (int)ToolKind.Pickaxe ? ToolKind.Pickaxe : tool == 100 + (int)ToolKind.SpawnGun ? ToolKind.SpawnGun : ToolKind.Hands;
             var hand = left ? Avatar.LeftHand : Avatar.RightHand;
-            if (kind == ToolKind.Hands || hand == null) return;
-            // The same thing they see themselves: cloth on a flag, smoke from a flare, a string on a bow.
-            _held = ToolBelt.BuildTool(kind, w != null ? w.Id : WeaponId.None, null);
+            if (w == null || hand == null) return;
+            _held = ToolBelt.BuildTool(w.Id);
             if (_held == null) return;
             _held.transform.SetParent(hand, false);
-            _held.transform.localRotation = kind == ToolKind.Pickaxe || w != null && ToolBelt.Stick(w) ? Fist.Stick(Quaternion.identity, left) : Fist.Gun(Quaternion.identity, left);
+            _held.transform.localRotation = ToolBelt.Stick(w) ? Fist.Stick(Quaternion.identity, left) : Fist.Gun(Quaternion.identity, left);
             _held.transform.localPosition = Fist.Palm;
             Layers.SetRecursive(_held, Layers.Actor);
         }
@@ -526,9 +522,6 @@ namespace Boscis
                 return;
             }
             var f = (PlayerFlags)State.Flags;
-            var doing = (Doing)State.Doing;
-            Avatar.Effects.Show(doing);
-            if ((doing & (Doing.Jet | Doing.Iron)) != 0) f |= PlayerFlags.InVR; // in the air: nobody's walking on their knuckles
             bool lf = (f & PlayerFlags.LeftFist) != 0, rf = (f & PlayerFlags.RightFist) != 0;
             if ((f & PlayerFlags.InVR) == 0) { WalkOnKnuckles(lf, rf); return; }
             Avatar.Pose(_head, _headRot, _l, _lRot, _r, _rRot, Fingers3(true), Fingers3(false));
@@ -537,7 +530,7 @@ namespace Boscis
         Curl Fingers3(bool left)
         {
             var c = Curl.From(State.Fingers, left);
-            return _held != null && left == _toolLeft && _tool != 100 + (int)ToolKind.Pickaxe ? Curl.OnGun(c.Index > 0.5f ? 1f : 0f) : c;
+            return _held != null && left == _toolLeft ? Curl.OnGun(c.Index > 0.5f ? 1f : 0f) : c;
         }
 
         float _phase, _onGround;
@@ -568,7 +561,7 @@ namespace Boscis
             if (!leftBusy) Plant(-1f, 0f, amp, floor, yaw, ref l, ref lr);
             if (!rightBusy) Plant(1f, Mathf.PI, amp, floor, yaw, ref r, ref rr);
             bool still = _onGround > 0.5f && amp < 0.05f;
-            bool gun = _held != null && _tool != 100 + (int)ToolKind.Pickaxe;
+            bool gun = _held != null;
             Avatar.Pose(head, _headRot, l, lr, r, rr, gun && _toolLeft ? Fingers3(true) : leftBusy || still, gun && !_toolLeft ? Fingers3(false) : rightBusy || still);
         }
 

@@ -76,7 +76,7 @@ namespace Boscis
             Level = Mathf.Clamp(level, 0, 3);
             var style = Style;
             var look = style == Core.Style.Own ? Core.Look.Open(Save.Data.OwnLook) : Core.Look.Of(style, On);
-            if (style == Core.Style.Auto) look = new Core.Look { Sharp = Mathf.RoundToInt(Sharp[Level] * 100f), Grass = 3 - Level, Far = Mathf.Max(0, 2 - Level), Bumps = Level == 0, Shadows = Level == 0 && Save.Data.Shadows };
+            if (style == Core.Style.Auto) look = new Core.Look { Sharp = Mathf.RoundToInt(Sharp[Level] * 100f), Grass = 3 - Level, Far = Mathf.Max(0, 2 - Level), Bumps = Level == 0, Shadows = Level == 0 };
             if (On == Headset.Quest2 || On == Headset.Pico4) look.Mirrors = look.Air = look.Rain = false;
             Look = look;
             Shader.SetGlobalFloat(Fine, look.Bumps ? 1f : 0f);

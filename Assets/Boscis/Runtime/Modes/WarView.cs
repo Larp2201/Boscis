@@ -154,7 +154,7 @@ namespace Boscis
             if (_wasDead && !dead && _info.Phase == RoundPhase.Playing) _open = 7f; // back at the camp: something else, maybe?
             _wasDead = dead;
             _open -= Time.deltaTime;
-            bool want = !dead && !G.Player.Watching && (before && !_asked || _info.Phase == RoundPhase.Playing && _open > 0f);
+            bool want = !dead && (before && !_asked || _info.Phase == RoundPhase.Playing && _open > 0f);
             if (want && _pick != null && (_pick.transform.position - G.Player.HeadPosition).sqrMagnitude > 5f) { want = false; _open = 0f; }
             if (!want) { if (_pick != null) { _pick.Shut(); _pick = null; } return; }
             if (_pick != null) return;
@@ -165,7 +165,7 @@ namespace Boscis
                 int k = i;
                 _pick.AddButton(all[i].Name.ToUpperInvariant() + "\n" + all[i].Blurb, new Vector2(0, 0.72f - i * 0.42f), new Vector2(2.8f, 0.37f), () =>
                 {
-                    G.Do(new NetAct { Kind = ActKind.Disguise, A = k });
+                    G.Do(new NetAct { Kind = ActKind.Vote, A = k });
                     _asked = true;
                     _open = 0f;
                 });

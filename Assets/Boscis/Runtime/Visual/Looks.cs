@@ -7,55 +7,26 @@ using Boscis.Core;
 namespace Boscis
 {
     /// <summary>
-    /// Small copies of everything you can pick, with their middle at zero: for the shelves in the shop, the spinning models in the
-    /// menus and the glass tubes in the secret room.
+    /// Small copies of everything you can pick, with their middle at zero: for the locker and the spinning models in the menus.
     /// </summary>
     public static class Looks
     {
-        public static GameObject Of(ShopItem i, float size = 0f)
+        public static GameObject Of(ShopItem i, float size)
         {
-            GameObject go;
-            float s = 0.56f;
-            switch (i.Slot)
-            {
-                case Slot.Hat:
-                case Slot.Face: go = MonkeyAvatar.Clothing(i, null); s = 0.42f; break;
-                case Slot.Jacket: go = MonkeyAvatar.Clothing(i, null); s = 0.6f; break;
-                case Slot.Bundle:
-                {
-                    string hat = "", face = "", coat = "";
-                    foreach (var x in i.Inside.Select(ShopCatalog.Get)) if (x.Slot == Slot.Hat) hat = x.Id; else if (x.Slot == Slot.Face) face = x.Id; else if (x.Slot == Slot.Jacket) coat = x.Id;
-                    return Monkey(new Color(0.55f, 0.34f, 0.2f), size > 0f ? size : 0.86f, hat, face, coat);
-                }
-                case Slot.Gun: go = ToolBelt.BuildTool(ToolKind.Weapon, (WeaponId)i.Index, null); s = 0.74f; break;
-                case Slot.Pickaxe: go = ToolBelt.BuildTool(ToolKind.Pickaxe, WeaponId.None, i); s = 0.62f; break;
-                case Slot.Bag: go = Make.Model("OreBag", null); s = i.Index > 10 ? 0.5f : 0.36f; break;
-                case Slot.Finisher: go = Film.Icon((Finisher)i.Index); s = 0.62f; break;
-                case Slot.Monster: go = MonsterVisual.Create(null, (MonsterKind)i.Index, i.Index).gameObject; break;
-                default: go = Ability((Ability)i.Index); break;
-            }
-            return Fit(go, size > 0f ? size : s);
-        }
-
-        public static GameObject Monster(MonsterKind k, float size) => Fit(MonsterVisual.Create(null, k, (int)k).gameObject, size);
-        public static GameObject Skill(Ability a, float size) => Fit(Ability(a), size);
-
-        /// <summary>What the spawn gun makes.</summary>
-        public static GameObject Thing(SpawnItem i, float size)
-        {
-            if (i == SpawnItem.Monkey) return Monkey(new Color(0.6f, 0.35f, 0.18f), size);
-            if (Props.IsAlive(i)) return Monster((MonsterKind)(i - SpawnItem.Brute), size);
-            var go = Props.Picture(PocketKind.Prop, (ushort)i, 50f);
+            if (i.Slot == Slot.Monster) return Monster((MonsterKind)i.Index, size);
+            var go = new GameObject("Gear");
+            Make.Model(i.Id == "Fins1" ? "Hand" : i.Id, go.transform);
             return Fit(go, size);
         }
 
-        public static GameObject Gun(WeaponId w, float size) => Fit(ToolBelt.BuildTool(ToolKind.Weapon, w, null), size);
+        public static GameObject Monster(MonsterKind k, float size) => Fit(MonsterVisual.Create(null, k, (int)k).gameObject, size);
+        public static GameObject Gun(WeaponId w, float size) => Fit(ToolBelt.BuildTool(w), size);
 
         /// <summary>A whole monkey, arms and all.</summary>
-        public static GameObject Monkey(Color fur, float size, string hat = "", string face = "", string jacket = "")
+        public static GameObject Monkey(Color fur, float size)
         {
             var m = MonkeyAvatar.Create(null, false, Layers.Actor);
-            m.SetLook(fur, hat, face, false, jacket);
+            m.SetLook(fur);
             Stand(m, Vector3.zero, Quaternion.identity);
             m.enabled = false;
             return Fit(m.gameObject, size);
@@ -102,155 +73,6 @@ namespace Boscis
             _lit.SetFloat("_Emission", much);
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
                 if (r.GetComponent<TextMesh>() == null && !Holo.Is(r.sharedMaterial)) r.SetPropertyBlock(_lit);
-        }
-
-        static GameObject Ball(Transform p, Vector3 at, Vector3 size, string mat) => Make.Shape(PrimitiveType.Sphere, p, "Ball", at, size, mat);
-        static GameObject Rod(Transform p, Vector3 at, Vector3 size, string mat, Quaternion turn)
-        {
-            var r = Make.Shape(PrimitiveType.Cylinder, p, "Rod", at, size, mat);
-            r.transform.localRotation = turn;
-            return r;
-        }
-
-        /// <summary>Something that says what an ability does.</summary>
-        static GameObject Ability(Ability a)
-        {
-            if (a == Core.Ability.BananaGun) return ToolBelt.BuildTool(ToolKind.Weapon, WeaponId.BananaGun, null);
-            var go = new GameObject("Ability");
-            var t = go.transform;
-            Quaternion flat = Quaternion.Euler(0, 0, 90f);
-            switch (a)
-            {
-                case Core.Ability.Parry:
-                    Ball(t, Vector3.zero, new Vector3(0.5f, 0.6f, 0.1f), "NeonBlue");
-                    Ball(t, Vector3.forward * 0.03f, new Vector3(0.36f, 0.45f, 0.1f), "Hull");
-                    Make.Box(t, "Bar", Vector3.forward * 0.07f, new Vector3(0.06f, 0.36f, 0.05f), "NeonBlue", 0f, false);
-                    Make.Box(t, "Bar2", Vector3.forward * 0.07f, new Vector3(0.26f, 0.06f, 0.05f), "NeonBlue", 0f, false);
-                    break;
-                case Core.Ability.SuperSpeed:
-                    for (int i = 0; i < 3; i++)
-                        foreach (int s in new[] { -1, 1 })
-                            Make.Box(t, "Arrow", new Vector3(i * 0.18f, s * 0.1f, 0), new Vector3(0.28f, 0.08f, 0.06f), "NeonGreen", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, -s * 45f);
-                    break;
-                case Core.Ability.SuperStrength:
-                    Make.Box(t, "Bar", Vector3.zero, new Vector3(0.7f, 0.05f, 0.05f), "Metal", 0f, false);
-                    foreach (int s in new[] { -1, 1 })
-                        for (int i = 0; i < 2; i++) Rod(t, new Vector3(s * (0.22f + i * 0.08f), 0, 0), new Vector3(0.44f - i * 0.12f, 0.03f, 0.44f - i * 0.12f), i == 0 ? "Red" : "HullDark", flat);
-                    break;
-                case Core.Ability.Jet:
-                    // The thruster, burning.
-                    Rod(t, new Vector3(0, 0.14f, 0), new Vector3(0.24f, 0.16f, 0.24f), "Hull", Quaternion.identity);
-                    Rod(t, new Vector3(0, -0.03f, 0), new Vector3(0.32f, 0.03f, 0.32f), "HullDark", Quaternion.identity);
-                    Rod(t, new Vector3(0, 0.31f, 0), new Vector3(0.27f, 0.02f, 0.27f), "Red", Quaternion.identity);
-                    for (int i = 0; i < 4; i++) Make.Box(t, "Fin", Quaternion.Euler(0, i * 90f, 0) * new Vector3(0, 0.1f, 0.17f), new Vector3(0.025f, 0.2f, 0.14f), "Red", i * 90f, false);
-                    Ball(t, new Vector3(0, -0.17f, 0), new Vector3(0.25f, 0.4f, 0.25f), "Flame");
-                    Ball(t, new Vector3(0, -0.13f, 0), new Vector3(0.15f, 0.27f, 0.15f), "FlameCore");
-                    break;
-                case Core.Ability.Ghost:
-                    Ball(t, new Vector3(0, 0.1f, 0), new Vector3(0.42f, 0.44f, 0.4f), "Ghost");
-                    Rod(t, new Vector3(0, -0.08f, 0), new Vector3(0.42f, 0.16f, 0.4f), "Ghost", Quaternion.identity);
-                    for (int i = 0; i < 5; i++) Ball(t, Quaternion.Euler(0, i * 72f, 0) * new Vector3(0, -0.24f, 0.14f), Vector3.one * 0.14f, "Ghost");
-                    foreach (int s in new[] { -1, 1 }) Ball(t, new Vector3(s * 0.08f, 0.13f, 0.18f), new Vector3(0.07f, 0.11f, 0.05f), "Black");
-                    break;
-                case Core.Ability.Grapple:
-                    Rod(t, new Vector3(-0.05f, 0, 0), new Vector3(0.05f, 0.3f, 0.05f), "Rope", Quaternion.Euler(0, 0, 60f));
-                    for (int i = 0; i < 3; i++)
-                    {
-                        var claw = Quaternion.Euler(0, 0, 60f) * Quaternion.Euler(0, i * 120f, 0);
-                        Rod(t, new Vector3(-0.31f, 0.15f, 0) + claw * new Vector3(0.07f, -0.02f, 0), new Vector3(0.035f, 0.1f, 0.035f), "Metal", claw * Quaternion.Euler(0, 0, 50f));
-                    }
-                    Ball(t, new Vector3(-0.31f, 0.15f, 0), Vector3.one * 0.1f, "HullDark");
-                    break;
-                case Core.Ability.Teleport:
-                    for (int i = 0; i < 4; i++) Rod(t, new Vector3(0, -0.28f + i * 0.17f, 0), new Vector3(0.5f - i * 0.07f, 0.012f, 0.5f - i * 0.07f), i % 2 == 0 ? "NeonPurple" : "NeonPink", Quaternion.identity);
-                    break;
-                case Core.Ability.Clone:
-                    for (int i = 0; i < 2; i++) { var m = Monkey(new Color(0.72f, 0.45f, 0.26f), 0.52f); m.transform.SetParent(t, false); m.transform.localPosition = new Vector3(i == 0 ? -0.17f : 0.17f, 0, i * -0.1f); }
-                    break;
-                case Core.Ability.ForceGrab:
-                    var palm = Make.Model("Hand", t);
-                    if (palm != null) { var pb = Make.RenderBounds(palm.transform); palm.transform.localScale *= 0.36f / Mathf.Max(0.01f, pb.size.magnitude); palm.transform.localPosition = new Vector3(0, -0.18f, 0); palm.transform.localRotation = Quaternion.Euler(-70f, 0, 0) * palm.transform.localRotation; }
-                    for (int i = 0; i < 3; i++) Rod(t, new Vector3(0, 0.02f + i * 0.09f, 0), new Vector3(0.16f + i * 0.1f, 0.006f, 0.16f + i * 0.1f), "NeonPurple", Quaternion.identity);
-                    Make.Box(t, "Thing", new Vector3(0, 0.3f, 0), Vector3.one * 0.13f, "Crate", 30f, false);
-                    break;
-                case Core.Ability.Giant: case Core.Ability.Tiny:
-                {
-                    bool big = a == Core.Ability.Giant;
-                    var one = Monkey(new Color(0.72f, 0.45f, 0.26f), big ? 0.72f : 0.2f);
-                    one.transform.SetParent(t, false);
-                    one.transform.localPosition = new Vector3(big ? 0.08f : 0f, big ? 0 : -0.24f, 0);
-                    Make.Box(t, "Floor", new Vector3(0, -0.37f, 0), new Vector3(0.7f, 0.02f, 0.4f), "NeonGreen", 0f, false);
-                    if (big) for (int i = 0; i < 3; i++) Make.Box(t, "House", new Vector3(-0.28f + i * 0.09f, -0.31f + i % 2 * 0.02f, 0.13f), new Vector3(0.07f, 0.1f + i % 2 * 0.04f, 0.07f), i == 1 ? "Brick" : "White", 0f, false);
-                    else Make.Model("Banana", t);
-                    break;
-                }
-                case Core.Ability.Wings:
-                    foreach (int s in new[] { -1, 1 })
-                    {
-                        var side = new GameObject("Side").transform;
-                        side.SetParent(t, false);
-                        side.localPosition = new Vector3(s * 0.03f, -0.05f, 0);
-                        side.localScale = new Vector3(s * 0.55f, 0.55f, 0.55f);
-                        side.localRotation = Quaternion.Euler(0, 0, s * 18f);
-                        Make.Model("Wing", side);
-                    }
-                    break;
-                case Core.Ability.Bubble:
-                    Ball(t, Vector3.zero, Vector3.one * 0.72f, "ClearIce");
-                    var inside = Monkey(new Color(0.72f, 0.45f, 0.26f), 0.46f);
-                    inside.transform.SetParent(t, false);
-                    break;
-                case Core.Ability.Lightning:
-                    Make.Box(t, "Bolt", new Vector3(0.05f, 0.2f, 0), new Vector3(0.13f, 0.34f, 0.06f), "Yellow", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, -24f);
-                    Make.Box(t, "Bolt2", new Vector3(0, 0.03f, 0), new Vector3(0.28f, 0.09f, 0.06f), "Yellow", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, 12f);
-                    Make.Box(t, "Bolt3", new Vector3(-0.03f, -0.17f, 0), new Vector3(0.09f, 0.36f, 0.06f), "Yellow", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, -24f);
-                    break;
-                case Core.Ability.IceFloor:
-                    Rod(t, new Vector3(0, -0.2f, 0), new Vector3(0.72f, 0.03f, 0.72f), "ClearIce", Quaternion.identity);
-                    for (int i = 0; i < 6; i++) Make.Box(t, "Flake", new Vector3(0, 0.1f, 0), new Vector3(0.022f, 0.4f, 0.022f), "White", 0f, false).transform.localRotation = Quaternion.Euler(0, 0, i * 60f);
-                    break;
-                case Core.Ability.Magnet:
-                    for (int i = 0; i < 9; i++) Ball(t, Quaternion.Euler(0, 0, i * 22.5f) * new Vector3(0.2f, 0, 0) + Vector3.up * -0.02f, new Vector3(0.13f, 0.13f, 0.1f), "Red");
-                    foreach (int s in new[] { -1, 1 }) { Rod(t, new Vector3(s * 0.2f, -0.12f, 0), new Vector3(0.13f, 0.1f, 0.1f), "Red", Quaternion.identity); Rod(t, new Vector3(s * 0.2f, -0.25f, 0), new Vector3(0.13f, 0.045f, 0.1f), "Metal", Quaternion.identity); }
-                    break;
-                case Core.Ability.Drone: Make.Model("Drone", t); break;
-                case Core.Ability.Getaway: Make.Model(Save.Data.RideScooter ? "Escooter" : "Ebike", t); break;
-                case Core.Ability.Shockwave:
-                    for (int i = 0; i < 3; i++) Rod(t, new Vector3(0, -0.2f + i * 0.012f, 0), new Vector3(0.7f - i * 0.2f, 0.008f, 0.7f - i * 0.2f), i == 1 ? "Orange" : "Yellow", Quaternion.identity);
-                    var fist = Make.Model("Hand", t);
-                    if (fist != null)
-                    {
-                        var b = Make.RenderBounds(fist.transform);
-                        fist.transform.localScale *= 0.34f / Mathf.Max(0.01f, b.size.magnitude);
-                        fist.transform.localRotation = Quaternion.Euler(90f, 0, 0) * fist.transform.localRotation;
-                        fist.transform.localPosition = new Vector3(0, 0.08f, 0);
-                    }
-                    for (int i = 0; i < 6; i++) Make.Box(t, "Rubble", Quaternion.Euler(0, i * 60f + 20f, 0) * new Vector3(0, -0.12f + i % 2 * 0.06f, 0.27f), Vector3.one * (0.05f + i % 3 * 0.015f), "Rock", i * 31f, false);
-                    break;
-                default:
-                    var suit = Suit(t);
-                    suit.localPosition = Vector3.zero;
-                    break;
-            }
-            return go;
-        }
-
-        /// <summary>The empty suit, standing up.</summary>
-        public static Transform Suit(Transform parent)
-        {
-            var holder = new GameObject("Suit").transform;
-            holder.SetParent(parent, false);
-            var body = Make.Model("IronSuit", holder);
-            if (body == null) return holder;
-            foreach (int s in new[] { -1, 1 })
-            {
-                // The arms hang beside it.
-                Rod(holder, new Vector3(s * 0.2f, -0.3f, 0), new Vector3(0.085f, 0.11f, 0.085f), "SuitRed", Quaternion.Euler(0, 0, s * 12f));
-                Rod(holder, new Vector3(s * 0.235f, -0.5f, 0.02f), new Vector3(0.095f, 0.1f, 0.095f), "SuitGold", Quaternion.Euler(-8f, 0, s * 6f));
-                Ball(holder, new Vector3(s * 0.245f, -0.62f, 0.035f), new Vector3(0.1f, 0.09f, 0.1f), "SuitRed");
-                Ball(holder, new Vector3(s * 0.235f, -0.63f, 0.075f), new Vector3(0.05f, 0.05f, 0.03f), "Reactor");
-            }
-            return holder;
         }
     }
 

@@ -103,7 +103,7 @@ namespace Boscis
 
         protected override void Tick(float dt)
         {
-            if (_hunter == null || _hunter.Gone) { Finish("The monster ran away!", a => true, 15); return; }
+            if (_hunter == null || _hunter.Gone) { Finish("The monster ran away!"); return; }
             Steps(dt);
             if (_hunt >= 0f) { Hunting(dt); return; }
             float near = float.MaxValue;

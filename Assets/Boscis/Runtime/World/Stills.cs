@@ -38,48 +38,11 @@ namespace Boscis
             public float Shines;
         }
 
-        /// <summary>Which stretch of a big mesh was which thing: only kept when buildings can break (<see cref="Wrecks"/>).</summary>
-        public sealed class Piece
-        {
-            readonly Pour _p;
-            readonly int _from;
-            public readonly int Count;
-            public readonly Bounds Box;
-            public readonly MeshRenderer Source;
-            internal Piece(object pour, int from, int count, Bounds box, MeshRenderer source) { _p = (Pour)pour; _from = from; Count = count; Box = box; Source = source; }
-            public Material Look => _p.Look;
-            public int Layer => _p.Layer;
-            public bool Shadow => _p.Shadow;
-
-            public void Copy(List<Wrecks.Corner> to)
-            {
-                for (int i = _from; i < _from + Count; i++)
-                {
-                    int k = _p.T[i];
-                    to.Add(new Wrecks.Corner { P = _p.V[k], N = _p.N[k], C = _p.C[k], U = _p.U[k], L = _p.Lit ? _p.L[k] : Vector4.zero });
-                }
-            }
-
-            /// <summary>Takes it out of the big mesh: its triangles become nothing.</summary>
-            public void Blank()
-            {
-                const UnityEngine.Rendering.MeshUpdateFlags quick = UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds | UnityEngine.Rendering.MeshUpdateFlags.DontValidateIndices;
-                if (_p.Block != null) _p.Block.Broken = true;
-                if (_p.Mesh == null || Count == 0) return;
-                if (_p.Mesh.indexFormat == UnityEngine.Rendering.IndexFormat.UInt32) _p.Mesh.SetIndexBufferData(new uint[Count], 0, _from, Count, quick);
-                else _p.Mesh.SetIndexBufferData(new ushort[Count], 0, _from, Count, quick);
-            }
-        }
-
         /// <summary>One poured mesh, kept so its edges can be drawn as lines (Sonar.cs).</summary>
         public sealed class Trace_ { public List<Vector3> V; public List<int> T; }
         public static readonly List<Trace_> Traced = new List<Trace_>();
         /// <summary>On while a map is built that somebody might only hear.</summary>
         public static bool Tracing;
-
-        /// <summary>On before a map is built: remember what's where.</summary>
-        public static bool Keep;
-        public static readonly List<Piece> Kept = new List<Piece>();
 
         /// <summary>For the automatic playtest: how many meshes and triangles the map is now.</summary>
         public static int Meshes { get; private set; }
@@ -98,7 +61,6 @@ namespace Boscis
         public static void Merge(Transform geo, List<Lamp> lamps, bool more = false)
         {
             _lamps = lamps;
-            Kept.Clear();
             if (!more) Meshes = Triangles = 0;
             float began = Time.realtimeSinceStartup;
             Physics.SyncTransforms();
@@ -129,10 +91,9 @@ namespace Boscis
                 if (!pours.TryGetValue(key, out p))
                     pours[key] = p = new Pour { Mat = mat, Layer = small ? Layers.StillSmall : Layers.Still, Shadow = shadow, Lit = mat.HasProperty("_Still"), Around = mat.HasProperty("_Tri") && mat.GetFloat("_Tri") > 0f };
                 if (p.Block == null) { p.Block = far.At(c); Afar.Look(mat, out p.Paint, out p.Picture, out p.Shines); }
-                int from = p.T.Count, corner = p.V.Count;
+                int corner = p.V.Count;
                 Add(p, s, r.transform.localToWorldMatrix, r.bounds);
                 if (!small && p.Paint.a > 0.25f && Mathf.Max(big.x, Mathf.Max(big.y, big.z)) > (wide ? 0.95f : 0.8f)) Rough(p, s, r.transform, corner);
-                if (Keep) Kept.Add(new Piece(p, from, p.T.Count - from, r.bounds, r));
                 r.enabled = false;
             }
             foreach (var p in pours.Values) Finish(p, geo.parent);
@@ -305,7 +266,7 @@ namespace Boscis
             m.SetTriangles(p.T, 0);
             m.RecalculateBounds();
             if (Tracing) Traced.Add(new Trace_ { V = p.V, T = p.T });
-            m.UploadMeshData(!Keep);
+            m.UploadMeshData(true);
             p.Mesh = m;
             p.Look = p.Lit ? Palette.Still(p.Mat) : p.Mat;
             go.AddComponent<MeshFilter>().sharedMesh = m;

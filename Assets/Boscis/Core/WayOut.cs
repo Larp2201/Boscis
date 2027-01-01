@@ -22,8 +22,6 @@ namespace Boscis.Core
         public MonsterKind[] Hunters { get; }
         /// <summary>So many seconds of peace first.</summary>
         public float Calm { get; }
-        /// <summary>There's no door to see: only a wall that isn't there.</summary>
-        public bool Hidden { get; private set; }
         /// <summary>The light keeps going off.</summary>
         public bool Cuts { get; private set; }
 
@@ -31,7 +29,6 @@ namespace Boscis.Core
         {
             Map = map; Level = level; Name = name; Task = task; Item = item; Need = need; Goal = goal; Calm = calm; Hunters = hunters;
         }
-        public WayStop NoDoor() { Hidden = true; return this; }
         /// <summary>Day and night: at night something looks for you, and only houses are safe.</summary>
         public bool Nights { get; private set; }
         public WayStop Dreams() { Nights = true; return this; }
@@ -46,12 +43,12 @@ namespace Boscis.Core
     /// </summary>
     public static class WayOut
     {
-        // The numbers StoryItem.Model knows.
+        // The numbers Pickup.Model knows.
         public const byte Battery = 3, Fuse = 5, Bottle = 4, Card = 9, HotelKey = 10, Invite = 11;
 
         public static readonly IReadOnlyList<WayStop> Stops = new[]
         {
-            new WayStop("backrooms", "LEVEL 0", "The Lobby", WayTask.Reach, 0, 0, "One of the walls isn't there. Walk through it", 40f, MonsterKind.Statue).NoDoor(),
+            new WayStop("backrooms", "LEVEL 0", "The Lobby", WayTask.Reach, 0, 0, "Find the door. The exit signs show the way", 40f, MonsterKind.Statue),
             new WayStop("backrooms_zone", "LEVEL 1", "The Habitable Zone", WayTask.Collect, Fuse, 3, "Find the fuses, then the door", 20f, MonsterKind.Crawler).Flickers(),
             new WayStop("backrooms_pipes", "LEVEL 2", "Pipe Dreams", WayTask.Reach, 0, 0, "Find the door. Don't stop walking", 25f, MonsterKind.Bacteria),
             new WayStop("backrooms_power", "LEVEL 3", "The Electrical Station", WayTask.Levers, 0, 4, "Pull the big switches, then find the door", 15f, MonsterKind.Gnash, MonsterKind.Crawler).Flickers(),

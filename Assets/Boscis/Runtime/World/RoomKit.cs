@@ -36,17 +36,6 @@ namespace Boscis
             return go;
         }
 
-        /// <summary>The next house with an office gets a computer that works.</summary>
-        protected HomePc.Kind? _pc;
-
-        /// <summary>A desk with a computer that works on it. At = the middle of its back edge on the floor; it looks the way you sit.</summary>
-        protected void WorkPlace(Vector3 at, float yaw, HomePc.Kind kind, Color wood)
-        {
-            Set("GamerDesk", at, yaw, "Desk", wood);
-            var q = Quaternion.Euler(0, yaw, 0);
-            HomePc.Create(Dynamic, new Pose(Dynamic.TransformPoint(at + q * new Vector3(0, 0.741f, 0.35f)), Dynamic.rotation * q), kind);
-        }
-
         /// <summary>Some models have their origin in the middle, not at the back.</summary>
         static float Deep(string model) => model == "Toilet" ? 0.36f : model == "ArcadeCab" ? 0.4f : model == "Bookcase" ? 0.22f : model == "KitCabinet" ? 0.43f : model == "Amp" ? 0.17f : model == "Basin" ? 0.26f : 0f;
 
@@ -115,7 +104,7 @@ namespace Boscis
                 Prop("Crate", loft.P(-0.2f, 0, 2.6f), 30f);
                 return;
             }
-            Furnish(_pc.HasValue ? RoomKind.Office : backs[(seed / 2) % backs.Length], right, seed + 1);
+            Furnish(backs[(seed / 2) % backs.Length], right, seed + 1);
             Hang(h.P(2.1f, up, 2.4f));
             Hang(h.P(-2.2f, up, 2.4f));
             AtLeftOfHall(h, side);
@@ -193,7 +182,7 @@ namespace Boscis
                     Rug(r, -w + 1.0f, d - 1.15f, 0.9f, 0.55f, a);
                     break;
                 case RoomKind.Office:
-                    if (_pc.HasValue) { WorkPlace(r.P(-0.1f, 0f, r.D - 0.02f), r.Yaw, _pc.Value, new Color(0.2f, 0.2f, 0.22f)); _pc = null; } else AtBack(r, "OfficeDesk", -0.1f);
+                    AtBack(r, "OfficeDesk", -0.1f);
                     Set("OfficeChair", r.P(-0.2f, 0, d - 1.05f), r.Yaw + 190f);
                     AtLeft(r, "KitCabinet", d - 0.4f);
                     AtLeft(r, "KitCabinet", d - 0.9f);

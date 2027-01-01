@@ -52,7 +52,6 @@ namespace Boscis
             foreach (var p in new[] { On(-38f, 12f, 0.2f), On(41f, 0.5f, 0.2f), On(0, 24f, 0.1f), On(0, -24f, 0.1f), On(22f, 14f, 0.1f), On(-22f, -14f, 0.1f) }) ItemSpots.Add(p);
             Fence(-60, 60, -80, 80, -5, 60);
             Centre = On(0, 0); PlaneRoom = 50f; Roam = new Bounds(V(0, 6f, 0), V(124f, 40f, 164f)); RoamDetail = 0.25f;
-            foreach (int s in Both) foreach (int t in Both) Leave(SpawnItem.Horse, On(t * 15f, s * 58f, 0.15f), s < 0 ? 0f : 180f);
         }
 
         void Castle(int s)
@@ -193,31 +192,4 @@ namespace Boscis
         }
     }
 
-    /// <summary>Where the general stands: a stone hall, banners, a fire, and the table (GeneralView puts the lands and the armies on it).</summary>
-    public class WarRoomMap : CityMap
-    {
-        public static readonly Pose Board = new Pose(new Vector3(0, 2.0f, 3.3f), Quaternion.Euler(0, 180f, 0));
-        protected override void BuildGeometry()
-        {
-            Id = "warroom"; Indoors = true;
-            Sky = new Color(0.10f, 0.09f, 0.09f); Horizon = Sky; Ambient = new Color(0.86f, 0.76f, 0.66f); SunIntensity = 0.1f; SunAngles = new Vector3(60f, 20f, 0); Clouds = 0f;
-            Fog = true; FogColor = Sky; FogStart = 20f; FogEnd = 70f;
-            Box("Floor", V(-9, -0.3f, -7), V(9, 0, 7), "Plank"); NoNav(Box("Roof", V(-9, 5.2f, -7), V(9, 5.5f, 7), "DarkWood"));
-            foreach (int s in new[] { -1, 1 })
-            {
-                Box("Wall", V(-9.3f, 0, s * 7.15f - 0.15f), V(9.3f, 5.2f, s * 7.15f + 0.15f), "Limestone", false); Box("Wall", V(s * 9.15f - 0.15f, 0, -7), V(s * 9.15f + 0.15f, 5.2f, 7), "Limestone", false);
-                foreach (float z in new[] { -4.4f, 0f, 4.4f }) NoNav(Prop("CastleBanner", V(s * 8.95f, 4.4f, z), -s * 90f, false, null, "Paint", WarMap.Dye(s)));
-                NoNav(Prop("Bookcase", V(s * 5.6f, 0, 6.6f), 180f)); NoNav(Prop("Brazier", V(s * 7.9f, 0, -5.9f), 0f)); Lamp(V(s * 7.9f, 2f, -5.9f), new Color(1f, 0.6f, 0.3f), 9f, 2.6f);
-                Prop("KitArmchair", V(s * 7.6f, 0, 2f), -s * 90f); Prop("WarDrum", V(s * 8.0f, 0, 5.4f), -s * 120f);
-                Lamp(V(s * 2.6f, 3.2f, 0), new Color(1f, 0.86f, 0.62f), 11f, 3.4f);
-            }
-            for (float x = -7.5f; x <= 7.5f; x += 3f) NoNav(Box("Beam", V(x - 0.14f, 4.9f, -7), V(x + 0.14f, 5.2f, 7), "Bark", false));
-            foreach (int s in new[] { -1, 1 }) NoNav(Prop("KitChandelier", V(s * 2.6f, 4.9f, 0), 0f, false));
-            NoNav(Prop("RealmTable", V(0, -0.3f, 0), 0f)); // low: a monkey has to look down on the map
-            Spawn = new Pose(V(0, 0.05f, -3.9f), Quaternion.identity);
-            for (int i = 0; i < 8; i++) RunnerSpawns.Add(V(-3.5f + i % 8, 0.05f, -4.2f - i % 2));
-            MonsterSpawns.Add(V(0, 0.05f, 5f)); HillSpots.Add(V(0, 0.05f, -5f)); ItemSpots.Add(V(7f, 0.05f, 0));
-            Roam = new Bounds(V(0, 2f, 0), V(18f, 6f, 14f)); RoamDetail = 0.2f; Centre = V(0, 0.6f, 0);
-        }
-    }
 }

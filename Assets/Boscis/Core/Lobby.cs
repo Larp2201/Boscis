@@ -11,10 +11,6 @@ namespace Boscis.Core
         None = 0, Bots = 1, Torches = 2,
         /// <summary>Hit a bot and it hits back (or worse). Otherwise it only begs you to stop.</summary>
         FightBack = 4,
-        /// <summary>Players can tear each other apart in the lobby.</summary>
-        Pvp = 8,
-        /// <summary>Sandbox: buildings break.</summary>
-        Destroy = 16,
         /// <summary>You see everything through an old video camera.</summary>
         Vhs = 32,
         /// <summary>Not a light on anywhere: your flashlight is all there is.</summary>
@@ -25,16 +21,12 @@ namespace Boscis.Core
         OneLife = 256,
         /// <summary>Two monsters instead of one.</summary>
         Double = 512,
-        /// <summary>The map is under water.</summary>
-        Flood = 1024,
-        /// <summary>Everybody jumps like on the moon.</summary>
-        Moon = 2048,
         /// <summary>How long Pipe Dreams goes on: one minute, two minutes, or three when it's neither.</summary>
         OneMinute = 4096,
         TwoMinutes = 8192,
         /// <summary>How it is until somebody votes.</summary>
-        Usual = Bots | Torches | Pvp,
-        All = Bots | Torches | FightBack | Pvp | Destroy | Vhs | Dark | Fog | OneLife | Double | Flood | Moon | OneMinute | TwoMinutes,
+        Usual = Bots | Torches,
+        All = Bots | Torches | FightBack | Vhs | Dark | Fog | OneLife | Double | OneMinute | TwoMinutes,
     }
 
     /// <summary>
@@ -42,11 +34,11 @@ namespace Boscis.Core
     /// </summary>
     public sealed class RuleVote
     {
-        public static readonly LobbyRules[] Rules = { LobbyRules.Bots, LobbyRules.Torches, LobbyRules.FightBack, LobbyRules.Pvp, LobbyRules.Destroy,
-            LobbyRules.Vhs, LobbyRules.Dark, LobbyRules.Fog, LobbyRules.OneLife, LobbyRules.Double, LobbyRules.Flood, LobbyRules.Moon,
+        public static readonly LobbyRules[] Rules = { LobbyRules.Bots, LobbyRules.Torches, LobbyRules.FightBack,
+            LobbyRules.Vhs, LobbyRules.Dark, LobbyRules.Fog, LobbyRules.OneLife, LobbyRules.Double,
             LobbyRules.OneMinute, LobbyRules.TwoMinutes };
         /// <summary>From here on it's not on or off, but how long.</summary>
-        public const int Minutes = 12;
+        public const int Minutes = 8;
         readonly Dictionary<string, bool>[] _votes = Rules.Select(_ => new Dictionary<string, bool>()).ToArray();
 
         public bool Cast(string voter, int rule, bool yes)
@@ -143,7 +135,7 @@ namespace Boscis.Core
             {
                 Map = Vote.Winner();
                 var modes = ModeCatalog.CandidatesFor(Map, _rng);
-                if (modes.Count == 1) { Mode = modes[0].Mode; Stage = 3; return true; } // the chess board only plays chess
+                if (modes.Count == 1) { Mode = modes[0].Mode; Stage = 3; return true; } // some only have the one
                 Vote = new MapVote(modes.Select(m => m.Mode.ToString()).ToList(), _rng);
                 Stage = 2;
                 Left = Seconds;

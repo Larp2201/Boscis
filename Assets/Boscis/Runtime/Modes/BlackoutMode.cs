@@ -39,12 +39,12 @@ namespace Boscis
             _need = Mathf.Min(spots.Count, 4 + People.Count() / 2);
             for (int i = 0; i < _need; i++)
             {
-                var go = StoryItem.Model(StoryItem.Fuse);
+                var go = Pickup.Model(Pickup.Fuse);
                 go.transform.position = spots[i] + Vector3.up * 0.35f;
                 go.transform.SetParent(GameMap.Loose, true);
-                _fuses.Add(NetThing.Host(go, NetThing.Item, StoryItem.Fuse));
+                _fuses.Add(NetThing.Host(go, NetThing.Item, Pickup.Fuse));
             }
-            foreach (var a in People) a.Give(WeaponId.None, true);
+            foreach (var a in People) a.Give(WeaponId.None);
             Info.Extra = Voting;
             Info.Votes = _votes.Text;
             Info.Goal = "Who's the monster?";
@@ -122,13 +122,11 @@ namespace Boscis
                     _got++;
                     G.Emit(new NetAct { Kind = ActKind.Sound, A = 8, P = Num.N(p) });
                     G.Emit(new NetAct { Kind = ActKind.HudAll, S = $"{a.Name} found a fuse! {_got}/{_need}", F = 2f });
-                    a.Quest(QuestKind.CollectStoryItem);
                     if (Hunter != null) Hunter.Investigate(p); // that made a noise
                     Goal();
                     if (_got < _need) continue;
                     Info.Extra = 1; // lights on, for everybody
-                    foreach (var x in People) if (x.Alive && x != _beast) x.Quest(QuestKind.SurviveMonster);
-                    Finish("THE LIGHTS ARE BACK! Monkeys win.", x => x.Alive && x != _beast, 60, 15);
+                    Finish("THE LIGHTS ARE BACK! Monkeys win.");
                     return;
                 }
             }
@@ -156,18 +154,18 @@ namespace Boscis
         {
             if (_beast != null)
             {
-                if (by == _beast) { Scare(target, _kind); _beast.Quest(QuestKind.CatchMonkeys); }
-                if (!Actors.Any(a => a != _beast && a.Alive)) Finish($"IT WAS {_beast.Name}! Nobody got away.", a => a == _beast, 60, 10 + _got * 4);
+                if (by == _beast) { Scare(target, _kind); }
+                if (!Actors.Any(a => a != _beast && a.Alive)) Finish($"IT WAS {_beast.Name}! Nobody got away.");
             }
-            else if (!People.Any(p => p.Alive)) Finish($"IT GOT EVERYONE. {_got} of {_need} fuses found.", null, 0, 10 + _got * 4);
+            else if (!People.Any(p => p.Alive)) Finish($"IT GOT EVERYONE. {_got} of {_need} fuses found.");
         }
 
         protected override void OnLeave(Actor a)
         {
             _votes.Forget(a.Id.ToString());
-            if (a == _beast) Finish($"IT WAS {a.Name}, and they ran away!", x => true, 15);
+            if (a == _beast) Finish($"IT WAS {a.Name}, and they ran away!");
         }
 
-        protected override void TimeUp() => Finish(_beast != null ? $"OUT OF TIME. IT WAS {_beast.Name}!" : "OUT OF TIME. The lights never came back.", _beast != null ? (System.Predicate<Actor>)(a => a == _beast) : null, _beast != null ? 50 : 0, 10 + _got * 4);
+        protected override void TimeUp() => Finish(_beast != null ? $"OUT OF TIME. IT WAS {_beast.Name}!" : "OUT OF TIME. The lights never came back.");
     }
 }

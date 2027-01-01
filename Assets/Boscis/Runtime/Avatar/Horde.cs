@@ -58,7 +58,7 @@ namespace Boscis
             transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             Vector3 eye = g.Player.Camera.transform.position;
             Vector3 look = g.Player.Camera.transform.forward;
-            bool film = g.Player.Watching;
+            const bool film = false;
             _v.Clear(); _nn.Clear(); _c.Clear(); _t.Clear();
             _n = 0;
             float near = Near;
@@ -125,10 +125,8 @@ namespace Boscis
                 Vector3 at = h.TransformPoint(Fist.Palm);
                 var q = w.Melee ? Fist.Stick(h.rotation, false) : Fist.Gun(h.rotation, false);
                 Color32 steel = new Color32(150, 152, 160, 255), wood = new Color32(98, 66, 40, 255), black = new Color32(40, 40, 44, 255);
-                if (w.Id == WeaponId.Spear) { Tube(at + q * Vector3.down * 0.65f, at + q * Vector3.up * 1.15f, 0.016f, 0.016f, q * Vector3.right, wood, 3, false); Tube(at + q * Vector3.up * 1.15f, at + q * Vector3.up * 1.42f, 0.035f, 0.002f, q * Vector3.right, steel, 4, false); }
-                else if (w.Melee) Tube(at + q * Vector3.down * 0.1f, at + q * Vector3.up * w.Reach, 0.022f, 0.014f, q * Vector3.right, steel, 3, false);
-                else if (w.Id == WeaponId.Bow) { Tube(at, at + q * new Vector3(0, 0.6f, -0.08f), 0.018f, 0.01f, q * Vector3.right, wood, 3, false); Tube(at, at + q * new Vector3(0, -0.6f, -0.08f), 0.018f, 0.01f, q * Vector3.right, wood, 3, false); }
-                else if (w.Id != WeaponId.Shuriken) Tube(at + q * new Vector3(0, 0.04f, -0.2f), at + q * new Vector3(0, 0.05f, w.Pellets > 1 || w.Range > 60f ? 0.75f : 0.42f), 0.032f, 0.02f, q * Vector3.right, w.Id == WeaponId.BoltRifle ? wood : black, 4, true);
+                if (w.Melee) Tube(at + q * Vector3.down * 0.1f, at + q * Vector3.up * w.Reach, 0.022f, 0.014f, q * Vector3.right, steel, 3, false);
+                else Tube(at + q * new Vector3(0, 0.04f, -0.2f), at + q * new Vector3(0, 0.05f, w.Pellets > 1 || w.Range > 60f ? 0.75f : 0.42f), 0.032f, 0.02f, q * Vector3.right, w.Id == WeaponId.BoltRifle ? wood : black, 4, true);
             }
             if (steed != null) Horse(steed);
         }

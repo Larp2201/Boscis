@@ -41,7 +41,7 @@ namespace Boscis
         /// <summary>How big a hole this gun makes, in metres from the middle.</summary>
         static float Size(WeaponId w)
         {
-            switch (Weapons.Plain(w))
+            switch (w)
             {
                 case WeaponId.Pistol: return 0.021f;
                 case WeaponId.Revolver: return 0.030f;
@@ -325,10 +325,10 @@ namespace Boscis
 
         // ---------------------------------------------------------------- the tunnel
 
-        static Color32 Fat => Save.Cheese ? new Color32(255, 236, 160, 255) : new Color32(226, 178, 120, 255);
-        static Color32 Flesh => Save.Cheese ? new Color32(246, 186, 52, 255) : new Color32(176, 44, 42, 255);
-        static Color32 Deep => Save.Cheese ? new Color32(190, 120, 20, 255) : new Color32(74, 10, 14, 255);
-        static Color32 Bone => Save.Cheese ? new Color32(222, 160, 92, 255) : new Color32(236, 226, 200, 255);
+        static Color32 Fat => new Color32(226, 178, 120, 255);
+        static Color32 Flesh => new Color32(176, 44, 42, 255);
+        static Color32 Deep => new Color32(74, 10, 14, 255);
+        static Color32 Bone => new Color32(236, 226, 200, 255);
 
         /// <summary>A tube of flesh from one hole to the other, its ends lying against the inside of the skin, with torn bits sticking out of the back.</summary>
         static GameObject Tunnel(Transform on, Vector3 a, Vector3 b, float r, float seed, bool bones)

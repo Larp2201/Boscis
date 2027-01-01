@@ -20,15 +20,11 @@ namespace Boscis.Core
         public ushort Doing;          // Core.Doing
         public byte Weapon;           // WeaponId, or 100 + tool
         public byte R, G, B;
-        public bool Vip;
         public string Name;
-        public string Hat;
-        public string Face;
-        public string Jacket;
     }
 
     [Flags]
-    public enum PlayerFlags : byte { None = 0, LeftFist = 1, RightFist = 2, InVR = 4, Parry = 8, Speed = 16, Strength = 32, Talking = 64, MimicVoiceOk = 128 }
+    public enum PlayerFlags : byte { None = 0, LeftFist = 1, RightFist = 2, InVR = 4, Talking = 64, MimicVoiceOk = 128 }
 
     /// <summary>Three fingers a hand. In VR the trigger, the grip and the A (or X) button each curl one.</summary>
     [Flags]
@@ -38,8 +34,7 @@ namespace Boscis.Core
     [Flags]
     public enum Doing : ushort
     {
-        None = 0, Torch = 1, Jet = 2, Iron = 4, Ghost = 8, Laser = 16, Chute = 32,
-        Giant = 64, Tiny = 128, Wings = 256, Bubble = 512, BigHead = 1024, Rainbow = 2048, Trail = 4096, Disco = 8192, UpsideDown = 16384, Hush = 32768,
+        None = 0, Torch = 1,
     }
 
     /// <summary>A bot, monster, prop or item the host is looking after.</summary>
@@ -119,11 +114,11 @@ namespace Boscis.Core
     {
         None,
         // requests to the host
-        Hit, Punch, Rip, Grab, Release, Spawn, Tool, StartGame, Vote, PickMap, UseAbility, RoulettePull, RouletteAim, Disguise, Perk, MinedNear, ThrowPart, Explode, Stow, Unstow, Sit, Steer, Deal, Rule, Gadget, Laser, Slam, Noise, Kick, Stunt, Getaway, Smash, Power,
+        Hit, Punch, Rip, Grab, Release, StartGame, Vote, PickMonster, Perk, Stow, Unstow, Sit, Steer, Rule, Package,
         // orders to one player
-        Teleport = 60, Freeze, Hud, Weapon, Die, Revive, Push, Buzz, Reward, QuestTick, Stowed, Seat, Cash,
+        Teleport = 60, Freeze, Hud, Weapon, Die, Revive, Push, Buzz, Reward, Stowed, Seat, WayTo, Haul,
         // shown to everybody
-        Shot = 120, Fx, Sound, Ripped, Say, HudAll, Attach, Despawn, Kill, Explosion, MimicSpeak, LaserShow, LightsOut, Copy, Scare, Wreck,
+        Shot = 120, Fx, Sound, Ripped, Say, HudAll, Attach, Despawn, Kill, Explosion, MimicSpeak, LightsOut, Copy, Scare,
     }
 
     public static class NetProtocol
@@ -133,7 +128,7 @@ namespace Boscis.Core
         /// <summary>Things per packet, so an unreliable packet never needs splitting.</summary>
         public const int ThingsPerPacket = 34;
         /// <summary>Goes up whenever the messages change, so old and new versions don't mix.</summary>
-        public const byte Version = 16;
+        public const byte Version = 17;
 
         delegate void Writer(BinaryWriter w);
         static byte[] Pack(byte type, Writer f)
@@ -171,8 +166,8 @@ namespace Boscis.Core
             Write(w, s.Left); WriteRot(w, s.LeftRot);
             Write(w, s.Right); WriteRot(w, s.RightRot);
             w.Write(s.Flags); w.Write(s.Fingers); w.Write(s.Doing); w.Write(s.Weapon);
-            w.Write(s.R); w.Write(s.G); w.Write(s.B); w.Write(s.Vip);
-            w.Write(Short(s.Name, 12)); w.Write(Short(s.Hat, 16)); w.Write(Short(s.Face, 16)); w.Write(Short(s.Jacket, 16));
+            w.Write(s.R); w.Write(s.G); w.Write(s.B);
+            w.Write(Short(s.Name, 12));
         });
 
         public static bool TryDecode(byte[] data, out PlayerState s) => Unpack(data, StateMessage, r => new PlayerState
@@ -182,8 +177,8 @@ namespace Boscis.Core
             Left = Read(r), LeftRot = ReadRot(r),
             Right = Read(r), RightRot = ReadRot(r),
             Flags = r.ReadByte(), Fingers = r.ReadByte(), Doing = r.ReadUInt16(), Weapon = r.ReadByte(),
-            R = r.ReadByte(), G = r.ReadByte(), B = r.ReadByte(), Vip = r.ReadBoolean(),
-            Name = r.ReadString(), Hat = r.ReadString(), Face = r.ReadString(), Jacket = r.ReadString(),
+            R = r.ReadByte(), G = r.ReadByte(), B = r.ReadByte(),
+            Name = r.ReadString(),
         }, out s) && Finite(s.Head) && Finite(s.Left) && Finite(s.Right);
 
         // ---- things

@@ -17,16 +17,9 @@ namespace Boscis
         float _count, _heal, _score;
         int _turn;
 
-        /// <summary>This battle was sent here by the general's table (GeneralMode): with those armies, and it counts there.</summary>
-        Realm _realm;
-        Realm Table { get { if (_realm == null && World.Level > 0) { _realm = Realm.Read(Save.Profile.Data.Realm); if (_realm == null || !_realm.Fighting) _realm = null; } return _realm; } }
-        /// <summary>The land whose army this side is.</summary>
-        int Land(int side) => Table.Owner[Table.From] == side ? Table.From : Table.To;
-        readonly float[] _had = new float[2];
-        int Class(int side, int n) => Table != null ? Table.ClassFor(Land(side), M, n) : War.BotClass(M, n + side * 3);
-        protected override void Afterwards() { if (World.Level > 0) G.ToTable(); else base.Afterwards(); }
+        int Class(int side, int n) => War.BotClass(M, n + side * 3);
 
-        protected override int Fill => Table != null ? Realm.Field(Table.Size(Land(0))) + Realm.Field(Table.Size(Land(1))) : War.Side * 2;
+        protected override int Fill => War.Side * 2;
         protected override bool Combat => true;
         protected override float CountdownTime => 16f;
         protected override float Length => 480f;
@@ -53,9 +46,8 @@ namespace Boscis
             // Players go left, right, left, right; bots fill up what's missing.
             int[] n = new int[2], bots = new int[2];
             int[] want = { War.Side, War.Side };
-            if (Table != null) for (int s = 0; s < 2; s++) { want[s] = Realm.Field(Table.Size(Land(s))); _battle.Left[s] = _had[s] = Realm.Tickets(Table.Size(Land(s))); }
-            foreach (var p in People) { int s = Table != null || n[0] <= n[1] ? 0 : 1; n[s]++; p.Team = War.Pack(s, 0); }
-            foreach (var b in Actors) if (b.IsBot) { int s = Table != null ? n[0] * want[1] <= n[1] * want[0] ? 0 : 1 : n[0] <= n[1] ? 0 : 1; n[s]++; b.Team = War.Pack(s, Class(s, bots[s]++)); }
+            foreach (var p in People) { int s = n[0] <= n[1] ? 0 : 1; n[s]++; p.Team = War.Pack(s, 0); }
+            foreach (var b in Actors) if (b.IsBot) { int s = n[0] <= n[1] ? 0 : 1; n[s]++; b.Team = War.Pack(s, Class(s, bots[s]++)); }
             foreach (var a in Actors) Ready(a);
             Info.Goal = "Pick what you want to be";
             Info.Votes = _battle.Text;
@@ -113,7 +105,7 @@ namespace Boscis
             NetThing.Host(go, NetThing.Prop, (byte)SpawnItem.Horse).Body = go.GetComponent<Rigidbody>();
             var car = go.GetComponent<Car>();
             _horses[a.Id] = car;
-            car.Sit(a, true, a.Body);
+            car.Sit(a, true);
         }
 
         void Unsaddle(Actor a)
@@ -131,7 +123,7 @@ namespace Boscis
 
         public override void Request(Actor who, NetAct a)
         {
-            if (a.Kind != ActKind.Disguise || a.A < 0 || a.A >= War.Of(M).Count) return;
+            if (a.Kind != ActKind.Vote || a.A < 0 || a.A >= War.Of(M).Count) return;
             _want[who.Id] = a.A;
             if (!who.Alive || !AtHome(who) && Playing) { who.Hud($"You'll come back as {War.Get(M, a.A).Name.ToUpperInvariant()}", 1.6f); return; }
             who.Team = War.Pack(War.SideOf(who.Team), a.A);
@@ -143,7 +135,7 @@ namespace Boscis
 
         protected override void OnJoin(Actor a)
         {
-            int red = Actors.Count(x => x != a && !x.IsBot && War.SideOf(x.Team) == 0), blue = Actors.Count(x => x != a && !x.IsBot && War.SideOf(x.Team) == 1), side = Table != null || red <= blue ? 0 : 1;
+            int red = Actors.Count(x => x != a && !x.IsBot && War.SideOf(x.Team) == 0), blue = Actors.Count(x => x != a && !x.IsBot && War.SideOf(x.Team) == 1), side = red <= blue ? 0 : 1;
             a.Team = War.Pack(side, 0);
             // One of the bots makes room.
             var out_ = Actors.FirstOrDefault(x => x.IsBot && War.SideOf(x.Team) == side) as BotActor;
@@ -170,7 +162,7 @@ namespace Boscis
             if (by != null && by != target)
             {
                 by.Score++;
-                if (!by.IsBot) { by.Hud("+1", 0.7f); by.Quest(QuestKind.KillInPvP); by.Reward(2); }
+                if (!by.IsBot) { by.Hud("+1", 0.7f); by.Reward(2); }
             }
             StartCoroutine(Later(target.IsBot ? War.Back + Random.Range(0f, 4f) : War.Back, () =>
             {
@@ -241,13 +233,7 @@ namespace Boscis
         void End(int side)
         {
             if (Info.Phase == RoundPhase.Over) return;
-            if (Table != null)
-            {
-                _realm.Fought(_realm.Owner[_realm.From] == side, _battle.Left[side] / Mathf.Max(1f, _had[side]));
-                Save.Profile.Data.Realm = _realm.ToString();
-                Save.Flush();
-            }
-            Finish($"{War.SideName(side)} WINS THE WAR", a => War.SideOf(a.Team) == side, 90, 35);
+            Finish($"{War.SideName(side)} WINS THE WAR");
         }
 
         // ---------------------------------------------------------------- what the bots do
@@ -277,13 +263,13 @@ namespace Boscis
             if (!_orders.TryGetValue(b.Id, out o)) _orders[b.Id] = o = new Order();
             int side = War.SideOf(b.Team);
             var w = Weapons.Get(b.Bot.Weapon);
-            float sees = w == null || w.Melee ? 15f : w.Id == WeaponId.Shuriken ? 18f : Mathf.Min(48f, w.Range);
+            float sees = w == null || w.Melee ? 15f : Mathf.Min(48f, w.Range);
             // Who can it see? Only the two closest ones are looked at properly: that's what costs.
             Actor a1 = null, a2 = null;
             float d1 = sees * sees, d2 = d1;
             foreach (var a in Actors)
             {
-                if (!a.Alive || a.InFilm || War.SideOf(a.Team) == side) continue;
+                if (!a.Alive || War.SideOf(a.Team) == side) continue;
                 float d = (a.Body - b.Body).sqrMagnitude;
                 if (d < d1) { a2 = a1; d2 = d1; a1 = a; d1 = d; } else if (d < d2) { a2 = a; d2 = d; }
             }
@@ -320,7 +306,7 @@ namespace Boscis
             b.Bot.Goal = goal;
         }
 
-        static bool See(Actor a, Actor b) => !b.Unseen && !Physics.Linecast(a.Head, b.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+        static bool See(Actor a, Actor b) => !Physics.Linecast(a.Head, b.Body, Layers.WorldMask, QueryTriggerInteraction.Ignore);
 
         /// <summary>For the playtest: 'flag 1' (you hold it), 'die', 'end'.</summary>
         public void DevWar(string what)
@@ -331,7 +317,7 @@ namespace Boscis
             if (p[0] == "flag") { int i = int.Parse(p[1]); _battle.Flags[i] = War.SideOf(me.Team) == 0 ? -100f : 100f; }
             else if (p[0] == "die") Kill(null, me);
             else if (p[0] == "end") _battle.Lose(1 - War.SideOf(me.Team), 999f);
-            else if (p[0] == "class") Request(me, new NetAct { Kind = ActKind.Disguise, A = int.Parse(p[1]) });
+            else if (p[0] == "class") Request(me, new NetAct { Kind = ActKind.Vote, A = int.Parse(p[1]) });
             else if (p[0] == "calm") foreach (var b in Bots) { b.Foe = null; b.Goal = null; b.Frozen = true; }
         }
     }

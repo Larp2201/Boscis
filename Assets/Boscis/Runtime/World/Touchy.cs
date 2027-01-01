@@ -77,7 +77,7 @@ namespace Boscis
                 case What.Till: Sfx.Play(Sfx.Coin, p, 0.8f); G.ShowHud("Ka-ching", 1.2f); _rest = 3f; break;
                 case What.Bell: Sfx.Play(Sfx.Bell, p, 1f); _rest = 0.7f; break;
                 case What.Radio: Tune(); _rest = 1.2f; break;
-                case What.Sleep: Sfx.Play(Sfx.Snore, p, 0.8f); G.ShowHud("Zzz...", 2.5f); Heal(100); _rest = 20f; break;
+                case What.Sleep: Sfx.Play(Sfx.Snore, p, 0.8f); G.ShowHud("", 2.5f); _rest = 20f; break;
             }
         }
 
@@ -92,9 +92,7 @@ namespace Boscis
             Sfx.Play(Sfx.Click, transform.position, 0.6f);
         }
 
-        void Eat(string what, int good) { Sfx.Play(Sfx.Munch, G.Player.HeadPosition, 0.6f); G.ShowHud(what, 1.6f); Heal(good); }
+        void Eat(string what, int good) { Sfx.Play(Sfx.Munch, G.Player.HeadPosition, 0.6f); G.ShowHud(what, 1.6f); }
 
-        /// <summary>Only in the open world food does you good: in a fight nobody goes shopping.</summary>
-        static void Heal(int much) { if (TaleView.Now != null) G.Do(new NetAct { Kind = ActKind.Deal, A = IslandMode.Eat, B = much }); }
     }
 }

@@ -122,7 +122,7 @@ namespace Boscis
             Measure(me, haunted || cave);
             Heart(haunted || cave, me, dt);
             if (cave) { _drip -= dt; if (_drip <= 0f) { _drip = Random.Range(1.2f, 5f); Sfx.Play(Sfx.Drip, me + Random.insideUnitSphere * 7f, 0.5f); } }
-            if (haunted) { Frighten(me, dt); if (G.Playing == GameMode.Story) Notice(me, dt); }
+            if (haunted) { Frighten(me, dt); }
             else _goal = null;
             Steps(me, dt);
             Figure(me, dt);
