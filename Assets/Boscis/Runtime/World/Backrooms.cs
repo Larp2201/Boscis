@@ -6,18 +6,18 @@ namespace Boscis
 {
     /// <summary>
     /// Level 0. Yellow rooms for ever: a maze with a hall full of pillars in it, a corner where the lights are gone, a field of little walls that lead nowhere,
-    /// and a wall that isn't there.
+    /// and a door at the far end.
     /// </summary>
     public class BackroomsMap : LevelMap
     {
-        const int Cells = 16;
+        const int Cells = 10;
         const float Cell = 6f, H = 3.2f, Half = Cells * Cell * 0.5f;
 
         static char Kind(int i, int j)
         {
-            if (i >= 9 && i <= 13 && j >= 2 && j <= 5) return 'P';  // pillars
-            if (i >= 1 && i <= 4 && j >= 10 && j <= 14) return 'D'; // dark
-            if (i >= 9 && i <= 12 && j >= 10 && j <= 13) return 'N'; // little walls
+            if (i >= 6 && i <= 8 && j >= 1 && j <= 3) return 'P';  // pillars
+            if (i >= 1 && i <= 3 && j >= 6 && j <= 8) return 'D'; // dark
+            if (i >= 5 && i <= 7 && j >= 6 && j <= 7) return 'N'; // little walls
             return '.';
         }
 
@@ -78,12 +78,13 @@ namespace Boscis
                 if (rng.NextDouble() < 0.10) Deco("Stain", V(x + (float)rng.NextDouble() * Cell, 0.012f, z + (float)rng.NextDouble() * Cell), V(1.2f, 0.01f, 0.8f), "Dirt");
             }
             Lamp(V(-Half + Cell / 2, H - 0.4f, -Half + Cell / 2), new Color(1f, 0.95f, 0.7f), 10f, 0.8f);
-            for (int i = 0; i < 3; i++) Lamp(V(-Half + (10.5f + i * 1.5f) * Cell, H - 0.4f, -Half + (4f + i % 2) * Cell), new Color(1f, 0.95f, 0.7f), 11f, 0.6f);
+            for (int i = 0; i < 3; i++) Lamp(V(-Half + (6.5f + i) * Cell, H - 0.4f, -Half + (2f + i % 2) * Cell), new Color(1f, 0.95f, 0.7f), 11f, 0.6f);
 
             float ex = Half - Cell / 2, ez = Half - 0.17f;
-            Exit = new Pose(V(ex, 0, ez - 0.6f), Quaternion.identity);
+            Exit = new Pose(V(ex, 0, ez - 0.16f), Quaternion.Euler(0, 180f, 0));
+            Lamp(V(ex, H - 0.4f, ez - 2.5f), new Color(1f, 0.95f, 0.7f), 9f, 0.8f);
             Spawn = new Pose(V(-Half + Cell / 2, 0, -Half + Cell / 2), Quaternion.identity);
-            blocked.Add(Cells - 1);
+            blocked.Add(Cells * Cells - 1);
 
             var free = new List<Vector3>();
             for (int i = 0; i < Cells; i++)

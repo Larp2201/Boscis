@@ -18,7 +18,7 @@ namespace Boscis
         protected override float Length => 900f;
         protected override bool AskEnd => false;
         /// <summary>After so long the door shows where it is, so nobody's ever stuck.</summary>
-        const float Shows = 200f;
+        const float Shows = 120f;
 
         readonly List<NetThing> _items = new List<NetThing>(), _drinks = new List<NetThing>();
         readonly Dictionary<int, int> _has = new Dictionary<int, int>();
@@ -454,10 +454,20 @@ namespace Boscis
         {
             Doors = Levers = 0;
             var at = _map.Exit;
+            var way = ExitSigns.Way(_map.Spawn.position, at.position);
+            ExitSigns.Put(transform, way);
+            // A door that stands in the open looks at whoever comes along that way.
+            if (way != null && way.Count > 1 && Quaternion.Angle(at.rotation, Quaternion.identity) < 1f)
+            {
+                Vector3 back = way[way.Count - 2] - at.position;
+                at.rotation = Quaternion.Euler(0, Mathf.Round(Mathf.Atan2(back.x, back.z) * Mathf.Rad2Deg / 90f) * 90f, 0);
+            }
             var root = new GameObject("WayOut").transform;
             root.SetParent(transform, false);
             root.SetPositionAndRotation(at.position, at.rotation);
-            Sfx.Looped(root.gameObject, Sfx.Hum, 0.55f, false);
+            // You hear it humming before you see it.
+            var hum = Sfx.Looped(root.gameObject, Sfx.Hum, 1f, false);
+            hum.rolloffMode = AudioRolloffMode.Linear; hum.minDistance = 1.5f; hum.maxDistance = 20f;
             {
                 var door = Make.Model("WayDoor", root);
                 if (door != null)
